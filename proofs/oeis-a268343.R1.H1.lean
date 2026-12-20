@@ -6,32 +6,18 @@ open Filter OMA.S_oeis_a268343
 
 theorem OMA.solution : OMA.R_oeis_a268343_R1.H1 := by
   intro h
-  refine Metric.tendsto_atTop.2 ?_
-  intro e he
-  obtain ⟨k, hk⟩ := exists_nat_gt e⁻¹
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
   obtain ⟨N, hN⟩ := h k
-  refine ⟨N, ?_⟩
-  intro x hx
-  let p := Nat.primeCounting x
-  have hZ := hN x hx
-  change ((k : ℤ) + 1) * |4 * (hermitCount x : ℤ) - 1 * (p : ℤ)| < 4 * (p : ℤ) at hZ
-  simp only [one_mul] at hZ
-  have hnonneg : 0 ≤ ((k : ℤ) + 1) * |4 * (hermitCount x : ℤ) - (p : ℤ)| :=
-    mul_nonneg (by positivity) (abs_nonneg _)
-  have hpZ : 0 < (p : ℤ) := by omega
-  have hppos : 0 < (p : ℝ) := by exact_mod_cast hpZ
-  have hkpos : 0 < (k : ℝ) + 1 := by positivity
-  have hs : 1 / ((k : ℝ) + 1) < e := by
-    apply (div_lt_iff₀ hkpos).2
-    have hh := mul_lt_mul_of_pos_left (show e⁻¹ < (k : ℝ) + 1 by linarith) he
-    rwa [mul_inv_cancel₀ he.ne'] at hh
-  have hcast : ((k : ℝ) + 1) * |4 * (hermitCount x : ℝ) - (p : ℝ)| < 4 * (p : ℝ) := by
-    exact_mod_cast hZ
-  change dist ((hermitCount x : ℝ) / p) (1 / 4) < e
-  have hcalc : (hermitCount x : ℝ) / p - 1 / 4 =
-      (4 * (hermitCount x : ℝ) - (p : ℝ)) / (4 * (p : ℝ)) := by
-    field_simp
-  rw [Real.dist_eq, hcalc, abs_div, abs_of_pos (show 0 < (4 : ℝ) * (p : ℝ) by positivity)]
-  apply lt_trans _ hs
-  apply (div_lt_div_iff₀ (by positivity : 0 < (4 : ℝ) * (p : ℝ)) hkpos).2
-  simpa only [one_mul, mul_comm] using hcast
+  refine ⟨N, fun x hn => ?_⟩
+  have h2 : ((k : ℝ) + 1) * |4 * ((OMA.S_oeis_a268343.hermitCount x : ℝ) : ℝ) - 1 * ((Nat.primeCounting x : ℝ) : ℝ)| < 4 * ((Nat.primeCounting x : ℝ) : ℝ) := by
+    exact_mod_cast hN x hn
+  show dist (((OMA.S_oeis_a268343.hermitCount x : ℝ) : ℝ) / ((Nat.primeCounting x : ℝ) : ℝ)) _ < ε
+  generalize ((OMA.S_oeis_a268343.hermitCount x : ℝ) : ℝ) = c at h2 ⊢
+  generalize ((Nat.primeCounting x : ℝ) : ℝ) = d at h2 ⊢
+  have hd : 0 < d := by nlinarith [abs_nonneg (4 * c - 1 * d)]
+  rw [Real.dist_eq, show c / d - 1 / 4 = (4 * c - 1 * d) / (4 * d) by field_simp, abs_div,
+    abs_of_pos (by linarith : (0 : ℝ) < 4 * d), div_lt_iff₀ (by linarith)]
+  rw [div_lt_iff₀ (by positivity)] at hk
+  nlinarith [mul_pos hd (sub_pos.2 hk), (by positivity : (0 : ℝ) < (k : ℝ) + 1)]
