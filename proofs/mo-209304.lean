@@ -1,206 +1,93 @@
 import OMAStatements.S_mo_209304
-import Mathlib.GroupTheory.Abelianization.Defs
-import Mathlib.Tactic.Abel
-
-open OMA.S_mo_209304
+import Mathlib
+open OMA.S_mo_209304 Subgroup Filter
 open scoped commutatorElement IsMulCommutative
-open Subgroup
 
-namespace OMA.P_mo_209304
+lemma w {G : Type*} [CommGroup G] (a b : G) : a = firstWord a b^(-5:ℤ) * secondWord a b^(-3:ℤ) ∧ b = firstWord a b^3 * secondWord a b^2 ∧ target a b = firstWord a b * secondWord a b := by
+  refine ⟨?_, ?_, ?_⟩ <;> apply Additive.ofMul.injective <;> simp only [firstWord, secondWord, target, ofMul_mul, ofMul_zpow, ofMul_pow] <;> abel
 
-abbrev Q (n : ℕ) := F ⧸ lower (n+2)
+abbrev T (n : ℕ) (u v : F) := target x y * (conjugateProduct (firstWord x y) (secondWord x y) u v)⁻¹ ∈ lower (n+1)
 
-def q (n : ℕ) : F →* Q n := QuotientGroup.mk' _
+abbrev Q (n : ℕ) := F ⧸ lower (G := F) (n+2)
 
-lemma qkill (n : ℕ) (a : F) : q n a = 1 ↔ a ∈ lower (n+2) :=
-  QuotientGroup.eq_one_iff a
-
-lemma central (n : ℕ) (a : F) (ha : a ∈ lower (n+1)) :
-    q n a ∈ center (Q n) := by
-  rw [mem_center_iff]
-  intro z
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective (lower (n+2)) z
-  have h := commutator_mem_commutator ha (mem_top g)
-  have hq : q n ⁅a,g⁆ = 1 := (qkill n _).2 h
-  rw [map_commutatorElement] at hq
-  exact (commutatorElement_eq_one_iff_mul_comm.mp hq).symm
-
-def C (n : ℕ) (a : lower (G := F) n) (b : F) : center (Q n) :=
-  ⟨⁅q n a,q n b⁆, by
-    rw [← map_commutatorElement]
-    exact central n _ (commutator_mem_commutator a.property (mem_top b))⟩
-
-lemma conj_center {G : Type*} [Group G] (z : center G) (g : G) :
-    g * (z : G) * g⁻¹ = z := by
-  rw [mem_center_iff.mp z.property g]
-  group
-
-def L (n : ℕ) (a : lower (G := F) n) : F →* center (Q n) where
-  toFun := C n a
-  map_one' := by ext; simp [C]
-  map_mul' b c := by
-    apply Subtype.ext
-    change ⁅q n a, q n (b*c)⁆ = (C n a b : Q n) * (C n a c : Q n)
-    rw [map_mul, commutatorElement_mul_right_eq_mul_conj]
-    change (C n a b : Q n) * q n b * (C n a c : Q n) * (q n b)⁻¹ = _
-    simp only [mul_assoc]; rw [← mul_assoc (q n b), conj_center]
-
-def R (n : ℕ) (b : F) : lower (G := F) n →* center (Q n) where
-  toFun a := C n a b
-  map_one' := by ext; simp [C]
-  map_mul' a c := by
-    apply Subtype.ext
-    change ⁅q n ((a : F)*c), q n b⁆ = (C n a b : Q n) * (C n c b : Q n)
-    rw [map_mul, commutatorElement_mul_left_eq_conj_mul]
-    change q n a * (C n c b : Q n) * (q n a)⁻¹ * (C n a b : Q n) = _
-    rw [conj_center, mem_center_iff.mp (C n a b).property]
-
-def H (n : ℕ) (b d : F) : lower (G := F) n × lower (G := F) n →* center (Q n) where
-  toFun a := R n b a.1 * R n d a.2
-  map_one' := by simp
-  map_mul' a c := by
-    simp only [Prod.fst_mul, Prod.snd_mul, map_mul]
-    exact mul_mul_mul_comm _ _ _ _
-
-lemma words {G : Type*} [CommGroup G] (a b : G) :
-    a = (firstWord a b)^(-5 : ℤ) * (secondWord a b)^(-3 : ℤ) ∧
-    b = (firstWord a b)^(3 : ℤ) * (secondWord a b)^(2 : ℤ) := by
-  constructor <;> simp only [firstWord, secondWord, mul_pow, mul_zpow, ← zpow_natCast,
-    ← zpow_mul] <;> norm_num <;> rw [mul_mul_mul_comm] <;> group
-  · simp only [mul_assoc]
-    rw [mul_left_comm (b^ (15 : ℤ)) (a^(-15 : ℤ))]
-    group
-  · simp only [mul_assoc]
-    rw [mul_left_comm (b^(-9 : ℤ)) (a^(10 : ℤ))]
-    group
-
-lemma corr (n : ℕ) (u v e : F) (he : e ∈ lower (n+1)) :
-    ∃ a b : lower (G := F) n, q n e =
-      ⁅q n (a : F), q n (u * firstWord x y * u⁻¹)⁆ *
-      ⁅q n (b : F), q n (v * secondWord x y * v⁻¹)⁆ := by
+lemma c {n : ℕ} {u v : F} (h : T n u v) : ∃ a b : F, a ∈ lower n ∧ b ∈ lower n ∧ T (n+1) (a*u) (b*v) := by
+  let q : F →* Q n := QuotientGroup.mk' _
+  have k (a : lower (G := F) n) g : ⁅q a, q g⁆ ∈ center (Q n) := by
+    refine mem_center_iff.2 fun z => ?_
+    obtain ⟨z, rfl⟩ := QuotientGroup.mk'_surjective _ z
+    rw [eq_comm, ← commutatorElement_eq_one_iff_mul_comm, ← map_commutatorElement, ← map_commutatorElement]
+    exact (QuotientGroup.eq_one_iff _).2 (commutator_mem_commutator (commutator_mem_commutator a.2 (mem_top _)) (mem_top _))
+  let P : lower (G := F) n →* F →* center (Q n) := .mk' (fun a => .mk' (fun g => ⟨_, k a g⟩) fun g h => Subtype.ext (by
+      change ⁅q a, q (g*h)⁆ = ⁅q a, q g⁆ * ⁅q a, q h⁆
+      rw [map_mul, commutatorElement_mul_right_eq_mul_conj, mul_assoc _ (q g), mem_center_iff.1 (k a h), ← mul_assoc, mul_inv_cancel_right])) fun a b => MonoidHom.ext fun g => Subtype.ext (by
+      change ⁅q (a*b), q g⁆ = ⁅q a, q g⁆ * ⁅q b, q g⁆
+      have := mem_center_iff.1 (k b g)
+      rw [map_mul, commutatorElement_mul_left_eq_conj_mul, this, mul_inv_cancel_right, this])
   let B := u * firstWord x y * u⁻¹
   let D := v * secondWord x y * v⁻¹
-  let K := (H n B D).range
-  have hgen (a : lower (G := F) n) (g : F) : L n a g ∈ K := by
-    have hb : L n a B ∈ K := ⟨(a,1), by simp [H, R, L, C]⟩
-    have hd : L n a D ∈ K := ⟨(1,a), by simp [H, R, L, C]⟩
-    have hB : L n a B = firstWord (L n a x) (L n a y) := by
-      simp only [B, firstWord, map_mul, map_inv, map_zpow]
-      rw [mul_comm (L n a u), mul_assoc, mul_inv_cancel, mul_one]
-    have hD : L n a D = secondWord (L n a x) (L n a y) := by
-      simp only [D, secondWord, map_mul, map_inv, map_zpow, map_pow]
-      rw [mul_comm (L n a v), mul_assoc, mul_inv_cancel, mul_one]
-    have hw := words (L n a x) (L n a y)
-    rw [← hB, ← hD] at hw
-    have hx : L n a x ∈ K := hw.1 ▸ K.mul_mem (K.zpow_mem hb _) (K.zpow_mem hd _)
-    have hy : L n a y ∈ K := hw.2 ▸ K.mul_mem (K.zpow_mem hb _) (K.zpow_mem hd _)
-    induction g using FreeGroup.induction_on with
-    | C1 => simp
-    | of i => cases i <;> assumption
-    | inv_of i hi => rw [map_inv]; exact K.inv_mem hi
-    | mul g h hg hh => rw [map_mul]; exact K.mul_mem hg hh
-  have hk : e ∈ (K.map (center (Q n)).subtype).comap (q n) := by
-    apply (commutator_le.mpr ?_ : ⁅lower n, (⊤ : Subgroup F)⁆ ≤ _) he
-    intro a ha g _
-    exact ⟨L n ⟨a,ha⟩ g, hgen ⟨a,ha⟩ g, by simp [L, C]⟩
-  obtain ⟨z, ⟨⟨a,b⟩, rfl⟩, hz⟩ := hk
-  exact ⟨a,b,hz.symm⟩
-
-lemma initial : target x y * (conjugateProduct (firstWord x y) (secondWord x y) 1 1)⁻¹ ∈ lower 1 := by
-  change _ ∈ commutator F
-  apply (QuotientGroup.eq_one_iff _).mp
-  change (Abelianization.of (target x y * _⁻¹) : Abelianization F) = 1
-  simp only [target,conjugateProduct, firstWord, secondWord, map_mul, map_inv, map_one, one_mul,
-    inv_one,mul_one,map_zpow,map_pow,mul_pow]
-  rw [mul_mul_mul_comm]
-  group
-  simp only [mul_assoc]
-  rw [mul_left_comm (Abelianization.of y ^ (-3 : ℤ)) (Abelianization.of x ^ (-5 : ℤ))]
+  let K := ((P.flip B).coprod (P.flip D)).range
+  have M a g : P a g ∈ K := by
+    have X : P a B ∈ K := ⟨(a, 1), by rw [MonoidHom.coprod_apply, map_one, mul_one]; rfl⟩
+    have Y : P a D ∈ K := ⟨(1, a), by rw [MonoidHom.coprod_apply, map_one, one_mul]; rfl⟩
+    simp only [B, D, map_mul, map_inv, mul_inv_cancel_comm, firstWord, secondWord, map_zpow, map_pow] at X Y
+    have W := w (P a x) (P a y)
+    refine (FreeGroup.closure_range_of Bool).ge.trans ((closure_le (K.comap (P a))).2 ?_) (mem_top g)
+    rintro _ ⟨_|_, rfl⟩
+    · exact W.1.symm.subst (motive := (· ∈ K)) (K.mul_mem (K.zpow_mem X _) (K.zpow_mem Y _))
+    · exact W.2.1.symm.subst (motive := (· ∈ K)) (K.mul_mem (K.pow_mem X _) (K.pow_mem Y _))
+  obtain ⟨_, ⟨⟨a, b⟩, rfl⟩, z⟩ := (commutator_le.2 fun a h g _ => ⟨_, M ⟨a, h⟩ g, rfl⟩ : ⁅lower n, ⊤⁆ ≤ (K.map (center _).subtype).comap q) h
+  refine ⟨a, b, a.2, b.2, (QuotientGroup.eq_one_iff _).1 ?_⟩
+  change ⁅q a, _⁆ * ⁅q b, _⁆ = q (_ * _⁻¹) at z
+  change q (_ * _⁻¹) = 1
+  have : Commute _ (q B) := (mem_center_iff.1 (k b D) _).symm
+  rw [map_mul _ (target _ _), map_inv _ (conjugateProduct _ _ _ _), eq_mul_inv_iff_mul_eq] at z
+  rw [map_mul, map_inv, mul_inv_eq_one, ← z, conjugateProduct, map_mul q (u * _ * _), this.mul_mul_mul_comm]
+  simp only [B, D, conjugateProduct, commutatorElement_def, map_mul, map_inv]
   group
 
-lemma step (n : ℕ) (u v : F)
-    (he : target x y * (conjugateProduct (firstWord x y) (secondWord x y) u v)⁻¹ ∈ lower (n+1)) :
-    ∃ U V : F, U*u⁻¹ ∈ lower n ∧ V*v⁻¹ ∈ lower n ∧
-      target x y * (conjugateProduct (firstWord x y) (secondWord x y) U V)⁻¹ ∈ lower (n+2) := by
-  obtain ⟨a,b,h⟩ := corr n u v _ he
-  refine ⟨a*u,b*v,?_,?_,?_⟩
-  · simpa [mul_assoc] using a.property
-  · simpa [mul_assoc] using b.property
-  apply (qkill n _).mp
-  let A := q n (u * firstWord x y * u⁻¹)
-  let B := q n (v * secondWord x y * v⁻¹)
-  have hc := mem_center_iff.mp (C n b (v * secondWord x y * v⁻¹)).property A
-  change A * ⁅q n (b : F),B⁆ = ⁅q n (b : F),B⁆ * A at hc
-  simp only [conjugateProduct,map_mul,map_inv] at h ⊢
-  change q n (target x y) * (A*B)⁻¹ = ⁅q n (a : F),A⁆ * ⁅q n (b : F),B⁆ at h
-  have hh : q n (target x y) = ⁅q n (a : F),A⁆ * ⁅q n (b : F),B⁆ * (A*B) := by
-    rw [← h]; group
-  rw [hh]
-  have hA : q n (a : F) * A * (q n (a : F))⁻¹ = ⁅q n (a : F),A⁆ * A := by
-    rw [commutatorElement_def]; group
-  have hB : q n (b : F) * B * (q n (b : F))⁻¹ = ⁅q n (b : F),B⁆ * B := by
-    rw [commutatorElement_def]; group
-  have heq : q n (conjugateProduct (firstWord x y) (secondWord x y) (a*u) (b*v)) =
-      ⁅q n (a : F),A⁆ * ⁅q n (b : F),B⁆ * (A*B) := by
-    simp only [conjugateProduct,map_mul,map_inv,mul_inv_rev]
-    change _ = _
-    calc
-      _ = (q n (a : F) * A * (q n (a : F))⁻¹) * (q n (b : F) * B * (q n (b : F))⁻¹) := by dsimp [A,B]; simp only [map_mul,map_inv]; group
-      _ = _ := by rw [hA,hB]; simp only [mul_assoc]; rw [← mul_assoc A, hc, mul_assoc]
-  simp only [conjugateProduct,map_mul,map_inv] at heq
-  rw [heq, mul_inv_cancel]
+lemma k {p : ℕ} [Fact p.Prime] (I : FinitePQuotient p) : ∀ᶠ m in atTop, ∀ a ∈ lower m, I.project a = 1 := by
+  have := I.finite
+  obtain ⟨N, h⟩ := Subgroup.nilpotent_iff_lowerCentralSeries.1 I.pGroup.isNilpotent
+  refine eventually_atTop.2 ⟨N, fun m k a b => ?_⟩
+  have := Subgroup.lowerCentralSeries.map I.project N ⟨a, Subgroup.lowerCentralSeries_antitone _ k b, rfl⟩
+  rwa [h] at this
 
-end OMA.P_mo_209304
+lemma l {p : ℕ} [Fact p.Prime] (s : ℕ → F) (h : ∀ n, s (n+1) * (s n)⁻¹ ∈ lower n) : ∃ u : ProPElement p, ∀ I, ∀ᶠ m in atTop, I.project (s m) = u.1 I := by
+  have (I : FinitePQuotient p) : ∃ c, ∀ᶠ m in atTop, I.project (s m) = c := by
+    obtain ⟨N, h'⟩ := eventually_atTop.1 (k I)
+    refine ⟨_, eventually_atTop.2 ⟨N, fun m i => Nat.le_induction rfl (fun m i u => ?_) m i⟩⟩
+    rw [← u, ← mul_inv_eq_one, ← map_inv, ← map_mul]
+    exact h' m i _ (h m)
+  choose c hc using this
+  refine ⟨⟨c, fun I J h => ?_⟩, hc⟩
+  obtain ⟨m, a, b⟩ := ((hc I).and (hc J)).exists
+  rw [← a, ← b]
+  rfl
 
-open OMA.P_mo_209304
-
+-- Successive approximation along the lower central series: modulo the next term the commutator is a bihomomorphism P
+-- into the center, and the two words generate the abelianized free group, so each error is a product of two commutators.
 theorem OMA.solution : type_of% @OMA.S_mo_209304.main := by
-  classical
   intro p hp
-  let T (n : ℕ) := {s : F × F // target x y *
-    (conjugateProduct (firstWord x y) (secondWord x y) s.1 s.2)⁻¹ ∈ lower (n+1)}
-  have nxt (n : ℕ) (s : T n) :
-      ∃ t : T (n+1), t.val.1*s.val.1⁻¹ ∈ lower n ∧ t.val.2*s.val.2⁻¹ ∈ lower n := by
-    obtain ⟨U,V,hU,hV,h⟩ := step n s.val.1 s.val.2 s.property
-    exact ⟨⟨(U,V),h⟩, hU,hV⟩
-  let seq : ∀ n, T n := Nat.rec ⟨(1,1),initial⟩ (fun n s => (nxt n s).choose)
-  let S (n : ℕ) := (seq n).val
-  have herr (n : ℕ) := (seq n).property
-  have hs (n : ℕ) : (S (n+1)).1*(S n).1⁻¹ ∈ lower n ∧
-      (S (n+1)).2*(S n).2⁻¹ ∈ lower n := (nxt n (seq n)).choose_spec
-  have vanish (I : FinitePQuotient p) : ∃ N : ℕ, ∀ a ∈ lower N, I.project a = 1 := by
-    letI := I.finite
-    letI : Fact p.Prime := ⟨hp⟩
-    obtain ⟨N,hN⟩ := _root_.nilpotent_iff_lowerCentralSeries.mp I.pGroup.isNilpotent
-    refine ⟨N,fun a ha => ?_⟩
-    have h := Subgroup.lowerCentralSeries.map I.project N (show I.project a ∈ (lower N).map I.project from ⟨a,ha,rfl⟩)
-    rw [hN] at h
-    exact h
-  let N (I : FinitePQuotient p) := (vanish I).choose
-  have kill (I : FinitePQuotient p) (m : ℕ) (hm : N I ≤ m) (a : F) (ha : a ∈ lower m) :
-      I.project a = 1 := (vanish I).choose_spec a ((⊤ : Subgroup F).lowerCentralSeries_antitone hm ha)
-  have stable (I : FinitePQuotient p) (m : ℕ) (hm : N I ≤ m) :
-      I.project (S m).1 = I.project (S (N I)).1 ∧ I.project (S m).2 = I.project (S (N I)).2 := by
-    induction m, hm using Nat.le_induction with
-    | base => exact ⟨rfl,rfl⟩
-    | succ m hm ih =>
-      have h₁ := kill I m hm _ (hs m).1
-      have h₂ := kill I m hm _ (hs m).2
-      rw [map_mul,map_inv,mul_inv_eq_one] at h₁ h₂
-      exact ⟨h₁.trans ih.1,h₂.trans ih.2⟩
-  have trans (I J : FinitePQuotient p) (h : I.kernel ≤ J.kernel) (a : F) :
-      I.transition J h (I.project a) = J.project a := rfl
-  let u : ProPElement p := ⟨fun I => I.project (S (N I)).1, by
-    intro I J h
-    let m := max (N I) (N J)
-    change I.transition J h (I.project (S (N I)).1) = J.project (S (N J)).1
-    rw [← (stable I m (le_max_left _ _)).1, trans, (stable J m (le_max_right _ _)).1]⟩
-  let v : ProPElement p := ⟨fun I => I.project (S (N I)).2, by
-    intro I J h
-    let m := max (N I) (N J)
-    change I.transition J h (I.project (S (N I)).2) = J.project (S (N J)).2
-    rw [← (stable I m (le_max_left _ _)).2, trans, (stable J m (le_max_right _ _)).2]⟩
-  refine ⟨S,u,v,rfl,herr,hs,fun I => ⟨?_,N I,stable I⟩⟩
-  have hh := kill I (N I+1) (Nat.le_succ _) _ (herr (N I))
-  rw [map_mul,map_inv,mul_inv_eq_one] at hh
-  simpa only [conjugateProduct,map_mul,map_inv,u,v] using hh
+  have : Fact p.Prime := ⟨hp⟩
+  have (n : ℕ) (s : F × F) : ∃ t : F × F, T n s.1 s.2 → T (n+1) t.1 t.2 ∧ t.1 * s.1⁻¹ ∈ lower n ∧ t.2 * s.2⁻¹ ∈ lower n := by
+    by_cases h : T n s.1 s.2
+    · obtain ⟨a, b, A, B, h⟩ := c h
+      exact ⟨(a * s.1, b * s.2), fun _ => ⟨h, by simpa, by simpa⟩⟩
+    · exact ⟨1, fun k => (h k).elim⟩
+  choose f hf using this
+  let S : ℕ → F × F := Nat.rec (1, 1) f
+  have E n : T n (S n).1 (S n).2 := by
+    induction n with
+    | zero =>
+      refine (QuotientGroup.eq_one_iff _).1 (show Abelianization.of _ = 1 from ?_)
+      rw [map_mul, map_inv, mul_inv_eq_one]
+      simpa [S, conjugateProduct, target, firstWord, secondWord] using (w (Abelianization.of x) (Abelianization.of y)).2.2
+    | succ n u => exact (hf n _ u).1
+  have D n := (hf n _ (E n)).2
+  obtain ⟨u, hu⟩ := l (p := p) (S · |>.1) (D · |>.1)
+  obtain ⟨v, hv⟩ := l (p := p) (S · |>.2) (D · |>.2)
+  refine ⟨S, u, v, rfl, E, D, fun I => ⟨?_, eventually_atTop.1 ((hu I).and (hv I))⟩⟩
+  obtain ⟨m, a, b, K⟩ := ((hu I).and ((hv I).and (k I))).exists
+  have := K _ (Subgroup.lowerCentralSeries_antitone _ m.le_succ (E m))
+  rw [map_mul, map_inv, mul_inv_eq_one] at this
+  simpa [conjugateProduct, ← a, ← b] using this

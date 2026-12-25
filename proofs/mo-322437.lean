@@ -1,202 +1,73 @@
 import OMAStatements.S_mo_322437
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Analysis.Calculus.Deriv.Inverse
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib
 
 open OMA.S_mo_322437 Set Filter Topology Real
 
-namespace Oscillation
+-- W differentiates x ^ 2 sin (1 / x) everywhere; both maps inherit their derivatives from it. S says that arbitrarily small
+-- positive x have sin (1 / x) = 0 and cos (1 / x) = 1, where the derivatives stay away from their value at 0.
+namespace WildSine
 
-noncomputable def wave (x : ℝ) := x ^ 2 * sin (1 / x)
-
-lemma wave_zero : HasDerivAt wave 0 0 := by
-  rw [hasDerivAt_iff_tendsto_slope]
-  have h : Tendsto (fun x : ℝ => |x|) (𝓝[≠] (0 : ℝ)) (𝓝 0) := by
-    simpa using (continuous_abs.continuousWithinAt :
-      ContinuousWithinAt (fun x : ℝ => |x|) ({0}ᶜ) 0).tendsto
-  refine squeeze_zero_norm (fun x => ?_) h
-  rw [slope_def_field, Real.norm_eq_abs]
-  have he : (wave x - wave 0) / (x - 0) = x * sin (1 / x) := by
-    by_cases hx : x = 0
-    · simp [hx, wave]
-    simp [wave]
+theorem W (x : ℝ) : HasDerivAt (fun x => x ^ 2 * sin (1 / x)) (if x = 0 then 0 else 2 * x * sin (1 / x) - cos (1 / x)) x := by
+  split_ifs with h
+  · subst h
+    simpa using (Asymptotics.IsBigO.hasFDerivAt (𝕜 := ℝ) (f := fun x => x ^ 2 * sin (1 / x)) (x₀ := 0) (n := 2) (.of_bound 1 (.of_forall fun x => by
+      simpa [abs_mul] using mul_le_of_le_one_right (sq_nonneg x) (abs_sin_le_one x⁻¹))) one_lt_two).hasDerivAt
+  · refine (((hasDerivAt_id' x).pow 2).mul ((hasDerivAt_const x 1).div (hasDerivAt_id' x) h).sin).congr_deriv ?_
+    simp
     field_simp
-  rw [he, abs_mul]
-  exact mul_le_of_le_one_right (abs_nonneg _) (abs_sin_le_one _)
+    ring
 
-lemma wave_deriv {x : ℝ} (hx : x ≠ 0) :
-    HasDerivAt wave (2 * x * sin (1 / x) - cos (1 / x)) x := by
-  have hi := hasDerivAt_id' x
-  have hs := ((hasDerivAt_const x (1 : ℝ)).div hi hx).sin
-  convert (hi.pow 2).mul hs using 1
-    <;> first | rfl | (simp only [Pi.div_apply, Pi.pow_apply]; field_simp; ring)
+theorem C (x : ℝ) : HasDerivAt d1ChartMap (1 + 1 / 10 * (((if x = 0 then 0 else 2 * x * sin (1 / x) - cos (1 / x)) * (1 + x ^ 2) - x ^ 2 * sin (1 / x) * (2 * x)) / (1 + x ^ 2) ^ 2)) x := by
+  rw [show d1ChartMap = fun x => x + 1 / 10 * (x ^ 2 * sin (1 / x) / (1 + x ^ 2)) by ext; unfold d1ChartMap; ring]
+  exact ((hasDerivAt_id' x).add (((W x).div (((hasDerivAt_id' x).pow 2).const_add 1) (by positivity : 1 + x ^ 2 ≠ 0)).const_mul (1 / 10))).congr_deriv (by simp)
 
-noncomputable def rate (x : ℝ) :=
-  1 + (1 / 10 : ℝ) * ((2 * x * sin (1 / x) / (1 + x ^ 2) - cos (1 / x)) / (1 + x ^ 2))
+theorem N (x : ℝ) : HasDerivAt d1NonInjMap (1 + 2 * if x = 0 then 0 else 2 * x * sin (1 / x) - cos (1 / x)) x := by
+  rw [show d1NonInjMap = fun x => x + 2 * (x ^ 2 * sin (1 / x)) by ext; unfold d1NonInjMap; ring]
+  exact (hasDerivAt_id' x).add ((W x).const_mul 2)
 
-lemma chart_eq : d1ChartMap = fun x => x + (1 / 10 : ℝ) * (wave x / (1 + x ^ 2)) := by
-  ext x
-  unfold d1ChartMap wave
-  ring
+theorem S : ∃ᶠ x in 𝓝[>] (0 : ℝ), sin (1 / x) = 0 ∧ cos (1 / x) = 1 :=
+  (tendsto_inv_atTop_nhdsGT_zero.comp (tendsto_natCast_atTop_atTop.atTop_mul_const two_pi_pos)).frequently (.of_forall fun n => by
+    simp [sin_eq_zero_iff_cos_eq])
 
-lemma chart_zero : HasDerivAt d1ChartMap 1 0 := by
-  rw [chart_eq]
-  have hh := (hasDerivAt_const (0 : ℝ) (1 : ℝ)).add ((hasDerivAt_id' (0 : ℝ)).pow 2)
-  convert (hasDerivAt_id' (0 : ℝ)).add
-    ((wave_zero.div hh (by norm_num)).const_mul (1 / 10 : ℝ)) using 1
-    <;> first | rfl | norm_num [wave]
+theorem D : ¬ Continuous (deriv d1ChartMap) := fun h => by
+  have := (h.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+  have ⟨x, ⟨hs, hc⟩, h1, h2⟩ := (S.and_eventually ((this.eventually_const_lt (u := 19 / 20) (by norm_num [(C 0).deriv])).and (Ioo_mem_nhdsGT one_pos))).exists
+  rw [(C x).deriv, if_neg h2.1.ne', hs, hc] at h1
+  field_simp at h1
+  nlinarith [mul_pos (by positivity : 0 < 1 + x ^ 2) (by nlinarith : 0 < 1 - x ^ 2)]
 
-lemma chart_deriv {x : ℝ} (hx : x ≠ 0) : HasDerivAt d1ChartMap (rate x) x := by
-  rw [chart_eq]
-  have hi := hasDerivAt_id' x
-  have hh := (hasDerivAt_const x (1 : ℝ)).add (hi.pow 2)
-  convert hi.add (((wave_deriv hx).div hh (show 1 + x ^ 2 ≠ 0 by positivity)).const_mul (1 / 10 : ℝ)) using 1
-    <;> first | rfl | (simp [rate, wave, Pi.add_apply]; field_simp; ring)
+theorem P (x : ℝ) : 0 < deriv d1ChartMap x := by
+  rw [(C x).deriv]
+  split_ifs with h
+  · simp [h]
+  · field_simp
+    nlinarith [sq_nonneg (x + sin (1 / x)), sin_sq_le_one (1 / x), mul_le_mul_of_nonneg_right (cos_le_one (1 / x)) (by positivity : 0 ≤ 1 + x ^ 2), sq_nonneg x]
 
-lemma noninj_deriv {x d : ℝ} (h : HasDerivAt wave d x) :
-    HasDerivAt d1NonInjMap (1 + 2 * d) x := by
-  have he : d1NonInjMap = fun y => y + 2 * wave y := by
-    ext y
-    simp [d1NonInjMap, wave, mul_assoc]
-  rw [he]
-  exact (hasDerivAt_id' x).add (h.const_mul 2)
+theorem B (x : ℝ) : |d1ChartMap x - x| ≤ 1 := by
+  have : x ^ 2 / (1 + x ^ 2) ≤ 1 := by
+    rw [div_le_iff₀ (by positivity)]; linarith
+  rw [d1ChartMap, add_sub_cancel_left, abs_mul, abs_of_nonneg (by positivity)]
+  nlinarith [abs_sin_le_one (1 / x), abs_nonneg (sin (1 / x)), show 0 ≤ x ^ 2 / (1 + x ^ 2) by positivity]
 
-lemma noninj_zero : HasDerivAt d1NonInjMap 1 0 := by
-  simpa using noninj_deriv wave_zero
+end WildSine
 
-lemma sample {ε : ℝ} (hε : 0 < ε) :
-    ∃ x : ℝ, 0 < x ∧ x < ε ∧ sin (1 / x) = 0 ∧ cos (1 / x) = 1 := by
-  obtain ⟨n, hn⟩ := exists_nat_gt ((1 / ε) / (2 * π))
-  have h : 1 / ε < (n : ℝ) * (2 * π) := (div_lt_iff₀ (by positivity)).mp hn
-  have hp := lt_trans (by positivity : 0 < 1 / ε) h
-  refine ⟨1 / (n * (2 * π)), by positivity, ?_, ?_, ?_⟩
-  · simpa using one_div_lt_one_div_of_lt (by positivity) h
-  · rw [one_div_one_div]
-    have hs := sin_sq_add_cos_sq (n * (2 * π))
-    rw [cos_nat_mul_two_pi] at hs
-    nlinarith
-  · rw [one_div_one_div, cos_nat_mul_two_pi]
-
-lemma noninj_diff : Differentiable ℝ d1NonInjMap := by
-  intro x
-  by_cases hx : x = 0
-  · subst x
-    exact noninj_zero.differentiableAt
-  exact (noninj_deriv (wave_deriv hx)).differentiableAt
-
-lemma fails_inj (ε : ℝ) (hε : 0 < ε) : ¬ InjOn d1NonInjMap (Ioo (-ε) ε) := by
-  intro hi
-  rcases ContinuousOn.strictMonoOn_of_injOn_Ioo (neg_lt_self hε)
-      noninj_diff.continuous.continuousOn hi with hm | hm
-  · obtain ⟨x, hx, hxe, hs, hc⟩ := sample hε
-    have h := hm.monotoneOn.derivWithin_nonneg (x := x)
-    rw [derivWithin_of_mem_nhds (Ioo_mem_nhds (lt_trans (neg_neg_of_pos hε) hx) hxe),
-      (noninj_deriv (wave_deriv hx.ne')).deriv, hs, hc] at h
-    norm_num at h
-  · have h := hm.antitoneOn.derivWithin_nonpos (x := 0)
-    rw [derivWithin_of_mem_nhds (Ioo_mem_nhds (neg_neg_of_pos hε) hε), noninj_zero.deriv] at h
-    norm_num at h
-
-lemma chart_discont : ¬ Continuous (deriv d1ChartMap) := by
-  intro h
-  obtain ⟨δ, hd, he⟩ := Metric.continuousAt_iff.mp (h.continuousAt (x := 0))
-    (1 / 20) (by norm_num)
-  obtain ⟨x, hx, hxe, hs, hc⟩ := sample (lt_min hd zero_lt_one)
-  have hh := he (x := x) (by simpa [Real.dist_eq, abs_of_pos hx] using (lt_min_iff.mp hxe).1)
-  rw [Real.dist_eq, chart_zero.deriv, (chart_deriv hx.ne').deriv, rate, hs, hc] at hh
-  have hlo := (abs_lt.mp hh).1
-  have hx1 := (lt_min_iff.mp hxe).2
-  have hd' : 0 < 1 + x ^ 2 := by positivity
-  simp only [mul_zero, zero_div] at hlo
-  field_simp at hlo
-  nlinarith
-
-lemma chart_diff : Differentiable ℝ d1ChartMap := by
-  intro x
-  by_cases hx : x = 0
-  · subst x
-    exact chart_zero.differentiableAt
-  exact (chart_deriv hx).differentiableAt
-
-lemma chart_pos (x : ℝ) : 0 < deriv d1ChartMap x := by
-  by_cases hx : x = 0
-  · subst x
-    rw [chart_zero.deriv]
-    norm_num
-  rw [(chart_deriv hx).deriv, rate]
-  have hd : 0 < 1 + x ^ 2 := by positivity
-  have hb : -1 ≤ 2 * x * sin (1 / x) / (1 + x ^ 2) := by
-    rw [le_div_iff₀ hd]
-    nlinarith [sq_nonneg (x + sin (1 / x)), sin_sq_add_cos_sq (1 / x),
-      sq_nonneg (cos (1 / x))]
-  have hh : -2 ≤ (2 * x * sin (1 / x) / (1 + x ^ 2) - cos (1 / x)) / (1 + x ^ 2) := by
-    rw [le_div_iff₀ hd]
-    nlinarith [cos_le_one (1 / x)]
-  linarith
-
-lemma chart_bound (x : ℝ) : |d1ChartMap x - x| ≤ 1 := by
-  rw [d1ChartMap, add_sub_cancel_left, abs_mul, abs_mul,
-    abs_of_pos (by norm_num : (0 : ℝ) < 1 / 10),
-    abs_of_nonneg (show 0 ≤ x ^ 2 / (1 + x ^ 2) by positivity)]
-  have he : x ^ 2 / (1 + x ^ 2) ≤ 1 := by
-    rw [div_le_iff₀ (by positivity)]
-    linarith
-  exact (mul_le_of_le_one_right (by positivity) (abs_sin_le_one _)).trans (by linarith)
-
-lemma chart_surj : Function.Surjective d1ChartMap := by
-  intro y
-  have h₁ := (abs_le.mp (chart_bound (y - 1))).2
-  have h₂ := (abs_le.mp (chart_bound (y + 1))).1
-  obtain ⟨x, _, he⟩ := intermediate_value_Icc (show y - 1 ≤ y + 1 by linarith)
-    chart_diff.continuous.continuousOn (show y ∈ Icc _ _ from ⟨by linarith, by linarith⟩)
-  exact ⟨x, he⟩
-
-noncomputable def chart : ℝ ≃ₜ ℝ :=
-  (StrictMono.orderIsoOfSurjective d1ChartMap (strictMono_of_deriv_pos chart_pos)
-    chart_surj).toHomeomorph
-
-lemma inverse_deriv (y : ℝ) :
-    HasDerivAt chart.symm (deriv d1ChartMap (chart.symm y))⁻¹ y := by
-  exact HasDerivAt.of_local_left_inverse chart.symm.continuous.continuousAt
-    (chart_diff _).hasDerivAt (chart_pos _).ne' (Eventually.of_forall chart.apply_symm_apply)
-
-lemma inverse_not_smooth : ¬ ContDiff ℝ 1 chart.symm := by
-  intro h
-  have hc := h.continuous_deriv_one.comp chart.continuous
-  have he : deriv chart.symm ∘ chart = fun x => (deriv d1ChartMap x)⁻¹ := by
-    ext x
-    simp only [Function.comp_apply, (inverse_deriv _).deriv, Homeomorph.symm_apply_apply]
-  rw [he] at hc
-  apply chart_discont
-  simpa only [Pi.inv_def, inv_inv] using hc.inv₀ (fun x => inv_ne_zero (chart_pos x).ne')
-
-lemma tangent_discont :
-    ¬ Continuous (fun p : ℝ × ℝ => (d1ChartMap p.1, deriv d1ChartMap p.1 * p.2)) := by
-  intro h
-  apply chart_discont
-  have hc : Continuous (fun x : ℝ => (x, (1 : ℝ))) := continuous_id.prodMk continuous_const
-  simpa [Function.comp_def] using h.snd.comp hc
-
-lemma regular (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (k : ℕ) (hk : 1 ≤ k) (f : E → F)
-    (hf : ∀ m : ℕ, m < k → Differentiable ℝ (iteratedFDeriv ℝ m f)) :
-    ContDiff ℝ ((k - 1 : ℕ) : ℕ∞) f := by
-  rw [contDiff_iff_continuous_differentiable]
-  constructor
-  · intro m hm
-    have hm' : m ≤ k - 1 := by exact_mod_cast hm
-    exact (hf m (by omega)).continuous
-  · intro m hm
-    have hm' : m < k - 1 := by exact_mod_cast hm
-    exact hf m (by omega)
-
-end Oscillation
-
-open Oscillation
-
+open WildSine in
 theorem OMA.solution : type_of% @OMA.S_mo_322437.main := by
-  refine ⟨⟨chart, fun _ => rfl, chart_diff, fun y => (inverse_deriv y).differentiableAt,
-    ?_, inverse_not_smooth⟩, ⟨noninj_diff, noninj_zero, fails_inj⟩, tangent_discont, regular⟩
-  exact fun h => chart_discont h.continuous_deriv_one
+  have c : Differentiable ℝ d1ChartMap := fun x => (C x).differentiableAt
+  have n : Differentiable ℝ d1NonInjMap := fun x => (N x).differentiableAt
+  let φ := ((strictMono_of_deriv_pos P).orderIsoOfSurjective _ (c.continuous.surjective
+    (tendsto_atTop_mono (fun x => by simp only [id]; linarith [abs_le.1 (B x)]) (tendsto_atTop_add_const_right _ (-1) tendsto_id))
+    (tendsto_atBot_mono (fun x => by simp only [id]; linarith [abs_le.1 (B x)]) (tendsto_atBot_add_const_right _ 1 tendsto_id)))).toHomeomorph
+  have i y : HasDerivAt φ.symm (deriv d1ChartMap (φ.symm y))⁻¹ y :=
+    (c _).hasDerivAt.of_local_left_inverse φ.symm.continuous.continuousAt (P _).ne' (.of_forall φ.apply_symm_apply)
+  have d : ¬ ContDiff ℝ 1 φ := fun h => D h.continuous_deriv_one
+  refine ⟨⟨φ, fun _ => rfl, c, fun y => (i y).differentiableAt, d, fun h => d (φ.symm.contDiff_symm_deriv (fun y => inv_ne_zero (P _).ne') i h)⟩, ⟨n, by simpa using N 0, fun ε h hi => ?_⟩,
+    fun h => D (by simpa [Function.comp_def] using h.snd.comp (Continuous.prodMk_left 1)), fun E _ _ F _ _ k hk f h => contDiff_of_differentiable_iteratedFDeriv fun m hm => h m (by have := Nat.cast_le.1 hm; omega)⟩
+  rcases n.continuous.continuousOn.strictMonoOn_of_injOn_Ioo (neg_lt_self h) hi with hm | hm
+  · have ⟨x, ⟨hs, hc⟩, h1, h2⟩ := (S.and_eventually (Ioo_mem_nhdsGT h)).exists
+    have := hm.monotoneOn.derivWithin_nonneg (x := x)
+    rw [derivWithin_of_mem_nhds (Ioo_mem_nhds (by linarith) h2), (N x).deriv, hs, hc] at this
+    norm_num [h1.ne'] at this
+  · have := hm.antitoneOn.derivWithin_nonpos (x := 0)
+    rw [derivWithin_of_mem_nhds (Ioo_mem_nhds (by linarith) h), (N 0).deriv] at this
+    norm_num at this

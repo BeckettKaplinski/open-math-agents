@@ -1,219 +1,137 @@
 import OMAStatements.S_mo_84620
 
-open OMA.S_mo_84620 Matrix
-open DihedralGroup IsLocalRing
+open OMA.S_mo_84620 Matrix DihedralGroup IsLocalRing
 
-namespace OMA_Helpers
+-- Counterexample: the dihedral group of order 8 in GL 2 over Z localized at 3 (universal ring) and A = Z / 9.
+-- rep 0 is the integral representation and rep 1 its conjugate by the shear (1 3; 0 1), equal to rep 0 modulo 3
+-- but not modulo 9, so no relative strict equivalence over A can exist.
+namespace DihedralNine
 noncomputable section
 universe u v w x
 
-abbrev D := DihedralGroup 4
-abbrev G := ULift.{u} D
+abbrev G := ULift.{u} (DihedralGroup 4)
 
-def mats : D → Matrix (Fin 2) (Fin 2) ℤ
-  | r i => ![!![1,0;0,1], !![0,1;-1,0], !![-1,0;0,-1], !![0,-1;1,0]] i
-  | sr i => ![!![1,0;0,-1], !![0,1;1,0], !![-1,0;0,1], !![0,-1;-1,0]] i
+def mats (a : ℤ) : DihedralGroup 4 → Matrix (Fin 2) (Fin 2) ℤ
+  | r i => !![-a, a ^ 2 + 1; -1, a] ^ i.val
+  | sr i => !![1, -2 * a; 0, -1] * !![-a, a ^ 2 + 1; -1, a] ^ i.val
 
-def base : G →* Matrix (Fin 2) (Fin 2) ℤ where
-  toFun g := mats g.down
-  map_one' := by change mats (r 0) = 1; decide
-  map_mul' := by
-    have h : ∀ a b : D, mats (a * b) = mats a * mats b := by decide
-    exact fun a b => h a.down b.down
+def rep (c : Fin 2) (S : Type*) [CommRing S] : G →* GL (Fin 2) S :=
+  (GeneralLinearGroup.map (Int.castRingHom S)).comp ((MonoidHom.toHomUnits {
+    toFun := mats (3 * c.val)
+    map_one' := by decide +revert +kernel
+    map_mul' := by decide +revert +kernel }).comp ⟨⟨ULift.down, rfl⟩, fun _ _ => rfl⟩)
 
-def rep (S : Type*) [CommRing S] : G →* GL (Fin 2) S :=
-  (GeneralLinearGroup.map (Int.castRingHom S)).comp (MonoidHom.toHomUnits base)
-
-lemma natural {S T : Type*} [CommRing S] [CommRing T] (f : S →+* T) (g : G) :
-    GeneralLinearGroup.map f (rep S g) = rep T g := by
-  apply Units.ext
-  ext i j
+lemma natural {S T : Type*} [CommRing S] [CommRing T] (f : S →+* T) (c) (g : G) :
+    GeneralLinearGroup.map f (rep c S g) = rep c T g := by
+  ext
   exact map_intCast f _
 
--- The universal ring is the localization of the integers at 3.
 abbrev K := ULift.{v} (ZMod 3)
 abbrev A := ULift.{w} (ZMod 9)
-abbrev p := RingHom.ker (Int.castRingHom (ZMod 3))
+abbrev Z := ULift.{w} ℤ
+
+instance {T : Type*} [CommRing T] : Subsingleton (Z.{w} →+* T) :=
+  ⟨fun f g => RingHom.ext fun z => (map_intCast f z.down).trans (map_intCast g z.down).symm⟩
+
+abbrev c (T : Type*) [CommRing T] : Z.{w} →+* T := (Int.castRingHom T).comp ULift.ringEquiv.toRingHom
+
+abbrev p := RingHom.ker (c.{w} (ZMod 3))
 instance : p.IsPrime := RingHom.ker_isPrime _
-abbrev R := ULift.{w} (Localization.AtPrime p)
+abbrev R := Localization.AtPrime p.{w}
 
-instance : IsLocalRing A := by
-  have : Fact (1 < 9) := ⟨by decide⟩
-  have : IsLocalRing (ZMod 9) := by
-    refine of_isUnit_or_isUnit_one_sub_self fun a => ?_
-    have h : ∀ a : ZMod 9, ∃ b : ZMod 9, a * b = 1 ∨ (1 - a) * b = 1 := by decide
-    obtain ⟨b, hb|hb⟩ := h a
-    · exact .inl (IsUnit.of_mul_eq_one _ hb)
-    · exact .inr (IsUnit.of_mul_eq_one _ hb)
-  exact ULift.ringEquiv.symm.isLocalRing
-
-instance : IsLocalRing R :=
-  ULift.ringEquiv.symm.isLocalRing
 instance : IsNoetherianRing R :=
-  isNoetherianRing_of_ringEquiv (Localization.AtPrime p) ULift.ringEquiv.symm
-instance : IsLocalization p.primeCompl R :=
-  IsLocalization.isLocalization_of_algEquiv _ ULift.algEquiv.symm
+  have := isNoetherianRing_of_ringEquiv ℤ ULift.ringEquiv.symm
+  IsLocalization.isNoetherianRing p.primeCompl _ this
 
-lemma castOnto {n : ℕ} (a : ULift (ZMod n)) : ∃ z : ℤ, (z : ULift (ZMod n)) = a := by
-  obtain ⟨z,h⟩ := ZMod.intCast_surjective a.down
-  exact ⟨z, ULift.ringEquiv.injective ((map_intCast ULift.ringEquiv z).trans h)⟩
+instance : IsLocalRing A :=
+  have : Nontrivial A := ⟨0, 1, by decide⟩
+  .of_isUnit_or_isUnit_one_sub_self (by simp_rw [isUnit_iff_exists_inv]; decide +kernel)
 
-lemma uniq {T : Type*} [CommRing T] (f g : R →+* T) : f = g :=
-  IsLocalization.ringHom_ext p.primeCompl (Subsingleton.elim _ _)
+instance {T : Type*} [CommRing T] : Subsingleton (R.{w} →+* T) :=
+  ⟨fun _ _ => IsLocalization.ringHom_ext p.primeCompl (Subsingleton.elim _ _)⟩
 
-def residueIso {S : Type*} [CommRing S] [IsLocalRing S] (f : S →+* K.{v}) :
-    ResidueField S ≃+* K.{v} := by
-  have hf : Function.Surjective f := fun y => by
-    obtain ⟨z, rfl⟩ := castOnto y
-    exact ⟨z, map_intCast f z⟩
-  exact (Ideal.quotEquivOfEq (ker_eq_maximalIdeal f hf).symm).trans
-    (RingHom.quotientKerEquivOfSurjective hf)
+def iso {S : Type*} [CommRing S] [IsLocalRing S] (f : S →+* ZMod 3) : ResidueField S ≃+* K.{v} :=
+  have h := ZMod.ringHom_surjective f
+  (Ideal.quotEquivOfEq (ker_eq_maximalIdeal f h).symm).trans
+    ((RingHom.quotientKerEquivOfSurjective h).trans ULift.ringEquiv.symm)
 
 def eA : ResidueField A ≃+* K :=
-  residueIso (RingHom.ulift (ZMod.castHom (by decide : 3 ∣ 9) (ZMod 3)))
+  iso ((ZMod.castHom (by decide : 3 ∣ 9) _).comp ULift.ringEquiv.toRingHom)
+
+def eR : ResidueField R ≃+* K :=
+  iso (IsLocalization.lift (M := p.primeCompl) (g := c _) fun y => .mk0 _ y.2)
 
 def toCoeff {T : Type*} [CommRing T] [IsLocalRing T] (e : ResidueField T ≃+* K.{v}) :
-    R →+* T :=
-  IsLocalization.lift (M := p.primeCompl) (g := Int.castRingHom T) fun y =>
-    (residue_ne_zero_iff_isUnit _).mp fun h => y.property (show (y.val : ZMod 3) = 0 by
-      change residue T (y.val : T) = 0 at h
-      simpa using congrArg (ULift.ringEquiv.toRingHom.comp e.toRingHom) h)
+    R.{w} →+* T :=
+  IsLocalization.lift (M := p.primeCompl) (g := c _) fun y => (residue_ne_zero_iff_isUnit _).1 fun h => y.2 <|
+    (DFunLike.congr_fun (Subsingleton.elim _ ((ULift.ringEquiv.toRingHom.comp (residueToField e)).comp (c T))) y.1).trans ((congrArg (fun x => ULift.ringEquiv (e x)) h).trans (by simp))
 
-def eR : ResidueField R ≃+* K.{v} :=
-  residueIso ((residueToField eA.{0,v}).comp (toCoeff eA.{0,v}))
-
--- The two reflections allow us to isolate and interchange the coordinates.
-lemma irr : AbsolutelyIrreducible (rep K.{v}) := by
+lemma irr : AbsolutelyIrreducible (rep 0 K.{v}) := by
   intro L _ _ W h
   simp only [natural] at h
-  have swap (z : Fin 2 → L) (hz : z ∈ W) : ![z 1,z 0] ∈ W := by
-    have H := h ⟨sr 1⟩ z hz
-    change ((!![0,1;1,0] : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom L)) *ᵥ z ∈ W at H
-    simpa [mulVec, dotProduct, Fin.sum_univ_two, funext_iff, Fin.forall_fin_two] using H
-  refine or_iff_not_imp_left.mpr fun hn => ?_
-  obtain ⟨z,hz,hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hn
-  obtain ⟨y,hy,hy0⟩ : ∃ y ∈ W, y 0 ≠ 0 := by
-    by_cases h0 : z 0 = 0
-    · refine ⟨_,swap z hz,fun h1 => hne ?_⟩
-      change z 1 = 0 at h1
-      ext i
-      fin_cases i <;> assumption
-    exact ⟨z,hz,h0⟩
-  have h2 : (2 : L) ≠ 0 := by
-    have hK : (2 : K.{v}) ≠ 0 := by decide
-    simpa only [map_ofNat] using (map_ne_zero (algebraMap K.{v} L)).mpr hK
-  have he : ![(1 : L),0] ∈ W := by
-    have hw := h ⟨sr 0⟩ y hy
-    change ((!![1,0;0,-1] : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom L)) *ᵥ y ∈ W at hw
-    have hm := W.smul_mem (2 * y 0)⁻¹ (W.add_mem hy hw)
-    convert hm using 1
+  have swap (z : Fin 2 → L) (hz : z ∈ W) : ![z 1, z 0] ∈ W := by
+    convert h ⟨sr 1⟩ z hz
     ext i
-    fin_cases i <;> simp [vecHead, vecTail, ← two_mul]
-    field_simp
-  refine top_unique fun a _ => ?_
-  convert W.add_mem (W.smul_mem (a 0) he) (W.smul_mem (a 1) (swap _ he)) using 1
-  ext i
-  fin_cases i <;> simp
+    fin_cases i <;> simp [rep, mats, show (1 : ZMod 4).val = 1 from rfl]
+  have key (y) (hy : y ∈ W) (h0 : y 0 ≠ 0) : W = ⊤ := by
+    have h2 : (2 : L) ≠ 0 :=
+      fun h => (by decide : (2 : K.{v}) ≠ 0) ((algebraMap K L).injective (by rw [map_ofNat, map_zero, h]))
+    have he : ![1, 0] ∈ W := by
+      convert W.smul_mem (2 * y 0)⁻¹ (W.add_mem hy (h ⟨sr 0⟩ y hy))
+      ext i
+      fin_cases i <;> simp [rep, mats, vecHead, vecTail]
+      field_simp
+      ring
+    refine top_unique fun a _ => ?_
+    convert W.add_mem (W.smul_mem (a 0) he) (W.smul_mem (a 1) (swap _ he)) using 1
+    ext i
+    fin_cases i <;> simp
+  refine or_iff_not_imp_left.2 fun hn => ?_
+  have ⟨z, hz, hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hn
+  by_cases h0 : z 0 = 0
+  · exact key _ (swap z hz) fun h1 => hne (by ext i; fin_cases i <;> assumption)
+  · exact key z hz h0
 
 lemma classify {S : Type*} [CommRing S] [IsLocalRing S] {e : ResidueField S ≃+* K.{v}}
-    {σ : G →* GL (Fin 2) S} (h : IsLifting e (rep K.{v}) σ) :
-    StrictEquiv e σ ((GeneralLinearGroup.map (toCoeff e)).comp (rep R)) := by
-  rw [show (GeneralLinearGroup.map (toCoeff e)).comp (rep R) = rep S from
-    MonoidHom.ext (natural _)]
-  -- The negative of the sum reduces to the identity since -8 = 1 modulo 3.
-  let T := fun g => σ g * (rep S g)⁻¹
-  let P : Matrix (Fin 2) (Fin 2) S := -∑ g, (T g).val
+    {σ : G →* GL (Fin 2) S} (h : IsLifting e (rep 0 K.{v}) σ) :
+    StrictEquiv e σ ((GeneralLinearGroup.map (toCoeff.{v,w} e)).comp (rep 0 R)) := by
+  rw [show (GeneralLinearGroup.map (toCoeff e)).comp (rep 0 R) = rep 0 S from MonoidHom.ext (natural _ _)]
+  let P := ∑ g, -(σ g * (rep 0 S g)⁻¹).val
   let f := residueToField e
-  have ht (g) : f.mapMatrix (T g).val = 1 := by
-    change (GeneralLinearGroup.map f (σ g * (rep S g)⁻¹)).val = _
-    rw [map_mul, map_inv, natural, show GeneralLinearGroup.map f (σ g) = _ from h g,
-      mul_inv_cancel, Units.val_one]
   have hp : f.mapMatrix P = 1 := by
-    simp only [P, map_neg, map_sum, ht, Finset.sum_const, Finset.card_univ,
-      Fintype.card_ulift, DihedralGroup.card, show 2 * 4 = 8 by rfl]
-    rw [← Nat.cast_smul_eq_nsmul K.{v}, ← neg_smul]
-    rw [show -((8 : ℕ) : K.{v}) = 1 by decide, one_smul]
+    have ht (g) : f.mapMatrix (σ g * (rep 0 S g)⁻¹).val = 1 := by
+      change (GeneralLinearGroup.map f (σ g * (rep 0 S g)⁻¹)).val = _
+      rw [map_mul, map_inv, natural, h, mul_inv_cancel, Units.val_one]
+    simp only [P, map_sum, map_neg, ht]
+    decide
   have hu : IsUnit P := by
-    rw [isUnit_iff_isUnit_det, ← residue_ne_zero_iff_isUnit]
-    intro he
-    have hh : f P.det = 0 := by
-      change e (residue S _) = 0
-      rw [he, map_zero]
-    rw [RingHom.map_det, hp, det_one] at hh
-    exact one_ne_zero hh
-  refine ⟨hu.unit, Units.ext hp, fun g => ?_⟩
-  apply eq_mul_inv_iff_mul_eq.mpr
-  apply Units.ext
-  change (σ g).val * P = P * (rep S g).val
-  unfold P
-  rw [mul_neg, neg_mul, Finset.mul_sum, Finset.sum_mul]
-  congr 1
-  refine Fintype.sum_equiv (Equiv.mulLeft g) _ _ fun a => ?_
-  change (σ g * T a).val = (T (g * a) * rep S g).val
-  simp [T, mul_assoc]
+    have : IsLocalHom f := RingHom.isLocalHom_comp _ _
+    exact (isUnit_iff_isUnit_det _).2 (isUnit_of_map_unit f _ (by simp [f.map_det, hp]))
+  refine ⟨hu.unit, Units.ext hp, fun g => eq_mul_inv_iff_mul_eq.2 (Units.ext ?_)⟩
+  simp only [Units.val_mul, IsUnit.unit_spec, P, Finset.mul_sum, Finset.sum_mul]
+  exact Fintype.sum_equiv (.mulLeft g) _ _ fun a => by simp [mul_assoc]
 
-lemma coeff {T : Type*} [CommRing T] [IsLocalRing T] (e : ResidueField T ≃+* K) :
-    CoeffHom eR e (toCoeff e) :=
-  fun a => DFunLike.congr_fun (uniq ((residueToField e).comp (toCoeff e)) (residueToField eR)) a
+lemma co {T : Type*} [CommRing T] [IsLocalRing T] (e : ResidueField T ≃+* K) : CoeffHom eR e (toCoeff e) :=
+  DFunLike.congr_fun (Subsingleton.elim ((residueToField e).comp (toCoeff e)) (residueToField eR))
 
-lemma absolute : IsUniversalAbsolute eR (rep K) (rep R) :=
-  ⟨natural _, fun _ _ _ _ e _ h => ⟨toCoeff e, ⟨coeff e, classify h⟩, fun _ _ => uniq _ _⟩⟩
+lemma li : IsLifting eA (rep 0 K) (rep 1 A) := fun g => by
+  rw [natural]
+  decide +revert +kernel
 
--- Conjugate by an integral shear which is the identity modulo 3.
-def shear (S : Type*) [CommRing S] : GL (Fin 2) S :=
-  GeneralLinearGroup.map (Int.castRingHom S)
-    ⟨!![1,3;0,1], !![1,-3;0,1], by decide, by decide⟩
-
-def twist (S : Type*) [CommRing S] : G →* GL (Fin 2) S :=
-  (MulAut.conj (shear S)).toMonoidHom.comp (rep S)
-
-lemma twist_map {S T : Type*} [CommRing S] [CommRing T] (f : S →+* T) (g : G) :
-    GeneralLinearGroup.map f (twist S g) = twist T g := by
-  change GeneralLinearGroup.map f (shear S * rep S g * (shear S)⁻¹) = _
-  have hs : GeneralLinearGroup.map f (shear S) = shear T := by
-    apply Units.ext
-    ext i j
-    exact map_intCast f _
-  rw [map_mul, map_mul, map_inv, hs, natural]
-  rfl
-
-lemma lifts : IsLifting eA (rep K.{v}) (twist A) := by
-  intro g
-  rw [twist_map]
-  change shear K.{v} * rep K.{v} g * (shear K.{v})⁻¹ = _
-  simp [show shear K.{v} = 1 by apply Units.ext; decide]
-
-lemma traces : TraceGenerates (twist A) := by
-  refine top_unique fun a _ => ?_
-  obtain ⟨z, rfl⟩ := castOnto a
-  exact intCast_mem _ z
-
-def changeLevel : A.{x} →+* A.{w} :=
-  ULift.ringEquiv.symm.toRingHom.comp ULift.ringEquiv.toRingHom
-
-lemma compat : CoeffHom eA eA changeLevel := by
-  intro a
-  obtain ⟨z, rfl⟩ := castOnto a
-  simp only [map_intCast]
-
--- Over the identity of ZMod 9, relative conjugacy forces equality.
-lemma impossible {f : A.{x} →+* A.{w}} {r : R →+* A.{w}}
-    (h : IsUniversalRelative eR eA (rep K) (twist A.{w}) (rep R) r f) : False := by
-  obtain ⟨g, ⟨_, _, P, hP, hg⟩, _⟩ := h (twist A.{x}) lifts (twist_map f)
-  have he := congrArg (GeneralLinearGroup.map f) (hg ⟨sr 0⟩)
-  rw [twist_map, map_mul, map_mul, map_inv, hP, MonoidHom.comp_apply, natural, natural,
-    one_mul, inv_one, mul_one] at he
-  -- The upper right entry of the conjugated reflection is -6, hence 3 modulo 9.
-  have hh := congrArg (fun M : GL (Fin 2) A.{w} => M.val 0 1) he
-  exact (by decide : (3 : ZMod 9) ≠ 0) (congrArg ULift.down hh)
+lemma cst (a : A) : ∃ n : ℕ, n = a := ⟨a.down.val, ULift.ext _ _ (ZMod.natCast_zmod_val _)⟩
 
 end
-end OMA_Helpers
-open OMA_Helpers
+end DihedralNine
 
+open DihedralNine in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_84620.main) := by
   intro H
-  let : TopologicalSpace D := ⊥
-  let : DiscreteTopology D := ⟨rfl⟩
-  exact impossible (H K 2 G (rep _) (isOpen_discrete _) irr A eA _ lifts traces R eR _
-    absolute _ (coeff eA) (classify lifts) A eA _ compat)
+  let : TopologicalSpace (DihedralGroup 4) := ⊥
+  let : DiscreteTopology (DihedralGroup 4) := ⟨rfl⟩
+  let F : A →+* A := RingHom.ulift (.id _)
+  have ⟨g, ⟨_, _, P, hP, hg⟩, _⟩ := H K 2 G (rep 0 _) (isOpen_discrete _) irr A eA _ li (top_unique fun a _ => by obtain ⟨n, rfl⟩ := cst a; exact natCast_mem _ n) R eR _
+    ⟨natural _ _, fun _ _ _ _ e _ h => ⟨toCoeff e, ⟨co e, classify h⟩, fun _ _ => Subsingleton.elim _ _⟩⟩ _ (co eA) (classify li) A eA F (fun a => by obtain ⟨n, rfl⟩ := cst a; simp only [map_natCast]) (rep 1 _) li (natural _ _)
+  have he := congrArg (GeneralLinearGroup.map F) (hg ⟨sr 0⟩)
+  rw [map_mul, map_mul, map_inv, hP, MonoidHom.comp_apply, natural, natural, natural, one_mul, inv_one, mul_one] at he
+  revert he
+  decide +kernel

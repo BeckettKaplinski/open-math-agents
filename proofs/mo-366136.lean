@@ -1,208 +1,113 @@
 import OMAStatements.S_mo_366136
+-- The dyadic partial sums at s = 1 telescope (lemma E), so the signed error is computed by finite induction.
+open OMA.S_mo_366136 Finset
 
-noncomputable section
-open Filter
-open scoped Topology
-namespace OMA.S_mo_366136
+theorem W (r : ℕ) : ∀ n, ‖weights r n‖ ≤ 1 := by
+  induction r with
+  | zero => simp [weights]
+  | succ r h =>
+    intro n
+    have k : ‖delayed (weights r) n‖ ≤ 1 := by cases n <;> simp [delayed, h]
+    rw [weights, norm_div]
+    grw [norm_sub_le, norm_mul, h, k]
+    norm_num
 
-theorem weights_bounded (r n : ℕ) : ‖weights r n‖ ≤ 1 := by
-  induction r generalizing n with
-  | zero => simp [weights,norm_pow]
-  | succ r ih =>
-    have hd : ‖delayed (weights r) n‖ ≤ 1 := by cases n <;> simp [delayed,ih]
-    rw [weights,norm_div]
-    rw [show ‖(3:ℂ)‖ = 3 by norm_num,div_le_iff₀ (by norm_num)]
-    calc
-      _ ≤ ‖weights r n‖ + ‖2 * delayed (weights r) n‖ := norm_sub_le _ _
-      _ ≤ _ := by rw [norm_mul,show ‖(2:ℂ)‖ = 2 by norm_num]; linarith [ih n]
-
-theorem stationary_tail (r n : ℕ) (h : r ≤ n) : weights r n = (-1)^n := by
-  induction r generalizing n with
-  | zero => rfl
-  | succ r ih =>
-    obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-    change (weights r (m+1) - 2*weights r m)/3 = _
-    rw [ih _ (by omega),ih _ (by omega),pow_succ]
+theorem T (r) : ∀ n, r ≤ n → weights r n = (-1)^n := by
+  induction r with
+  | zero => exact fun _ _ ↦ rfl
+  | succ r h =>
+    rintro (_ | n) k
+    · omega
+    simp [weights, delayed, h n (by omega), h (n+1) (by omega)]
     ring
 
-theorem generating_sum (r : ℕ) (z : ℂ) (hz : ‖z‖ < 1) :
-    HasSum (fun n => weights r n * z^n) (generating r z) := by
+theorem H (r) {z : ℂ} (h : ‖z‖ < 1) : HasSum (fun n ↦ weights r n * z^n) (generating r z) := by
   induction r with
-  | zero =>
-    have h := hasSum_geometric_of_norm_lt_one (by simpa using hz : ‖-z‖<1)
-    rw [show generating 0 z = (1-(-z))⁻¹ by simp [generating]]
-    apply h.congr_fun; intro n
-    change (-1:ℂ)^n*z^n = (-z)^n
-    rw [← mul_pow,neg_one_mul]
-  | succ r ih =>
-    have hd : HasSum (fun n => delayed (weights r) n * z^n) (z*generating r z) := by
+  | zero => simpa [generating, weights, ← mul_pow] using hasSum_geometric_of_norm_lt_one (ξ := -z) (by simpa)
+  | succ r i =>
+    have k : HasSum (fun n ↦ delayed (weights r) n * z^n) (z * generating r z) := by
       rw [← hasSum_nat_add_iff' 1]
-      simpa [delayed,pow_succ,mul_comm z,mul_assoc] using ih.mul_right z
-    have hs := (ih.sub (hd.mul_left 2)).mul_right (3:ℂ)⁻¹
-    have heq : generating (r+1) z = (generating r z - 2*(z*generating r z))*3⁻¹ := by
-      unfold generating; rw [pow_succ]; ring
-    rw [heq]; apply hs.congr_fun; intro n; dsimp [weights]; ring
+      simpa [delayed, pow_succ, mul_comm z, mul_assoc] using i.mul_right z
+    rw [show generating (r+1) z = (generating r z - 2 * (z * generating r z)) / 3 by rw [generating, generating]; ring]
+    exact ((i.sub (k.mul_left 2)).div_const 3).congr_fun fun n ↦ by
+      simp [weights]
+      ring
 
-theorem coeff_dyadic (r m : ℕ) : coefficient r (2^m) = weights r m := by
-  simp [coefficient,Nat.log_pow (by decide : 1<2)]
+theorem D (r m s) : LSeries.term (coefficient r) s (2^m) = weights r m * zvar s^m := by
+  have := Complex.natCast_cpow_natCast_mul 2 m s
+  simp_all [coefficient, Nat.log_pow, zvar, ← Complex.cpow_nat_mul, Complex.cpow_neg, div_eq_mul_inv]
 
-theorem coeff_bound (r n : ℕ) : ‖coefficient r n‖ ≤ 1 := by
-  unfold coefficient; split <;> simp [weights_bounded]
+theorem O {r s n} (h : 2^Nat.log 2 n ≠ n) : LSeries.term (coefficient r) s n = 0 := by
+  simp [LSeries.term_def, coefficient, h]
 
-theorem dyadic_term (r m : ℕ) (s : ℂ) :
-    LSeries.term (coefficient r) s (2^m) = weights r m * zvar s^m := by
-  rw [LSeries.term_of_ne_zero (by positivity),coeff_dyadic]
-  push_cast
-  have h : ((2:ℂ)^m)^s = ((2:ℂ)^s)^m := by
-    simpa only [Nat.cast_ofNat] using (Complex.natCast_cpow_natCast_mul 2 m s).symm.trans
-      (Complex.cpow_nat_mul (2:ℕ) m s)
-  rw [h,zvar,Complex.cpow_neg,inv_pow,div_eq_mul_inv]
+theorem Z : zvar 1 = 1/2 := by simp [zvar, Complex.cpow_neg]
 
-theorem outside (r : ℕ) (s : ℂ) (n : ℕ) (h : n ∉ Set.range (fun m : ℕ => 2^m : ℕ → ℕ)) :
-    LSeries.term (coefficient r) s n = 0 := by
-  have hn : 2^(Nat.log 2 n) ≠ n := fun he => h ⟨_,he⟩
-  simp [LSeries.term,coefficient,hn]
+theorem Y : AnalyticAt ℂ zvar 1 := analyticAt_const.cpow analyticAt_id.neg (by simp)
 
-theorem zvar_norm {s : ℂ} (hs : 0 < s.re) : ‖zvar s‖<1 := by
-  change ‖((2:ℝ):ℂ)^(-s)‖ < 1
-  rw [Complex.norm_cpow_eq_rpow_re_of_pos (by norm_num),Complex.neg_re]
-  exact Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (neg_lt_zero.mpr hs)
+theorem E (r M) (h : r ≤ M + 1) : generating r (1/2) - ∑ m ∈ range (M+1), weights r m * (1/2)^m = (-1/2)^(M+1) * (2/3) := by
+  cases r with
+  | zero =>
+    clear h
+    induction M with
+    | zero => norm_num [generating, weights]
+    | succ M h =>
+      rw [sum_range_succ, ← sub_sub, h, weights, ← mul_pow]
+      ring
+  | succ r =>
+    have : ∑ m ∈ range (M+1), weights (r+1) m * (1/2)^m = weights r M * (1/2)^M / 3 := by
+      clear h
+      induction M with
+      | zero => simp [weights, delayed]
+      | succ M h =>
+        rw [sum_range_succ, h]
+        simp [weights, delayed]
+        ring
+    rw [this, T r M (by omega), ← mul_pow]
+    simp [generating]
+    ring
 
-theorem series_sum (r : ℕ) (s : ℂ) (hs : 0 < s.re) :
-    LSeriesHasSum (coefficient r) s (value r s) := by
-  have inj : Function.Injective (fun m : ℕ => (2:ℕ)^m) :=
-    (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective
-  apply (inj.hasSum_iff (outside r s)).mp
-  simpa only [Function.comp_def,dyadic_term,value] using generating_sum r (zvar s) (zvar_norm hs)
+theorem P (r M) : partialSum (coefficient r) (2^M) = ∑ m ∈ range (M+1), weights r m * (1/2)^m := by
+  refine (sum_of_injOn (2^·) (Nat.pow_right_injective le_rfl).injOn (fun m h ↦ ?_) (fun n h k ↦ O fun e ↦ k ⟨_, ?_, e⟩) fun m _ ↦ by rw [D, Z]).symm
+  · simp at *
+    exact Nat.pow_le_pow_right two_pos h
+  · simp at *
+    exact (Nat.pow_le_pow_iff_right one_lt_two).1 (e.trans_le h)
 
-theorem zvar_one : zvar 1 = (1/2:ℂ) := by simp [zvar,Complex.cpow_neg]
+theorem C (s : ℂ) (n) (h : n ∉ ({1, 2} : Finset ℕ)) : LSeries.term correction s n = 0 := by
+  simp_all [LSeries.term_def, correction]
 
-theorem partial_dyadic (r M : ℕ) : partialSum (coefficient r) (2^M) =
-    ∑ m ∈ Finset.range (M+1), weights r m * (1/2:ℂ)^m := by
-  classical
-  let f := LSeries.term (coefficient r) 1
-  let s := (Finset.range (M+1)).image (fun m : ℕ => (2:ℕ)^m)
-  have inc : s ⊆ Finset.range (2^M+1) := by
-    intro n hn
-    obtain ⟨m,hm,rfl⟩ := Finset.mem_image.mp hn
-    have hm' : m ≤ M := by simpa using hm
-    exact Finset.mem_range_succ_iff.mpr (Nat.pow_le_pow_right (by decide) hm')
-  change ∑ n ∈ Finset.range _, f n = _
-  rw [← Finset.sum_subset inc]
-  · unfold s; rw [Finset.sum_image]
-    · simp only [f,dyadic_term,zvar_one]
-    · exact fun _ _ _ _ h => (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective h
-  · intro n hn hns
-    apply outside
-    rintro ⟨m,rfl⟩
-    apply hns
-    apply Finset.mem_image.mpr
-    refine ⟨m,?_,rfl⟩
-    apply Finset.mem_range_succ_iff.mpr
-    exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).le_iff_le.mp
-      (Finset.mem_range_succ_iff.mp hn)
+theorem B (s : ℂ) : ∑ n ∈ {1, 2}, LSeries.term correction s n = bump s := by
+  simp [LSeries.term_def, correction, bump, zvar, Complex.cpow_neg]
+  ring
 
-theorem zanalytic : AnalyticAt ℂ zvar 1 := by
-  change AnalyticAt ℂ (fun s : ℂ => (2:ℂ)^(-s)) 1
-  simp only [Complex.cpow_def_of_ne_zero (by norm_num : (2:ℂ)≠0)]
-  fun_prop
-
-theorem bump_analytic : AnalyticAt ℂ bump 1 :=
-  analyticAt_const.sub (analyticAt_const.mul zanalytic)
-
-theorem bump_one : bump 1 = 0 := by rw [bump,zvar_one]; norm_num
-
-theorem bump_deriv : HasDerivAt bump (Complex.log 2) 1 := by
-  have hz := (hasDerivAt_id (1:ℂ)).neg.const_cpow (c := (2:ℂ)) (Or.inl (by norm_num))
-  have h := (hz.const_mul 2).const_sub (1:ℂ)
-  change HasDerivAt bump (-(2 * (2 ^ (-1:ℂ) * Complex.log 2 * -1))) 1 at h
-  convert h using 1 <;> norm_num [Complex.cpow_neg_one] <;> ring
-
-theorem logtwo_ne : Complex.log 2 ≠ 0 := by
-  intro h
-  have := congrArg Complex.exp h
-  norm_num [Complex.exp_log] at this
-
-theorem local_order (r : ℕ) : AnalyticAt ℂ (value r) 1 ∧ analyticOrderAt (value r) 1 = r := by
-  let A : ℂ → ℂ := fun s => bump s / 3
-  let B : ℂ → ℂ := fun s => (1+zvar s)⁻¹
-  have ha : AnalyticAt ℂ A 1 := bump_analytic.div analyticAt_const (by norm_num)
-  have h0 : 1 + zvar 1 ≠ 0 := by rw [zvar_one]; norm_num
-  have hb : AnalyticAt ℂ B 1 := (analyticAt_const.add zanalytic).inv h0
-  have hv : value r = (A^r)*B := by funext s; simp [A,B,value,generating,bump,div_eq_mul_inv]
-  rw [hv]
-  refine ⟨(ha.pow r).mul hb,?_⟩
-  have hau : analyticOrderAt A 1 = 1 := by
-    apply ha.analyticOrderAt_eq_one_of_zero_deriv_ne_zero
-    · simp [A,bump_one]
-    · change deriv (fun s => bump s / 3) 1 ≠ 0
-      rw [(bump_deriv.div_const 3).deriv]; exact div_ne_zero logtwo_ne (by norm_num)
-  have hbu : analyticOrderAt B 1 = 0 := hb.analyticOrderAt_eq_zero.mpr (inv_ne_zero h0)
-  rw [analyticOrderAt_mul (ha.pow r) hb,analyticOrderAt_pow ha,hau,hbu]
+theorem A {F : ℂ → ℂ} (h : AnalyticAt ℂ F 1) (h0 : F 1 = 0) (h1 : deriv F 1 = 0) : AnalyticAt ℂ (F + bump) 1 ∧ analyticOrderAt (F + bump) 1 = 1 := by
+  have b : HasDerivAt bump _ 1 := (((hasDerivAt_id (1 : ℂ)).neg.const_cpow (c := 2) (.inl two_ne_zero)).const_mul 2).const_sub 1
+  have a : AnalyticAt ℂ (F + bump) 1 := h.add (analyticAt_const.sub (analyticAt_const.mul Y))
+  refine ⟨a, a.analyticOrderAt_eq_one_of_zero_deriv_ne_zero (by simp [h0, bump, Z]) ?_⟩
+  rw [(h.differentiableAt.hasDerivAt.add b).deriv, h1]
   simp
-
-theorem exact_tail (r M : ℕ) (h : r ≤ M+1) :
-    value r 1 - partialSum (coefficient r) (2^M) = (-1/2:ℂ)^(M+1) * (2/3) := by
-  rw [partial_dyadic]
-  have hs := generating_sum r (zvar 1) (zvar_norm (s := 1) (by norm_num))
-  change HasSum _ (value r 1) at hs
-  rw [zvar_one] at hs
-  have ht := (hasSum_nat_add_iff' (M+1)).mpr hs
-  have hg := (hasSum_geometric_of_norm_lt_one (by norm_num : ‖(-1/2:ℂ)‖<1)).mul_right
-    ((-1/2:ℂ)^(M+1))
-  have hr : HasSum (fun n : ℕ => weights r (n+(M+1)) * (1/2:ℂ)^(n+(M+1)))
-      (((1-(-1/2:ℂ))⁻¹) * (-1/2:ℂ)^(M+1)) := by
-    apply hg.congr_fun; intro n
-    rw [stationary_tail _ _ (by omega),← mul_pow,pow_add]
-    norm_num
-  rw [ht.unique hr]; ring
-
-theorem correction_term (s : ℂ) (n : ℕ) :
-    LSeries.term correction s n =
-      (if n=1 then 1 else 0) - (if n=2 then 2*zvar s else 0) := by
-  by_cases h : n=1
-  · subst n; simp [LSeries.term,correction]
-  by_cases h' : n=2
-  · subst n; simp [LSeries.term,correction,zvar,Complex.cpow_neg,div_eq_mul_inv]
-  simp [LSeries.term,correction,h,h']
-
-theorem correction_sum (s : ℂ) : LSeriesHasSum correction s (bump s) := by
-  exact ((hasSum_ite_eq (1:ℕ) (1:ℂ)).sub (hasSum_ite_eq (2:ℕ) (2*zvar s))).congr_fun
-    (correction_term s)
-
-theorem same_partial (a : ℕ → ℂ) {N : ℕ} (hN : 2 ≤ N) :
-    partialSum (a+correction) N = partialSum a N := by
-  simp only [partialSum,LSeries.term_add_apply,Finset.sum_add_distrib,correction_term,
-    Finset.sum_sub_distrib]
-  simp [Finset.sum_ite_eq',Finset.mem_range,zvar_one,show 1<N+1 by omega,
-    show 2<N+1 by omega]
-
-theorem alter_order (F : ℂ → ℂ) (hF : AnalyticAt ℂ F 1) (hF0 : F 1=0) (hD : deriv F 1=0) :
-    AnalyticAt ℂ (F+bump) 1 ∧ analyticOrderAt (F+bump) 1 = 1 := by
-  have ha := hF.add bump_analytic
-  refine ⟨ha,ha.analyticOrderAt_eq_one_of_zero_deriv_ne_zero (by simp [hF0,bump_one]) ?_⟩
-  rw [(hF.differentiableAt.hasDerivAt.add bump_deriv).deriv,hD,zero_add]
-  exact logtwo_ne
-
-theorem full :
-    (∀ (a : ℕ → ℂ) (F : ℂ → ℂ), AnalyticAt ℂ F 1 → F 1=0 → deriv F 1=0 →
-      (∀ s : ℂ, 1<s.re → LSeriesHasSum a s (F s)) →
-      (∀ s : ℂ, 1<s.re → LSeriesHasSum (a+correction) s ((F+bump) s)) ∧
-      AnalyticAt ℂ (F+bump) 1 ∧ analyticOrderAt (F+bump) 1 = 1 ∧
-      ∀ N : ℕ, 2≤N → partialSum (a+correction) N = partialSum a N) ∧
-    (∀ r : ℕ, (∀ n, ‖coefficient r n‖ ≤ 1) ∧
-      (∀ s : ℂ, 0<s.re → LSeriesHasSum (coefficient r) s (value r s)) ∧
-      AnalyticAt ℂ (value r) 1 ∧ analyticOrderAt (value r) 1 = r ∧
-      ∀ M : ℕ, r ≤ M+1 →
-        value r 1 - partialSum (coefficient r) (2^M) = (-1/2:ℂ)^(M+1) * (2/3)) := by
-  constructor
-  · intro a F ha hz hd hs
-    exact ⟨fun s h => (hs s h).add (correction_sum s),(alter_order F ha hz hd).1,
-      (alter_order F ha hz hd).2,fun _ h => same_partial a h⟩
-  · intro r
-    exact ⟨coeff_bound r,series_sum r,(local_order r).1,(local_order r).2,exact_tail r⟩
-
-end OMA.S_mo_366136
+  exact fun h ↦ by simpa [Complex.exp_log] using congr_arg Complex.exp h
 
 theorem OMA.solution : type_of% @OMA.S_mo_366136.main := by
-  exact OMA.S_mo_366136.full
+  refine ⟨fun a F h h0 h1 k ↦ ⟨fun s i ↦ (k s i).add (B s ▸ hasSum_sum_of_ne_finset_zero (C s)), and_assoc.1 ⟨A h h0 h1, fun N n ↦ ?_⟩⟩, fun r ↦ ⟨fun n ↦ ?_, fun s h ↦ ?_, and_assoc.1 ⟨?_, fun M h ↦ ?_⟩⟩⟩
+  · simp only [partialSum, LSeries.term_add_apply, sum_add_distrib]
+    rw [← sum_subset (s₁ := {1, 2}) (by simp [insert_subset_iff]; omega) fun n _ ↦ C 1 n, B]
+    simp [bump, Z]
+  · unfold coefficient
+    split <;> simp [W]
+  · refine ((Nat.pow_right_injective le_rfl).hasSum_iff fun n h ↦ O fun e ↦ h ⟨_, e⟩).1 ?_
+    simp only [Function.comp_def, D]
+    refine H r ?_
+    have := Complex.norm_natCast_cpow_of_pos two_pos (-s)
+    simp at this
+    rw [zvar, this]
+    exact Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 h)
+  · have b := A analyticAt_const (F := 0) rfl (by simp)
+    have c : 1 + zvar 1 ≠ 0 := by norm_num [Z]
+    have d : AnalyticAt ℂ (fun s ↦ (3^r * (1 + zvar s))⁻¹) 1 := (analyticAt_const.mul (analyticAt_const.add Y)).inv (by simpa)
+    rw [zero_add] at b
+    rw [show value r = bump^r * fun s ↦ (3^r * (1 + zvar s))⁻¹ by ext; simp [value, generating, bump, div_eq_mul_inv, mul_pow]; ring]
+    use (b.1.pow r).mul d
+    rw [analyticOrderAt_mul (b.1.pow r) d, analyticOrderAt_pow b.1, b.2, d.analyticOrderAt_eq_zero.2 (by simpa)]
+    simp
+  · rw [P, ← E r M h, value, Z]
