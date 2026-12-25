@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_508342
 import Mathlib
+-- Same truth-table invariant argument; golfed generator cases, endpoints by definitional unfolding, and the final contradiction via Subsingleton of Vertices 0.
 
 open OMA.S_mo_508342
 
@@ -49,54 +50,41 @@ lemma valid_gen {m n : ℕ} {g : Vertices m → Vertices n} (hg : Generator g) :
   | insert n b =>
     intro a f hf
     cases b
-    · exact ⟨a,le_rfl,0,(constants a).1,by intro t; simp [Function.comp_def],by simpa [Function.comp_def] using hf⟩
-    · refine ⟨a,le_rfl,255,(constants a).2,?_,by simpa [Function.comp_def] using hf⟩
-      have he : ∀ t : Fin 8, (255 : BitVec 8).getLsbD t.val = true := by decide
-      intro t
-      exact (he t).symm
-  | delete n =>
-    intro a f hf
-    obtain ⟨b,hab,v,hv,he,ht⟩ := hf
-    exact widen hab ht
+    · exact ⟨a,le_rfl,0,(constants a).1,by simp,by simpa [Function.comp_def] using hf⟩
+    · exact ⟨a,le_rfl,255,(constants a).2,fun t => by simp; revert t; decide,by simpa [Function.comp_def] using hf⟩
+  | delete n => exact fun a f ⟨b,hab,_,_,_,ht⟩ => widen hab ht
   | meet n =>
-    intro a f hf
-    obtain ⟨b,hab,v,hv,he,ht⟩ := hf
-    obtain ⟨c,hbc,w,hw,he',ht'⟩ := ht
+    intro a f ⟨b,hab,v,hv,he,c,hbc,w,hw,he',ht'⟩
     obtain ⟨i,rfl⟩ := List.mem_iff_get.mp hv
     obtain ⟨j,rfl⟩ := List.mem_iff_get.mp hw
     refine ⟨c,hab.trans hbc,_,(mergeTable a b c hab hbc i j).1,?_,?_⟩
     · intro t
       have hh := he' t
       change f (sample t) 1 = _ at hh
-      simp [Function.comp_def,he t,hh]
+      simp [he t,hh]
     · simpa [Function.comp_def] using ht'
   | join n =>
-    intro a f hf
-    obtain ⟨b,hab,v,hv,he,ht⟩ := hf
-    obtain ⟨c,hbc,w,hw,he',ht'⟩ := ht
+    intro a f ⟨b,hab,v,hv,he,c,hbc,w,hw,he',ht'⟩
     obtain ⟨i,rfl⟩ := List.mem_iff_get.mp hv
     obtain ⟨j,rfl⟩ := List.mem_iff_get.mp hw
     refine ⟨c,hab.trans hbc,_,(mergeTable a b c hab hbc i j).2,?_,?_⟩
     · intro t
       have hh := he' t
       change f (sample t) 1 = _ at hh
-      simp [Function.comp_def,he t,hh]
+      simp [he t,hh]
     · simpa [Function.comp_def] using ht'
   | shift hg ih =>
-    intro a f hf
-    obtain ⟨b,hab,v,hv,he,ht⟩ := hf
-    exact ⟨b,hab,v,hv,by simpa [Function.comp_def] using he,
-      by simpa [Function.comp_def] using ih b (fun x => Fin.tail (f x)) ht⟩
+    exact fun a f ⟨b,hab,v,hv,he,ht⟩ => ⟨b,hab,v,hv,by simpa using he,
+      by simpa [Function.comp_def] using ih b _ ht⟩
 
 lemma valid_id : Valid 0 (id : Vertices 3 → Vertices 3) := by
   refine ⟨1,by decide,170,by decide,?_,2,by decide,204,by decide,?_,3,by decide,240,by decide,?_,trivial⟩ <;> decide
 
-lemma valid_box_aux {n : ℕ} {f : Vertices 3 → Vertices n} (h : IsBoxMap 3 f) : Valid 0 f := by
+lemma valid_box {n : ℕ} (f : BoxMap 3 n) : Valid 0 f.val := by
+  obtain ⟨f, h⟩ := f
   induction h with
   | id => exact valid_id
   | push hf hg ih => exact valid_gen hg 0 _ ih
-
-lemma valid_box {n : ℕ} (f : BoxMap 3 n) : Valid 0 f.val := valid_box_aux f.property
 
 lemma headTable {n : ℕ} (f : BoxMap 3 (n+1)) :
     ∃ v ∈ allowed 0 3, ∀ t : Fin 8, f (sample t) 0 = v.getLsbD t.val := by
@@ -114,7 +102,7 @@ lemma shiftAux {m n : ℕ} {f : Vertices m → Vertices n} (h : IsBoxMap m f) :
   | push hf hg ih =>
     convert IsBoxMap.push ih (Generator.shift hg) using 1
     funext x
-    simp [Function.comp_def]
+    simp
 
 def shiftBox {m n : ℕ} (f : BoxMap m n) : BoxMap (m+1) (n+1) :=
   ⟨fun x => Fin.cons (x 0) (f.val (Fin.tail x)), shiftAux f.property⟩
@@ -192,19 +180,9 @@ lemma hom_preserves {n : ℕ} {f g : BoxMap (n+1) (n+1)} (hfg : ProductHomotopy 
   have hb := binaryCheck h ⟨i,by intro t; simpa [natural,disj_eval,mid_eval] using hev t⟩
     ⟨j,by intro t; simpa [natural,conj_eval,mid_eval] using hew t⟩
   have endpoint (b t : Bool) : h b t = (if t then g else f) (vtx n b) 0 := by
-    have he : (BoxMap.point t).comp (BoxMap.toPoint 0) = BoxMap.point t := by
-      apply Subtype.ext
-      funext x
-      rfl
     cases t
-    · have eq := congrArg (fun (v : BoxMap 0 (n+1)) => v e 0) (hf 0 (pt (vtx n b)))
-      rw [he] at eq
-      change h b false = f (pt (vtx n b) e) 0 at eq
-      simpa [pt_eval] using eq
-    · have eq := congrArg (fun (v : BoxMap 0 (n+1)) => v e 0) (hg 0 (pt (vtx n b)))
-      rw [he] at eq
-      change h b true = g (pt (vtx n b) e) 0 at eq
-      simpa [pt_eval] using eq
+    · exact (congrArg (fun v : BoxMap 0 (n+1) => v e 0) (hf 0 (pt (vtx n b)))).trans (congrArg (f · 0) (pt_eval _ e))
+    · exact (congrArg (fun v : BoxMap 0 (n+1) => v e 0) (hg 0 (pt (vtx n b)))).trans (congrArg (g · 0) (pt_eval _ e))
   simpa [endpoint,preserves] using hb
 
 lemma eqv_preserves {n : ℕ} {f g : BoxMap (n+1) (n+1)}
@@ -221,29 +199,10 @@ end OMA.P_mo_508342
 open OMA.P_mo_508342
 
 theorem OMA.solution : type_of% @OMA.S_mo_508342.main := by
-  intro n
-  cases n with
-  | zero =>
-    simp only [eq_self_iff_true,iff_true]
-    refine ⟨BoxMap.identity 0,?_⟩
-    have he : BoxMap.constant (BoxMap.identity 0) = BoxMap.identity 0 := by
-      apply Subtype.ext
-      funext x i
-      exact Fin.elim0 i
-    rw [he]
-    exact Relation.EqvGen.refl _
-  | succ n =>
-    constructor
-    · rintro ⟨p,hp⟩
-      have hh := eqv_preserves hp
-      have h := hh.mp (by intro b; rfl)
-      have h0 := h false
-      have h1 := h true
-      have he : BoxMap.toPoint (n+1) (vtx n false) = BoxMap.toPoint (n+1) (vtx n true) := by
-        funext i
-        exact Fin.elim0 i
-      change p (BoxMap.toPoint (n+1) (vtx n false)) 0 = false at h0
-      change p (BoxMap.toPoint (n+1) (vtx n true)) 0 = true at h1
-      rw [he,h1] at h0
-      contradiction
-    · omega
+  rintro (_ | n)
+  · exact iff_of_true ⟨BoxMap.identity 0, by
+      rw [show BoxMap.constant (BoxMap.identity 0) = BoxMap.identity 0 from Subtype.ext (funext fun x => funext fun i => i.elim0)]
+      exact .refl _⟩ rfl
+  · refine ⟨fun ⟨p,hp⟩ => ?_, by omega⟩
+    have h := (eqv_preserves hp).mp fun _ => rfl
+    exact absurd ((h false).symm.trans ((congrFun (congrArg p.val (Subsingleton.elim (BoxMap.toPoint (n+1) (vtx n false)) (BoxMap.toPoint (n+1) (vtx n true)))) 0).trans (h true))) Bool.false_ne_true

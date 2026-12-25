@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_428113
+-- Same Eisenstein/discriminant argument; golfed case splits, coefficient lemmas and the final divisibility step.
 
 open OMA.S_mo_428113 ModularForm UpperHalfPlane EisensteinSeries
 open scoped MatrixGroups
@@ -15,11 +16,10 @@ lemma qE4 : qExpansion 1 E₄ =
   ext m
   rw [E_qExpansion_coeff (by norm_num) ⟨2, rfl⟩ m, PowerSeries.coeff_map, map_add,
     PowerSeries.coeff_C_mul, PowerSeries.coeff_one]
-  rcases Nat.eq_zero_or_pos m with rfl | hm
+  cases m
   · simp [sA]
   · have hb : bernoulli 4 = -1 / 30 := by decide +kernel
-    have hm' : m ≠ 0 := hm.ne'
-    simp [sA, hm', hb]
+    simp [sA, hb]
     norm_num
 
 lemma qE6 : qExpansion 1 E₆ =
@@ -27,11 +27,10 @@ lemma qE6 : qExpansion 1 E₆ =
   ext m
   rw [E_qExpansion_coeff (by norm_num) ⟨3, rfl⟩ m, PowerSeries.coeff_map, map_add,
     PowerSeries.coeff_C_mul, PowerSeries.coeff_one]
-  rcases Nat.eq_zero_or_pos m with rfl | hm
+  cases m
   · simp [sA]
   · have hb : bernoulli 6 = 1 / 42 := by decide +kernel
-    have hm' : m ≠ 0 := hm.ne'
-    simp [sA, hm', hb]
+    simp [sA, hb]
     norm_num
 
 def E12 : ModularForm 𝒮ℒ 12 :=
@@ -67,13 +66,9 @@ lemma F12_eq : ∃ c : ℂ, ∀ m : ℕ, (qExpansion 1 F12).coeff m =
     c * (qExpansion 1 ModularForm.discriminant).coeff m := by
   obtain ⟨g, hg⟩ := F12_cusp
   obtain ⟨c, hc⟩ := CuspForm.exists_smul_discriminant_of_weight_eq_twelve g
-  have hgE : (g : ℍ → ℂ) = F12 := congrArg DFunLike.coe hg
-  refine ⟨c, fun m => ?_⟩
-  have hcΔ : (c • CuspForm.discriminant : ℍ → ℂ) = g := congrArg DFunLike.coe hc
-  have hgΔ := ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL c
-      CuspForm.discriminant
-  rw [hcΔ, hgE] at hgΔ
-  simpa [PowerSeries.coeff_smul] using congr_arg (·.coeff m) hgΔ
+  have := ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL c CuspForm.discriminant
+  rw [show (c • CuspForm.discriminant : ℍ → ℂ) = g from congrArg DFunLike.coe hc, show (g : ℍ → ℂ) = F12 from congrArg DFunLike.coe hg] at this
+  exact ⟨c, fun m => by simpa [PowerSeries.coeff_smul] using congr_arg (·.coeff m) this⟩
 
 
 def sU : PowerSeries ℤ :=
@@ -93,11 +88,10 @@ lemma dvd12 (m : ℕ) : (12 : ℤ) ∣ 5 * (ArithmeticFunction.sigma 3 m : ℤ) 
 lemma lin : PowerSeries.C 720 * sA 3 + PowerSeries.C 1008 * sA 5 = PowerSeries.C 1728 * sU := by
   ext m
   rw [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul]
-  rcases Nat.eq_zero_or_pos m with rfl | hm
+  cases m
   · simp [sA, sU]
-  · have hm' : m ≠ 0 := hm.ne'
-    have := dvd12 m
-    simp only [sA, sU, PowerSeries.coeff_mk, hm', if_false]
+  · have := dvd12 (‹ℕ› + 1)
+    simp only [sA, sU, PowerSeries.coeff_mk, Nat.succ_ne_zero, if_false]
     omega
 
 lemma exists_T : ∃ T : PowerSeries ℤ,
@@ -157,17 +151,10 @@ lemma e_vals : (P4 ^ 3).coeff 1 = 720 ∧ (P4 ^ 3).coeff 2 = 179280 ∧
     (P4 ^ 3).coeff 3 = 16954560 := by
   obtain ⟨h1, h2, h3, -, -⟩ := sig_vals
   have c0 : P4.coeff 0 = 1 := by simp [P4, sA]
-  have c1 : P4.coeff 1 = 240 := by
-    rw [P4, map_add, PowerSeries.coeff_C_mul]
-    simp [sA, h1]
-  have c2 : P4.coeff 2 = 2160 := by
-    rw [P4, map_add, PowerSeries.coeff_C_mul]
-    simp [sA, h2]
-  have c3 : P4.coeff 3 = 6720 := by
-    rw [P4, map_add, PowerSeries.coeff_C_mul]
-    simp [sA, h3]
+  have c (m : ℕ) : P4.coeff (m+1) = 240 * ArithmeticFunction.sigma 3 (m+1) := by
+    rw [P4, map_add, PowerSeries.coeff_C_mul]; simp [sA]
   refine ⟨?_, ?_, ?_⟩ <;>
-  · simp [pow_succ, PowerSeries.coeff_mul, Finset.Nat.antidiagonal_succ, c0, c1, c2, c3]
+  · simp [pow_succ, PowerSeries.coeff_mul, Finset.Nat.antidiagonal_succ, c0, c, h1, h2, h3]
 
 
 lemma key : ∃ T : PowerSeries ℤ,
@@ -180,8 +167,7 @@ lemma key : ∃ T : PowerSeries ℤ,
   have hF : ∀ m : ℕ, 1 ≤ m → (qExpansion 1 F12).coeff m =
       65520 / 691 * (ArithmeticFunction.sigma 11 m : ℂ) - (((P4 ^ 3).coeff m : ℤ) : ℂ) := by
     intro m hm
-    have hx : ∀ x : PowerSeries ℂ, x * x * x = x ^ 3 := fun x => by ring
-    rw [qF12, map_sub, qE12, qE4', hx, ← map_pow, PowerSeries.coeff_map]
+    rw [qF12, map_sub, qE12, qE4', ← pow_three', ← map_pow, PowerSeries.coeff_map]
     simp [Nat.one_le_iff_ne_zero.mp hm]
   have hTm : ∀ m : ℕ, (qExpansion 1 ModularForm.discriminant).coeff m = ((T.coeff m : ℤ) : ℂ) := by
     intro m
@@ -208,9 +194,12 @@ lemma key : ∃ T : PowerSeries ℤ,
     linear_combination 691 * hh
   exact_mod_cast h3
 
-theorem final : ∃ N : ℕ → ℤ,
-    (∀ m : ℕ, 1 ≤ m → (N m : ℂ) = 65520 / 691 * ((ArithmeticFunction.sigma 11 m : ℂ) - tau m)) ∧
-    ∀ d : ℤ, (∀ m : ℕ, 1 ≤ m → d ∣ N m) ↔ d ∣ 65520 := by
+end OMA.P428113
+
+end
+
+open OMA.P428113 in
+theorem OMA.solution : type_of% @OMA.S_mo_428113.main := by
   obtain ⟨T, hT, hrel⟩ := key
   have hdiv : ∀ m : ℕ, 1 ≤ m → (691 : ℤ) ∣ (ArithmeticFunction.sigma 11 m : ℤ) - T.coeff m := by
     intro m hm
@@ -247,14 +236,6 @@ theorem final : ∃ N : ℕ → ℤ,
         rw [h3]
         omega
       simp only [n2, n3] at d2 d3
-      have h5 : d ∣ 65520 * 256 - 85 * (65520 * 3) := dvd_sub d3 (dvd_mul_of_dvd_right d2 _)
-      have e5 : (65520 * 256 - 85 * (65520 * 3) : ℤ) = 65520 := by norm_num
-      rwa [e5] at h5
+      simpa using dvd_sub d3 (d2.mul_left 85)
     · intro h m _
       exact dvd_mul_of_dvd_left h _
-
-end OMA.P428113
-
-end
-
-theorem OMA.solution : type_of% @OMA.S_mo_428113.main := OMA.P428113.final

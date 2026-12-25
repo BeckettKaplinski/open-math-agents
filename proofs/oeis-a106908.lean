@@ -25,24 +25,11 @@ lemma reduced {a b c p x y : ℤ} (ha : 0 < a) (hl : -a ≤ b) (hu : b ≤ a)
   have hsq := mul_nonneg (show 0 ≤ a-b by omega) (show 0 ≤ a+b by omega)
   have hle : a ≤ 4 := by nlinarith [mul_nonneg ha.le (sub_nonneg.mpr hc)]
   interval_cases a <;> interval_cases b <;> norm_num at hd <;> try omega
-  · obtain rfl : c = 14 := by omega
-    left
-    exact ⟨-x,y,by unfold norm; rw [hp]; ring⟩
-  · obtain rfl : c = 14 := by omega
-    left
-    exact ⟨x,y,by unfold norm; rw [hp]; ring⟩
-  · obtain rfl : c = 7 := by omega
-    right; left
-    exact ⟨-x,y,by unfold middle; rw [hp]; ring⟩
-  · obtain rfl : c = 7 := by omega
-    right; left
-    exact ⟨x,y,by unfold middle; rw [hp]; ring⟩
-  · obtain rfl : c = 4 := by omega
-    right; right
-    exact ⟨-x,y,by unfold target; rw [hp]; ring⟩
-  · obtain rfl : c = 4 := by omega
-    right; right
-    exact ⟨x,y,hp⟩
+  all_goals
+    obtain rfl | rfl | rfl : c = 14 ∨ c = 7 ∨ c = 4 := by omega
+    all_goals first | omega | (subst hp; unfold classes norm middle target; first
+      | (refine .inl ⟨x,y,?_⟩; ring1) | (refine .inl ⟨-x,y,?_⟩; ring1) | (refine .inr (.inl ⟨x,y,?_⟩); ring1)
+      | (refine .inr (.inl ⟨-x,y,?_⟩); ring1) | (refine .inr (.inr ⟨-x,y,?_⟩); ring1) | exact .inr (.inr ⟨x,y,rfl⟩))
 
 lemma reduce_form (a b c p x y : ℤ) (ha : 0<a) (hd : b^2+55=4*a*c)
     (hp : p=a*x^2+b*x*y+c*y^2) : classes p := by
@@ -132,10 +119,7 @@ lemma descent (n : ℕ) (hn : 0<n)
     have hb : b=0 := by by_contra h'; nlinarith [sq_nonneg (2*a+b), sq_pos_of_ne_zero h']
     subst b
     simp [norm] at he
-    have ha : a = 2 ∨ a = -2 := by
-      have hf : (a-2)*(a+2)=0 := by nlinarith
-      rcases mul_eq_zero.mp hf with h|h <;> omega
-    rcases ha with rfl|rfl <;> decide
+    exact ⟨Int.prime_two.dvd_of_dvd_pow (n := 2) ⟨2, by linarith⟩, dvd_zero 2⟩
   obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd h
   obtain ⟨u,v,hu⟩ := H p hp hd
   obtain ⟨m,hm⟩ := hd
@@ -150,16 +134,10 @@ lemma descent (n : ℕ) (hn : 0<n)
     unfold norm at hh ⊢; linear_combination hh
   have hm0 : 0 < m := by by_contra! hm'; simp_all
   obtain ⟨hse,hte⟩ := descent m hm0 (fun q hq hqm => H q hq (hqm.trans (hm ▸ dvd_mul_left _ _))) s t hnq
-  have recoverX : a = mx s t (U+V) (-V) := by
-    apply mul_left_cancel₀ hpz.ne'
-    calc
-      (p:ℤ)*a = mx (mx a b U V) (my a b U V) (U+V) (-V) := by rw [← hU]; unfold mx my norm; ring
-      _ = _ := by rw [hs,ht]; unfold mx; ring
-  have recoverY : b = my s t (U+V) (-V) := by
-    apply mul_left_cancel₀ hpz.ne'
-    calc
-      (p:ℤ)*b = my (mx a b U V) (my a b U V) (U+V) (-V) := by rw [← hU]; unfold mx my norm; ring
-      _ = _ := by rw [hs,ht]; unfold my; ring
+  have recoverX : a = mx s t (U+V) (-V) := mul_left_cancel₀ hpz.ne' (by
+    unfold mx my norm at *; linear_combination (U+V)*hs + 14*V*ht - a*hU)
+  have recoverY : b = my s t (U+V) (-V) := mul_left_cancel₀ hpz.ne' (by
+    unfold mx my norm at *; linear_combination U*ht - V*hs - b*hU)
   rw [recoverX,recoverY]
   refine ⟨dvd_sub (dvd_mul_of_dvd_left hse _) ?_, dvd_add (dvd_mul_of_dvd_left hse _) (dvd_mul_of_dvd_left hte _)⟩
   exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right hte _) _
@@ -228,21 +206,10 @@ end OMAproof
 open OMAproof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a106908.main := by
-  apply Set.infinite_iff_exists_gt.mpr
-  intro K
+  refine Set.infinite_iff_exists_gt.mpr fun K => ?_
   obtain ⟨u,h⟩ := avoid (max K 79)
   by_contra! hf
-  have hall : ∀ p : ℕ, p.Prime → p ∣ value u → ∃ s t, (p:ℤ) = norm s t := by
-    intro p hp hd
-    have hgt := h p hp hd
-    rcases factors hp (by omega) hd with H|H
-    · exact H
-    · have hm : p ∈ {p : ℕ | p.Prime ∧ ∃ x y : ℤ, (p:ℤ) = 4*x^2+3*x*y+4*y^2} := ⟨hp,H⟩
-      exact False.elim ((not_lt.mpr (hf p hm)) (by omega))
-  have hn : 0 < value u := by unfold value X Y; positivity
-  have hnorm : norm (4*X (u:ℤ)+Y (u:ℤ)) (Y (u:ℤ)) = 4*((value u:ℕ):ℤ) := by
-    simp only [value,X,Y,OMAproof.norm,Nat.cast_add,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,Nat.cast_one]
-    ring
-  have hab := (descent _ hn hall _ _ hnorm).2
+  have hab := (descent (value u) (by unfold value X Y; positivity) (fun p hp hd => (factors hp (by have := h p hp hd; omega) hd).resolve_right
+    fun H => by have := hf p ⟨hp, H⟩; have := h p hp hd; omega) (4*X (u:ℤ)+Y (u:ℤ)) (Y (u:ℤ)) (by simp only [value,X,Y,OMAproof.norm]; push_cast; ring)).2
   unfold Y at hab
   omega

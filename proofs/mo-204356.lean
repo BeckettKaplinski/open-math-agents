@@ -1,225 +1,94 @@
 import OMAStatements.S_mo_204356
+open OMA.S_mo_204356 Finset
 
-open OMA.S_mo_204356
-
-namespace OMA.P_mo_204356
-
-lemma prog_mem (p q i j : ℤ) (hi : -1 ≤ i ∧ i ≤ 1) (hj : -1 ≤ j ∧ j ≤ 1) :
-    i*p+j*q ∈ progression p q := by
-  unfold progression
-  exact Finset.mem_image.mpr ⟨(i,j), Finset.mem_product.mpr
-    ⟨Finset.mem_Icc.mpr hi, Finset.mem_Icc.mpr hj⟩, rfl⟩
-
-lemma prog_card (a d : ℤ) (ha : 3 ≤ a) (hd : 0 < d) :
-    (progression (a*d) ((a+1)*d)).card = 9 := by
-  unfold progression
-  rw [Finset.card_image_of_injOn]
-  · norm_num [Finset.card_product, Int.card_Icc] <;> decide
-  · intro i hi j hj he
-    have hi' := Finset.mem_product.mp hi
-    have hj' := Finset.mem_product.mp hj
-    have h₁ := Finset.mem_Icc.mp hi'.1
-    have h₂ := Finset.mem_Icc.mp hi'.2
-    have h₃ := Finset.mem_Icc.mp hj'.1
-    have h₄ := Finset.mem_Icc.mp hj'.2
-    change i.1*(a*d)+i.2*((a+1)*d) = j.1*(a*d)+j.2*((a+1)*d) at he
-    have h : ((i.1+i.2-j.1-j.2)*a+(i.2-j.2))*d = 0 := by
-      linear_combination he
-    have h := (mul_eq_zero.mp h).resolve_right (ne_of_gt hd)
-    have hs : i.1+i.2-j.1-j.2 = 0 := by
-      by_contra hn
-      rcases lt_or_gt_of_ne hn with hneg | hpos
-      · have : i.1+i.2-j.1-j.2 ≤ -1 := by omega
-        nlinarith [mul_nonneg (show 0 ≤ a by omega) (show 0 ≤ -1-(i.1+i.2-j.1-j.2) by omega)]
-      · have : 1 ≤ i.1+i.2-j.1-j.2 := by omega
-        nlinarith [mul_nonneg (show 0 ≤ a by omega) (show 0 ≤ i.1+i.2-j.1-j.2-1 by omega)]
-    rw [hs, zero_mul, zero_add] at h
-    exact Prod.ext (by omega) (by omega)
-
-lemma many (A : ℕ) (k z N : ℤ) (α ε : ℝ) (hk : 0 < k)
-    (hN : (A:ℤ)*k ≤ N) (he : (A:ℝ)*|(k:ℝ)*α-z| ≤ ε) :
-    A+1 ≤ (truncatedBohr α ε N).card := by
-  classical
-  let S := (Finset.Icc (0:ℤ) (A:ℤ)).image (fun i => i*k)
-  have hc : S.card = A+1 := by
-    dsimp [S]
-    rw [Finset.card_image_of_injective _ (fun x y h => by
-      exact mul_right_cancel₀ (ne_of_gt hk) h), Int.card_Icc]
-    simp
-  rw [← hc]
-  apply Finset.card_le_card
-  intro n hn
-  obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hn
-  have hi := Finset.mem_Icc.mp hi
-  unfold truncatedBohr
-  apply Finset.mem_filter.mpr
-  refine ⟨Finset.mem_Icc.mpr ⟨?_, ?_⟩, i*z, ?_⟩
-  · have := mul_nonneg hi.1 (le_of_lt hk)
-    have := mul_nonneg (Int.natCast_nonneg A) (le_of_lt hk)
-    omega
-  · exact (mul_le_mul_of_nonneg_right hi.2 hk.le).trans hN
-  · push_cast
-    rw [show (i:ℝ)*(k:ℝ)*α-(i:ℝ)*(z:ℝ) = (i:ℝ)*((k:ℝ)*α-z) by ring,
-      abs_mul, abs_of_nonneg (by exact_mod_cast hi.1)]
-    exact (mul_le_mul_of_nonneg_right (by exact_mod_cast hi.2) (abs_nonneg _)).trans he
-
-lemma ordered_case (p q : ℤ) (hp : 0 < p) (hq : 0 < q) (hc : IsCoprime p q)
-    (L R : ℕ) (hLR : (L:ℤ)*p ≤ (R:ℤ)*q) :
-      ∃ (α ε : ℝ) (N : ℤ), 0 < ε ∧
-        boundedProgression p q L R ⊆ truncatedBohr α ε N ∧
-        (truncatedBohr α ε N).card ≤ 3*(boundedProgression p q L R).card := by
-  classical
-  obtain ⟨u,v,huv⟩ := hc
-  have hq' : (0:ℝ) < q := by exact_mod_cast hq
-  have huv' : (u:ℝ)*p+(v:ℝ)*q=1 := by exact_mod_cast huv
-  let N : ℤ := (L:ℤ)*p+(R:ℤ)*q
-  let α : ℝ := (u:ℝ)/q
-  let ε : ℝ := ((L:ℝ)+1/2)/q
-  refine ⟨α, ε, N, div_pos (by positivity) hq', ?_, ?_⟩
-  · intro n hn
-    obtain ⟨⟨i,j⟩, hij, rfl⟩ := Finset.mem_image.mp hn
-    obtain ⟨hi,hj⟩ := Finset.mem_product.mp hij
-    have hi := Finset.mem_Icc.mp hi
-    have hj := Finset.mem_Icc.mp hj
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_Icc.mpr ⟨?_, ?_⟩, j*u-i*v, ?_⟩
-    · dsimp [N]
-      nlinarith [mul_le_mul_of_nonneg_right hi.1 hp.le, mul_le_mul_of_nonneg_right hj.1 hq.le]
-    · dsimp [N]
-      exact add_le_add (mul_le_mul_of_nonneg_right hi.2 hp.le) (mul_le_mul_of_nonneg_right hj.2 hq.le)
-    · dsimp [α, ε]
-      push_cast
-      rw [show ((i:ℝ)*p+(j:ℝ)*q)*((u:ℝ)/q)-((j:ℝ)*u-(i:ℝ)*v) = (i:ℝ)/q by
-        field_simp; linear_combination (i:ℝ)*huv', abs_div, abs_of_pos hq']
-      apply div_le_div_of_nonneg_right _ hq'.le
-      have h : |(i:ℝ)| ≤ (L:ℝ) := by
-        apply abs_le.mpr
-        exact ⟨by exact_mod_cast hi.1, by exact_mod_cast hi.2⟩
-      linarith
-  · let P := boundedProgression p q L R
-    let U := P ∪ P.image (fun n => n+2*(R:ℤ)*q) ∪ P.image (fun n => n-2*(R:ℤ)*q)
-    have hU : truncatedBohr α ε N ⊆ U := by
-      intro n hn
-      obtain ⟨hn,hz⟩ := Finset.mem_filter.mp hn
-      obtain ⟨z,hz⟩ := hz
-      have hn := Finset.mem_Icc.mp hn
-      let i : ℤ := n*u-z*q
-      let j : ℤ := n*v+z*p
-      have hnij : n=i*p+j*q := by dsimp [i,j]; linear_combination -n*huv
-      have hi' : |(i:ℝ)| ≤ (L:ℝ)+1/2 := by
-        dsimp [α,ε] at hz
-        rw [show (n:ℝ)*((u:ℝ)/q)-(z:ℝ) = (i:ℝ)/q by dsimp [i]; push_cast; field_simp,
-          abs_div, abs_of_pos hq', div_le_div_iff_of_pos_right hq'] at hz
-        exact hz
-      have hi : -(L:ℤ) ≤ i ∧ i ≤ (L:ℤ) := by
-        have hh := abs_le.mp hi'
-        constructor
-        · by_contra! h
-          have h' : i ≤ -(L:ℤ)-1 := by omega
-          have h'' : (i:ℝ) ≤ -(L:ℝ)-1 := by exact_mod_cast h'
-          linarith [hh.1]
-        · by_contra! h
-          have h' : (L:ℤ)+1 ≤ i := by omega
-          have h'' : (L:ℝ)+1 ≤ (i:ℝ) := by exact_mod_cast h'
-          linarith [hh.2]
-      have hj : -3*(R:ℤ) ≤ j ∧ j ≤ 3*(R:ℤ) := by
-        dsimp [N] at hn
-        constructor
-        · by_contra! h
-          nlinarith [mul_lt_mul_of_pos_right h hq, mul_le_mul_of_nonneg_right hi.2 hp.le, hn.1]
-        · by_contra! h
-          nlinarith [mul_lt_mul_of_pos_right h hq, mul_le_mul_of_nonneg_right hi.1 hp.le, hn.2]
-      have memP (t : ℤ) (ht : -(R:ℤ) ≤ t ∧ t ≤ (R:ℤ)) : i*p+t*q ∈ P :=
-        Finset.mem_image.mpr ⟨(i,t), Finset.mem_product.mpr
-          ⟨Finset.mem_Icc.mpr hi, Finset.mem_Icc.mpr ht⟩, rfl⟩
-      dsimp [U]
-      by_cases h₁ : j < -(R:ℤ)
-      · apply Finset.mem_union.mpr
-        right
-        exact Finset.mem_image.mpr ⟨_, memP (j+2*(R:ℤ)) (by omega), by rw [hnij]; ring⟩
-      · by_cases h₂ : (R:ℤ) < j
-        · apply Finset.mem_union.mpr
-          left
-          apply Finset.mem_union.mpr
-          right
-          exact Finset.mem_image.mpr ⟨_, memP (j-2*(R:ℤ)) (by omega), by rw [hnij]; ring⟩
-        · exact Finset.mem_union.mpr (Or.inl (Finset.mem_union.mpr (Or.inl (hnij ▸ memP j (by omega)))))
-    have hcard := Finset.card_le_card hU
-    have h₁ := Finset.card_union_le P (P.image (fun n => n+2*(R:ℤ)*q))
-    have h₂ := Finset.card_union_le (P ∪ P.image (fun n => n+2*(R:ℤ)*q)) (P.image (fun n => n-2*(R:ℤ)*q))
-    have h₃ := Finset.card_image_le (s := P) (f := fun n => n+2*(R:ℤ)*q)
-    have h₄ := Finset.card_image_le (s := P) (f := fun n => n-2*(R:ℤ)*q)
-    dsimp [U] at hcard
-    change _ ≤ 3*P.card
-    omega
-
-lemma swap (p q : ℤ) (L R : ℕ) :
-    boundedProgression p q L R = boundedProgression q p R L := by
-  ext n
-  constructor <;> intro h <;> obtain ⟨⟨i,j⟩,hij,rfl⟩ := Finset.mem_image.mp h <;>
-    obtain ⟨hi,hj⟩ := Finset.mem_product.mp hij <;>
-    exact Finset.mem_image.mpr ⟨(j,i),Finset.mem_product.mpr ⟨hj,hi⟩,by dsimp; ring⟩
-
-end OMA.P_mo_204356
-
-open OMA.P_mo_204356
-
+-- first part: p = A d, q = (A + 1) d with d = A (A + 1); second part: frequency u / q from a Bezout identity
 theorem OMA.solution : type_of% @OMA.S_mo_204356.main := by
-  classical
-  constructor
-  · intro C hC
-    obtain ⟨A,hA⟩ := exists_nat_gt (max (3:ℝ) (9*C))
-    have hA₁ : (3:ℝ) < A := (le_max_left _ _).trans_lt hA
-    have hA₂ : 9*C < (A:ℝ) := (le_max_right _ _).trans_lt hA
-    have ha : (3:ℤ) ≤ A := by exact_mod_cast hA₁.le
-    let M := A*(A+1)
-    let d : ℤ := M
-    have hd : 0 < d := by dsimp [d,M]; positivity
-    refine ⟨(A:ℤ)*d, ((A:ℤ)+1)*d, prog_card A d ha hd, ?_⟩
-    intro α ε N hε hsub
-    rw [prog_card A d ha hd]
-    have hp : (A:ℤ)*d ∈ truncatedBohr α ε N := hsub (by simpa using
-      (prog_mem ((A:ℤ)*d) (((A:ℤ)+1)*d) 1 0 (by norm_num) (by norm_num)))
-    have hdd : d ∈ truncatedBohr α ε N := hsub (by
-      convert prog_mem ((A:ℤ)*d) (((A:ℤ)+1)*d) (-1) 1 (by norm_num) (by norm_num) using 1 <;> ring)
-    obtain ⟨hN,⟨w,hw⟩⟩ := Finset.mem_filter.mp hp
-    obtain ⟨_,⟨z,hz⟩⟩ := Finset.mem_filter.mp hdd
-    have hN := (Finset.mem_Icc.mp hN).2
-    have hh : A+1 ≤ (truncatedBohr α ε N).card := by
-      by_cases hsmall : ε < 1/((A:ℝ)+1)
-      · have hlt : ((A:ℝ)+1)*ε < 1 := by
-          have := (lt_div_iff₀ (show 0 < (A:ℝ)+1 by positivity)).mp hsmall
-          linarith
-        push_cast at hw
-        have heq : (A:ℤ)*z=w := by
-          have habs : |((A:ℝ)*(z:ℝ)-(w:ℝ))| < 1 := by
-            apply abs_lt.mpr
-            obtain ⟨hz₁,hz₂⟩ := abs_le.mp hz
-            obtain ⟨hw₁,hw₂⟩ := abs_le.mp hw
-            constructor <;> nlinarith [mul_le_mul_of_nonneg_left hz₁ (show 0 ≤ (A:ℝ) by positivity),
-              mul_le_mul_of_nonneg_left hz₂ (show 0 ≤ (A:ℝ) by positivity)]
-          have habs' : |(A:ℤ)*z-w| < 1 := by exact_mod_cast habs
-          exact sub_eq_zero.mp (Int.abs_lt_one_iff.mp habs')
-        rw [← heq] at hw
-        push_cast at hw
-        rw [show (A:ℝ)*(d:ℝ)*α-(A:ℝ)*(z:ℝ) = (A:ℝ)*((d:ℝ)*α-z) by ring,
-          abs_mul, abs_of_nonneg (show 0 ≤ (A:ℝ) by positivity)] at hw
-        exact many A d z N α ε hd hN hw
-      · obtain ⟨w,k,hk,hkM,hkε⟩ := Real.exists_int_int_abs_mul_sub_le α (n := M) (by dsimp [M]; exact Nat.mul_pos (by omega) (by omega))
-        apply many A k w N α ε hk
-        · exact (mul_le_mul_of_nonneg_left hkM (Int.natCast_nonneg A)).trans hN
-        · apply (mul_le_mul_of_nonneg_left hkε (show 0 ≤ (A:ℝ) by positivity)).trans
-          apply le_trans _ (le_of_not_gt hsmall)
-          dsimp [M]
-          push_cast
-          rw [← mul_div_assoc, div_le_div_iff₀ (by positivity) (by positivity)]
-          ring_nf
-          linarith
-    have hh' : (A:ℝ)+1 ≤ ((truncatedBohr α ε N).card:ℝ) := by exact_mod_cast hh
+  refine ⟨fun C _ => ?_, fun p q hp hq hc L R => ?_⟩
+  · have ⟨A, hA⟩ := exists_nat_gt (max 3 (9 * C))
+    rw [max_lt_iff] at hA
+    have h3 : 3 < A := by exact_mod_cast hA.1
+    have hd : 0 < (A * (A + 1) : ℤ) := by positivity
+    obtain ⟨d, e⟩ : ∃ d : ℤ, d = A * (A + 1) := ⟨_, rfl⟩
+    rw [← e] at hd
+    have c : (progression (A * d) ((A + 1) * d)).card = 9 := by
+      rw [progression, card_image_of_injOn]
+      · rfl
+      rintro ⟨i, j⟩ h ⟨k, l⟩ h' H
+      simp at h h' H
+      have : i * A + j * (A + 1) = k * A + l * (A + 1) := mul_right_cancel₀ hd.ne' (by linarith)
+      obtain ⟨⟨_, _⟩, _, _⟩ := h
+      obtain ⟨⟨_, _⟩, _, _⟩ := h'
+      interval_cases i <;> interval_cases j <;> interval_cases k <;> interval_cases l <;> grind only
+    refine ⟨_, _, c, fun α ε N hε h => ?_⟩
+    have h1 := h (mem_image.2 ⟨(1, 0), by decide, rfl⟩)
+    have h2 := h (mem_image.2 ⟨(-1, 1), by decide, rfl⟩)
+    simp [truncatedBohr] at h1 h2
+    obtain ⟨⟨_, hN⟩, w, hw⟩ := h1
+    obtain ⟨-, z, hz⟩ := h2
+    obtain ⟨k, z, hk, hkd, h⟩ : ∃ k z : ℤ, 0 < k ∧ k ≤ d ∧ A * |k * α - z| ≤ ε := by
+      by_cases hs : (A + 1) * ε < 1
+      · refine ⟨d, z, hd, le_rfl, ?_⟩
+        rw [show (-(A * d) + (A + 1) * d) * α - z = d * α - z by ring] at hz
+        have : |A * z - w| < 1 := by
+          have : |(A * z - w : ℝ)| < 1 := by
+            have := mul_le_mul_of_nonneg_left hz A.cast_nonneg
+            rw [← Nat.abs_cast A, ← abs_mul, Nat.abs_cast, abs_le] at this
+            rw [abs_le] at hw
+            rw [abs_lt]
+            constructor <;> linarith
+          exact_mod_cast this
+        have : (A * z : ℝ) = w := by exact_mod_cast sub_eq_zero.1 (Int.abs_lt_one_iff.1 this)
+        rwa [← this, mul_assoc, ← mul_sub, abs_mul, Nat.abs_cast] at hw
+      · obtain ⟨w, k, hk, hkM, h⟩ := Real.exists_int_int_abs_mul_sub_le α (n := A * (A + 1)) (by positivity)
+        refine ⟨k, w, hk, by simpa [e] using hkM, ?_⟩
+        rw [le_div_iff₀ (by positivity)] at h
+        push_cast at h
+        refine le_of_mul_le_mul_left (?_ : (A + 1 : ℝ) * _ ≤ (A + 1) * _) (by positivity)
+        linarith [abs_nonneg (k * α - w)]
+    have := card_le_card (s := (Icc 0 (A : ℤ)).image (· * k)) (t := truncatedBohr α ε N) fun n hn => ?_
+    · rw [card_image_of_injective _ (mul_left_injective₀ hk.ne')] at this
+      simp at this
+      have : (A + 1 : ℝ) ≤ (truncatedBohr α ε N).card := by exact_mod_cast this
+      rw [c]
+      push_cast
+      linarith
+    simp [truncatedBohr] at hn ⊢
+    obtain ⟨i, ⟨h0, hi⟩, rfl⟩ := hn
+    have := mul_le_mul hi hkd hk.le (by simp)
+    have := mul_nonneg h0 hk.le
+    refine ⟨by constructor <;> linarith, i * z, ?_⟩
+    have : (i : ℝ) ≤ A := by exact_mod_cast hi
+    have : (0 : ℝ) ≤ i := by exact_mod_cast h0
     push_cast
-    linarith
-  · intro p q hp hq hc L R
-    by_cases h : (L:ℤ)*p ≤ (R:ℤ)*q
-    · exact ordered_case p q hp hq hc L R h
-    · rw [swap p q L R]
-      exact ordered_case q p hq hp hc.symm R L (le_of_not_ge h)
+    rw [mul_assoc, ← mul_sub, abs_mul, abs_of_nonneg this]
+    exact (mul_le_mul_of_nonneg_right ‹_› (abs_nonneg _)).trans h
+  · wlog h : L * p ≤ R * q generalizing p q L R
+    · obtain ⟨α, ε, N, h⟩ := this q p hq hp hc.symm R L (le_of_not_ge h)
+      rw [show boundedProgression q p R L = boundedProgression p q L R by
+        ext
+        simp [boundedProgression]
+        constructor <;> exact fun ⟨i, j, h, e⟩ => ⟨j, i, h.symm, by linarith⟩] at h
+      exact ⟨α, ε, N, h⟩
+    have ⟨u, v, e⟩ := hc
+    have hq' : (0 : ℝ) < q := by exact_mod_cast hq
+    have k (n z : ℤ) : |(n * (u / q) - z : ℝ)| ≤ (L + 1 / 2) / q ↔ |n * u - z * q| ≤ L := by
+      rw [show (n * (u / q) - z : ℝ) = (n * u - z * q : ℤ) / q by push_cast; field_simp, abs_div, abs_of_pos hq', div_le_div_iff_of_pos_right hq', ← Int.cast_abs]
+      refine ⟨fun h => Int.le_of_lt_add_one ?_, fun h => ?_⟩
+      · exact_mod_cast h.trans_lt (by norm_num : (L + 1 / 2 : ℝ) < L + 1)
+      · have : ((|n * u - z * q| : ℤ) : ℝ) ≤ L := by exact_mod_cast h
+        linarith
+    refine ⟨u / q, (L + 1 / 2) / q, L * p + R * q, by positivity, fun n hn => ?_, (card_le_card (t := (Icc (-1 : ℤ) 1 ×ˢ boundedProgression p q L R).image fun x => x.2 + x.1 * (2 * R * q)) fun n hn => ?_).trans (card_image_le.trans (by simp))⟩ <;>
+    simp only [truncatedBohr, boundedProgression, mem_filter, mem_image, product_eq_sprod, mem_product, mem_Icc, k, Prod.exists, abs_le] at hn ⊢
+    · obtain ⟨i, j, h, rfl⟩ := hn
+      exact ⟨by constructor <;> nlinarith, j * u - i * v, by
+        rw [show (i * p + j * q) * u - (j * u - i * v) * q = i by linear_combination i * e]
+        exact h.1⟩
+    · obtain ⟨⟨h1, h2⟩, z, h3, h4⟩ := hn
+      have e : n = (n * u - z * q) * p + (n * v + z * p) * q := by grind
+      generalize n * u - z * q = i at *
+      generalize n * v + z * p = j at *
+      have : -(3 * R) ≤ j := by nlinarith
+      have : j ≤ 3 * R := by nlinarith
+      obtain ⟨s, hs⟩ : ∃ s : ℤ, (-1 ≤ s ∧ s ≤ 1) ∧ -R ≤ j - 2 * R * s ∧ j - 2 * R * s ≤ R :=
+        if h : j < -R then ⟨-1, by omega⟩ else if h : R < j then ⟨1, by omega⟩ else ⟨0, by omega⟩
+      exact ⟨s, _, ⟨hs.1, i, _, ⟨⟨h3, h4⟩, hs.2⟩, rfl⟩, by grind⟩
