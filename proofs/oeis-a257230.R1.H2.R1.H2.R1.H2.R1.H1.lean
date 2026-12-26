@@ -1,122 +1,87 @@
 import OMAReductions.R_oeis_a257230_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
 
-namespace OMA.P_R_oeis_a257230_R1_H2_R1_H2_R1_H2_R1_H1
+-- Previous solution: https://github.com/lefttosolve2/open-math-agents/blob/bc4433cdb7fbab482a799158533620fbc45fcb79/proofs/oeis-a257230.R1.H2.R1.H2.R1.H2.R1.H1.lean
+-- Credit: @jmillertasirio
+-- Two primes on each side, with optimal total span 140 at k = 608.
 
-private def noDivFrom (n d : ℕ) : ℕ → Bool
-  | 0 => true
-  | k + 1 =>
-    if d * d > n then true
-    else if n % d == 0 then false
-    else noDivFrom n (d + 2) k
+namespace FourAround
 
-private def isPrimeBool (n : ℕ) : Bool :=
-  if n < 2 then false
-  else if n == 2 then true
-  else if n % 2 == 0 then false
-  else noDivFrom n 3 (n / 2)
+-- Same factorial criterion as my earlier single-pair verification (#379475).
+-- For numbers above b, one gcd excludes every candidate divisor ≤ b.
+private def test (b n : ℕ) : Bool :=
+  if n ≤ b then decide n.Prime
+  else decide (2 ≤ n ∧ n < (b+1)*(b+1) ∧ n.gcd b.factorial = 1)
 
-private lemma noDivFrom_sound (n : ℕ) : ∀ (k d : ℕ), noDivFrom n d k = true → ∀ m : ℕ, d ≤ m → m < d + 2 * k → m % 2 = d % 2 → m * m ≤ n → ¬ m ∣ n
-  | 0, _, _, _, h1, h2, _, _ => by omega
-  | k + 1, d, h, m, h1, h2, hpar, hsq => by
-    simp only [noDivFrom] at h
-    split at h
-    · rename_i hgt
-      have : d * d ≤ m * m := Nat.mul_le_mul h1 h1
-      omega
-    · split at h
-      · exact absurd h (by decide)
-      · rename_i hnd
-        by_cases hm : m = d
-        · subst hm
-          intro hd
-          have : n % m = 0 := Nat.mod_eq_zero_of_dvd hd
-          simp [this] at hnd
-        · exact noDivFrom_sound n k (d + 2) h m (by omega) (by omega) (by omega) hsq
-
-private lemma isPrimeBool_sound (n : ℕ) (h : isPrimeBool n = true) : n.Prime := by
-  unfold isPrimeBool at h
+private theorem sound {b n : ℕ} (h : test b n = true) : n.Prime := by
+  unfold test at h
   split at h
-  · exact absurd h (by decide)
-  · rename_i hge
-    split at h
-    · rename_i h2; simp only [beq_iff_eq] at h2; subst h2; decide
-    · rename_i hne2
-      simp only [beq_iff_eq] at hne2
-      split at h
-      · exact absurd h (by decide)
-      · rename_i hodd
-        simp only [beq_iff_eq] at hodd
-        rw [Nat.prime_def_minFac]
-        refine ⟨by omega, ?_⟩
-        by_contra hne
-        have hpos : 0 < n := by omega
-        have hlt : n.minFac < n := by
-          have := Nat.minFac_le hpos
-          omega
-        have hp : n.minFac.Prime := Nat.minFac_prime (by omega)
-        have h2 : 2 ≤ n.minFac := hp.two_le
-        have hodd_m : n.minFac % 2 = 1 := by
-          by_contra he
-          have h2m : 2 ∣ n.minFac := by omega
-          have h2n : 2 ∣ n := dvd_trans h2m (Nat.minFac_dvd n)
-          exact hodd (Nat.mod_eq_zero_of_dvd h2n)
-        have hnp : ¬ n.Prime := fun hpr => hne (Nat.prime_def_minFac.mp hpr).2
-        have hsq : n.minFac * n.minFac ≤ n := by simpa [pow_two] using Nat.minFac_sq_le_self hpos hnp
-        have hge3 : 3 ≤ n.minFac := by omega
-        have hlt_b : n.minFac < 3 + 2 * (n / 2) := by omega
-        have hpar : n.minFac % 2 = 3 % 2 := by omega
-        have hnot := noDivFrom_sound n (n / 2) 3 h n.minFac hge3 hlt_b hpar hsq
-        exact hnot (Nat.minFac_dvd n)
+  · exact of_decide_eq_true h
+  rw [decide_eq_true_eq] at h
+  refine Nat.prime_def_le_sqrt.mpr ⟨h.1, ?_⟩
+  intro d hd hs hdv
+  have hl := Nat.sqrt_lt.mpr h.2.1
+  have hfac : d ∣ b.factorial := Nat.dvd_factorial (by omega) (by omega)
+  have hg := Nat.dvd_gcd hdv hfac
+  rw [h.2.2] at hg
+  have := Nat.eq_one_of_dvd_one hg
+  omega
 
+private theorem complete {n b : ℕ} (hp : n.Prime) (hl : n < (b+1)*(b+1)) :
+    test b n = true := by
+  unfold test
+  split
+  · exact decide_eq_true hp
+  · exact decide_eq_true ⟨hp.two_le, hl, hp.coprime_factorial_of_lt (by omega)⟩
 
+-- Four odd distances, six bits each after dropping the low bit.
+private def data : ℕ :=
+  0x14100f44300620018920211e0c05e350338f74204620308e2000184cd1195120052030095020433c030f20620938118930214e08008628500648300838818e14428c0c024c20000b2010092c314820500b20110748c00514314f50e0091401890c039550504454018860300320731630008b3c208650d0462060033081462c50470c000520651e50e3d285238f44208b50700448b1482000031025593c520b30314640410f5000ce3cc00b71404d3820022060062043d82420092020c820525650014e1403e71c54d53cc24c6020024050032030cf50514e14124d78e0860c000350804a24345430b08e34800a3893d218500b4ce1cf1832510c20114d00535120032053da40b19030508e50b24f3413534883a42c30863440463880054861581421d61402383cc08e20100138621a2420021413504480092401521442900c018e6950863441061800032031491c21952c820b0c008f5c111048b3953081494480441420201832092c10c920251e3cc0861c40011830c95000c689104a14008320231538d49e1800c550f14b1420477432ce6800032c800450518c5050c84ca04a24300350f0051c525830618e6ce0057ce0c620624b0c02dd40a0c414314f14018b4d034f3050060c208344510a48b0c82c60c91020443063923c30864c10c42002125080051c51cc20538f1803d220124d24808e0802d15cd00f18014e38818f1c43133cb09824215514118f18524e3830021c11e22401892050081010440c218e2050c81c404650b18b14018e4d101514308330018b2c80c42c614850c0022c21c920314e50f0c820104314261a14008c3481c93c000b2c30c92022588481922020852811891402d5080085c9405030500214300568d00185408614024c20731618326350500328718a2c320b4433943853595540053880062c11d20803945d20cb68524f08000220520b3841d32c90d524800350524c0c00832023a78cd3d32050c520314e0814d60c200220014640404420514b1400954ca0013890035c30122070462c530e3090022c504a2430c90805242c50c744808548924b1010040c024c6830ce14204424301218518f20201008018e1400021410d055461a5d20891411c924514b5004956990012020056c82cc3444d548600f20521250e04418031114301e71a0442461482000021c210c20509b14320f1010095c215a2c20881c43de38069d18515438d04a0c22cc1433db1414982060c52400051c11c90c01982c855a40a00314324c3c50c610218714000648f51510210720618b44c0022ca0035093972421492051cc3c924f1431462c800338c0022c53921c40011430052460c81c210630831514024c51005248e00850f08508104714014f1830052880ca30800218218b3480015060cf1430ce1420473c618820000238404920518f30500c1c10c420208b2c65d8a6804620518c0c018920400460e0c82480c93870012c620b0801894ca0012452cf2000052051c960f19138614e1010463830853c30c95c23132460ce2030031421d620508930308528100150f0080c224b34b55b38900938b20b71404920200f3020cc44a0012c31541400121021073001910c224f20100324500330818c5080443055150c014e14104324300518508b34a29018514638b0051c524c2c20c820018c40b0015400053023142c104620018c2430c920504614300b20608871600654e20918314820510f0c00ce1422ce2c4001240149e7214c1c53501430055c02cf28100314024c18524b5020444850c520314b20500a50c0c838300634b0102c600930308608104444f00b50924e10100a20200548c18844724f2c50c50c014810224a2002152050021010491800c52420053450445d445518320e1410442480022c02092820012030c53c50051c455b14008808014b34a3502050c93033942c804784f00618000b5d404444e3142060882871ca2030c51402571c204630518914000c2c100a50e00320200e2870c620214f2454972c400130908e0c21884d10040c00d73882092021070c039a2481491410c420320b14038f2070478400859c00034c124f20201518224b1c524c2c01923ce18820425048b0830c22d11410ca14300e2400092c204438c08620300538a1995d408c30008310200648900b3860c644404444221230900c50a0c648800e3090853413152050055400052010013c324c2c60951c50010c00032c800b4450445d108b30808520400118018b20309434831224800b48614f1010c680218c18208e3880016050c824820b34a0012031883803142c100614300324300220104414200938b55a4c810930500c44b0834ca05538614e1430cb2880072c60892020064ca04a18515514318e1420d220000214000534b24d50000244c08320210f2c80081850091c500620024c2050892840032480c52030851411c950508538818b2810c644c1494436a01420441400c814014b1020061850c644900240e0432030cb60c0092c811514014618514928524a20200c3030882071d348e005185008ae20062c20c81405151010ca1800c550c14c2c51d01430852061494ca0c65d200230318c5821061800050c00c914428c0800cb3c90111010462c814e50014c1410430c200220001834b04438300908018e10200138538f2430c838d04648608c2050022c800f24618e1403141410c408014c4850032050ca2400023cb0921c429050b14824600644400448320c50e08610124f0c00c54830852810c614238f5030c934100124224b30331114200c14300348b14838d0011403153c514650828f20600524815544a0c43800022050052c80012000851430c81c21875c90c50c00c55940011803124483954cb0c45090052050851c10435c00891850082c124a0c20850c018b14200448b0092001881c510720608624815d2010ca2c92cf3030061c104438c0865542542ca00130318b20208320504924514620000520718c3c808350314c28411014000320224e0811063030025030032010463c30022c30c610200768614975a1491420072030c624200c2010432c60052400852870cc0c20851400062c125014000254008b7171072030172c60c54470440c208e3c800520534f2002540c008520504724514e3c620f20104630908b2c03121c40462453922060c614400118308320014b20500148f00930300214104320314f2c30c810101038900648f086448047
 
-private def ws1 : List (ℕ × ℕ) := [(212981, 212987), (213901, 213919), (214831, 214849), (215753, 215767), (216679, 216703), (217619, 217643), (218551, 218579), (219491, 219503), (220421, 220447), (221327, 221393), (222311, 222317), (223253, 223259), (224201, 224209), (225149, 225157), (226099, 226103), (227027, 227053), (227993, 228013), (228961, 228983), (229903, 229937), (230873, 230891), (231841, 231859), (232801, 232811), (233759, 233777), (234733, 234743), (235699, 235723), (236681, 236699), (237631, 237673), (238627, 238639), (239597, 239611), (240589, 240599), (241567, 241589), (242551, 242591), (243539, 243553), (244529, 244547), (245519, 245521), (246511, 246523), (247501, 247519), (248483, 248509), (249499, 249503), (250499, 250501), (251501, 251513), (252481, 252509), (253507, 253531), (254519, 254537), (255523, 255551), (256541, 256561), (257539, 257561), (258569, 258581), (259583, 259603), (260609, 260629), (261631, 261637), (262651, 262657), (263677, 263723), (264697, 264731), (265739, 265747), (266767, 266797), (267803, 267811), (268841, 268843), (269879, 269887), (270913, 270923), (271939, 271967), (273001, 273029), (274033, 274061), (275087, 275129), (276137, 276151), (277183, 277213), (278237, 278261), (279311, 279317), (280351, 280373), (281429, 281431), (282487, 282493), (283553, 283571), (284593, 284623), (285673, 285697), (286753, 286763), (287821, 287849), (288877, 288907), (289973, 289987), (291043, 291077), (292133, 292141), (293221, 293257), (294293, 294311), (295387, 295411), (296479, 296489), (297533, 297581), (298651, 298667), (299749, 299771), (300851, 300857), (301949, 301979), (303049, 303053), (304151, 304153), (305243, 305267), (306359, 306367), (307451, 307471), (308573, 308587), (309677, 309707), (310801, 310819), (311897, 311951), (313037, 313081), (314159, 314161), (315281, 315313), (316403, 316423), (317503, 317539), (318653, 318671), (319763, 319811), (320911, 320923), (322051, 322057), (323149, 323201), (324329, 324341), (325463, 325477), (326611, 326617), (327739, 327757), (328901, 328919), (330047, 330053), (331183, 331207), (332317, 332393), (333503, 333517), (334661, 334667), (335813, 335821), (336977, 336983), (338141, 338153), (339289, 339307), (340453, 340477), (341629, 341641), (342803, 342821), (343963, 343997), (345143, 345181), (346331, 346337), (347509, 347513), (348671, 348709), (349871, 349903), (351053, 351059), (352237, 352249), (353429, 353443), (354619, 354643), (355811, 355819), (356999, 357031), (358201, 358213), (359389, 359407), (360593, 360611), (361799, 361807), (362987, 363017), (364193, 364213), (365419, 365423), (366607, 366631), (367841, 367849), (369029, 369067), (370261, 370373), (371479, 371491), (372709, 372719)]
-private def ws2 : List (ℕ × ℕ) := [(373909, 373937), (375149, 375157), (376373, 376393), (377599, 377617), (378823, 378869), (380071, 380117), (381301, 381319), (382541, 382549), (383777, 383791), (385013, 385027), (386249, 386263), (387503, 387509), (388727, 388757), (389999, 390001), (391249, 391273), (392489, 392503), (393749, 393761), (394993, 395023), (396269, 396293), (397519, 397541), (398771, 398813), (400051, 400067), (401321, 401329), (402587, 402593), (403849, 403861), (405091, 405143), (406403, 406423), (407669, 407699), (408959, 408971), (410239, 410243), (411503, 411527), (412793, 412807), (414083, 414097), (415379, 415381), (416659, 416677), (417961, 417983), (419249, 419261), (420551, 420557), (421847, 421891), (423133, 423173), (424451, 424471), (425713, 425779), (427043, 427067), (428369, 428401), (429679, 429683), (430987, 430999), (432301, 432317), (433607, 433627), (434939, 434947), (436253, 436273), (437557, 437587), (438899, 438913), (440227, 440239), (441557, 441563), (442879, 442903), (444209, 444253), (445541, 445567), (446891, 446893), (448207, 448241), (449569, 449591), (450899, 450913), (452239, 452269), (453601, 453617), (454943, 454967), (456293, 456329), (457651, 457661), (458993, 459007), (460349, 460373), (461717, 461801), (463033, 463093), (464437, 464447), (465799, 465809), (467171, 467183), (468527, 468551), (469907, 469919), (471281, 471283), (472643, 472669), (474029, 474037), (475403, 475417), (476783, 476803), (478171, 478189), (479543, 479561), (480941, 480959), (482323, 482347), (483719, 483727), (485101, 485113), (486503, 486509), (487897, 487933), (489299, 489329), (490697, 490733), (492083, 492103), (493481, 493523), (494903, 494917), (496313, 496333), (497729, 497737), (499141, 499151), (500527, 500567), (501971, 501997), (503389, 503407), (504799, 504817), (506213, 506251), (507641, 507667), (509071, 509087), (510481, 510529), (511939, 511961), (513371, 513397), (514793, 514819), (516233, 516247), (517639, 517711), (519119, 519121), (520549, 520567), (521999, 522017), (523433, 523459), (524899, 524921), (526307, 526367), (527789, 527803), (529241, 529259), (530711, 530713), (532163, 532183), (533593, 533633), (535061, 535099), (536533, 536561), (538019, 538049), (539479, 539501), (540907, 540961), (542401, 542441), (543901, 543911), (545371, 545387), (546859, 546863), (548323, 548347), (549817, 549833), (551297, 551311), (552791, 552793), (554269, 554293), (555767, 555823), (557261, 557269), (558731, 558757), (560249, 560281), (561733, 561761), (563249, 563263), (564713, 564761), (566233, 566273), (567761, 567767), (569269, 569321), (570743, 570781), (572281, 572303), (573791, 573809), (575317, 575359), (576791, 576881), (578353, 578363)]
+private def valid (n : ℕ) : Bool :=
+  let w := data >>> (24*(n-256))
+  let c := n*(n+1)
+  let d := fun i => 2*((w >>> i) &&& 63)+1
+  let p := c-d 0
+  let q := c-d 6
+  let r := c+d 12
+  let s := c+d 18
+  decide (p < q ∧ q < c ∧ c < r ∧ r < s ∧ s-p ≤ 140) &&
+    (test 1025 p && (test 1025 q && (test 1025 r && test 1025 s)))
 
-private def checkRow (n : ℕ) (w : (ℕ × ℕ)) : Bool :=
-  isPrimeBool w.1 && isPrimeBool w.2 && decide (w.1 < n * (n + 1)) && decide (n * (n + 1) < w.2) && decide (w.2 - w.1 < n)
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 4000000 in
+private theorem checked : (List.range' 256 769).all valid = true := by decide +kernel
 
-private def checkAll (n : ℕ) : List (ℕ × ℕ) → Bool
-  | [] => true
-  | x :: rest => checkRow n x && checkAll (n + 1) rest
+theorem bounded (n : ℕ) (lo : 256 ≤ n) (hi : n ≤ 1024) :
+    ∃ p q r s : ℕ, p < q ∧ q < n*(n+1) ∧ n*(n+1) < r ∧ r < s ∧ s-p ≤ 140 ∧
+      p.Prime ∧ q.Prime ∧ r.Prime ∧ s.Prime := by
+  have h := List.all_eq_true.mp checked n (List.mem_range'_1.mpr ⟨lo, by omega⟩)
+  simp only [valid, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨a,b,c,d,e⟩,u,v,w,x⟩ := h
+  exact ⟨_,_,_,_,a,b,c,d,e,sound u,sound v,sound w,sound x⟩
 
-private theorem ws1_len : ws1.length = 150 := by decide +kernel
-private theorem ws2_len : ws2.length = 150 := by decide +kernel
-private theorem ws1_ok : checkAll 461 ws1 = true := by decide +kernel
-private theorem ws2_ok : checkAll 611 ws2 = true := by decide +kernel
+-- At 608*609 only two primes are strictly inside the optimal span.
+theorem sharp (p q r s : ℕ) (hp : p.Prime) (hq : q.Prime) (hr : r.Prime) (hs : s.Prime)
+    (a : p < q) (b : q < 608*609) (c : 608*609 < r) (d : r < s) : 140 ≤ s-p := by
+  have interior : (List.range' 370248 139).all (fun i =>
+      !test 610 i || decide (i = 370261 ∨ i = 370373)) = true := by decide +kernel
+  have only (i : ℕ) (hi : i.Prime) :
+      i ≤ 370247 ∨ i = 370261 ∨ i = 370373 ∨ 370387 ≤ i := by
+    by_contra! h
+    have t := List.all_eq_true.mp interior i (List.mem_range'_1.mpr ⟨by omega,by omega⟩)
+    simp only [complete hi (by omega : i < (610+1)*(610+1)), Bool.not_true, Bool.false_or,
+      decide_eq_true_eq] at t
+    omega
+  have := only p hp
+  have := only q hq
+  have := only r hr
+  have := only s hs
+  omega
 
-private theorem checkAll_exists (l : List (ℕ × ℕ)) (s i : ℕ) (hi : i < l.length)
-    (h : checkAll s l = true) : ∃ w, checkRow (s + i) w = true := by
-  induction l generalizing s i with
-  | nil => simp at hi
-  | cons x rest ih =>
-    unfold checkAll at h
-    simp only [Bool.and_eq_true] at h
-    cases i with
-    | zero => exact ⟨x, by simpa using h.1⟩
-    | succ j =>
-      obtain ⟨w, hw⟩ := ih (s + 1) j (by simpa using hi) h.2
-      have hidx : s + 1 + j = s + (j + 1) := by omega
-      exact ⟨w, by rwa [hidx] at hw⟩
+end FourAround
 
-end OMA.P_R_oeis_a257230_R1_H2_R1_H2_R1_H2_R1_H1
-
-open OMA.P_R_oeis_a257230_R1_H2_R1_H2_R1_H2_R1_H1 in
 theorem OMA.solution : OMA.R_oeis_a257230_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro n hn1 hn2
-  by_cases hmid : n ≤ 610
-  · let i := n - 461
-    have hi : i < ws1.length := by rw [ws1_len]; omega
-    obtain ⟨w, hck⟩ := checkAll_exists ws1 461 i hi ws1_ok
-    have hneq : 461 + i = n := by omega
-    rw [hneq] at hck
-    simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at hck
-    exact ⟨w.1, w.2, isPrimeBool_sound _ hck.1.1.1.1, isPrimeBool_sound _ hck.1.1.1.2, hck.1.1.2, hck.1.2, hck.2⟩
-  · let i := n - 611
-    have hi : i < ws2.length := by rw [ws2_len]; omega
-    obtain ⟨w, hck⟩ := checkAll_exists ws2 611 i hi ws2_ok
-    have hneq : 611 + i = n := by omega
-    rw [hneq] at hck
-    simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at hck
-    exact ⟨w.1, w.2, isPrimeBool_sound _ hck.1.1.1.1, isPrimeBool_sound _ hck.1.1.1.2, hck.1.1.2, hck.1.2, hck.2⟩
+  intro n lo hi
+  obtain ⟨p,q,r,s,a,b,c,d,e,hp,_,_,hs⟩ := FourAround.bounded n (by omega) (by omega)
+  exact ⟨p,s,hp,hs,a.trans b,c.trans d,by omega⟩
