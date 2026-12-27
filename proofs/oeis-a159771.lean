@@ -1,14 +1,6 @@
 import OMAStatements.S_oeis_a159771
+
 open PowerSeries OMA.S_oeis_a159771
-
-noncomputable abbrev D := d⁄dX ℚ
-
-lemma d (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
-  simp [D, ← map_ofNat C]
-
-lemma o (S V T : ℚ⟦X⟧) (q : T = V * S) :
-    2 * S ^ 2 * V * D T = (2 * S ^ 2 * D V + V * D (S ^ 2)) * T := by
-  simp [q]; ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a159771.main := by
   have u : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
@@ -19,12 +11,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a159771.main := by
   intro n hn
   obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
   unfold a
-  set A := (1 - 2 * X + 3 * X ^ 2 - S) * 4⁻¹ with e
-  have q : -C 8 * D A + C 32 * D A * X - C 16 * D A * X ^ 2 + C 32 * D A * X ^ 3 - C 8 * D A * X ^ 4 - C 16 * A + C 16 * A * X - C 48 * A * X ^ 2 + C 16 * A * X ^ 3 =
-      -C 16 * X + C 24 * X ^ 2 + C 8 * X ^ 4 := by
-    have h := o S (-1) (A * 4 - (1 - 2 * X + 3 * X ^ 2)) (by rw [e, mul_assoc, PowerSeries.inv_mul_cancel]; ring; simp [map_ofNat])
-    simp [s, R, d, map_ofNat] at h ⊢
+  generalize e : (_ * _⁻¹ : ℚ⟦X⟧) = A
+  have g := (PowerSeries.eq_mul_inv_iff_mul_eq (by simp [← map_ofNat C])).1 e.symm
+  have elimRoot {B P : ℚ⟦X⟧} (eq : B = P - S) :
+      2*R*d⁄dX ℚ (P-B) = d⁄dX ℚ R*(P-B) := by
+    rw [eq, ← s]
+    simp
+    ring
+  have h := elimRoot g
+  simp [R, ← map_ofNat C] at h
+  simp only [map_ofNat] at h
+  have q : d⁄dX ℚ A*(-8+32*X-16*X^2+32*X^3-8*X^4) +
+      A*(-16+16*X-48*X^2+16*X^3) = -16*X+24*X^2+8*X^4 := by
     linear_combination h
-  have c := congrArg (coeff (k + 5)) q
-  simp [coeff_mul_X_pow', coeff_derivative] at c ⊢
-  linear_combination -c / 8
+  have c := congrArg (coeff (k+5)) q
+  simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_derivative, ← map_ofNat C] at c ⊢
+  linarith

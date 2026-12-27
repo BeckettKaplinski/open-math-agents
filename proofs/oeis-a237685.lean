@@ -25,20 +25,15 @@ private lemma heavy {p : Multiset ℕ} {s : ℕ} (h : ∀ x ∈ p, s ≤ x) (i :
     rw [Function.iterate_succ_apply'] at hy
     have hc : 1 < (q.toFinset.filter fun x => y = q.count x * x).card := by
       simpa only [mergeParts, count_map, q, Finset.card_def, Finset.filter_val, Multiset.toFinset_val] using hy
-    obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp hc
-    simp only [Finset.mem_filter, mem_toFinset] at ha hb
-    have step (x : ℕ) (hm : x ∈ q) (he : y = q.count x * x) (hne : x ≠ y) :
-        2^(i+1)*s ≤ y := by
-      have hp := count_pos.mpr hm
-      have hm2 : 1 < q.count x := by
-        by_contra! hn
-        have : q.count x = 1 := by omega
-        simp_all
-      rw [he, pow_succ, mul_right_comm]
-      simpa only [Nat.mul_comm 2] using Nat.mul_le_mul hm2 (ih x hm2)
-    by_cases e : a = y
-    · exact step b hb.1 hb.2 (by omega)
-    · exact step a ha.1 ha.2 e
+    obtain ⟨x, hx, ne⟩ := Finset.exists_mem_ne hc y
+    obtain ⟨hm, he⟩ := Finset.mem_filter.mp hx
+    have hp := count_pos.mpr (mem_toFinset.mp hm)
+    have hm2 : 1 < q.count x := by
+      by_contra! h
+      rw [show q.count x = 1 by omega, one_mul] at he
+      exact ne he.symm
+    rw [he, pow_succ, mul_right_comm]
+    simpa only [Nat.mul_comm 2] using Nat.mul_le_mul hm2 (ih x hm2)
 
 private lemma lower {p : Multiset ℕ} {s d : ℕ} (h : ∀ x ∈ p, s ≤ x)
     (hne : p ≠ 0) (hd : hasDepth p d) : 2^d*s ≤ p.sum := by
@@ -50,19 +45,13 @@ private lemma lower {p : Multiset ℕ} {s d : ℕ} (h : ∀ x ∈ p, s ≤ x)
     have hd' := hd.2 i (by omega)
     simp only [nodup_iff_count_le_one, not_forall, not_le] at hd'
     obtain ⟨y, hy⟩ := hd'
-    let q := mergeParts^[i] p
-    obtain ⟨r,hr⟩ := exists_add_of_le (le_count_iff_replicate_le.mp hy)
-    have hsum (j : ℕ) : (mergeParts^[j] p).sum = p.sum := by
-      induction j with
-      | zero => rfl
-      | succ j ih => rw [Function.iterate_succ_apply', mass, ih]
-    have hs := heavy h i y hy
-    change q = replicate 2 y + r at hr
-    rw [← hsum i]
-    change 2^(i+1)*s ≤ q.sum
-    rw [hr, sum_add, sum_replicate, pow_succ]
-    simp only [nsmul_eq_mul, Nat.cast_id]
-    rw [mul_right_comm (2^i) 2 s]
+    obtain ⟨r, hr⟩ := exists_add_of_le (le_count_iff_replicate_le.mp hy)
+    have eq : Function.Semiconj (sum : Multiset ℕ → ℕ) mergeParts id := mass
+    have total := eq.iterate_right i p
+    rw [hr, sum_add, sum_replicate] at total
+    simp at total
+    have := heavy h i y hy
+    rw [pow_succ, mul_right_comm]
     omega
 
 /-- Reverse the first merge: replace a distinguished part 2x by x,x.

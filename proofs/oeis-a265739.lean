@@ -9,6 +9,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a265739.main := by
   obtain ⟨k, hk, hkM, h⟩ := exists_nat_abs_mul_sub_round_le π M.succ_pos
   refine ⟨k, ⟨hk, round (k * π), ?_⟩, ?_⟩
   · rw [mul_comm π]
-    exact h.trans (one_div_le_one_div_of_le (Nat.cast_pos.2 hk) (by norm_cast; omega))
+    exact h.trans (by gcongr; norm_cast; omega)
   · by_contra! hkN
-    exact not_lt_of_ge (hmin k ⟨hk, by omega⟩) ((h.trans (one_div_le_one_div_of_le (by positivity) (by norm_num))).trans_lt hM)
+    exact hM.not_ge ((hmin k ⟨hk, by omega⟩).trans (h.trans (by gcongr; norm_num)))

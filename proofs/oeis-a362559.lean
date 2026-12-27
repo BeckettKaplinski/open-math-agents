@@ -11,22 +11,13 @@ private def weighted (w : ℕ → ℕ) (y : List ℕ) :=
 private theorem complementary (y : List ℕ) (w : ℕ → ℕ) (c : ℕ)
     (hc : ∀ i : Fin y.length, w i.val + w i.rev.val = c) :
     weighted w y + weighted w y.reverse = c * y.sum := by
-  let e := Fin.revPerm.trans (finCongr y.length_reverse.symm)
-  have reflect (i : Fin y.length) : y.reverse[(e i).val] = y[i.val] := by
-    rw [List.getElem_reverse]
-    congr 1
-    change y.length - 1 - (y.length - (i.val + 1)) = i.val
-    omega
-  have total : ∑ i : Fin y.length, y[i.val] = y.sum := by
-    rw [← List.sum_ofFn, List.ofFn_getElem (xs := y)]
-  unfold weighted
-  rw [← e.sum_comp (fun j : Fin y.reverse.length => w j.val * y.reverse[j.val]),
-    ← Finset.sum_add_distrib, ← total, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [reflect]
-  change w i.val * y[i.val] + w i.rev.val * y[i.val] = c * y[i.val]
-  rw [← Nat.add_mul, hc]
+  have reflection : weighted w y.reverse = ∑ i : Fin y.length, w i.rev.val * y[i.val] := by
+    refine Fintype.sum_equiv (.trans (finCongr (by simp)) Fin.revPerm) _ _ fun i => ?_
+    simp [Fin.val_rev]
+    grind
+  rw [reflection, weighted, ← Finset.sum_add_distrib]
+  simp only [← Nat.add_mul, hc, ← Finset.mul_sum]
+  simp
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a362559.main := by
   intro n y _ hy

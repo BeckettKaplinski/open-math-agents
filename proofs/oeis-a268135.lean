@@ -13,19 +13,15 @@ private theorem sumBlocks {l low high : ℕ} (h : (Nat.digits 10 low).length ≤
 private theorem family (k : ℕ) :
     ∃ n ∈ {n ∈ properTerms | ¬ 10 ∣ n}, k < n := by
   have L {m} (h : (Nat.digits 10 m).length ≤ 12) : (Nat.digits 10 m).length ≤ 12 + k := by omega
-  have hs : digitSum (448999 + 10 ^ (12 + k) * 448999) = 86 := by
-    rw [sumBlocks (L (by decide +kernel)) (by decide)]
-    decide +kernel
-  have hs2 : digitSum ((448999 + 10 ^ (12 + k) * 448999) ^ 2) = 43 := by
+  have : 10 ∣ 10 ^ (12 + k) := dvd_pow_self 10 (by omega)
+  have : 12 + k < 10 ^ (12 + k) := Nat.lt_pow_self (by decide)
+  refine ⟨448999 + 10 ^ (12 + k) * 448999, ⟨⟨by positivity, ?_, ?_⟩, by omega⟩, by omega⟩
+  all_goals
     rw [show (448999 + 10 ^ (12 + k) * 448999) ^ 2 = 201600102001 + 10 ^ (12 + k) *
       (403200204002 + 10 ^ (12 + k) * 201600102001) by ring,
-      sumBlocks (L (by decide +kernel)) (by positivity), sumBlocks (L (by decide +kernel)) (by decide)]
+      sumBlocks (L (by decide +kernel)) (by positivity), sumBlocks (L (by decide +kernel)) (by decide),
+      sumBlocks (L (by decide +kernel)) (by decide)]
     decide +kernel
-  have : 10 ∣ 10 ^ (12 + k) := dvd_pow_self 10 (by omega)
-  have : k < 10 ^ k := Nat.lt_pow_self (by decide)
-  have : 10 ^ k ≤ 10 ^ (12 + k) := Nat.pow_le_pow_right (by decide) (by omega)
-  refine ⟨448999 + 10 ^ (12 + k) * 448999, ⟨⟨by positivity, ?_, ?_⟩, by omega⟩, by omega⟩ <;>
-    rw [hs2, hs] <;> decide
 
 end OMA.S_oeis_a268135
 

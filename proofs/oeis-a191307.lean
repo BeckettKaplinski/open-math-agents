@@ -1,33 +1,34 @@
 import OMAStatements.S_oeis_a191307
+
 open PowerSeries OMA.S_oeis_a191307
-
-noncomputable abbrev D := d⁄dX ℚ
-
-lemma d (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
-  rw [← map_ofNat C n]; simp
-
-lemma o (S V T : ℚ⟦X⟧) (q : T = V * S) :
-    2 * S ^ 2 * V * D T = (2 * S ^ 2 * D V + V * D (S ^ 2)) * T := by
-  simp [q]; ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a191307.main := by
   have u : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
   have s : S ^ 2 = R := by
-    rw [S, ← subst_pow u, pow_two, ← binomialSeries_add, show (1 / 2 : ℚ) + 1 / 2 = (1 : ℕ) by norm_num,
-      binomialSeries_nat, pow_one, subst_add u, subst_X u, ← coe_substAlgHom u, map_one]
-    ring
+    rw [S, ← subst_pow u, sq, ← binomialSeries_add,
+      show (1 / 2 + 1 / 2 : ℚ) = (1 : ℕ) by norm_num, binomialSeries_nat]
+    simp [← coe_substAlgHom u, substAlgHom_X]
   intro n hn
   obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
   unfold a
-  set A := (-1 + X + 3 * X ^ 2 - 2 * X ^ 3 + (1 - X - X ^ 2) * S) * (2 - 6 * X + 4 * X ^ 2)⁻¹ with e
-  have q : -C 4 * D (D A) * X + C 4 * D (D A) * X ^ 2 + C 16 * D (D A) * X ^ 3 - C 16 * D (D A) * X ^ 4 + C 16 * D A - C 40 * D A * X ^ 2 - C 32 * A + C 40 * A * X =
-      0 := mul_left_cancel₀ (a := -(1 - X - X ^ 2) * (1 - 2 * X) ^ 2) (fun z => absurd (congrArg (coeff 0) z) (by simp)) (by
-    have g := o S (1 - X - X ^ 2) (A * (2 - 6 * X + 4 * X ^ 2) - (-1 + X + 3 * X ^ 2 - 2 * X ^ 3)) (by rw [e, mul_assoc, PowerSeries.inv_mul_cancel] <;> simp [map_ofNat])
-    have h := congrArg D g
-    simp [s, R, d] at g h
-    simp only [map_ofNat]
-    linear_combination (X - 2 * X ^ 2) * h + (-4 + 10 * X) * g)
-  have c := congrArg (coeff (k + 5)) q
-  simp [coeff_mul_X_pow', coeff_derivative] at c ⊢
-  linear_combination 1 / 4 * c
-
+  generalize e : (_ * _⁻¹ : ℚ⟦X⟧) = A
+  have g := (PowerSeries.eq_mul_inv_iff_mul_eq (by simp [← map_ofNat C])).1 e.symm
+  -- After clearing the denominator, differentiate once to eliminate the square root.
+  have elimRoot {B P V : ℚ⟦X⟧} (eq : B = P + V*S) :
+      2*R*V*d⁄dX ℚ (B-P) = (2*R*d⁄dX ℚ V + V*d⁄dX ℚ R)*(B-P) := by
+    rw [eq, ← s]
+    simp
+    ring
+  have h := elimRoot g
+  have h2 := congrArg (d⁄dX ℚ) h
+  simp [R, ← map_ofNat C] at h h2
+  simp only [map_ofNat] at h h2
+  have q : d⁄dX ℚ (d⁄dX ℚ A)*(-4*X+4*X^2+16*X^3-16*X^4) +
+      d⁄dX ℚ A*(16-40*X^2) +
+      A*(-32+40*X) = 0 := by
+    apply mul_left_cancel₀ (show (-(1 - X - X ^ 2) * (1 - 2 * X) ^ 2 : ℚ⟦X⟧) ≠ 0 from
+      fun z => by simpa [map_ofNat] using congrArg constantCoeff z)
+    linear_combination (X - 2 * X ^ 2) * h2 + (-4 + 10 * X) * h
+  have c := congrArg (coeff (k+5)) q
+  simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_derivative, ← map_ofNat C] at c ⊢
+  linarith
