@@ -22,35 +22,22 @@ def S (k : ℕ) : ℕ → Finset (List ℕ)
 termination_by n => n
 decreasing_by omega
 
-lemma S_zero (k : ℕ) : S k 0 = {[]} := by rw [S]
-
-lemma S_succ (k n : ℕ) : S k (n+1) = (Finset.univ : Finset (Fin (min (n+1) k))).biUnion
-    fun j => (S k (n - j.val)).image (List.cons (j.val + 1)) := by rw [S]
-
-lemma postage_zero (k : ℕ) : postage k 0 = 1 := by rw [postage]
-
-lemma postage_succ (k n : ℕ) :
-    postage k (n+1) = ∑ j : Fin (min (n+1) k), postage k (n - j.val) := by rw [postage]
-
 lemma card_S (k : ℕ) : ∀ n, (S k n).card = postage k n := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     cases n with
-    | zero => rw [S_zero, postage_zero]; simp
+    | zero => rw [S, postage]; simp
     | succ m =>
-      rw [S_succ, postage_succ, Finset.card_biUnion]
+      rw [S, postage, Finset.card_biUnion]
       · apply Finset.sum_congr rfl
         intro j _
         rw [Finset.card_image_of_injective _ (List.cons_injective), ih (m - j.val) (by omega)]
       · intro i _ j _ hij
         rw [Function.onFun, Finset.disjoint_left]
-        intro l hl hl'
-        rw [Finset.mem_image] at hl hl'
-        obtain ⟨t, _, rfl⟩ := hl
-        obtain ⟨t', _, h⟩ := hl'
-        have h1 := (List.cons.inj h).1
-        exact hij (Fin.ext (by omega))
+        simp only [mem_image]
+        rintro _ ⟨_, _, rfl⟩ ⟨_, _, he⟩
+        exact hij (Fin.ext (Nat.succ.inj (List.cons.inj he).1).symm)
 
 lemma mem_S (k : ℕ) : ∀ n (l : List ℕ),
     l ∈ S k n ↔ (∀ a ∈ l, 0 < a ∧ a ≤ k) ∧ l.sum = n := by
@@ -60,33 +47,16 @@ lemma mem_S (k : ℕ) : ∀ n (l : List ℕ),
     intro l
     cases n with
     | zero =>
-      rw [S_zero, Finset.mem_singleton]
-      constructor
-      · rintro rfl
-        simp
-      · rintro ⟨h1, h2⟩
-        cases l with
-        | nil => rfl
-        | cons b t =>
-          have hb := (h1 b (by simp)).1
-          rw [List.sum_cons] at h2
-          omega
+      cases l <;> simp [S] <;> omega
     | succ m =>
-      rw [S_succ, Finset.mem_biUnion]
+      rw [S, Finset.mem_biUnion]
       constructor
-      · rintro ⟨j, _, hl⟩
-        rw [Finset.mem_image] at hl
-        obtain ⟨t, ht, rfl⟩ := hl
+      · simp only [Finset.mem_image]
+        rintro ⟨j, _, t, ht, rfl⟩
         obtain ⟨h1, h2⟩ := (ih (m - j.val) (by omega) t).mp ht
         have hj := lt_min_iff.mp j.isLt
-        refine ⟨?_, ?_⟩
-        · intro a ha
-          rw [List.mem_cons] at ha
-          rcases ha with rfl | ha
-          · omega
-          · exact h1 a ha
-        · rw [List.sum_cons, h2]
-          omega
+        rw [List.forall_mem_cons, List.sum_cons, h2]
+        exact ⟨⟨⟨by omega, by omega⟩, h1⟩, by omega⟩
       · rintro ⟨h1, h2⟩
         cases l with
         | nil => simp at h2
@@ -119,11 +89,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a039671.main := by
   intro n hn
   rw [Finset.sum_range_succ']
   have h0 : OMA.S_oeis_a039671.postage 0 n = 0 := by
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    rw [Postage039671Proof.postage_succ]
-    refine Finset.sum_eq_zero (fun j _ => ?_)
-    have hj := lt_min_iff.mp j.isLt
-    omega
+    cases n with
+    | zero => omega
+    | succ m =>
+      rw [OMA.S_oeis_a039671.postage]
+      exact Finset.sum_eq_zero fun j _ => (Nat.not_lt_zero _ (lt_min_iff.mp j.isLt).2).elim
   rw [h0, add_zero]
   apply Finset.sum_congr rfl
   intro j _

@@ -53,9 +53,7 @@ lemma a_even (k : ℕ) (hk : 0 < k) : a (2 * k) = a k := by
 
 lemma a_odd (k : ℕ) : a (2 * k + 1) = a k + 2 ^ (digits 2 k).length := by
   unfold a
-  rw [digits_odd k, reverse_cons, ofDigits_append, length_reverse,
-    ofDigits_singleton]
-  ring
+  simp only [digits_odd, reverse_cons, ofDigits_append, length_reverse, ofDigits_singleton, mul_one]
 
 lemma b_step (k : ℕ) (hk : 0 < k) (r : ℕ) (hr : r < 2) :
     A053645 (2 * k + r) = 2 * A053645 k + r := by
@@ -72,20 +70,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a030101.main := by
   | _ n ih =>
     obtain ⟨k, r, hr, rfl⟩ : ∃ k r, r < 2 ∧ n = 2 * k + r := ⟨n / 2, n % 2, mod_lt _ (by norm_num), by omega⟩
     rcases Nat.eq_zero_or_pos k with rfl | hk
-    · -- n = 1
-      have : r = 1 := by omega
-      subst this
-      decide
+    · interval_cases r <;> first | omega | decide
     have ihk := ih k (by omega) hk
     interval_cases r
     · rw [b_step k hk 0 (by norm_num)]
       simpa [a_even k hk, w_even] using ihk
     · rw [a_odd, w_odd, b_step k hk 1 (by norm_num), w_odd, length_digits 2 k (by norm_num) (by omega)]
-      have hb : A053645 k + 2 ^ log 2 k = k := by
-        unfold A053645
-        have : 2 ^ log 2 k ≤ k := pow_log_le_self 2 (by omega)
-        omega
-      push_cast
-      rw [ihk, pow_succ]
-      have hb' : ((A053645 k : ℕ) : ℤ) + 2 ^ log 2 k = k := by exact_mod_cast hb
-      linear_combination (2 : ℤ) * hb'
+      rw [pow_succ]
+      unfold A053645 at *
+      have := pow_log_le_self 2 hk.ne'
+      omega

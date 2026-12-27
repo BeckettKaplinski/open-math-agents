@@ -23,19 +23,14 @@ private def repunit (k : ℕ) : ℕ := Nat.ofDigits 10 (List.replicate (k + 1) 1
 private lemma repunit_digits (k : ℕ) :
     Nat.digits 10 (repunit k) = List.replicate (k + 1) 1 := by
   apply Nat.digits_ofDigits 10 (by decide)
-  · intro x hx
-    have hx' : x = 1 := (List.mem_replicate.mp hx).2
-    omega
-  · intro h
-    simp
+  · simp
+  · simp
 
 /-- Repunits with different lengths are distinct. -/
 private lemma infinite_repunits : (Set.range repunit).Infinite := by
   apply Set.infinite_range_of_injective
   intro i j hij
-  have h := congrArg (fun x => (Nat.digits 10 x).length) hij
-  simp only [repunit_digits, List.length_replicate] at h
-  omega
+  simpa [repunit_digits] using congrArg (fun x => (Nat.digits 10 x).length) hij
 
 /-- All digits of a repunit are odd, so its internal steps are allowed. -/
 private lemma repunit_admissible (k : ℕ) : admissible (repunit k) := by
@@ -108,11 +103,8 @@ private lemma injective_a : Function.Injective a := by
   have distinct (i j : ℕ) (hij : i < j) : a i ≠ a j := by
     intro h
     exact (step_spec j).2.1 (h ▸ used_mono (Nat.succ_le_of_lt hij) (used_next i))
-  intro i j h
-  rcases lt_trichotomy i j with hij | hij | hij
-  · exact False.elim (distinct i j hij h)
-  · exact hij
-  · exact False.elim (distinct j i hij h.symm)
+  exact fun {i j} h => le_antisymm (le_of_not_gt fun lt => distinct j i lt h.symm)
+    (le_of_not_gt fun lt => distinct i j lt h)
 
 /-- Skipping an always-eligible repunit would bound every output. -/
 private lemma repunit_occurs (k : ℕ) : ∃ i, a i = repunit k := by
@@ -127,19 +119,13 @@ private lemma admissible_occurs (m : ℕ) (hm : admissible m) : ∃ i, a i = m :
   by_contra h
   have hfinite : {i | a i ≤ m}.Finite :=
     (Set.finite_Iic m).preimage injective_a.injOn
-  obtain ⟨N, hN⟩ := hfinite.bddAbove
-  obtain ⟨_, ⟨k, rfl⟩, hfresh⟩ := infinite_repunits.exists_notMem_finset (state (N + 1)).1
+  -- Each repunit would immediately precede one of these finitely many choices.
+  apply infinite_repunits ((hfinite.image (fun i => a (i - 1))).subset ?_)
+  rintro _ ⟨k, rfl⟩
   obtain ⟨i, hi⟩ := repunit_occurs k
-  have hiN : N < i := by
-    by_contra! hle
-    apply hfresh
-    rw [← hi]
-    exact used_mono (Nat.succ_le_succ hle) (used_next i)
-  have hlast : (state (i + 1)).2 = repunit k := by rw [state_step]; exact hi
-  have hle : a (i + 1) ≤ m :=
-    step_le (i + 1) m hm (fun hf => h (used_occurs (i + 1) hf)) (hlast.symm ▸ after_repunit k hm)
-  have hindex : i + 1 ≤ N := hN hle
-  omega
+  refine ⟨i+1, step_le _ _ hm (fun hf => h (used_occurs _ hf)) ?_, hi⟩
+  rw [state_step, hi]
+  exact after_repunit k hm
 
 end OMA.A382465
 

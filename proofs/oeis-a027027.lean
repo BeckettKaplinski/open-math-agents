@@ -22,47 +22,16 @@ open Finset PowerSeries
 /-! ### The operator θ = X d/dX on rational power series -/
 
 /-- θ multiplies the n-th coefficient by n. -/
-noncomputable def θ (F : ℚ⟦X⟧) : ℚ⟦X⟧ := PowerSeries.mk fun n => (n : ℚ) * coeff n F
+noncomputable def θ : Derivation ℚ ℚ⟦X⟧ ℚ⟦X⟧ := (X : ℚ⟦X⟧) • derivative ℚ
 
-lemma coeff_θ (F : ℚ⟦X⟧) (n : ℕ) : coeff n (θ F) = n * coeff n F := coeff_mk _ _
+lemma coeff_θ (F : ℚ⟦X⟧) (n : ℕ) : coeff n (θ F) = n * coeff n F := by
+  change coeff n (X * d⁄dX ℚ F) = _
+  cases n with
+  | zero => simp [coeff_zero_eq_constantCoeff_apply]
+  | succ n => simp [coeff_succ_X_mul, coeff_derivative, mul_comm]
 
-lemma θ_add (F G : ℚ⟦X⟧) : θ (F + G) = θ F + θ G := by
-  ext n
-  simp [coeff_θ, mul_add]
-
-lemma θ_sub (F G : ℚ⟦X⟧) : θ (F - G) = θ F - θ G := by
-  ext n
-  simp [coeff_θ, mul_sub]
-
-lemma θ_mul (F G : ℚ⟦X⟧) : θ (F * G) = θ F * G + F * θ G := by
-  ext n
-  simp only [coeff_θ, map_add, coeff_mul, mul_sum, ← sum_add_distrib]
-  refine sum_congr rfl (fun p hp => ?_)
-  rw [HasAntidiagonal.mem_antidiagonal] at hp
-  rw [← hp]
-  push_cast
-  ring
-
-lemma θ_C (c : ℚ) : θ (C c) = 0 := by
-  ext n
-  rw [coeff_θ, coeff_C]
-  split_ifs with h <;> simp [h]
-
-lemma θ_one : θ 1 = 0 := by
-  rw [← map_one C, θ_C]
-
-lemma θ_ofNat (c : ℕ) [c.AtLeastTwo] : θ (no_index (OfNat.ofNat c : ℚ⟦X⟧)) = 0 := by
-  rw [← map_ofNat C c, θ_C]
-
-lemma θ_X : θ X = X := by
-  ext n
-  rw [coeff_θ, coeff_X]
-  split_ifs with h <;> simp [h]
-
-lemma θ_X_pow (k : ℕ) : θ (X ^ k) = (k : ℚ⟦X⟧) * X ^ k := by
-  ext n
-  rw [coeff_θ, coeff_X_pow, ← map_natCast C, coeff_C_mul, coeff_X_pow]
-  split_ifs with h <;> simp [h]
+lemma θ_X : θ X = X := by simp [θ, Derivation.smul_apply]
+lemma θ_C (c : ℚ) : θ (C c) = 0 := by simp [θ, Derivation.smul_apply]
 
 /-! ### The Motzkin series -/
 
@@ -97,8 +66,7 @@ lemma M_const : constantCoeff M = 1 := by
 lemma θM : (1 - 2 * X - 3 * X ^ 2) * θ M = (3 * X ^ 2 + 3 * X - 2) * M + 2 := by
   have hq := M_quad
   have h := congrArg θ hq
-  rw [θ_add, θ_add, θ_one, θ_mul, θ_mul, θ_X, θ_X_pow, pow_two M, θ_mul] at h
-  push_cast at h
+  simp [Derivation.leibniz, smul_eq_mul, θ_X] at h
   linear_combination (1 - X - 2 * X ^ 2 * M) * h + (2 + 4 * X ^ 2 * M + 4 * X ^ 2 * θ M) * hq
 
 lemma M_ne_zero : M ≠ 0 := by
@@ -128,32 +96,10 @@ lemma telescope (E c : ℕ → ℚ⟦X⟧) (h : ∀ m, X * M * E (m + 2) = M * E
     rw [ih, sum_range_succ]
     linear_combination (-X ^ (N + 1)) * h N
 
-lemma θ_neg (F : ℚ⟦X⟧) : θ (-F) = -θ F := by
-  ext n
-  simp [coeff_θ]
-
 lemma ne_zero_of_constantCoeff {G : ℚ⟦X⟧} (h : constantCoeff G ≠ 0) : G ≠ 0 := by
   intro hG
   rw [hG, map_zero] at h
   exact h rfl
-
-/-- The polynomial sum_i cs_i X^i. -/
-noncomputable def pl (cs : List ℚ) : ℚ⟦X⟧ := ∑ i ∈ range cs.length, C (cs.getD i 0) * X ^ i
-
-lemma coeff_pl_mul (cs : List ℚ) (G : ℚ⟦X⟧) (n : ℕ) (h : cs.length ≤ n + 1) :
-    coeff n (pl cs * G) = ∑ i ∈ range cs.length, cs.getD i 0 * coeff (n - i) G := by
-  unfold pl
-  rw [sum_mul, map_sum]
-  refine sum_congr rfl (fun i hi => ?_)
-  rw [mem_range] at hi
-  rw [mul_assoc, coeff_C_mul, coeff_X_pow_mul', if_pos (by omega)]
-
-lemma coeff_pl_big (cs : List ℚ) (n : ℕ) (h : cs.length ≤ n) : coeff n (pl cs) = 0 := by
-  unfold pl
-  rw [map_sum]
-  refine sum_eq_zero (fun i hi => ?_)
-  rw [mem_range] at hi
-  rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
 
 /-! ### The array A027023 -/
 
@@ -392,49 +338,19 @@ lemma hF3 : (1 - 4 * X + 2 * X ^ 2 + X ^ 4) * F 3 = (4 * X - 3 * X ^ 2 - X ^ 3 -
 
 /-! ### The differential equation and the recurrence -/
 
-lemma θR : θ (1 - 4 * X + 2 * X ^ 2 + X ^ 4) = (-4 * X + 4 * X ^ 2 + 4 * X ^ 4) := by
-  simp only [θ_add, θ_sub, θ_mul, θ_X_pow, θ_X, θ_ofNat, θ_one]
-  push_cast
-  ring
-
-lemma θP : θ (4 * X - 3 * X ^ 2 - X ^ 3 - X ^ 4 + X ^ 5) = (4 * X - 6 * X ^ 2 - 3 * X ^ 3 - 4 * X ^ 4 + 5 * X ^ 5) := by
-  simp only [θ_add, θ_sub, θ_mul, θ_X_pow, θ_X, θ_ofNat]
-  push_cast
-  ring
-
-lemma θQ : θ (-4 * X + 8 * X ^ 2) = (-4 * X + 16 * X ^ 2) := by
-  simp only [θ_add, θ_mul, θ_X_pow, θ_X, θ_ofNat, θ_neg]
-  push_cast
-  ring
-
+set_option maxHeartbeats 2400000 in
 /-- Mathar's recurrence as a differential equation: L F_3 = B. -/
-lemma ode : pl [1, -8, 19, -6, -21, 8, 1, 6] * θ (F 3) + pl [1, -9, 24, -20, 5, -5, 2, 18] * F 3 = pl [0, 0, 3, -13, 8, 4, -35, -15, 24] := by
-  have e1 : (1 - 4 * X + 2 * X ^ 2 + X ^ 4) * F 3 = (4 * X - 3 * X ^ 2 - X ^ 3 - X ^ 4 + X ^ 5) + (-4 * X + 8 * X ^ 2) * M := hF3
-  have e2 : (-4 * X + 4 * X ^ 2 + 4 * X ^ 4) * F 3 + (1 - 4 * X + 2 * X ^ 2 + X ^ 4) * θ (F 3) =
-      (4 * X - 6 * X ^ 2 - 3 * X ^ 3 - 4 * X ^ 4 + 5 * X ^ 5) + (-4 * X + 16 * X ^ 2) * M + (-4 * X + 8 * X ^ 2) * θ M := by
-    have h := congrArg θ e1
-    rw [θ_mul (1 - 4 * X + 2 * X ^ 2 + X ^ 4) (F 3), θ_add (4 * X - 3 * X ^ 2 - X ^ 3 - X ^ 4 + X ^ 5) ((-4 * X + 8 * X ^ 2) * M), θ_mul (-4 * X + 8 * X ^ 2) M, θR, θP, θQ] at h
-    linear_combination h
+lemma ode : (1 - 8*X^1 + 19*X^2 - 6*X^3 - 21*X^4 + 8*X^5 + X^6 + 6*X^7) * θ (F 3) + (1 - 9*X^1 + 24*X^2 - 20*X^3 + 5*X^4 - 5*X^5 + 2*X^6 + 18*X^7) * F 3 = (3*X^2 - 13*X^3 + 8*X^4 + 4*X^5 - 35*X^6 - 15*X^7 + 24*X^8) := by
+  have e1 := hF3
+  have e2 := congrArg θ e1
   have e4 := θM
+  simp [Derivation.leibniz, smul_eq_mul, θ_X, ← map_ofNat C, θ_C] at e2
+  simp only [map_ofNat] at e2
   have hK : ((1 - 10 * X + 33 * X ^ 2 - 32 * X ^ 3 - 22 * X ^ 4 + 28 * X ^ 5 + 2 * X ^ 6 + 16 * X ^ 7 - 11 * X ^ 8 - 2 * X ^ 9 - 3 * X ^ 10) : ℚ⟦X⟧) ≠ 0 := by
     apply ne_zero_of_constantCoeff
     simp
-  have h : (1 - 10 * X + 33 * X ^ 2 - 32 * X ^ 3 - 22 * X ^ 4 + 28 * X ^ 5 + 2 * X ^ 6 + 16 * X ^ 7 - 11 * X ^ 8 - 2 * X ^ 9 - 3 * X ^ 10) * ((1 - 8 * X + 19 * X ^ 2 - 6 * X ^ 3 - 21 * X ^ 4 + 8 * X ^ 5 + X ^ 6 + 6 * X ^ 7) * θ (F 3) + (1 - 9 * X + 24 * X ^ 2 - 20 * X ^ 3 + 5 * X ^ 4 - 5 * X ^ 5 + 2 * X ^ 6 + 18 * X ^ 7) * F 3) = (1 - 10 * X + 33 * X ^ 2 - 32 * X ^ 3 - 22 * X ^ 4 + 28 * X ^ 5 + 2 * X ^ 6 + 16 * X ^ 7 - 11 * X ^ 8 - 2 * X ^ 9 - 3 * X ^ 10) * (3 * X ^ 2 - 13 * X ^ 3 + 8 * X ^ 4 + 4 * X ^ 5 - 35 * X ^ 6 - 15 * X ^ 7 + 24 * X ^ 8) := by
-    linear_combination (1 - 11 * X + 41 * X ^ 2 - 51 * X ^ 3 + 4 * X ^ 4 - 84 * X ^ 5 + 210 * X ^ 6 + 90 * X ^ 7 - 199 * X ^ 8 - 35 * X ^ 9 - 75 * X ^ 10 + 73 * X ^ 11 + 18 * X ^ 12 + 18 * X ^ 13) * e1 + (1 - 14 * X + 74 * X ^ 2 - 168 * X ^ 3 + 79 * X ^ 4 + 282 * X ^ 5 - 324 * X ^ 6 - 96 * X ^ 7 + 95 * X ^ 8 + 70 * X ^ 9 + 90 * X ^ 10 - 56 * X ^ 11 - 15 * X ^ 12 - 18 * X ^ 13) * e2 + (-4 * X + 56 * X ^ 2 - 308 * X ^ 3 + 816 * X ^ 4 - 952 * X ^ 5 + 48 * X ^ 6 + 792 * X ^ 7 - 480 * X ^ 8 + 268 * X ^ 9 - 424 * X ^ 10 + 156 * X ^ 11 - 16 * X ^ 12 + 48 * X ^ 13) * e4
-  have ha1 : pl [1, -8, 19, -6, -21, 8, 1, 6] = (1 - 8 * X + 19 * X ^ 2 - 6 * X ^ 3 - 21 * X ^ 4 + 8 * X ^ 5 + X ^ 6 + 6 * X ^ 7) := by
-    simp only [pl, sum_range_succ, range_zero, sum_empty, List.length_cons, List.length_nil,
-      List.getD_cons_zero, List.getD_cons_succ, map_neg, map_ofNat C, map_one]
-    ring
-  have ha0 : pl [1, -9, 24, -20, 5, -5, 2, 18] = (1 - 9 * X + 24 * X ^ 2 - 20 * X ^ 3 + 5 * X ^ 4 - 5 * X ^ 5 + 2 * X ^ 6 + 18 * X ^ 7) := by
-    simp only [pl, sum_range_succ, range_zero, sum_empty, List.length_cons, List.length_nil,
-      List.getD_cons_zero, List.getD_cons_succ, map_neg, map_ofNat C, map_one]
-    ring
-  have hB : pl [0, 0, 3, -13, 8, 4, -35, -15, 24] = (3 * X ^ 2 - 13 * X ^ 3 + 8 * X ^ 4 + 4 * X ^ 5 - 35 * X ^ 6 - 15 * X ^ 7 + 24 * X ^ 8) := by
-    simp only [pl, sum_range_succ, range_zero, sum_empty, List.length_cons, List.length_nil,
-      List.getD_cons_zero, List.getD_cons_succ, map_neg, map_ofNat C, map_zero]
-    ring
-  rw [ha1, ha0, hB]
-  exact mul_left_cancel₀ hK h
+  apply mul_left_cancel₀ hK
+  linear_combination (1 - 11 * X + 41 * X ^ 2 - 51 * X ^ 3 + 4 * X ^ 4 - 84 * X ^ 5 + 210 * X ^ 6 + 90 * X ^ 7 - 199 * X ^ 8 - 35 * X ^ 9 - 75 * X ^ 10 + 73 * X ^ 11 + 18 * X ^ 12 + 18 * X ^ 13) * e1 + (1 - 14 * X + 74 * X ^ 2 - 168 * X ^ 3 + 79 * X ^ 4 + 282 * X ^ 5 - 324 * X ^ 6 - 96 * X ^ 7 + 95 * X ^ 8 + 70 * X ^ 9 + 90 * X ^ 10 - 56 * X ^ 11 - 15 * X ^ 12 - 18 * X ^ 13) * e2 + (-4 * X + 56 * X ^ 2 - 308 * X ^ 3 + 816 * X ^ 4 - 952 * X ^ 5 + 48 * X ^ 6 + 792 * X ^ 7 - 480 * X ^ 8 + 268 * X ^ 9 - 424 * X ^ 10 + 156 * X ^ 11 - 16 * X ^ 12 + 48 * X ^ 13) * e4
 
 lemma u_a (m : ℕ) (hm : 3 ≤ 2 * m) : u m 3 = a m := by
   rw [u, if_pos hm, a]
@@ -445,9 +361,9 @@ open PowerSeries Finset OMA.S_oeis_a027027 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a027027.main := by
   intro n hn
   have h := congrArg (coeff n) ode
-  rw [map_add, coeff_pl_mul _ _ _ (by norm_num; omega), coeff_pl_mul _ _ _ (by norm_num; omega), coeff_pl_big _ _ (by norm_num; omega)] at h
-  simp only [coeff_θ, F, coeff_mk, sum_range_succ, sum_range_zero, zero_add, List.getD_cons_zero,
-    List.getD_cons_succ, List.length_cons, List.length_nil, Nat.sub_zero] at h
-  simp (disch := omega) only [Nat.cast_sub,u_a] at h
+  simp (disch := omega) only [add_mul, sub_mul, mul_assoc, neg_mul, map_add, map_sub, map_neg,
+    one_mul, ← map_ofNat C, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow,
+    coeff_θ, F, coeff_mk, if_pos, if_neg, u_a] at h
+  simp (disch := omega) [Nat.cast_sub] at h
   qify
   linear_combination h

@@ -19,11 +19,8 @@ lemma sub_of_part {n : ℕ} {S : Finset ℕ} (h : IsDiff2Partition n S) : S ⊆ 
   exact single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hx
 
 lemma mem_F {n k : ℕ} {S : Finset ℕ} : S ∈ F n k ↔ IsDiff2Partition n S ∧ S.card = k := by
-  unfold F
-  simp only [mem_filter, mem_powerset]
-  constructor
-  · rintro ⟨⟨_, h⟩, h2⟩; exact ⟨h, h2⟩
-  · rintro ⟨h, h2⟩; exact ⟨⟨sub_of_part h, h⟩, h2⟩
+  simp only [F, mem_filter, mem_powerset]
+  grind [sub_of_part]
 
 lemma sum_img (T : Finset ℕ) (c : ℕ) : (T.image (· + c)).sum id = T.sum id + T.card * c := by
   rw [sum_image (fun a _ b _ h => by simpa using h)]
@@ -36,18 +33,14 @@ lemma img_sub_add (S : Finset ℕ) (c : ℕ) (h : ∀ x ∈ S, c ≤ x) :
     (S.image (· - c)).image (· + c) = S := by
   rw [image_image]
   conv_rhs => rw [← image_id (s := S)]
-  apply image_congr
-  intro x hx
-  simp only [Function.comp, id]
-  have := h x hx
-  omega
+  exact image_congr fun x hx => Nat.sub_add_cancel (h x hx)
 
 lemma img_add_sub (T : Finset ℕ) (c : ℕ) : (T.image (· + c)).image (· - c) = T := by aesop
 
 lemma card_not1 (m k : ℕ) : ((F (m + k) k).filter (fun S => 1 ∉ S)).card = (F m k).card := by
   apply card_nbij' (fun S => S.image (· - 1)) (fun T => T.image (· + 1))
   · intro S hS
-    simp only [coe_filter, Set.mem_setOf_eq, mem_F] at hS
+    simp only [mem_coe, mem_filter, mem_F] at hS
     obtain ⟨⟨⟨h1, hsum, hgap⟩, hcard⟩, hn1⟩ := hS
     have hge : ∀ x ∈ S, 1 ≤ x := h1
     have hS' := img_sub_add S 1 hge
@@ -62,7 +55,7 @@ lemma card_not1 (m k : ℕ) : ((F (m + k) k).filter (fun S => 1 ∉ S)).card = (
   · intro T hT
     simp only [mem_coe, mem_F] at hT
     obtain ⟨⟨h1, hsum, hgap⟩, hcard⟩ := hT
-    simp only [coe_filter, Set.mem_setOf_eq, mem_F]
+    simp only [mem_coe, mem_filter, mem_F]
     refine ⟨⟨⟨?_, ?_, ?_⟩, ?_⟩, ?_⟩
     · simp
     · rw [sum_img, hsum, hcard]; ring
@@ -70,7 +63,7 @@ lemma card_not1 (m k : ℕ) : ((F (m + k) k).filter (fun S => 1 ∉ S)).card = (
     · rw [card_img, hcard]
     · grind
   · intro S hS
-    simp only [coe_filter, Set.mem_setOf_eq, mem_F] at hS
+    simp only [mem_coe, mem_filter, mem_F] at hS
     exact img_sub_add S 1 hS.1.1.1
   · intro T _
     exact img_add_sub T 1
@@ -79,7 +72,7 @@ lemma card_1 (m j : ℕ) :
     ((F (m + (2 * j + 1)) (j + 1)).filter (fun S => 1 ∈ S)).card = (F m j).card := by
   apply card_nbij' (fun S => (S.erase 1).image (· - 2)) (fun T => insert 1 (T.image (· + 2)))
   · intro S hS
-    simp only [coe_filter, Set.mem_setOf_eq, mem_F] at hS
+    simp only [mem_coe, mem_filter, mem_F] at hS
     obtain ⟨⟨⟨h1, hsum, hgap⟩, hcard⟩, hn1⟩ := hS
     have hge : ∀ x ∈ S.erase 1, 3 ≤ x := by grind
     have hS' := img_sub_add (S.erase 1) 2 (fun x hx => le_trans (by norm_num) (hge x hx))
@@ -96,14 +89,14 @@ lemma card_1 (m j : ℕ) :
     simp only [mem_coe, mem_F] at hT
     obtain ⟨⟨h1, hsum, hgap⟩, hcard⟩ := hT
     have hn : (1 : ℕ) ∉ T.image (· + 2) := by simp
-    simp only [coe_filter, Set.mem_setOf_eq, mem_F]
+    simp only [mem_coe, mem_filter, mem_F]
     refine ⟨⟨⟨?_, ?_, ?_⟩, ?_⟩, mem_insert_self _ _⟩
     · simp
     · rw [sum_insert hn, sum_img, hsum, hcard]; simp; ring
     · grind
     · rw [card_insert_of_notMem hn, card_img, hcard]
   · intro S hS
-    simp only [coe_filter, Set.mem_setOf_eq, mem_F] at hS
+    simp only [mem_coe, mem_filter, mem_F] at hS
     obtain ⟨⟨⟨h1, hsum, hgap⟩, hcard⟩, hn1⟩ := hS
     have hge : ∀ x ∈ S.erase 1, 2 ≤ x := by grind
     simp only
@@ -137,55 +130,34 @@ lemma recF (n j : ℕ) : ((F n (j + 1)).card : ℤ) =
   push_cast
   rw [add_comm]
   congr 1
-  · split_ifs with h
-    · have := card_not1 (n - (j + 1)) (j + 1)
-      rw [Nat.sub_add_cancel h] at this
-      rw [this]
-    · rw [card_eq_zero.mpr]
-      · rfl
-      rw [filter_eq_empty_iff]
-      intro S hS
-      exact absurd (bound_not1 hS) h
-  · split_ifs with h
-    · have := card_1 (n - (2 * j + 1)) j
-      rw [Nat.sub_add_cancel h] at this
-      rw [this]
-    · rw [card_eq_zero.mpr]
-      · rfl
-      rw [filter_eq_empty_iff]
-      intro S hS h1
-      exact h (bound_1 hS h1)
+  · split
+    next h => simpa [Nat.sub_add_cancel h] using congrArg Int.ofNat (card_not1 (n-(j+1)) (j+1))
+    next h => exact_mod_cast card_eq_zero.mpr (filter_eq_empty_iff.mpr fun S hS => absurd (bound_not1 hS) h)
+  · split
+    next h => simpa [Nat.sub_add_cancel h] using congrArg Int.ofNat (card_1 (n-(2*j+1)) j)
+    next h => exact_mod_cast card_eq_zero.mpr (filter_eq_empty_iff.mpr fun S hS h1 => h (bound_1 hS h1))
 
 lemma F_zero (n : ℕ) : ((F n 0).card : ℤ) = if n = 0 then 1 else 0 := by
   have : F n 0 = if n = 0 then {∅} else ∅ := by
     ext S
-    rw [mem_F, card_eq_zero]
-    split_ifs with h
-    · subst h
-      simp only [mem_singleton]
-      constructor
-      · rintro ⟨_, h⟩; exact h
-      · rintro rfl; exact ⟨⟨by simp, by simp, by simp⟩, rfl⟩
-    · simp only [notMem_empty, iff_false, not_and]
-      rintro ⟨_, hs, _⟩ rfl
-      simp at hs
-      exact h hs.symm
+    split <;> by_cases he : S = ∅ <;>
+      simp_all [mem_F, card_eq_zero, IsDiff2Partition, eq_comm]
   rw [this]
   split_ifs <;> simp
 
+open PowerSeries in
 theorem key (G : ℕ → PowerSeries ℤ)
-    (hG : ∀ k : ℕ, (∏ i ∈ Icc 1 k, (1 - PowerSeries.X ^ i)) * G k = 1) :
-    ∀ n k : ℕ, ((F n k).card : ℤ) = PowerSeries.coeff n (PowerSeries.X ^ (k ^ 2) * G k) := by
+    (hG : ∀ k : ℕ, (∏ i ∈ Icc 1 k, (1 - X ^ i)) * G k = 1) :
+    ∀ n k : ℕ, ((F n k).card : ℤ) = coeff n (X ^ (k ^ 2) * G k) := by
   have hG0 : G 0 = 1 := by simpa using hG 0
-  have hrec : ∀ j, G j = (1 - PowerSeries.X ^ (j + 1)) * G (j + 1) := by
+  have hrec : ∀ j, G j = (1 - X ^ (j + 1)) * G (j + 1) := by
     intro j
-    have h1 := hG j
-    have h2 := hG (j + 1)
-    rw [prod_Icc_succ_top (by omega)] at h2
-    grind
-  have hH : ∀ j, PowerSeries.X ^ ((j + 1) ^ 2) * G (j + 1) =
-      PowerSeries.X ^ (2 * j + 1) * (PowerSeries.X ^ (j ^ 2) * G j) +
-      PowerSeries.X ^ (j + 1) * (PowerSeries.X ^ ((j + 1) ^ 2) * G (j + 1)) := by
+    have h := hG (j+1)
+    rw [prod_Icc_succ_top (by omega), mul_assoc] at h
+    exact left_inv_eq_right_inv (by rw [mul_comm, hG]) h
+  have hH : ∀ j, X ^ ((j + 1) ^ 2) * G (j + 1) =
+      X ^ (2 * j + 1) * (X ^ (j ^ 2) * G j) +
+      X ^ (j + 1) * (X ^ ((j + 1) ^ 2) * G (j + 1)) := by
     intro j
     rw [hrec j]
     have : (j + 1) ^ 2 = 2 * j + 1 + j ^ 2 := by ring
@@ -198,10 +170,10 @@ theorem key (G : ℕ → PowerSeries ℤ)
     cases k with
     | zero =>
       rw [F_zero, hG0]
-      simp [PowerSeries.coeff_one]
+      simp [coeff_one]
     | succ j =>
-      rw [recF, hH j, map_add, PowerSeries.coeff_X_pow_mul' _ (2 * j + 1) n,
-        PowerSeries.coeff_X_pow_mul' _ (j + 1) n, add_comm]
+      rw [recF, hH j, map_add, coeff_X_pow_mul' _ (2 * j + 1) n,
+        coeff_X_pow_mul' _ (j + 1) n, add_comm]
       congr 1
       · grind
       · grind
@@ -218,11 +190,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a039924.main := by
   have e1 : a286041 n = (P.filter (fun S => Even S.card)).card := by
     rw [a286041, hP, filter_filter]
   have e2 : a286316 n = (P.filter (fun S => ¬ Even S.card)).card := by
-    rw [a286316, hP, filter_filter]
-    congr 1
-    apply filter_congr
-    intro S _
-    rw [Nat.not_even_iff_odd]
+    simp [a286316, P, filter_filter, Nat.not_even_iff_odd]
   have e3 : ∑ k ∈ range (n + 1), (-1 : ℤ) ^ k * ((OMA.A039924Aux.F n k).card : ℤ) =
       ∑ S ∈ P, (-1 : ℤ) ^ S.card := by
     rw [← sum_fiberwise_of_maps_to (g := card) (t := range (n + 1))]

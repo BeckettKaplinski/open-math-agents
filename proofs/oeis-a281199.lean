@@ -264,29 +264,11 @@ lemma a4 : a 4 = 38 := by rw [a_cnt]; decide
 theorem gf :
     (1 - 3 * X + X ^ 2) ^ 2 * PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (2 * X ^ 2 * (1 - X) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 3 * X + X ^ 2) ^ 2 * s = s - (s * C (6 : ℤ)) * X ^ 1 + (s * C (11 : ℤ)) * X ^ 2 -
-      (s * C (6 : ℤ)) * X ^ 3 + s * X ^ 4 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (2 * X ^ 2 * (1 - X) : PowerSeries ℤ) = C (2 : ℤ) * X ^ 2 - C (2 : ℤ) * X ^ 3 := by
-    simp only [map_ofNat]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ 5 ≤ n) with h | h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · subst h; simp [a1, a2, a3, a4]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have := a_rec m
-    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
-      show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega]
-    simp
-    omega
+  rw [mul_comm]
+  ring_nf
+  ext (_|_|_|_|_|m) <;>
+    simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X, a1, a2, a3, a4]
+  linear_combination a_rec m
 
 /-- The closed form, written with the roots `(3 ± √5) / 2`. -/
 noncomputable def T (n : ℕ) : ℝ :=
@@ -334,14 +316,10 @@ lemma closed (m : ℕ) : (a (m + 1) : ℝ) = T (m + 1) ∧ (a (m + 2) : ℝ) = T
   | succ m ih =>
     obtain ⟨h1, h2, h3, h4⟩ := ih
     refine ⟨h2, h3, h4, ?_⟩
-    have hr : (a (m + 5) : ℝ) = 6 * a (m + 4) - 11 * a (m + 3) + 6 * a (m + 2) - a (m + 1) := by
-      have := a_rec m
-      have h' : (a (m + 5) : ℤ) = 6 * a (m + 4) - 11 * a (m + 3) + 6 * a (m + 2) - a (m + 1) := by
-        linarith
-      exact_mod_cast h'
-    rw [show m + 1 + 4 = m + 1 + 4 from rfl, T_rec (m + 1)]
-    rw [show m + 1 + 4 = m + 5 by ring, hr, show m + 1 + 3 = m + 4 by ring,
-      show m + 1 + 2 = m + 3 by ring, show m + 1 + 1 = m + 2 by ring, h1, h2, h3, h4]
+    rw [T_rec (m + 1), ← h1, ← h2, ← h3, ← h4]
+    have h := a_rec m
+    rify at h
+    linarith
 
 lemma T_eq (n : ℕ) : T n = (2 ^ (-(n : ℤ)) * (2 * Real.sqrt 5 * ((3 - Real.sqrt 5) ^ n -
     (3 + Real.sqrt 5) ^ n) - 5 * (3 - Real.sqrt 5) ^ n * (1 + Real.sqrt 5) * n +

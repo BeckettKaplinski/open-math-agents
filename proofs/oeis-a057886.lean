@@ -670,29 +670,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a057886.main := by
     simp only [coeff_C_mul, coeff_mk_mul_X_pow]
     by_cases hk : k ≤ 9
     · interval_cases k <;> simp [f0, fv, Pq] <;> norm_num
-    · obtain ⟨m, hm | hm | hm | hm⟩ : ∃ m, k = 4 * m + 10 ∨ k = 4 * m + 11 ∨ k = 4 * m + 12 ∨
-          k = 4 * m + 13 := ⟨(k - 10) / 4, by omega⟩
-      · subst hm
-        simp only [show 0 ≤ 4 * m + 10 by omega, show 1 ≤ 4 * m + 10 by omega, show 2 ≤ 4 * m + 10 by omega, show 3 ≤ 4 * m + 10 by omega, show 4 ≤ 4 * m + 10 by omega, show 5 ≤ 4 * m + 10 by omega, show 6 ≤ 4 * m + 10 by omega, show 7 ≤ 4 * m + 10 by omega, show 8 ≤ 4 * m + 10 by omega, show 9 ≤ 4 * m + 10 by omega, if_true, show 4 * m + 10 ≠ 4 by omega, show 4 * m + 10 ≠ 6 by omega, show 4 * m + 10 ≠ 7 by omega, if_false, show 4 * m + 10 - 0 = 4 * m + 10 from rfl, show 4 * m + 10 - 1 = 4 * m + 9 from rfl, show 4 * m + 10 - 2 = 4 * m + 8 from rfl, show 4 * m + 10 - 3 = 4 * m + 7 from rfl, show 4 * m + 10 - 6 = 4 * m + 4 from rfl, show 4 * m + 10 - 7 = 4 * m + 3 from rfl, show 4 * m + 10 - 8 = 4 * m + 2 from rfl, show 4 * m + 10 - 9 = 4 * m + 1 from rfl]
-        rw [fv (4 * m + 10) (by omega), fv (4 * m + 9) (by omega), fv (4 * m + 8) (by omega), fv (4 * m + 7) (by omega), fv (4 * m + 4) (by omega), fv (4 * m + 3) (by omega), fv (4 * m + 2) (by omega), fv (4 * m + 1) (by omega)]
-        simp only [Pq_shift]
-        norm_num
-        ring
-      · subst hm
-        simp only [show 0 ≤ 4 * m + 11 by omega, show 1 ≤ 4 * m + 11 by omega, show 2 ≤ 4 * m + 11 by omega, show 3 ≤ 4 * m + 11 by omega, show 4 ≤ 4 * m + 11 by omega, show 5 ≤ 4 * m + 11 by omega, show 6 ≤ 4 * m + 11 by omega, show 7 ≤ 4 * m + 11 by omega, show 8 ≤ 4 * m + 11 by omega, show 9 ≤ 4 * m + 11 by omega, if_true, show 4 * m + 11 ≠ 4 by omega, show 4 * m + 11 ≠ 6 by omega, show 4 * m + 11 ≠ 7 by omega, if_false, show 4 * m + 11 - 0 = 4 * m + 11 from rfl, show 4 * m + 11 - 1 = 4 * m + 10 from rfl, show 4 * m + 11 - 2 = 4 * m + 9 from rfl, show 4 * m + 11 - 3 = 4 * m + 8 from rfl, show 4 * m + 11 - 6 = 4 * m + 5 from rfl, show 4 * m + 11 - 7 = 4 * m + 4 from rfl, show 4 * m + 11 - 8 = 4 * m + 3 from rfl, show 4 * m + 11 - 9 = 4 * m + 2 from rfl]
-        rw [fv (4 * m + 11) (by omega), fv (4 * m + 10) (by omega), fv (4 * m + 9) (by omega), fv (4 * m + 8) (by omega), fv (4 * m + 5) (by omega), fv (4 * m + 4) (by omega), fv (4 * m + 3) (by omega), fv (4 * m + 2) (by omega)]
-        simp only [Pq_shift]
-        norm_num
-        ring
-      · subst hm
-        simp only [show 0 ≤ 4 * m + 12 by omega, show 1 ≤ 4 * m + 12 by omega, show 2 ≤ 4 * m + 12 by omega, show 3 ≤ 4 * m + 12 by omega, show 4 ≤ 4 * m + 12 by omega, show 5 ≤ 4 * m + 12 by omega, show 6 ≤ 4 * m + 12 by omega, show 7 ≤ 4 * m + 12 by omega, show 8 ≤ 4 * m + 12 by omega, show 9 ≤ 4 * m + 12 by omega, if_true, show 4 * m + 12 ≠ 4 by omega, show 4 * m + 12 ≠ 6 by omega, show 4 * m + 12 ≠ 7 by omega, if_false, show 4 * m + 12 - 0 = 4 * m + 12 from rfl, show 4 * m + 12 - 1 = 4 * m + 11 from rfl, show 4 * m + 12 - 2 = 4 * m + 10 from rfl, show 4 * m + 12 - 3 = 4 * m + 9 from rfl, show 4 * m + 12 - 6 = 4 * m + 6 from rfl, show 4 * m + 12 - 7 = 4 * m + 5 from rfl, show 4 * m + 12 - 8 = 4 * m + 4 from rfl, show 4 * m + 12 - 9 = 4 * m + 3 from rfl]
-        rw [fv (4 * m + 12) (by omega), fv (4 * m + 11) (by omega), fv (4 * m + 10) (by omega), fv (4 * m + 9) (by omega), fv (4 * m + 6) (by omega), fv (4 * m + 5) (by omega), fv (4 * m + 4) (by omega), fv (4 * m + 3) (by omega)]
-        simp only [Pq_shift]
-        norm_num
-        ring
-      · subst hm
-        simp only [show 0 ≤ 4 * m + 13 by omega, show 1 ≤ 4 * m + 13 by omega, show 2 ≤ 4 * m + 13 by omega, show 3 ≤ 4 * m + 13 by omega, show 4 ≤ 4 * m + 13 by omega, show 5 ≤ 4 * m + 13 by omega, show 6 ≤ 4 * m + 13 by omega, show 7 ≤ 4 * m + 13 by omega, show 8 ≤ 4 * m + 13 by omega, show 9 ≤ 4 * m + 13 by omega, if_true, show 4 * m + 13 ≠ 4 by omega, show 4 * m + 13 ≠ 6 by omega, show 4 * m + 13 ≠ 7 by omega, if_false, show 4 * m + 13 - 0 = 4 * m + 13 from rfl, show 4 * m + 13 - 1 = 4 * m + 12 from rfl, show 4 * m + 13 - 2 = 4 * m + 11 from rfl, show 4 * m + 13 - 3 = 4 * m + 10 from rfl, show 4 * m + 13 - 6 = 4 * m + 7 from rfl, show 4 * m + 13 - 7 = 4 * m + 6 from rfl, show 4 * m + 13 - 8 = 4 * m + 5 from rfl, show 4 * m + 13 - 9 = 4 * m + 4 from rfl]
-        rw [fv (4 * m + 13) (by omega), fv (4 * m + 12) (by omega), fv (4 * m + 11) (by omega), fv (4 * m + 10) (by omega), fv (4 * m + 7) (by omega), fv (4 * m + 6) (by omega), fv (4 * m + 5) (by omega), fv (4 * m + 4) (by omega)]
-        simp only [Pq_shift]
+    · obtain ⟨m, rfl | rfl | rfl | rfl⟩ :
+          ∃ m, k = 4*m+10 ∨ k = 4*m+11 ∨ k = 4*m+12 ∨ k = 4*m+13 :=
+        ⟨(k-10)/4, by omega⟩
+      all_goals
+        simp (disch := omega) only [if_pos, if_neg, Nat.sub_zero, Nat.reduceSubDiff, fv, Pq_shift]
         norm_num
         ring

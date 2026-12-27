@@ -280,49 +280,29 @@ lemma a3 : a 3 = 56 := by rw [a_cnt]; decide
 theorem gf :
     (1 - 2 * X) ^ 2 * PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (X * (1 + 10 * X + 4 * X ^ 2) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 2 * X) ^ 2 * s = s - (s * C (4 : ℤ)) * X ^ 1 + (s * C (4 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (X * (1 + 10 * X + 4 * X ^ 2) : PowerSeries ℤ) =
-      C (1 : ℤ) * X ^ 1 + C (10 : ℤ) * X ^ 2 + C (4 : ℤ) * X ^ 3 := by
-    simp only [pow_one, map_ofNat, map_one]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega]
-    simp
-    omega
+  rw [mul_comm]
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X, a1, a2, a3]
+  linear_combination a_rec m
 
-theorem closed (m : ℕ) : (a (m + 2) : ℚ) = 7 * 2 ^ (m + 1) * ((m : ℚ) + 1) ∧
-    (a (m + 3) : ℚ) = 7 * 2 ^ (m + 2) * ((m : ℚ) + 2) := by
-  induction m with
-  | zero => rw [a2, a3]; norm_num
-  | succ m ih =>
-    refine ⟨by rw [ih.2]; push_cast; ring, ?_⟩
-    have h : (a (m + 4) : ℚ) = 4 * a (m + 3) - 4 * a (m + 2) := by
-      have := a_rec m
-      have : ((a (m + 4) : ℤ) : ℚ) = 4 * ((a (m + 3) : ℤ) : ℚ) - 4 * ((a (m + 2) : ℤ) : ℚ) := by
-        exact_mod_cast (by linarith : (a (m + 4) : ℤ) = 4 * a (m + 3) - 4 * a (m + 2))
-      exact_mod_cast this
-    rw [show m + 1 + 3 = m + 4 by ring, h, ih.1, ih.2]
-    push_cast
-    ring
+theorem closed (m : ℕ) : (a (m + 2) : ℚ) = 7 * 2 ^ (m + 1) * ((m : ℚ) + 1) := by
+  induction m using Nat.twoStepInduction with
+  | zero => norm_num [a2]
+  | one => norm_num [a3]
+  | more m h₁ h₂ =>
+    have h := a_rec m
+    qify at h
+    rw [h₁, h₂] at h
+    push_cast at h ⊢
+    linear_combination h
 
 end OMA.P_oeis_a281200
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a281200.main := by
   refine ⟨OMA.P_oeis_a281200.gf, fun n hn => ?_⟩
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  rw [(OMA.P_oeis_a281200.closed m).1, show m + 2 - 1 = m + 1 by omega]
+  rw [OMA.P_oeis_a281200.closed m, show m + 2 - 1 = m + 1 by omega]
   push_cast
   ring
 

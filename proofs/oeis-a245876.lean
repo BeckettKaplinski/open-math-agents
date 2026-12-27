@@ -285,31 +285,14 @@ theorem gf_of_forms
       exact_mod_cast a_even n (Nat.even_iff.mpr he)
     · dsimp only [Q]
       exact_mod_cast a_odd n (fun h => he (Nat.even_iff.mp h))
-  let A := PowerSeries.mk b
-  have hd : A*((1-X)^6 * (1+X)^4) =
-      A - C 2*(A*X^1) - C 3*(A*X^2) + C 8*(A*X^3) + C 2*(A*X^4) -
-      C 12*(A*X^5) + C 2*(A*X^6) + C 8*(A*X^7) - C 3*(A*X^8) -
-      C 2*(A*X^9) + A*X^10 := by
-    simp only [map_ofNat]
-    ring
-  have hn : X*(110 + 2747*X + 5836*X^2 + 8680*X^3 + 3456*X^4 - 2178*X^5 -
-        1148*X^6 - 224*X^7 + 2*X^8 - X^9 : PowerSeries ℚ) =
-      C 110*X^1 + C 2747*X^2 + C 5836*X^3 + C 8680*X^4 + C 3456*X^5 -
-      C 2178*X^6 - C 1148*X^7 - C 224*X^8 + C 2*X^9 - X^10 := by
-    simp only [map_ofNat]
-    ring
-  change A*_ = _
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_C, coeff_X_pow, A, coeff_mk]
-  by_cases hlarge : 10 < n
-  · simp (disch := omega) only [if_pos, if_neg]
-    simp only [hb]
-    by_cases h : n%2=0 <;> simp (disch := omega) only [if_pos, if_neg] <;>
-      dsimp only [P, Q] <;>
-      try simp (disch := omega) only [Nat.cast_sub, Nat.cast_ofNat]
-    all_goals ring
-  · interval_cases n <;> norm_num [hb, P, Q]
+  change PowerSeries.mk b * _ = _
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X]
+  rotate_right
+  · by_cases hk : k % 2 = 0 <;>
+      simp (disch := omega) only [hb, if_pos, if_neg, P, Q] <;> push_cast <;> ring
+  all_goals norm_num [hb, P, Q]
 
 end OMA.Helpers_a245876
 
