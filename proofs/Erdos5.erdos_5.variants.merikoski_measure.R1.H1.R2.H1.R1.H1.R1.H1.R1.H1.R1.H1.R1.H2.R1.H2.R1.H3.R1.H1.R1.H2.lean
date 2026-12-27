@@ -8,24 +8,13 @@ import Mathlib
 
 namespace OMA.P_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R2_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H3_R1_H1_R1_H2
 
-lemma factor' (f : ℂ → ℂ) (ρ : ℂ) (h : f ρ = 0) (z : ℂ) : f z = (z - ρ) * dslope f ρ z := by
-  have := sub_smul_dslope f ρ z
-  rw [h, sub_zero, smul_eq_mul] at this
-  exact this.symm
-
-lemma diff_dslope' (f : ℂ → ℂ) (ρ : ℂ) (hf : Differentiable ℂ f) :
-    Differentiable ℂ (dslope f ρ) := by
-  intro z
-  exact ((Complex.differentiableOn_dslope (s := Set.univ) Filter.univ_mem).mpr
-    hf.differentiableOn).differentiableAt Filter.univ_mem
-
 end OMA.P_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R2_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H3_R1_H1_R1_H2
 
 open OMA.P_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R2_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H3_R1_H1_R1_H2 in
 theorem OMA.solution : OMA.R_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R2_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H3_R1_H1_R1.H2 := by
   intro f s₀ ρ M hf hf0 hbd hρ0 hρ2 z hz
-  have hfg := factor' f ρ hρ0
-  have hgd := diff_dslope' f ρ hf
+  have hfg := OMA.R_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R2_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H3_R1_H1_R1.factor f ρ hρ0
+  have hgd := OMA.R_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R2_H1_R1_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H3_R1_H1_R1.diff_dslope f ρ hf
   have hs₀f := hfg s₀
   have hn0 : ‖f s₀‖ = ‖s₀ - ρ‖ * ‖dslope f ρ s₀‖ := by rw [hs₀f, norm_mul]
   have hsr : ‖s₀ - ρ‖ ≤ 2 := by rw [norm_sub_rev]; exact hρ2

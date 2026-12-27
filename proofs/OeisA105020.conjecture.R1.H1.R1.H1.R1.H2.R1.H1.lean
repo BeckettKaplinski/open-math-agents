@@ -6,7 +6,7 @@ private def primeOK (b p : ℕ) : Bool :=
 
 private theorem primeOK_sound {b p : ℕ} (h : primeOK b p = true) : p.Prime := by
   obtain ⟨hp, hb, hg⟩ := of_decide_eq_true h
-  have hm : b < p.minFac := (Nat.coprime_factorial_iff (by omega : p ≠ 1)).mp hg
+  have hm : b < p.minFac := (Nat.coprime_factorial_iff (by omega : p ≠ 1)).1 hg
   by_contra hn
   have hf := Nat.minFac_sq_le_self (by omega : 0 < p) hn
   nlinarith
@@ -46,7 +46,9 @@ private def data201 : List ℕ :=
    5,3,7,11,23,19,5,3,3]
 
 set_option maxRecDepth 65536 in
+section
 set_option maxHeartbeats 4000000 in
+section
 private theorem part201 (n : ℕ) (lo : 201 ≤ n) (hi : n ≤ 275) : Row n :=
   checked data201 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
 
@@ -56,8 +58,6 @@ private def data276 : List ℕ :=
    3,5,5,3,5,3,3,5,5,13,13,3,7,5,17,13,17,29,31,29,41,3,
    7,5,3,7,3,7,11,23,19]
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
 private theorem part276 (n : ℕ) (lo : 276 ≤ n) (hi : n ≤ 350) : Row n :=
   checked data276 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
 
@@ -67,8 +67,6 @@ private def data351 : List ℕ :=
    13,5,5,13,13,3,3,7,3,3,7,3,7,5,17,3,7,11,31,19,3,7,
    5,3,7,11,17,19,23,3,3]
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
 private theorem part351 (n : ℕ) (lo : 351 ≤ n) (hi : n ≤ 425) : Row n :=
   checked data351 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
 
@@ -78,10 +76,10 @@ private def data426 : List ℕ :=
    3,5,11,3,7,11,3,7,5,3,7,11,61,19,3,7,11,17,3,5,11,13,
    17,23,3,7,5,37,5,3,3]
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
 private theorem part426 (n : ℕ) (lo : 426 ≤ n) (hi : n ≤ 500) : Row n :=
   checked data426 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
+end
+end
 
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 8192 in

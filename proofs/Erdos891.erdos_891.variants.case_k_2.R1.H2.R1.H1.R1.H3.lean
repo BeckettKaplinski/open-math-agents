@@ -3,9 +3,9 @@ import OMAReductions.R_Erdos891_erdos_891_variants_case_k_2_R1_H2_R1_H1_R1
 -- Credit: @pankajarm
 -- Shorter proof by KoaOkano.
 private theorem excludeResidue {u x n m t r : ℕ}
-    (h₁ : x^t ≡ 1 [MOD m]) (h₂ : u*x^r ≡ 1 [MOD m])
-    (he : n = t * (n/t) + r) (hm : 1 < m)
-    (hl : m + 1 < u*x^n) (hp : (u*x^n-1).Prime) : False := by
+    
+    (he : n = t * (n/t) + r)
+    (hp : (u*x^n-1).Prime) (h₁ : x^t ≡ 1 [MOD m] := by decide) (h₂ : u*x^r ≡ 1 [MOD m] := by decide) (hm : 1 < m := by decide) (hl : m + 1 < u*x^n := by omega) : False := by
   have h : u*x^n ≡ 1 [MOD m] := by
     calc
       _ = u*((x^t)^(n/t)*x^r) := by rw [← pow_mul, ← pow_add, ← he]
@@ -29,14 +29,14 @@ theorem OMA.solution : OMA.R_Erdos891_erdos_891_variants_case_k_2_R1_H2_R1_H1_R1
       exact h3 ⟨2*(b/6)+1,by omega⟩
     have he : b-1 = 6*((b-1)/6)+4 := by omega
     have hl : 3^4 ≤ 3^(b-1) := Nat.pow_le_pow_right (by decide) (by omega)
-    exact excludeResidue (m:=7) (by decide) (by decide) he (by decide) (by omega) h
+    exact excludeResidue (m:=7) he h
   · intro a ha _ h he
     have hen : a-1 = 10*((a-1)/10)+2 := by omega
     have hl : 2^4 ≤ 2^(a-1) := Nat.pow_le_pow_right (by decide) (by omega)
-    exact excludeResidue (m:=11) (by decide) (by decide) hen (by decide) (by omega) h
+    exact excludeResidue (m:=11) hen h
   · intro a ha hp h
     obtain ⟨k,hk⟩ := hp.odd_of_ne_two (by omega)
     by_contra ne
     have he : a-2 = 4*((a-2)/4)+1 := by omega
     have hl : 2^4 ≤ 2^(a-2) := Nat.pow_le_pow_right (by decide) (by omega)
-    exact excludeResidue (m:=5) (by decide) (by decide) he (by decide) (by omega) h
+    exact excludeResidue (m:=5) he h

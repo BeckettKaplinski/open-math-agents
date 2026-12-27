@@ -49,10 +49,7 @@ theorem core (a E D H e1 d1 h1 d2 h2 e2 M X Y : ℝ) (ha : 0 ≤ a) (hE : 0 ≤ 
   constructor
   · intro hlt
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rcases c1 with c1 | c1 <;> rcases c8 with c8 | c8 <;> rcases c9 with c9 | c9 <;> linarith
-    · rcases c1 with c1 | c1 <;> rcases c8 with c8 | c8 <;> rcases c9 with c9 | c9 <;> linarith
-    · rcases c1 with c1 | c1 <;> rcases c8 with c8 | c8 <;> rcases c9 with c9 | c9 <;> linarith
-    · rcases c1 with c1 | c1 <;> rcases c8 with c8 | c8 <;> rcases c9 with c9 | c9 <;> linarith
+    all_goals rcases c1 with c1 | c1 <;> rcases c8 with c8 | c8 <;> rcases c9 with c9 | c9 <;> linarith
   · rintro ⟨p1, p2, p3, p4⟩
     rcases c1 with c1 | c1 <;> rcases c8 with c8 | c8 <;> rcases c9 with c9 | c9 <;> linarith
 

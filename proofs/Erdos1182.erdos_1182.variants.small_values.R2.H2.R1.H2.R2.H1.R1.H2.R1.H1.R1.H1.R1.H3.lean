@@ -45,148 +45,106 @@ def f6CertGood (t:Nat) (q:Fin 27):Prop:=
   f6Edge t (f6MaxVal q) (f6Map (f6Cert t q) i) (f6Map (f6Cert t q) j)=false
 
 set_option maxHeartbeats 3000000 in
+section
 set_option maxRecDepth 20000 in
+section
 theorem f6CoverCell0 : ∀ b:Fin 64,f6TriFree (0*64+b.val)→f6CoverGood (0*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell1 : ∀ b:Fin 64,f6TriFree (1*64+b.val)→f6CoverGood (1*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell2 : ∀ b:Fin 64,f6TriFree (2*64+b.val)→f6CoverGood (2*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell3 : ∀ b:Fin 64,f6TriFree (3*64+b.val)→f6CoverGood (3*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell4 : ∀ b:Fin 64,f6TriFree (4*64+b.val)→f6CoverGood (4*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell5 : ∀ b:Fin 64,f6TriFree (5*64+b.val)→f6CoverGood (5*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell6 : ∀ b:Fin 64,f6TriFree (6*64+b.val)→f6CoverGood (6*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell7 : ∀ b:Fin 64,f6TriFree (7*64+b.val)→f6CoverGood (7*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell8 : ∀ b:Fin 64,f6TriFree (8*64+b.val)→f6CoverGood (8*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell9 : ∀ b:Fin 64,f6TriFree (9*64+b.val)→f6CoverGood (9*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell10 : ∀ b:Fin 64,f6TriFree (10*64+b.val)→f6CoverGood (10*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell11 : ∀ b:Fin 64,f6TriFree (11*64+b.val)→f6CoverGood (11*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell12 : ∀ b:Fin 64,f6TriFree (12*64+b.val)→f6CoverGood (12*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell13 : ∀ b:Fin 64,f6TriFree (13*64+b.val)→f6CoverGood (13*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell14 : ∀ b:Fin 64,f6TriFree (14*64+b.val)→f6CoverGood (14*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CoverCell15 : ∀ b:Fin 64,f6TriFree (15*64+b.val)→f6CoverGood (15*64+b.val):=by
   unfold f6TriFree f6CoverGood
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CertCell0 : ∀ b:Fin 8,f6SupportOK (0*8+b.val)→∀ q:Fin 27,f6CertGood (0*8+b.val) q:=by
   unfold f6SupportOK f6CertGood Function.Injective
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CertCell1 : ∀ b:Fin 8,f6SupportOK (1*8+b.val)→∀ q:Fin 27,f6CertGood (1*8+b.val) q:=by
   unfold f6SupportOK f6CertGood Function.Injective
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CertCell2 : ∀ b:Fin 8,f6SupportOK (2*8+b.val)→∀ q:Fin 27,f6CertGood (2*8+b.val) q:=by
   unfold f6SupportOK f6CertGood Function.Injective
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CertCell3 : ∀ b:Fin 8,f6SupportOK (3*8+b.val)→∀ q:Fin 27,f6CertGood (3*8+b.val) q:=by
   unfold f6SupportOK f6CertGood Function.Injective
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CertCell4 : ∀ b:Fin 8,f6SupportOK (4*8+b.val)→∀ q:Fin 27,f6CertGood (4*8+b.val) q:=by
   unfold f6SupportOK f6CertGood Function.Injective
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CertCell5 : ∀ b:Fin 8,f6SupportOK (5*8+b.val)→∀ q:Fin 27,f6CertGood (5*8+b.val) q:=by
   unfold f6SupportOK f6CertGood Function.Injective
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CertCell6 : ∀ b:Fin 8,f6SupportOK (6*8+b.val)→∀ q:Fin 27,f6CertGood (6*8+b.val) q:=by
   unfold f6SupportOK f6CertGood Function.Injective
   decide
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 20000 in
 theorem f6CertCell7 : ∀ b:Fin 8,f6SupportOK (7*8+b.val)→∀ q:Fin 27,f6CertGood (7*8+b.val) q:=by
   unfold f6SupportOK f6CertGood Function.Injective
   decide
+end
+end
 
 theorem f6CoverAll (m:Fin 1024) (hm:f6TriFree m.val):f6CoverGood m.val:=by
   let a:Fin 16:=⟨m.val/64,by omega⟩
@@ -196,22 +154,7 @@ theorem f6CoverAll (m:Fin 1024) (hm:f6TriFree m.val):f6CoverGood m.val:=by
   have H:∀ a:Fin 16,∀ b:Fin 64,f6TriFree (a.val*64+b.val)→f6CoverGood (a.val*64+b.val):=by
     intro a
     fin_cases a
-    · exact f6CoverCell0
-    · exact f6CoverCell1
-    · exact f6CoverCell2
-    · exact f6CoverCell3
-    · exact f6CoverCell4
-    · exact f6CoverCell5
-    · exact f6CoverCell6
-    · exact f6CoverCell7
-    · exact f6CoverCell8
-    · exact f6CoverCell9
-    · exact f6CoverCell10
-    · exact f6CoverCell11
-    · exact f6CoverCell12
-    · exact f6CoverCell13
-    · exact f6CoverCell14
-    · exact f6CoverCell15
+    exacts [f6CoverCell0, f6CoverCell1, f6CoverCell2, f6CoverCell3, f6CoverCell4, f6CoverCell5, f6CoverCell6, f6CoverCell7, f6CoverCell8, f6CoverCell9, f6CoverCell10, f6CoverCell11, f6CoverCell12, f6CoverCell13, f6CoverCell14, f6CoverCell15]
   exact H a b hm
 
 theorem f6CertAll (t:Fin 64) (ht:f6SupportOK t.val) (q:Fin 27):f6CertGood t.val q:=by
@@ -222,14 +165,7 @@ theorem f6CertAll (t:Fin 64) (ht:f6SupportOK t.val) (q:Fin 27):f6CertGood t.val 
   have H:∀ a b:Fin 8,f6SupportOK (a.val*8+b.val)→∀ q:Fin 27,f6CertGood (a.val*8+b.val) q:=by
     intro a
     fin_cases a
-    · exact f6CertCell0
-    · exact f6CertCell1
-    · exact f6CertCell2
-    · exact f6CertCell3
-    · exact f6CertCell4
-    · exact f6CertCell5
-    · exact f6CertCell6
-    · exact f6CertCell7
+    exacts [f6CertCell0, f6CertCell1, f6CertCell2, f6CertCell3, f6CertCell4, f6CertCell5, f6CertCell6, f6CertCell7]
   exact H a b ht q
 end OMA.P_Erdos1182_erdos_1182_variants_small_values_R2_H2_R1_H2_R2_H1_R1_H2_R1_H1_R1_H1_R1_H3
 open OMA.P_Erdos1182_erdos_1182_variants_small_values_R2_H2_R1_H2_R2_H1_R1_H2_R1_H1_R1_H1_R1_H3

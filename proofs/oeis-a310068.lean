@@ -126,6 +126,12 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩) ⟨6, rfl⟩) ⟨7, rfl⟩) ⟨8, rfl⟩) ⟨9, rfl⟩) ⟨10, rfl⟩) ⟨11, rfl⟩
 
+/-- A statement about every vertex class follows from the statements about each class. -/
+theorem cls (P : Fin 48 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) (h12 : P 12) (h13 : P 13) (h14 : P 14) (h15 : P 15) (h16 : P 16) (h17 : P 17) (h18 : P 18) (h19 : P 19) (h20 : P 20) (h21 : P 21) (h22 : P 22) (h23 : P 23) (h24 : P 24) (h25 : P 25) (h26 : P 26) (h27 : P 27) (h28 : P 28) (h29 : P 29) (h30 : P 30) (h31 : P 31) (h32 : P 32) (h33 : P 33) (h34 : P 34) (h35 : P 35) (h36 : P 36) (h37 : P 37) (h38 : P 38) (h39 : P 39) (h40 : P 40) (h41 : P 41) (h42 : P 42) (h43 : P 43) (h44 : P 44) (h45 : P 45) (h46 : P 46) (h47 : P 47) : ∀ s, P s := by
+  intro s
+  fin_cases s
+  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37, h38, h39, h40, h41, h42, h43, h44, h45, h46, h47]
+
 /-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 48 × Fin 48 × ℤ × ℤ) (j : Fin 12) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
@@ -1603,6 +1609,13 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 80) = b n + 2 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 40)]
   ring
 
+/-- b on the residue class of 1 + j mod 40. -/
+theorem b_res (k j : ℕ) (hj : j < 40) : b (40 * k + (1 + j)) = dv j * k + tblV j := by
+  rw [b, if_neg (show ¬ (40 * k + (1 + j) < 1) by omega),
+    show 40 * k + (1 + j) - 1 = j + 40 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
+    Nat.add_mul_div_left _ _ (by norm_num : 0 < 40), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
+  ring
+
 /-- The window at n = 16 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 80 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -2011,8 +2024,200 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
+def dconst_baseK : PLift (∀ r : ℕ, r < 40 → dtabV r = 144) :=
+  ⟨by decide +kernel⟩
+
+theorem dconst_base : ∀ r : ℕ, r < 40 → dtabV r = 144 := dconst_baseK.down
+
+theorem dv_const : ∀ t : ℕ, dv t = 144 := by
+  intro t
+  rw [dv]
+  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
+
+/-- The step a(n + 40) = a(n) + 144 for n ≥ 1. -/
+theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 40) = a n + 144 := by
+  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
+
 /-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
 per residue on each piece. -/
+
+def closedK0 : PLift (dv 0 = 144 ∧ tblV 0 = 3 ∧ dv 1 = 144 ∧ tblV 1 = 6 ∧ dv 2 = 144 ∧ tblV 2 = 10 ∧ dv 3 = 144 ∧ tblV 3 = 14 ∧ dv 4 = 144 ∧ tblV 4 = 19 ∧ dv 5 = 144 ∧ tblV 5 = 23 ∧ dv 6 = 144 ∧ tblV 6 = 26 ∧ dv 7 = 144 ∧ tblV 7 = 29) :=
+  ⟨by decide +kernel⟩
+
+def closedK1 : PLift (dv 8 = 144 ∧ tblV 8 = 31 ∧ dv 9 = 144 ∧ tblV 9 = 35 ∧ dv 10 = 144 ∧ tblV 10 = 39 ∧ dv 11 = 144 ∧ tblV 11 = 43 ∧ dv 12 = 144 ∧ tblV 12 = 48 ∧ dv 13 = 144 ∧ tblV 13 = 51 ∧ dv 14 = 144 ∧ tblV 14 = 55 ∧ dv 15 = 144 ∧ tblV 15 = 58) :=
+  ⟨by decide +kernel⟩
+
+def closedK2 : PLift (dv 16 = 144 ∧ tblV 16 = 60 ∧ dv 17 = 144 ∧ tblV 17 = 64 ∧ dv 18 = 144 ∧ tblV 18 = 67 ∧ dv 19 = 144 ∧ tblV 19 = 72 ∧ dv 20 = 144 ∧ tblV 20 = 77 ∧ dv 21 = 144 ∧ tblV 21 = 80 ∧ dv 22 = 144 ∧ tblV 22 = 84 ∧ dv 23 = 144 ∧ tblV 23 = 86) :=
+  ⟨by decide +kernel⟩
+
+def closedK3 : PLift (dv 24 = 144 ∧ tblV 24 = 89 ∧ dv 25 = 144 ∧ tblV 25 = 93 ∧ dv 26 = 144 ∧ tblV 26 = 96 ∧ dv 27 = 144 ∧ tblV 27 = 101 ∧ dv 28 = 144 ∧ tblV 28 = 105 ∧ dv 29 = 144 ∧ tblV 29 = 109 ∧ dv 30 = 144 ∧ tblV 30 = 113 ∧ dv 31 = 144 ∧ tblV 31 = 115) :=
+  ⟨by decide +kernel⟩
+
+def closedK4 : PLift (dv 32 = 144 ∧ tblV 32 = 118 ∧ dv 33 = 144 ∧ tblV 33 = 121 ∧ dv 34 = 144 ∧ tblV 34 = 125 ∧ dv 35 = 144 ∧ tblV 35 = 130 ∧ dv 36 = 144 ∧ tblV 36 = 134 ∧ dv 37 = 144 ∧ tblV 37 = 138 ∧ dv 38 = 144 ∧ tblV 38 = 141 ∧ dv 39 = 144 ∧ tblV 39 = 144) :=
+  ⟨by decide +kernel⟩
+
+theorem a_closed0 (k : ℕ) :
+    a (40 * k + 1) = 144 * k + 3 ∧
+    a (40 * k + 2) = 144 * k + 6 ∧
+    a (40 * k + 3) = 144 * k + 10 ∧
+    a (40 * k + 4) = 144 * k + 14 ∧
+    a (40 * k + 5) = 144 * k + 19 ∧
+    a (40 * k + 6) = 144 * k + 23 ∧
+    a (40 * k + 7) = 144 * k + 26 ∧
+    a (40 * k + 8) = 144 * k + 29 := by
+  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
+  simp only [a_eq_b]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [show 40 * k + 1 = 40 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
+  · rw [show 40 * k + 2 = 40 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
+  · rw [show 40 * k + 3 = 40 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
+  · rw [show 40 * k + 4 = 40 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
+  · rw [show 40 * k + 5 = 40 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
+  · rw [show 40 * k + 6 = 40 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
+  · rw [show 40 * k + 7 = 40 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
+  · rw [show 40 * k + 8 = 40 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
+
+theorem a_closed1 (k : ℕ) :
+    a (40 * k + 9) = 144 * k + 31 ∧
+    a (40 * k + 10) = 144 * k + 35 ∧
+    a (40 * k + 11) = 144 * k + 39 ∧
+    a (40 * k + 12) = 144 * k + 43 ∧
+    a (40 * k + 13) = 144 * k + 48 ∧
+    a (40 * k + 14) = 144 * k + 51 ∧
+    a (40 * k + 15) = 144 * k + 55 ∧
+    a (40 * k + 16) = 144 * k + 58 := by
+  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31⟩ := closedK1.down
+  simp only [a_eq_b]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [show 40 * k + 9 = 40 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
+  · rw [show 40 * k + 10 = 40 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
+  · rw [show 40 * k + 11 = 40 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
+  · rw [show 40 * k + 12 = 40 * k + (1 + 11) from rfl, b_res k 11 (by decide), c22, c23]
+  · rw [show 40 * k + 13 = 40 * k + (1 + 12) from rfl, b_res k 12 (by decide), c24, c25]
+  · rw [show 40 * k + 14 = 40 * k + (1 + 13) from rfl, b_res k 13 (by decide), c26, c27]
+  · rw [show 40 * k + 15 = 40 * k + (1 + 14) from rfl, b_res k 14 (by decide), c28, c29]
+  · rw [show 40 * k + 16 = 40 * k + (1 + 15) from rfl, b_res k 15 (by decide), c30, c31]
+
+theorem a_closed2 (k : ℕ) :
+    a (40 * k + 17) = 144 * k + 60 ∧
+    a (40 * k + 18) = 144 * k + 64 ∧
+    a (40 * k + 19) = 144 * k + 67 ∧
+    a (40 * k + 20) = 144 * k + 72 ∧
+    a (40 * k + 21) = 144 * k + 77 ∧
+    a (40 * k + 22) = 144 * k + 80 ∧
+    a (40 * k + 23) = 144 * k + 84 ∧
+    a (40 * k + 24) = 144 * k + 86 := by
+  obtain ⟨c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47⟩ := closedK2.down
+  simp only [a_eq_b]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [show 40 * k + 17 = 40 * k + (1 + 16) from rfl, b_res k 16 (by decide), c32, c33]
+  · rw [show 40 * k + 18 = 40 * k + (1 + 17) from rfl, b_res k 17 (by decide), c34, c35]
+  · rw [show 40 * k + 19 = 40 * k + (1 + 18) from rfl, b_res k 18 (by decide), c36, c37]
+  · rw [show 40 * k + 20 = 40 * k + (1 + 19) from rfl, b_res k 19 (by decide), c38, c39]
+  · rw [show 40 * k + 21 = 40 * k + (1 + 20) from rfl, b_res k 20 (by decide), c40, c41]
+  · rw [show 40 * k + 22 = 40 * k + (1 + 21) from rfl, b_res k 21 (by decide), c42, c43]
+  · rw [show 40 * k + 23 = 40 * k + (1 + 22) from rfl, b_res k 22 (by decide), c44, c45]
+  · rw [show 40 * k + 24 = 40 * k + (1 + 23) from rfl, b_res k 23 (by decide), c46, c47]
+
+theorem a_closed3 (k : ℕ) :
+    a (40 * k + 25) = 144 * k + 89 ∧
+    a (40 * k + 26) = 144 * k + 93 ∧
+    a (40 * k + 27) = 144 * k + 96 ∧
+    a (40 * k + 28) = 144 * k + 101 ∧
+    a (40 * k + 29) = 144 * k + 105 ∧
+    a (40 * k + 30) = 144 * k + 109 ∧
+    a (40 * k + 31) = 144 * k + 113 ∧
+    a (40 * k + 32) = 144 * k + 115 := by
+  obtain ⟨c48, c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63⟩ := closedK3.down
+  simp only [a_eq_b]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [show 40 * k + 25 = 40 * k + (1 + 24) from rfl, b_res k 24 (by decide), c48, c49]
+  · rw [show 40 * k + 26 = 40 * k + (1 + 25) from rfl, b_res k 25 (by decide), c50, c51]
+  · rw [show 40 * k + 27 = 40 * k + (1 + 26) from rfl, b_res k 26 (by decide), c52, c53]
+  · rw [show 40 * k + 28 = 40 * k + (1 + 27) from rfl, b_res k 27 (by decide), c54, c55]
+  · rw [show 40 * k + 29 = 40 * k + (1 + 28) from rfl, b_res k 28 (by decide), c56, c57]
+  · rw [show 40 * k + 30 = 40 * k + (1 + 29) from rfl, b_res k 29 (by decide), c58, c59]
+  · rw [show 40 * k + 31 = 40 * k + (1 + 30) from rfl, b_res k 30 (by decide), c60, c61]
+  · rw [show 40 * k + 32 = 40 * k + (1 + 31) from rfl, b_res k 31 (by decide), c62, c63]
+
+theorem a_closed4 (k : ℕ) :
+    a (40 * k + 33) = 144 * k + 118 ∧
+    a (40 * k + 34) = 144 * k + 121 ∧
+    a (40 * k + 35) = 144 * k + 125 ∧
+    a (40 * k + 36) = 144 * k + 130 ∧
+    a (40 * k + 37) = 144 * k + 134 ∧
+    a (40 * k + 38) = 144 * k + 138 ∧
+    a (40 * k + 39) = 144 * k + 141 ∧
+    a (40 * k + 40) = 144 * k + 144 := by
+  obtain ⟨c64, c65, c66, c67, c68, c69, c70, c71, c72, c73, c74, c75, c76, c77, c78, c79⟩ := closedK4.down
+  simp only [a_eq_b]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [show 40 * k + 33 = 40 * k + (1 + 32) from rfl, b_res k 32 (by decide), c64, c65]
+  · rw [show 40 * k + 34 = 40 * k + (1 + 33) from rfl, b_res k 33 (by decide), c66, c67]
+  · rw [show 40 * k + 35 = 40 * k + (1 + 34) from rfl, b_res k 34 (by decide), c68, c69]
+  · rw [show 40 * k + 36 = 40 * k + (1 + 35) from rfl, b_res k 35 (by decide), c70, c71]
+  · rw [show 40 * k + 37 = 40 * k + (1 + 36) from rfl, b_res k 36 (by decide), c72, c73]
+  · rw [show 40 * k + 38 = 40 * k + (1 + 37) from rfl, b_res k 37 (by decide), c74, c75]
+  · rw [show 40 * k + 39 = 40 * k + (1 + 38) from rfl, b_res k 38 (by decide), c76, c77]
+  · rw [show 40 * k + 40 = 40 * k + (1 + 39) from rfl, b_res k 39 (by decide), c78, c79]
+
+/-- The closed form per residue of n mod 40, for n ≥ 1. -/
+theorem a_closed (k : ℕ) :
+    a (40 * k + 1) = 144 * k + 3 ∧
+    a (40 * k + 2) = 144 * k + 6 ∧
+    a (40 * k + 3) = 144 * k + 10 ∧
+    a (40 * k + 4) = 144 * k + 14 ∧
+    a (40 * k + 5) = 144 * k + 19 ∧
+    a (40 * k + 6) = 144 * k + 23 ∧
+    a (40 * k + 7) = 144 * k + 26 ∧
+    a (40 * k + 8) = 144 * k + 29 ∧
+    a (40 * k + 9) = 144 * k + 31 ∧
+    a (40 * k + 10) = 144 * k + 35 ∧
+    a (40 * k + 11) = 144 * k + 39 ∧
+    a (40 * k + 12) = 144 * k + 43 ∧
+    a (40 * k + 13) = 144 * k + 48 ∧
+    a (40 * k + 14) = 144 * k + 51 ∧
+    a (40 * k + 15) = 144 * k + 55 ∧
+    a (40 * k + 16) = 144 * k + 58 ∧
+    a (40 * k + 17) = 144 * k + 60 ∧
+    a (40 * k + 18) = 144 * k + 64 ∧
+    a (40 * k + 19) = 144 * k + 67 ∧
+    a (40 * k + 20) = 144 * k + 72 ∧
+    a (40 * k + 21) = 144 * k + 77 ∧
+    a (40 * k + 22) = 144 * k + 80 ∧
+    a (40 * k + 23) = 144 * k + 84 ∧
+    a (40 * k + 24) = 144 * k + 86 ∧
+    a (40 * k + 25) = 144 * k + 89 ∧
+    a (40 * k + 26) = 144 * k + 93 ∧
+    a (40 * k + 27) = 144 * k + 96 ∧
+    a (40 * k + 28) = 144 * k + 101 ∧
+    a (40 * k + 29) = 144 * k + 105 ∧
+    a (40 * k + 30) = 144 * k + 109 ∧
+    a (40 * k + 31) = 144 * k + 113 ∧
+    a (40 * k + 32) = 144 * k + 115 ∧
+    a (40 * k + 33) = 144 * k + 118 ∧
+    a (40 * k + 34) = 144 * k + 121 ∧
+    a (40 * k + 35) = 144 * k + 125 ∧
+    a (40 * k + 36) = 144 * k + 130 ∧
+    a (40 * k + 37) = 144 * k + 134 ∧
+    a (40 * k + 38) = 144 * k + 138 ∧
+    a (40 * k + 39) = 144 * k + 141 ∧
+    a (40 * k + 40) = 144 * k + 144 := by
+  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
+  obtain ⟨x8, x9, x10, x11, x12, x13, x14, x15⟩ := a_closed1 k
+  obtain ⟨x16, x17, x18, x19, x20, x21, x22, x23⟩ := a_closed2 k
+  obtain ⟨x24, x25, x26, x27, x28, x29, x30, x31⟩ := a_closed3 k
+  obtain ⟨x32, x33, x34, x35, x36, x37, x38, x39⟩ := a_closed4 k
+  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, x26, x27, x28, x29, x30, x31, x32, x33, x34, x35, x36, x37, x38, x39⟩
+
+def controlsK : PLift ((List.range 50).map b = [1, 3, 6, 10, 14, 19, 23, 26, 29, 31, 35, 39, 43, 48, 51, 55, 58, 60, 64, 67, 72, 77, 80, 84, 86, 89, 93, 96, 101, 105, 109, 113, 115, 118, 121, 125, 130, 134, 138, 141, 144, 147, 150, 154, 158, 163, 167, 170, 173, 175]) :=
+  ⟨by decide +kernel⟩
+
+/-- Controls: the entry's data a(0..49). -/
+theorem controls : (List.range 50).map a =
+    [1, 3, 6, 10, 14, 19, 23, 26, 29, 31, 35, 39, 43, 48, 51, 55, 58, 60, 64, 67, 72, 77, 80, 84, 86, 89, 93, 96, 101, 105, 109, 113, 115, 118, 121, 125, 130, 134, 138, 141, 144, 147, 150, 154, 158, 163, 167, 170, 173, 175] := by
+  rw [show a = b from funext a_eq_b]
+  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2046,43 +2251,9 @@ theorem b_recur (q : ℕ) : (b (q + 11) : ℤ) = b (q + 10) - b (q + 7) + 2 * b 
     · obtain ⟨v, rfl⟩ : ∃ v, q = v + 40 := ⟨q - 40, by omega⟩
       have h0 : (b (v + 11) : ℤ) = b (v + 10) - b (v + 7) + 2 * b (v + 6) - b (v + 5) + b (v + 2) - b (v + 1) := ih (v + 0) (by omega)
       have hd := drec v
-      have s1 : (b (v + 41) : ℤ) = b (v + 1) + dv (v + 0) := by
-        have h := b_step (v + 1) (le_trans (by decide : 1 ≤ 1) (Nat.le_add_left _ v))
-        rw [show v + 1 + 40 = v + 41 from Nat.add_assoc _ _ _,
-          show v + 1 - 1 = v + 0 from Nat.add_sub_assoc (by decide : 1 ≤ 1) v] at h
-        exact_mod_cast h
-      have s2 : (b (v + 42) : ℤ) = b (v + 2) + dv (v + 1) := by
-        have h := b_step (v + 2) (le_trans (by decide : 1 ≤ 2) (Nat.le_add_left _ v))
-        rw [show v + 2 + 40 = v + 42 from Nat.add_assoc _ _ _,
-          show v + 2 - 1 = v + 1 from Nat.add_sub_assoc (by decide : 1 ≤ 2) v] at h
-        exact_mod_cast h
-      have s5 : (b (v + 45) : ℤ) = b (v + 5) + dv (v + 4) := by
-        have h := b_step (v + 5) (le_trans (by decide : 1 ≤ 5) (Nat.le_add_left _ v))
-        rw [show v + 5 + 40 = v + 45 from Nat.add_assoc _ _ _,
-          show v + 5 - 1 = v + 4 from Nat.add_sub_assoc (by decide : 1 ≤ 5) v] at h
-        exact_mod_cast h
-      have s6 : (b (v + 46) : ℤ) = b (v + 6) + dv (v + 5) := by
-        have h := b_step (v + 6) (le_trans (by decide : 1 ≤ 6) (Nat.le_add_left _ v))
-        rw [show v + 6 + 40 = v + 46 from Nat.add_assoc _ _ _,
-          show v + 6 - 1 = v + 5 from Nat.add_sub_assoc (by decide : 1 ≤ 6) v] at h
-        exact_mod_cast h
-      have s7 : (b (v + 47) : ℤ) = b (v + 7) + dv (v + 6) := by
-        have h := b_step (v + 7) (le_trans (by decide : 1 ≤ 7) (Nat.le_add_left _ v))
-        rw [show v + 7 + 40 = v + 47 from Nat.add_assoc _ _ _,
-          show v + 7 - 1 = v + 6 from Nat.add_sub_assoc (by decide : 1 ≤ 7) v] at h
-        exact_mod_cast h
-      have s10 : (b (v + 50) : ℤ) = b (v + 10) + dv (v + 9) := by
-        have h := b_step (v + 10) (le_trans (by decide : 1 ≤ 10) (Nat.le_add_left _ v))
-        rw [show v + 10 + 40 = v + 50 from Nat.add_assoc _ _ _,
-          show v + 10 - 1 = v + 9 from Nat.add_sub_assoc (by decide : 1 ≤ 10) v] at h
-        exact_mod_cast h
-      have s11 : (b (v + 51) : ℤ) = b (v + 11) + dv (v + 10) := by
-        have h := b_step (v + 11) (le_trans (by decide : 1 ≤ 11) (Nat.le_add_left _ v))
-        rw [show v + 11 + 40 = v + 51 from Nat.add_assoc _ _ _,
-          show v + 11 - 1 = v + 10 from Nat.add_sub_assoc (by decide : 1 ≤ 11) v] at h
-        exact_mod_cast h
-      show (b (v + 51) : ℤ) = b (v + 50) - b (v + 47) + 2 * b (v + 46) - b (v + 45) + b (v + 42) - b (v + 41)
-      linear_combination s11 - (1) * s10 - (-1) * s7 - (2) * s6 - (-1) * s5 - (1) * s2 - (-1) * s1 + h0 + hd
+      have s : ∀ k, (b (v + k + 1 + 40) : ℤ) = b (v + k + 1) + dv (v + k) := fun k => by
+        rw [b_step (v + k + 1) (by omega)]; simp
+      linear_combination (norm := ring_nf) s 10 - s 9 + s 6 - 2 * s 5 + s 4 - s 1 + s 0 + h0 + hd
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 1) - a (n - 4) + 2 * a (n - 5) - a (n - 6) + a (n - 9) - a (n - 10) := by
@@ -2092,105 +2263,22 @@ theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 1) - a (n - 4) + 2 
   simp only [a_eq_b]
   exact b_recur q
 
-/-- b (n - k) for k ≤ n, and [n = j]: the shapes of the coefficients of the g.f. -/
-def bk (n k : ℕ) : ℕ := cond (Nat.ble k n) (b (Nat.sub n k)) 0
-
-def ind (n j : ℕ) : ℕ := cond (Nat.beq n j) 1 0
-
-theorem cast_bk (n k : ℕ) : ((bk n k : ℕ) : ℚ) = if k ≤ n then ((b (n - k) : ℕ) : ℚ) else 0 := by
-  rw [bk]
-  by_cases h : k ≤ n
-  · rw [if_pos h, Nat.ble_eq_true_of_le h]
-    rfl
-  · rw [if_neg h]
-    cases hb : Nat.ble k n
-    · simp
-    · exact absurd (Nat.le_of_ble_eq_true hb) h
-
-theorem cast_ind (n j : ℕ) : ((ind n j : ℕ) : ℚ) = if n = j then 1 else 0 := by
-  rw [ind]
-  by_cases h : n = j
-  · subst h
-    rw [Nat.beq_refl, if_pos rfl]
-    simp
-  · rw [if_neg h, beq_ff _ _ h]
-    simp
-
-/-- The coefficients of A * DEN and NUM agree below 11, in natural numbers (negative terms moved
-across). -/
-def gfL (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (b n) (bk n 4)) (bk n 6)) (bk n 10)
-
-def gfR (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (bk n 1) (Nat.mul 2 (bk n 5))) (bk n 9)) (ind n 0)) (Nat.mul 2 (ind n 1))) (Nat.mul 3 (ind n 2))) (Nat.mul 4 (ind n 3))) (Nat.mul 5 (ind n 4))) (Nat.mul 6 (ind n 5))) (Nat.mul 5 (ind n 6))) (Nat.mul 4 (ind n 7))) (Nat.mul 3 (ind n 8))) (Nat.mul 2 (ind n 9))) (ind n 10)
-
-def gfK : PLift ((allR 11 fun n => Nat.beq (gfL n) (gfR n)) = true) :=
-  ⟨by decide +kernel⟩
-
-/-- The coefficient identity of the g.f. below 11, from the kernel check. -/
-theorem gf_low (n : ℕ) (hn : n < 11) :
-    1 * (b (n) : ℚ) - 1 * (if 1 ≤ n then (b (n - 1) : ℚ) else 0) + 1 * (if 4 ≤ n then (b (n - 4) : ℚ) else 0) - 2 * (if 5 ≤ n then (b (n - 5) : ℚ) else 0) + 1 * (if 6 ≤ n then (b (n - 6) : ℚ) else 0) - 1 * (if 9 ≤ n then (b (n - 9) : ℚ) else 0) + 1 * (if 10 ≤ n then (b (n - 10) : ℚ) else 0) =
-      (if n = 0 then (1 : ℚ) else 0) * 1 + (if n = 1 then (1 : ℚ) else 0) * 2 + (if n = 2 then (1 : ℚ) else 0) * 3 + (if n = 3 then (1 : ℚ) else 0) * 4 + (if n = 4 then (1 : ℚ) else 0) * 5 + (if n = 5 then (1 : ℚ) else 0) * 6 + (if n = 6 then (1 : ℚ) else 0) * 5 + (if n = 7 then (1 : ℚ) else 0) * 4 + (if n = 8 then (1 : ℚ) else 0) * 3 + (if n = 9 then (1 : ℚ) else 0) * 2 + (if n = 10 then (1 : ℚ) else 0) * 1 := by
-  have h := (allR_iff _ _).1 gfK.down n hn
-  rw [Nat.beq_eq] at h
-  have hq := congrArg (Nat.cast : ℕ → ℚ) h
-  simp only [gfL, gfR, Nat.add_eq, Nat.mul_eq, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
-    Nat.cast_zero, cast_bk, cast_ind] at hq
-  linarith
-
-/-- The coefficient identity of the g.f. from 11 on, from the recurrence. -/
-theorem gf_high (q : ℕ) :
-    1 * (b (q + 11) : ℚ) - 1 * (if 1 ≤ q + 11 then (b (q + 11 - 1) : ℚ) else 0) + 1 * (if 4 ≤ q + 11 then (b (q + 11 - 4) : ℚ) else 0) - 2 * (if 5 ≤ q + 11 then (b (q + 11 - 5) : ℚ) else 0) + 1 * (if 6 ≤ q + 11 then (b (q + 11 - 6) : ℚ) else 0) - 1 * (if 9 ≤ q + 11 then (b (q + 11 - 9) : ℚ) else 0) + 1 * (if 10 ≤ q + 11 then (b (q + 11 - 10) : ℚ) else 0) =
-      (if q + 11 = 0 then (1 : ℚ) else 0) * 1 + (if q + 11 = 1 then (1 : ℚ) else 0) * 2 + (if q + 11 = 2 then (1 : ℚ) else 0) * 3 + (if q + 11 = 3 then (1 : ℚ) else 0) * 4 + (if q + 11 = 4 then (1 : ℚ) else 0) * 5 + (if q + 11 = 5 then (1 : ℚ) else 0) * 6 + (if q + 11 = 6 then (1 : ℚ) else 0) * 5 + (if q + 11 = 7 then (1 : ℚ) else 0) * 4 + (if q + 11 = 8 then (1 : ℚ) else 0) * 3 + (if q + 11 = 9 then (1 : ℚ) else 0) * 2 + (if q + 11 = 10 then (1 : ℚ) else 0) * 1 := by
-  have h : (b (q + 11) : ℤ) = b (q + 10) - b (q + 7) + 2 * b (q + 6) - b (q + 5) + b (q + 2) - b (q + 1) := b_recur (q + 0)
-  have hq := congrArg (fun z : ℤ => (z : ℚ)) h
-  push_cast at hq
-  simp only [show q + 11 - 1 = q + 10 from Nat.add_sub_assoc (by decide : 1 ≤ 11) q, show q + 11 - 4 = q + 7 from Nat.add_sub_assoc (by decide : 4 ≤ 11) q, show q + 11 - 5 = q + 6 from Nat.add_sub_assoc (by decide : 5 ≤ 11) q, show q + 11 - 6 = q + 5 from Nat.add_sub_assoc (by decide : 6 ≤ 11) q, show q + 11 - 9 = q + 2 from Nat.add_sub_assoc (by decide : 9 ≤ 11) q, show q + 11 - 10 = q + 1 from Nat.add_sub_assoc (by decide : 10 ≤ 11) q, show 1 ≤ q + 11 from le_trans (by decide : 1 ≤ 11) (Nat.le_add_left 11 q), show 4 ≤ q + 11 from le_trans (by decide : 4 ≤ 11) (Nat.le_add_left 11 q), show 5 ≤ q + 11 from le_trans (by decide : 5 ≤ 11) (Nat.le_add_left 11 q), show 6 ≤ q + 11 from le_trans (by decide : 6 ≤ 11) (Nat.le_add_left 11 q), show 9 ≤ q + 11 from le_trans (by decide : 9 ≤ 11) (Nat.le_add_left 11 q), show 10 ≤ q + 11 from le_trans (by decide : 10 ≤ 11) (Nat.le_add_left 11 q), show ¬ q + 11 = 0 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 0 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 1 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 1 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 2 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 2 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 3 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 3 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 4 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 4 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 5 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 5 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 6 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 6 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 7 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 7 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 8 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 8 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 9 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 9 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 10 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 10 < 11) (Nat.le_add_left 11 q)), if_true, if_false]
-  linear_combination (1) * hq
-
-open PowerSeries in
-/-- The denominator times A, as a sum of monomials. -/
-theorem gf_den (A : ℚ⟦X⟧) : A * (X ^ 10 - X ^ 9 + X ^ 6 - 2 * X ^ 5 + X ^ 4 - X + 1) = C 1 * A - C 1 * (A * X ^ 1) + C 1 * (A * X ^ 4) - C 2 * (A * X ^ 5) + C 1 * (A * X ^ 6) - C 1 * (A * X ^ 9) + C 1 * (A * X ^ 10) := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The numerator as a sum of monomials. -/
-theorem gf_num : ((X + 1) ^ 2 * (X ^ 2 - X + 1) ^ 2 * (X ^ 2 + X + 1) ^ 2 : ℚ⟦X⟧) = X ^ 0 * C 1 + X ^ 1 * C 2 + X ^ 2 * C 3 + X ^ 3 * C 4 + X ^ 4 * C 5 + X ^ 5 * C 6 + X ^ 6 * C 5 + X ^ 7 * C 4 + X ^ 8 * C 3 + X ^ 9 * C 2 + X ^ 10 * C 1 := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 - X ^ 9 + X ^ 6 - 2 * X ^ 5 + X ^ 4 - X + 1) =
-      (X + 1) ^ 2 * (X ^ 2 - X + 1) ^ 2 * (X ^ 2 + X + 1) ^ 2 := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
-  rw [gf_den A, gf_num]
-  ext n
-  have hc : ∀ k, coeff k A = (b k : ℚ) := fun k => by rw [hA, coeff_mk, a_eq_b]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 11 with hn | hn
-  · linarith [gf_low n hn]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-    linarith [gf_high q]
-
 end Count
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 - X ^ 9 + X ^ 6 - 2 * X ^ 5 + X ^ 4 - X + 1) =
-      (X + 1) ^ 2 * (X ^ 2 - X + 1) ^ 2 * (X ^ 2 + X + 1) ^ 2 := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 1) - a (n - 4) + 2 * a (n - 5) - a (n - 6) + a (n - 9) - a (n - 10) := Count.recur
-
-open PowerSeries in
-/-- main of the statement, word for word. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 - X ^ 9 + X ^ 6 - 2 * X ^ 5 + X ^ 4 - X + 1) =
-      (X + 1) ^ 2 * (X ^ 2 - X + 1) ^ 2 * (X ^ 2 + X + 1) ^ 2 ∧
-    ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 1) - a (n - 4) + 2 * a (n - 5) - a (n - 6) + a (n - 9) - a (n - 10) :=
-  ⟨gf, recur⟩
 
 end OMA.S_oeis_a310068
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a310068.main :=
-  OMA.S_oeis_a310068.conjecture
+open PowerSeries OMA.S_oeis_a310068 Count in
+theorem OMA.solution : type_of% @OMA.S_oeis_a310068.main := by
+  refine ⟨?_, recur⟩
+  rw [show ((X ^ 10 - X ^ 9 + X ^ 6 - 2 * X ^ 5 + X ^ 4 - X + 1) : ℚ⟦X⟧) = 1 - X ^ 1 + X ^ 4 - 2 * X ^ 5 + X ^ 6 - X ^ 9 + X ^ 10 by ring,
+    show ((X + 1) ^ 2 * (X ^ 2 - X + 1) ^ 2 * (X ^ 2 + X + 1) ^ 2 : ℚ⟦X⟧) = 1 + 2 * X ^ 1 + 3 * X ^ 2 + 4 * X ^ 3 + 5 * X ^ 4 + 6 * X ^ 5 + 5 * X ^ 6 + 4 * X ^ 7 + 3 * X ^ 8 + 2 * X ^ 9 + X ^ 10 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+  rcases Nat.lt_or_ge n 11 with hn | hn
+  · interval_cases n <;> norm_num [a_eq_b, b, initV, dv, dtabV, tblV, ctabN, nmod, Nat.shiftRight_eq_div_pow]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 11 := ⟨n - 11, by omega⟩
+    have h := recur (m + 11) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

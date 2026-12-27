@@ -22,9 +22,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_315574.main := by
       have h1 : (2 * n : ℤ) = 1 := by exact_mod_cast (show (2 * n : ℝ) = 1 by linarith)
       omega
     · rw [← QuotientAddGroup.mk_nsmul]; simp
-    · rw [← QuotientAddGroup.mk_nsmul]; congr 1; norm_num
-    · rw [← QuotientAddGroup.mk_nsmul]; congr 1; norm_num
-    · rw [← QuotientAddGroup.mk_nsmul]; congr 1; norm_num
+    all_goals rw [← QuotientAddGroup.mk_nsmul]; congr 1; norm_num
   · intro C2 C3 C4 _ _ _ d2 d3 hdd
     refine ⟨fun w c η => by rw [map_add, hdd, add_zero], fun w1 w2 c1 c2 h1 h2 => ⟨?_, ?_⟩⟩
     · calc d3 (w1 + w2) + (c1 + c2) = (d3 w1 + c1) + (d3 w2 + c2) := by rw [map_add]; abel
