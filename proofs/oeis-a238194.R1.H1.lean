@@ -9,7 +9,6 @@ import OMAReductions.R_oeis_a238194_R1
 -- the powers with GMP). For each of the 21 primes other than 59 and 83 one `decide +kernel` pass
 -- checks every residue of the period; for 59 and 83 (the only primes with square divisors in range,
 -- 16 and 8 residues) the pass runs over n = 2..7101 instead and accepts a failing residue only when
--- n is listed. This matches the residue counts in the notes of @PEIWEIWU-AYS and @balacccpbule-ux.
 
 namespace OMA.A238194Proof
 
@@ -29,14 +28,14 @@ theorem notdvd_of_good {q m : ℕ} (hm : 1 ≤ m) (h : goodM q m = true) : ¬ ((
   unfold goodM at h
   intro h0
   rcases Nat.even_or_odd m with he | ho
-  · rw [if_pos (Nat.even_iff.mp he)] at h
+  · rw [if_pos (Nat.even_iff.1 he)] at h
     rw [he.neg_one_pow, one_mul] at h0
     have hz : ((m ^ m % q + (m - 1) ^ (m - 1) % q : ℕ) : ZMod q) = 0 := by
       rw [Nat.cast_add, ZMod.natCast_mod, ZMod.natCast_mod, Nat.cast_pow, Nat.cast_pow]
       exact h0
-    have hd := (CharP.cast_eq_zero_iff (ZMod q) q _).mp hz
+    have hd := (CharP.cast_eq_zero_iff (ZMod q) q _).1 hz
     simp [Nat.mod_eq_zero_of_dvd hd] at h
-  · rw [if_neg (Nat.not_even_iff_odd.mpr ho ∘ Nat.even_iff.mpr)] at h
+  · rw [if_neg (Nat.not_even_iff_odd.2 ho ∘ Nat.even_iff.2)] at h
     rw [ho.neg_one_pow] at h0
     have he : ((m ^ m : ℕ) : ZMod q) = (((m - 1) ^ (m - 1) : ℕ) : ZMod q) := by
       push_cast
@@ -85,71 +84,55 @@ theorem chkN_sound (q L : ℕ) : ∀ k n, chkN q L k n = true → ∀ j, n ≤ j
     · exact h.1.resolve_right hj
     · exact chkN_sound q L k (n + 1) h.2 j hlt (by omega) hj
 
-set_option maxRecDepth 100000 in
-theorem ok_2 : chkR (2*2) (2*(2-1)) 0 = true := by decide +kernel
+theorem ckd1 (ν0 ν1 ν2 ν3 : _) (h : chkR (ν0*ν1) (ν2*(ν3-1)) 0 = true := by decide +kernel) :
+    chkR (ν0*ν1) (ν2*(ν3-1)) 0 = true := h
 
 set_option maxRecDepth 100000 in
-theorem ok_3 : chkR (3*3) (3*(3-1)) 0 = true := by decide +kernel
+section
+def ok_2 := ckd1 2 2 2 2
 
-set_option maxRecDepth 100000 in
-theorem ok_5 : chkR (5*5) (5*(5-1)) 0 = true := by decide +kernel
+def ok_3 := ckd1 3 3 3 3
 
-set_option maxRecDepth 100000 in
-theorem ok_7 : chkR (7*7) (7*(7-1)) 0 = true := by decide +kernel
+def ok_5 := ckd1 5 5 5 5
 
-set_option maxRecDepth 100000 in
-theorem ok_11 : chkR (11*11) (11*(11-1)) 0 = true := by decide +kernel
+def ok_7 := ckd1 7 7 7 7
 
-set_option maxRecDepth 100000 in
-theorem ok_13 : chkR (13*13) (13*(13-1)) 0 = true := by decide +kernel
+def ok_11 := ckd1 11 11 11 11
 
-set_option maxRecDepth 100000 in
-theorem ok_17 : chkR (17*17) (17*(17-1)) 0 = true := by decide +kernel
+def ok_13 := ckd1 13 13 13 13
 
-set_option maxRecDepth 100000 in
-theorem ok_19 : chkR (19*19) (19*(19-1)) 0 = true := by decide +kernel
+def ok_17 := ckd1 17 17 17 17
 
-set_option maxRecDepth 100000 in
-theorem ok_23 : chkR (23*23) (23*(23-1)) 0 = true := by decide +kernel
+def ok_19 := ckd1 19 19 19 19
 
-set_option maxRecDepth 100000 in
-theorem ok_29 : chkR (29*29) (29*(29-1)) 0 = true := by decide +kernel
+def ok_23 := ckd1 23 23 23 23
 
-set_option maxRecDepth 100000 in
-theorem ok_31 : chkR (31*31) (31*(31-1)) 0 = true := by decide +kernel
+def ok_29 := ckd1 29 29 29 29
 
-set_option maxRecDepth 100000 in
-theorem ok_37 : chkR (37*37) (37*(37-1)) 0 = true := by decide +kernel
+def ok_31 := ckd1 31 31 31 31
 
-set_option maxRecDepth 100000 in
-theorem ok_41 : chkR (41*41) (41*(41-1)) 0 = true := by decide +kernel
+def ok_37 := ckd1 37 37 37 37
 
-set_option maxRecDepth 100000 in
-theorem ok_43 : chkR (43*43) (43*(43-1)) 0 = true := by decide +kernel
+def ok_41 := ckd1 41 41 41 41
 
-set_option maxRecDepth 100000 in
-theorem ok_47 : chkR (47*47) (47*(47-1)) 0 = true := by decide +kernel
+def ok_43 := ckd1 43 43 43 43
 
-set_option maxRecDepth 100000 in
-theorem ok_53 : chkR (53*53) (53*(53-1)) 0 = true := by decide +kernel
+def ok_47 := ckd1 47 47 47 47
 
-set_option maxRecDepth 100000 in
+def ok_53 := ckd1 53 53 53 53
+
 theorem ok_59 : chkN (59*59) (59*(59-1)) 7100 2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem ok_61 : chkR (61*61) (61*(61-1)) 0 = true := by decide +kernel
+def ok_61 := ckd1 61 61 61 61
 
-set_option maxRecDepth 100000 in
-theorem ok_67 : chkR (67*67) (67*(67-1)) 0 = true := by decide +kernel
+def ok_67 := ckd1 67 67 67 67
 
-set_option maxRecDepth 100000 in
-theorem ok_71 : chkR (71*71) (71*(71-1)) 0 = true := by decide +kernel
+def ok_71 := ckd1 71 71 71 71
 
-set_option maxRecDepth 100000 in
-theorem ok_73 : chkR (73*73) (73*(73-1)) 0 = true := by decide +kernel
+def ok_73 := ckd1 73 73 73 73
 
-set_option maxRecDepth 100000 in
 theorem ok_83 : chkN (83*83) (83*(83-1)) 7100 2 = true := by decide +kernel
+end
 
 end OMA.A238194Proof
 
@@ -186,19 +169,11 @@ theorem OMA.solution : OMA.R_oeis_a238194_R1.H1 := by
   · norm_num at hp
   · norm_num at hp
   · exact notdvd_of_good (by omega) (of_chkR ok_23 (by norm_num) n)
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
+  iterate 5 norm_num at hp
   · exact notdvd_of_good (by omega) (of_chkR ok_29 (by norm_num) n)
   · norm_num at hp
   · exact notdvd_of_good (by omega) (of_chkR ok_31 (by norm_num) n)
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
+  iterate 5 norm_num at hp
   · exact notdvd_of_good (by omega) (of_chkR ok_37 (by norm_num) n)
   · norm_num at hp
   · norm_num at hp
@@ -210,26 +185,14 @@ theorem OMA.solution : OMA.R_oeis_a238194_R1.H1 := by
   · norm_num at hp
   · norm_num at hp
   · exact notdvd_of_good (by omega) (of_chkR ok_47 (by norm_num) n)
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
+  iterate 5 norm_num at hp
   · exact notdvd_of_good (by omega) (of_chkR ok_53 (by norm_num) n)
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
+  iterate 5 norm_num at hp
   · exact notdvd_of_good (by omega)
       (chkN_sound _ _ 7100 2 ok_59 n hn (by omega) (fun h => hnl (listed_of_mem h)))
   · norm_num at hp
   · exact notdvd_of_good (by omega) (of_chkR ok_61 (by norm_num) n)
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
+  iterate 5 norm_num at hp
   · exact notdvd_of_good (by omega) (of_chkR ok_67 (by norm_num) n)
   · norm_num at hp
   · norm_num at hp
@@ -237,11 +200,7 @@ theorem OMA.solution : OMA.R_oeis_a238194_R1.H1 := by
   · exact notdvd_of_good (by omega) (of_chkR ok_71 (by norm_num) n)
   · norm_num at hp
   · exact notdvd_of_good (by omega) (of_chkR ok_73 (by norm_num) n)
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
-  · norm_num at hp
+  iterate 5 norm_num at hp
   · exact absurd rfl h79
   · norm_num at hp
   · norm_num at hp

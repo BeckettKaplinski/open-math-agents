@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a238570_R1_H2_R1
+open Nat (count)
 
 -- Adapt the factorial sieve of SkylerIreland (proofs/oeis-a246810.R1.H1.lean).
 namespace PrimeBlock
@@ -35,7 +36,7 @@ def countInterval (base : ℕ) : ℕ → ℕ
   | k+1 => countInterval base k + flag (base+k)
 
 theorem count_add_interval (base k : ℕ) (h : base+k ≤ 361^2) :
-    Nat.count Nat.Prime (base+k) = Nat.count Nat.Prime base + countInterval base k := by
+    count Nat.Prime (base+k) = count Nat.Prime base + countInterval base k := by
   induction k with
   | zero => simp [countInterval]
   | succ k ih =>
@@ -79,129 +80,47 @@ private abbrev Step (i : ℕ) : Prop :=
 
 private def GroupOK (j : ℕ) : Prop := ∀ i : Fin 12, Step (12*j+i.val)
 
+theorem ckd1 (ν0 : _) (h : GroupOK ν0 := by unfold GroupOK; decide +kernel) :
+    GroupOK ν0 := h
+
 set_option maxRecDepth 6000 in
+section
 set_option maxHeartbeats 8000000 in
-private theorem g0 : GroupOK 0 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g1 : GroupOK 1 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g2 : GroupOK 2 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g3 : GroupOK 3 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g4 : GroupOK 4 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g5 : GroupOK 5 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g6 : GroupOK 6 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g7 : GroupOK 7 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g8 : GroupOK 8 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g9 : GroupOK 9 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g10 : GroupOK 10 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g11 : GroupOK 11 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g12 : GroupOK 12 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g13 : GroupOK 13 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g14 : GroupOK 14 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g15 : GroupOK 15 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g16 : GroupOK 16 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g17 : GroupOK 17 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g18 : GroupOK 18 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g19 : GroupOK 19 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g20 : GroupOK 20 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g21 : GroupOK 21 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g22 : GroupOK 22 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g23 : GroupOK 23 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g24 : GroupOK 24 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g25 : GroupOK 25 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g26 : GroupOK 26 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g27 : GroupOK 27 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g28 : GroupOK 28 := by unfold GroupOK; decide +kernel
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
-private theorem g29 : GroupOK 29 := by unfold GroupOK; decide +kernel
+section
+private def g0 := ckd1 0
+private def g1 := ckd1 1
+private def g2 := ckd1 2
+private def g3 := ckd1 3
+private def g4 := ckd1 4
+private def g5 := ckd1 5
+private def g6 := ckd1 6
+private def g7 := ckd1 7
+private def g8 := ckd1 8
+private def g9 := ckd1 9
+private def g10 := ckd1 10
+private def g11 := ckd1 11
+private def g12 := ckd1 12
+private def g13 := ckd1 13
+private def g14 := ckd1 14
+private def g15 := ckd1 15
+private def g16 := ckd1 16
+private def g17 := ckd1 17
+private def g18 := ckd1 18
+private def g19 := ckd1 19
+private def g20 := ckd1 20
+private def g21 := ckd1 21
+private def g22 := ckd1 22
+private def g23 := ckd1 23
+private def g24 := ckd1 24
+private def g25 := ckd1 25
+private def g26 := ckd1 26
+private def g27 := ckd1 27
+private def g28 := ckd1 28
+private def g29 := ckd1 29
 
 private theorem allGroups (j : ℕ) (hj : j < 30) : GroupOK j := by
   interval_cases j
-  · exact g0
-  · exact g1
-  · exact g2
-  · exact g3
-  · exact g4
-  · exact g5
-  · exact g6
-  · exact g7
-  · exact g8
-  · exact g9
-  · exact g10
-  · exact g11
-  · exact g12
-  · exact g13
-  · exact g14
-  · exact g15
-  · exact g16
-  · exact g17
-  · exact g18
-  · exact g19
-  · exact g20
-  · exact g21
-  · exact g22
-  · exact g23
-  · exact g24
-  · exact g25
-  · exact g26
-  · exact g27
-  · exact g28
-  · exact g29
+  exacts [g0, g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18, g19, g20, g21, g22, g23, g24, g25, g26, g27, g28, g29]
 
 theorem counted (n : ℕ) (hn : n ≤ 360) : Nat.primeCounting (n^2) = piSq n := by
   induction n with
@@ -223,11 +142,11 @@ private abbrev P (n : ℕ) : Prop := 2 ≤ n ∧ n.minFac = n
 private abbrev fits (n k : ℕ) : Prop :=
   0 < k ∧ k < n ∧ P (piSq (k+1) - piSq k) ∧ P (piSq n - piSq k)
 
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 8000000 in
 private theorem tab : ∃ row : ℕ, ∀ i : Fin 300,
     fits (61+i.val) ((row >>> (16*i.val))%65536) :=
   ⟨0x01670163015c016301630162016100f4015a015c011c015c013a015a0101011c01570147014e012200f40109010901260147014e014700e7011a010c013a014701470122013a0122011c01260122013a01220100012201220107013a0126011a01220100011a0100010c0109010c0122012600eb010901220109010c011c010c01260126010c011c00e70122011c010700f901090109011c00f4011a0109010000eb00eb00f000ff00f400da01090100010701070107010c01070109010900c6010700e701000100010001010101010000ff00fe00f000c600f400eb00f900f0008600ea00f400f400de00da009e00f000ef00eb00ea00c600eb00ea005d00de00e7004500e500da00da00b200c000c0006400de00dd008e00da00da00c0006c00c4008800c4006c00c400c0007e00c400c400c600c100c600b800a8008800c600c400c600a800c400c100c100c100c000b800b200a400a8005c008800a800b8007e00a80088008e009e00b200a800880075008e00860088008800a4007e00a80086005400a400a4007e008800740088009e009e0074007e008e007a006c0074008600740088007e0075007a00640062008e008e00880086006c007f007400880086008600740049007f007a007f007f007f007e00770074007a007a0074007800770074007500740062006b005400540064006c006c006c006b005000500064005c00620062006400140062005c0054004f003a005d005c0052004f005200450049004f000200540039005200370050004f004a004a0014003a004a0049003e00390037004500440039001a0039003d0039003e003d001a,by decide +kernel⟩
+end
+end
 
 theorem hit (n : ℕ) (hl : 60 < n) (hu : n ≤ 360) : ∃ k, fits n k := by
   obtain ⟨row,f⟩ := tab
@@ -244,4 +163,4 @@ theorem OMA.solution : OMA.R_oeis_a238570_R1_H2_R1.H1 := by
   refine ⟨k,hk,hkn,?_⟩
   rw [PrimeBlock.counted (k+1) (by omega),PrimeBlock.counted k (by omega),
     PrimeBlock.counted n hu]
-  exact ⟨Nat.prime_def_minFac.mpr hp,Nat.prime_def_minFac.mpr hq⟩
+  exact ⟨Nat.prime_def_minFac.2 hp,Nat.prime_def_minFac.2 hq⟩

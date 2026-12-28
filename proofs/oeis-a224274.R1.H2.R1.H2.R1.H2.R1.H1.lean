@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a224274_R1_H2_R1_H2_R1_H2_R1
+open Bool (and_eq_true false_eq_true)
+open Nat (dvd_of_mod_eq_zero mod_eq_zero_of_dvd mul_mod)
 
 /-!
 Proof of `OMA.R_oeis_a224274_R1_H2_R1_H2_R1_H2_R1.H1`:
@@ -28,7 +30,7 @@ private lemma stripP_spec (p fuel x : ℕ) :
   | succ f ih =>
       simp only [stripP]
       split_ifs with h
-      · have hdiv : p * (x / p) = x := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero h.2)
+      · have hdiv : p * (x / p) = x := Nat.mul_div_cancel' (dvd_of_mod_eq_zero h.2)
         have ihx := ih (x / p)
         calc x = p * (x / p) := hdiv.symm
           _ = p * (p ^ (stripP p f (x / p)).1 * (stripP p f (x / p)).2) := by rw [← ihx]
@@ -101,7 +103,7 @@ private lemma prodVP_spec (p M d a len : ℕ) :
                     (p ^ (prodVP p M d (a + h) (len - h)).1 * w2) := by rw [hw1, hw2]
               _ = p ^ ((prodVP p M d a h).1 + (prodVP p M d (a + h) (len - h)).1) *
                     (w1 * w2) := by rw [pow_add]; ring
-          · rw [Nat.mul_mod, hm1, hm2]
+          · rw [mul_mod, hm1, hm2]
 
 private lemma four_mul_a (n : ℕ) (hn : 1 ≤ n) :
     4 * OMA.S_oeis_a224274.a n = (4 * n).choose n := by
@@ -118,12 +120,12 @@ private lemma four_mul_a (n : ℕ) (hn : 1 ≤ n) :
     exact Nat.eq_of_mul_eq_mul_right (by omega) this
   rw [hmul, Nat.mul_div_cancel_left _ (by omega)]
 
-private lemma not_modEq_of_prodVP (n p k : ℕ) (hp : 2 ≤ p) (hn1 : 1 ≤ n)
-    (hdvd : p ^ k ∣ n ^ 3)
+private lemma not_modEq_of_prodVP (n p k : ℕ) (hn1 : 1 ≤ n := by decide)
+    (hdvd : p ^ k ∣ n ^ 3 := by decide)
     (hv : (prodVP p (p ^ k) 12 1 (4 * n)).1 =
-          (prodVP p (p ^ k) 12 1 n).1 + (prodVP p (p ^ k) 12 1 (3 * n)).1)
+          (prodVP p (p ^ k) 12 1 n).1 + (prodVP p (p ^ k) 12 1 (3 * n)).1 := by decide)
     (hne : (4 * (prodVP p (p ^ k) 12 1 n).2 * (prodVP p (p ^ k) 12 1 (3 * n)).2) % p ^ k ≠
-           (prodVP p (p ^ k) 12 1 (4 * n)).2 % p ^ k) :
+           (prodVP p (p ^ k) 12 1 (4 * n)).2 % p ^ k := by decide) (hp : 2 ≤ p := by decide) :
     ¬ (OMA.S_oeis_a224274.a n ≡ 1 [MOD n ^ 3]) := by
   intro hmod
   set M := p ^ k
@@ -166,9 +168,9 @@ private lemma not_modEq_of_prodVP (n p k : ℕ) (hp : 2 ≤ p) (hn1 : 1 ≤ n)
   have hL : (4 * (w1 % M) * (w3 % M)) % M = (4 * (w1 * w3)) % M := by
     calc (4 * (w1 % M) * (w3 % M)) % M
         = (4 * ((w1 % M) * (w3 % M))) % M := by rw [mul_assoc]
-      _ = (4 % M * (((w1 % M) * (w3 % M)) % M)) % M := Nat.mul_mod _ _ _
-      _ = (4 % M * ((w1 * w3) % M)) % M := by rw [← Nat.mul_mod w1 w3 M]
-      _ = (4 * (w1 * w3)) % M := (Nat.mul_mod _ _ _).symm
+      _ = (4 % M * (((w1 % M) * (w3 % M)) % M)) % M := mul_mod _ _ _
+      _ = (4 % M * ((w1 * w3) % M)) % M := by rw [← mul_mod w1 w3 M]
+      _ = (4 * (w1 * w3)) % M := (mul_mod _ _ _).symm
   rw [hL]
   simpa [Nat.ModEq] using hcong
 
@@ -197,17 +199,17 @@ private lemma noDivFrom_spec (n fuel d : ℕ) (hd : 2 ≤ d) (hf : n ≤ d + fue
         by_cases hmod : (n % d == 0) = true
         · simp only [hmod, ↓reduceIte] at h
           exact absurd h Bool.false_ne_true
-        · simp only [hmod, Bool.false_eq_true, ↓reduceIte] at h
+        · simp only [hmod, false_eq_true, ↓reduceIte] at h
           intro k hk hks hdvd
           by_cases hkd : k = d
           · subst hkd
-            exact hmod (beq_iff_eq.mpr (Nat.mod_eq_zero_of_dvd hdvd))
+            exact hmod (beq_iff_eq.mpr (mod_eq_zero_of_dvd hdvd))
           · exact ih (d + 1) (by omega) (by omega) h k (by omega) hks hdvd
 
 private lemma isPrimeB_iff (n : ℕ) : isPrimeB n = true ↔ n.Prime := by
   constructor
   · intro h
-    simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [isPrimeB, and_eq_true, decide_eq_true_eq] at h
     rw [Nat.prime_def_lt']
     refine ⟨h.1, ?_⟩
     intro m hm1 hmlt hdvd
@@ -221,7 +223,7 @@ private lemma isPrimeB_iff (n : ℕ) : isPrimeB n = true ↔ n.Prime := by
       have hqs : q * q ≤ n := by nlinarith
       exact noDivFrom_spec n n 2 (by omega) (by omega) h.2 q hqge2 hqs ⟨m, by rw [hq, mul_comm]⟩
   · intro hp
-    simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq]
+    simp only [isPrimeB, and_eq_true, decide_eq_true_eq]
     refine ⟨hp.two_le, ?_⟩
     have aux : ∀ fuel d : ℕ, 2 ≤ d → noDivFrom n fuel d = true := by
       intro fuel
@@ -233,7 +235,7 @@ private lemma isPrimeB_iff (n : ℕ) : isPrimeB n = true ↔ n.Prime := by
           split_ifs with hlt hmod
           · rfl
           · simp only [beq_iff_eq] at hmod
-            have hdvd : d ∣ n := Nat.dvd_of_mod_eq_zero hmod
+            have hdvd : d ∣ n := dvd_of_mod_eq_zero hmod
             rcases hp.eq_one_or_self_of_dvd d hdvd with h1 | hself
             · omega
             · nlinarith [hp.two_le]
@@ -264,7 +266,7 @@ private lemma allRangeB_true (f : ℕ → Bool) (d a len : ℕ)
           simpa using h
         · have hb0 : (len == 0) = false := by simp [h0]
           have hb1 : (len == 1) = false := by simp [h1]
-          simp only [hb0, hb1, Bool.false_eq_true, ↓reduceIte] at h
+          simp only [hb0, hb1, false_eq_true, ↓reduceIte] at h
   | succ d ih =>
       unfold allRangeB at h
       by_cases h0 : len = 0
@@ -276,7 +278,7 @@ private lemma allRangeB_true (f : ℕ → Bool) (d a len : ℕ)
           simpa using h
         · have hb0 : (len == 0) = false := by simp [h0]
           have hb1 : (len == 1) = false := by simp [h1]
-          simp only [hb0, hb1, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true] at h
+          simp only [hb0, hb1, false_eq_true, ↓reduceIte, and_eq_true] at h
           by_cases hx : x < a + len / 2
           · exact ih a (len / 2) h.1 hlo hx
           · exact ih (a + len / 2) (len - len / 2) h.2 (by omega) (by omega)
@@ -309,7 +311,7 @@ private lemma anyRangeB_of_mem (f : ℕ → Bool) (d a len x : ℕ) (hd : len �
         subst hxa
         simpa using hx
       · have hb1 : (len == 1) = false := by simp [h1]
-        simp only [hb0, hb1, Bool.false_eq_true, ↓reduceIte, Bool.or_eq_true]
+        simp only [hb0, hb1, false_eq_true, ↓reduceIte, Bool.or_eq_true]
         have hpow : 2 ^ (d + 1) = 2 * 2 ^ d := by ring
         by_cases hleft : x < a + len / 2
         · left; exact ih a (len / 2) (by omega) hlo hleft
@@ -349,13 +351,13 @@ private lemma stripP_not_dvd (p fuel x : ℕ) (hp : 2 ≤ p) (hx : x ≠ 0) (hf 
       split_ifs with h
       · have hlt : x / p < x := Nat.div_lt_self (by omega) (by omega)
         have hpos : x / p ≠ 0 := by
-          have := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero h.2)
+          have := Nat.mul_div_cancel' (dvd_of_mod_eq_zero h.2)
           intro hz
           rw [hz, mul_zero] at this
           exact hx this.symm
         exact ih (x / p) hpos (by omega)
       · intro hdvd
-        exact h ⟨hx, Nat.mod_eq_zero_of_dvd hdvd⟩
+        exact h ⟨hx, mod_eq_zero_of_dvd hdvd⟩
 
 private lemma stripP_pos_exp (p fuel x : ℕ) (hf : 1 ≤ fuel) (hx : x ≠ 0) (hdvd : p ∣ x) :
     0 < (stripP p fuel x).1 := by
@@ -363,7 +365,7 @@ private lemma stripP_pos_exp (p fuel x : ℕ) (hf : 1 ≤ fuel) (hx : x ≠ 0) (
   | zero => omega
   | succ f =>
       simp only [stripP]
-      have hcond : x ≠ 0 ∧ x % p = 0 := ⟨hx, Nat.mod_eq_zero_of_dvd hdvd⟩
+      have hcond : x ≠ 0 ∧ x % p = 0 := ⟨hx, mod_eq_zero_of_dvd hdvd⟩
       simp [hcond]
 
 private lemma mem_survivors_of_hyps (n : ℕ) (hlo : 2 ≤ n) (hhi : n ≤ 302)
@@ -375,16 +377,16 @@ private lemma mem_survivors_of_hyps (n : ℕ) (hlo : 2 ≤ n) (hhi : n ≤ 302)
   have hall := allRangeB_true _ 9 2 301 allNonSurvivorsKilled_ok n hlo (by omega)
   have hmod2 : (n % 2 == 1) = true := by
     rw [beq_iff_eq]
-    exact Nat.odd_iff.mp hodd
+    exact Nat.odd_iff.1 hodd
   have hnpB : (!isPrimeB n) = true := by
     cases hb : isPrimeB n with
     | false => rfl
-    | true => exact absurd ((isPrimeB_iff n).mp hb) hnp
+    | true => exact absurd ((isPrimeB_iff n).1 hb) hnp
   have htwoB : hasTwoPrimeFactorsB n = true := by
     obtain ⟨p, q, hp, hq, hpq, hpn, hqn⟩ := htwo
     wlog hlt : p < q generalizing p q
     · exact this q p hq hp hpq.symm hqn hpn (by omega)
-    have hcop : Nat.Coprime p q := (Nat.coprime_primes hp hq).mpr hpq
+    have hcop : Nat.Coprime p q := (Nat.coprime_primes hp hq).2 hpq
     have hpq_dvd : p * q ∣ n := hcop.mul_dvd_of_dvd_of_dvd hpn hqn
     have hpq_le : p * q ≤ n := Nat.le_of_dvd (by omega) hpq_dvd
     have hp3 : 3 ≤ p := by
@@ -392,18 +394,18 @@ private lemma mem_survivors_of_hyps (n : ℕ) (hlo : 2 ≤ n) (hhi : n ≤ 302)
       by_contra h
       have hpe : p = 2 := by omega
       subst hpe
-      have : n % 2 = 0 := Nat.mod_eq_zero_of_dvd hpn
-      have := Nat.odd_iff.mp hodd
+      have : n % 2 = 0 := mod_eq_zero_of_dvd hpn
+      have := Nat.odd_iff.1 hodd
       omega
     have hple17 : p ≤ 17 := by nlinarith
     have hqle100 : q ≤ 100 := by nlinarith
     unfold hasTwoPrimeFactorsB
     refine anyRangeB_of_mem _ 5 3 15 p (by decide) hp3 (by omega) ?_
-    simp only [Bool.and_eq_true, beq_iff_eq]
-    refine ⟨⟨(isPrimeB_iff p).mpr hp, Nat.mod_eq_zero_of_dvd hpn⟩, ?_⟩
+    simp only [and_eq_true, beq_iff_eq]
+    refine ⟨⟨(isPrimeB_iff p).2 hp, mod_eq_zero_of_dvd hpn⟩, ?_⟩
     refine anyRangeB_of_mem _ 7 (p + 1) 100 q (by decide) (by omega) (by omega) ?_
-    simp only [Bool.and_eq_true, beq_iff_eq]
-    exact ⟨(isPrimeB_iff q).mpr hq, Nat.mod_eq_zero_of_dvd hqn⟩
+    simp only [and_eq_true, beq_iff_eq]
+    exact ⟨(isPrimeB_iff q).2 hq, mod_eq_zero_of_dvd hqn⟩
   have hcarryB : isCarryFreeB n = true := by
     unfold isCarryFreeB
     have haux : ∀ d a len : ℕ, len ≤ 2 ^ d →
@@ -425,8 +427,8 @@ private lemma mem_survivors_of_hyps (n : ℕ) (hlo : 2 ≤ n) (hhi : n ≤ 302)
             subst h1
             simp only [beq_iff_eq, one_ne_zero, ↓reduceIte, beq_self_eq_true]
             by_cases hcond : isPrimeB a = true ∧ n % a = 0
-            · have hp : a.Prime := (isPrimeB_iff a).mp hcond.1
-              have hpn : a ∣ n := Nat.dvd_of_mod_eq_zero hcond.2
+            · have hp : a.Prime := (isPrimeB_iff a).1 hcond.1
+              have hpn : a ∣ n := dvd_of_mod_eq_zero hcond.2
               simp only [hcond.1, hcond.2, beq_self_eq_true, Bool.and_self, Bool.not_true, Bool.false_or]
               have hst_eq := stripP_spec a 9 n
               have hst_pos := stripP_pos_exp a 9 n (by omega) (by omega) hpn
@@ -440,13 +442,13 @@ private lemma mem_survivors_of_hyps (n : ℕ) (hlo : 2 ≤ n) (hhi : n ≤ 302)
                       intro x hd hx
                       simp only [stripP] at hd
                       split_ifs at hd with hs
-                      · have hdiv : a * (x / a) = x := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hs.2)
+                      · have hdiv : a * (x / a) = x := Nat.mul_div_cancel' (dvd_of_mod_eq_zero hs.2)
                         have hpos : x / a ≠ 0 := by
                           intro hz; rw [hz, mul_zero] at hdiv; exact hx hdiv.symm
                         have := ih (x / a) hd hpos
                         rw [pow_succ', ← hdiv]
                         exact mul_dvd_mul_left a this
-                      · exact absurd (Nat.mod_eq_zero_of_dvd hd) (fun hm => hs ⟨hx, hm⟩)
+                      · exact absurd (mod_eq_zero_of_dvd hd) (fun hm => hs ⟨hx, hm⟩)
                 have hpow : a ^ 9 ∣ n := hge 9 n hdvd (by omega)
                 have hle : a ^ 9 ≤ n := Nat.le_of_dvd (by omega) hpow
                 have h29 : 2 ^ 9 ≤ a ^ 9 := Nat.pow_le_pow_left hp.two_le 9
@@ -459,7 +461,7 @@ private lemma mem_survivors_of_hyps (n : ℕ) (hlo : 2 ≤ n) (hhi : n ≤ 302)
                 decide (((stripP a 9 n).2 - 1) % a ^ 2 + (3 * (stripP a 9 n).2) % a ^ 2 < a ^ 2)) &&
                 (decide (((stripP a 9 n).2 - 1) % a ^ 3 + (3 * (stripP a 9 n).2) % a ^ 3 < a ^ 3) &&
                 decide (((stripP a 9 n).2 - 1) % a ^ 4 + (3 * (stripP a 9 n).2) % a ^ 4 < a ^ 4))) = true
-              simp only [Bool.and_eq_true, decide_eq_true_eq]
+              simp only [and_eq_true, decide_eq_true_eq]
               exact ⟨⟨hc1, hc2⟩, ⟨hc3, hc4⟩⟩
             · have hf : (isPrimeB a && n % a == 0) = false := by
                 cases hb : isPrimeB a <;> cases hm : (n % a == 0) <;> simp_all
@@ -476,7 +478,7 @@ private lemma mem_survivors_of_hyps (n : ℕ) (hlo : 2 ≤ n) (hhi : n ≤ 302)
             · have hb0 : (len == 0) = false := by simp [h0]
               have hb1 : (len == 1) = false := by simp [h1]
               have hpow : 2 ^ (d + 1) = 2 * 2 ^ d := by ring
-              simp only [hb0, hb1, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true]
+              simp only [hb0, hb1, false_eq_true, ↓reduceIte, and_eq_true]
               exact ⟨ih a (len / 2) (by omega), ih (a + len / 2) (len - len / 2) (by omega)⟩
     exact haux 7 3 99 (by decide)
   simpa [hmod2, hnpB, htwoB, hcarryB] using hall
@@ -487,18 +489,4 @@ theorem OMA.solution : OMA.R_oeis_a224274_R1_H2_R1_H2_R1_H2_R1.H1 := by
   simp only [isSurvivorB, Bool.or_eq_true, beq_iff_eq] at hsurv
   rcases hsurv with (((((((((((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) |
     rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl
-  · exact not_modEq_of_prodVP 39 3 2 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 55 5 1 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 57 3 2 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 87 29 1 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 93 3 1 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 111 3 1 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 117 3 2 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 119 7 1 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 133 19 1 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 155 5 3 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 171 3 2 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 247 13 1 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 249 83 1 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 253 11 1 (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact not_modEq_of_prodVP 297 3 3 (by decide) (by decide) (by decide) (by decide) (by decide)
+  exacts [not_modEq_of_prodVP 39 3 2, not_modEq_of_prodVP 55 5 1, not_modEq_of_prodVP 57 3 2, not_modEq_of_prodVP 87 29 1, not_modEq_of_prodVP 93 3 1, not_modEq_of_prodVP 111 3 1, not_modEq_of_prodVP 117 3 2, not_modEq_of_prodVP 119 7 1, not_modEq_of_prodVP 133 19 1, not_modEq_of_prodVP 155 5 3, not_modEq_of_prodVP 171 3 2, not_modEq_of_prodVP 247 13 1, not_modEq_of_prodVP 249 83 1, not_modEq_of_prodVP 253 11 1, not_modEq_of_prodVP 297 3 3]

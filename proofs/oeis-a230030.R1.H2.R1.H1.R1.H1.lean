@@ -1,6 +1,8 @@
 import OMAReductions.R_oeis_a230030_R1_H2_R1_H1_R1
 import Mathlib.Data.Nat.Digits.Lemmas
 import Mathlib.Tactic.Ring
+set_option maxRecDepth 8192 in
+section
 
 private def poly (r : ℕ) : ℕ := 25*r^2 + 18*r + 3
 
@@ -78,131 +80,99 @@ private def starts : List ℕ := [1436, 2686, 561, 1811, 111, 1986, 986, 2861, 6
 private theorem starts_checked : sift (fun r => decide (r ∈ starts)) 5 0 1 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block0 : sift badDigits 7 1436 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block1 : sift badDigits 7 2686 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block2 : sift badDigits 7 561 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block3 : sift badDigits 7 1811 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block4 : sift badDigits 7 111 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block5 : sift badDigits 7 1986 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block6 : sift badDigits 7 986 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block7 : sift badDigits 7 2861 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block8 : sift badDigits 7 646 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block9 : sift badDigits 7 2521 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block10 : sift badDigits 7 1646 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block11 : sift badDigits 7 2896 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block12 : sift badDigits 7 221 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block13 : sift badDigits 7 1471 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block14 : sift badDigits 7 1096 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block15 : sift badDigits 7 2346 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block16 : sift badDigits 7 679 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block17 : sift badDigits 7 2554 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block18 : sift badDigits 7 1679 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block19 : sift badDigits 7 2929 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block20 : sift badDigits 7 1479 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block21 : sift badDigits 7 2729 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block22 : sift badDigits 7 604 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block23 : sift badDigits 7 1854 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block24 : sift badDigits 7 639 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block25 : sift badDigits 7 2514 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block26 : sift badDigits 7 1639 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block27 : sift badDigits 7 2889 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block28 : sift badDigits 7 839 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block29 : sift badDigits 7 2714 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block30 : sift badDigits 7 464 3125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
 private theorem block31 : sift badDigits 7 1714 3125 = true := by
   decide +kernel
 

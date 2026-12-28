@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a341860_R1_H2_R1
+open List (range')
+open Finset (mem_biUnion mem_insert)
 
 /-!
 Prime sets for the Carmichael quotient.
@@ -19,13 +21,13 @@ open ArithmeticFunction
 
 private def trial (p bound : ℕ) : Bool :=
   decide (2 ≤ p ∧ p < (bound + 1) * (bound + 1)) &&
-    (List.range' 2 (bound - 1)).all (fun d => decide (p % d ≠ 0))
+    (range' 2 (bound - 1)).all (fun d => decide (p % d ≠ 0))
 
 private theorem trial_prime {p bound : ℕ} (h : trial p bound = true) : p.Prime := by
   simp only [trial, Bool.and_eq_true, decide_eq_true_eq] at h
-  refine Nat.prime_def_le_sqrt.mpr ⟨h.1.1, fun d hd hdp divides => ?_⟩
-  have hbound := Nat.sqrt_lt.mpr h.1.2
-  have hmem : d ∈ List.range' 2 (bound - 1) := by
+  refine Nat.prime_def_le_sqrt.2 ⟨h.1.1, fun d hd hdp divides => ?_⟩
+  have hbound := Nat.sqrt_lt.2 h.1.2
+  have hmem : d ∈ range' 2 (bound - 1) := by
     rw [List.mem_range']
     exact ⟨d - 2, by omega, by omega⟩
   have hmod := List.all_eq_true.mp h.2 d hmem
@@ -385,117 +387,70 @@ private def block980 : List (ℕ × ℕ × ℕ) := [
   (997, 4, 63), (998, 2, 44), (999, 2, 44), (1000, 3, 54)]
 
 private theorem batch_bound (rows : List (ℕ × ℕ × ℕ)) (lo : ℕ)
-    (oks : rows.all checkRow = true) (cover : rows.map Prod.fst = List.range' lo 20)
-    {m : ℕ} (hm : lo ≤ m) (hm' : m < lo+20) :
+    (oks : rows.all checkRow = true) (cover : rows.map Prod.fst = range' lo 20)
+    {m : ℕ} (hm : lo ≤ m := by omega) (hm' : m < lo+20 := by omega) :
     ∃ j : ℕ, j ∣ 60060 ∧ (m*j+1).Prime := by
   have mem : m ∈ rows.map Prod.fst := by
     rw [cover,List.mem_range']
     exact ⟨m-lo,by omega,by omega⟩
-  obtain ⟨⟨a,j,b⟩,hr,rfl⟩ := List.mem_map.mp mem
+  obtain ⟨⟨a,j,b⟩,hr,rfl⟩ := List.mem_map.1 mem
   have hv := List.all_eq_true.mp oks _ hr
   simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at hv
   exact ⟨j,hv.1,trial_prime hv.2⟩
 
 set_option maxRecDepth 4096 in
+section
 private theorem ok0 : block0.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok20 : block20.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok40 : block40.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok60 : block60.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok80 : block80.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok100 : block100.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok120 : block120.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok140 : block140.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok160 : block160.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok180 : block180.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok200 : block200.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok220 : block220.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok240 : block240.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok260 : block260.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok280 : block280.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok300 : block300.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok320 : block320.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok340 : block340.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok360 : block360.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok380 : block380.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok400 : block400.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok420 : block420.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok440 : block440.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok460 : block460.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok480 : block480.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok500 : block500.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok520 : block520.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok540 : block540.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok560 : block560.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok580 : block580.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok600 : block600.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok620 : block620.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok640 : block640.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok660 : block660.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok680 : block680.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok700 : block700.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok720 : block720.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok740 : block740.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok760 : block760.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok780 : block780.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok800 : block800.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok820 : block820.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok840 : block840.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok860 : block860.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok880 : block880.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok900 : block900.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok920 : block920.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok940 : block940.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok960 : block960.all checkRow = true := rfl
-set_option maxRecDepth 4096 in
 private theorem ok980 : block980.all checkRow = true := rfl
+end
 
 set_option maxHeartbeats 2000000 in
 private theorem small_prime {m : ℕ} (hm : 0 < m) (hm' : m ≤ 1000) :
@@ -504,56 +459,7 @@ private theorem small_prime {m : ℕ} (hm : 0 < m) (hm' : m ≤ 1000) :
   have he : (m-1)/20 = e := rfl
   have h : e ≤ 49 := by omega
   interval_cases e
-  · exact batch_bound block0 1 ok0 rfl (by omega) (by omega)
-  · exact batch_bound block20 21 ok20 rfl (by omega) (by omega)
-  · exact batch_bound block40 41 ok40 rfl (by omega) (by omega)
-  · exact batch_bound block60 61 ok60 rfl (by omega) (by omega)
-  · exact batch_bound block80 81 ok80 rfl (by omega) (by omega)
-  · exact batch_bound block100 101 ok100 rfl (by omega) (by omega)
-  · exact batch_bound block120 121 ok120 rfl (by omega) (by omega)
-  · exact batch_bound block140 141 ok140 rfl (by omega) (by omega)
-  · exact batch_bound block160 161 ok160 rfl (by omega) (by omega)
-  · exact batch_bound block180 181 ok180 rfl (by omega) (by omega)
-  · exact batch_bound block200 201 ok200 rfl (by omega) (by omega)
-  · exact batch_bound block220 221 ok220 rfl (by omega) (by omega)
-  · exact batch_bound block240 241 ok240 rfl (by omega) (by omega)
-  · exact batch_bound block260 261 ok260 rfl (by omega) (by omega)
-  · exact batch_bound block280 281 ok280 rfl (by omega) (by omega)
-  · exact batch_bound block300 301 ok300 rfl (by omega) (by omega)
-  · exact batch_bound block320 321 ok320 rfl (by omega) (by omega)
-  · exact batch_bound block340 341 ok340 rfl (by omega) (by omega)
-  · exact batch_bound block360 361 ok360 rfl (by omega) (by omega)
-  · exact batch_bound block380 381 ok380 rfl (by omega) (by omega)
-  · exact batch_bound block400 401 ok400 rfl (by omega) (by omega)
-  · exact batch_bound block420 421 ok420 rfl (by omega) (by omega)
-  · exact batch_bound block440 441 ok440 rfl (by omega) (by omega)
-  · exact batch_bound block460 461 ok460 rfl (by omega) (by omega)
-  · exact batch_bound block480 481 ok480 rfl (by omega) (by omega)
-  · exact batch_bound block500 501 ok500 rfl (by omega) (by omega)
-  · exact batch_bound block520 521 ok520 rfl (by omega) (by omega)
-  · exact batch_bound block540 541 ok540 rfl (by omega) (by omega)
-  · exact batch_bound block560 561 ok560 rfl (by omega) (by omega)
-  · exact batch_bound block580 581 ok580 rfl (by omega) (by omega)
-  · exact batch_bound block600 601 ok600 rfl (by omega) (by omega)
-  · exact batch_bound block620 621 ok620 rfl (by omega) (by omega)
-  · exact batch_bound block640 641 ok640 rfl (by omega) (by omega)
-  · exact batch_bound block660 661 ok660 rfl (by omega) (by omega)
-  · exact batch_bound block680 681 ok680 rfl (by omega) (by omega)
-  · exact batch_bound block700 701 ok700 rfl (by omega) (by omega)
-  · exact batch_bound block720 721 ok720 rfl (by omega) (by omega)
-  · exact batch_bound block740 741 ok740 rfl (by omega) (by omega)
-  · exact batch_bound block760 761 ok760 rfl (by omega) (by omega)
-  · exact batch_bound block780 781 ok780 rfl (by omega) (by omega)
-  · exact batch_bound block800 801 ok800 rfl (by omega) (by omega)
-  · exact batch_bound block820 821 ok820 rfl (by omega) (by omega)
-  · exact batch_bound block840 841 ok840 rfl (by omega) (by omega)
-  · exact batch_bound block860 861 ok860 rfl (by omega) (by omega)
-  · exact batch_bound block880 881 ok880 rfl (by omega) (by omega)
-  · exact batch_bound block900 901 ok900 rfl (by omega) (by omega)
-  · exact batch_bound block920 921 ok920 rfl (by omega) (by omega)
-  · exact batch_bound block940 941 ok940 rfl (by omega) (by omega)
-  · exact batch_bound block960 961 ok960 rfl (by omega) (by omega)
-  · exact batch_bound block980 981 ok980 rfl (by omega) (by omega)
+  exacts [batch_bound block0 1 ok0 rfl, batch_bound block20 21 ok20 rfl, batch_bound block40 41 ok40 rfl, batch_bound block60 61 ok60 rfl, batch_bound block80 81 ok80 rfl, batch_bound block100 101 ok100 rfl, batch_bound block120 121 ok120 rfl, batch_bound block140 141 ok140 rfl, batch_bound block160 161 ok160 rfl, batch_bound block180 181 ok180 rfl, batch_bound block200 201 ok200 rfl, batch_bound block220 221 ok220 rfl, batch_bound block240 241 ok240 rfl, batch_bound block260 261 ok260 rfl, batch_bound block280 281 ok280 rfl, batch_bound block300 301 ok300 rfl, batch_bound block320 321 ok320 rfl, batch_bound block340 341 ok340 rfl, batch_bound block360 361 ok360 rfl, batch_bound block380 381 ok380 rfl, batch_bound block400 401 ok400 rfl, batch_bound block420 421 ok420 rfl, batch_bound block440 441 ok440 rfl, batch_bound block460 461 ok460 rfl, batch_bound block480 481 ok480 rfl, batch_bound block500 501 ok500 rfl, batch_bound block520 521 ok520 rfl, batch_bound block540 541 ok540 rfl, batch_bound block560 561 ok560 rfl, batch_bound block580 581 ok580 rfl, batch_bound block600 601 ok600 rfl, batch_bound block620 621 ok620 rfl, batch_bound block640 641 ok640 rfl, batch_bound block660 661 ok660 rfl, batch_bound block680 681 ok680 rfl, batch_bound block700 701 ok700 rfl, batch_bound block720 721 ok720 rfl, batch_bound block740 741 ok740 rfl, batch_bound block760 761 ok760 rfl, batch_bound block780 781 ok780 rfl, batch_bound block800 801 ok800 rfl, batch_bound block820 821 ok820 rfl, batch_bound block840 841 ok840 rfl, batch_bound block860 861 ok860 rfl, batch_bound block880 881 ok880 rfl, batch_bound block900 901 ok900 rfl, batch_bound block920 921 ok920 rfl, batch_bound block940 941 ok940 rfl, batch_bound block960 961 ok960 rfl, batch_bound block980 981 ok980 rfl]
 
 private def Ready (m : ℕ) (S : Finset ℕ) : Prop :=
   ∀ r ∈ S, r.Prime ∧ r-1 ∣ 2 * m * ∏ s ∈ S, s
@@ -573,7 +479,7 @@ private theorem small_prime_set {m : ℕ} (hm : 0 < m) (hm' : m ≤ 1000) :
   have sub : B ⊆ S := Finset.subset_insert _ _
   refine ⟨S,?_,m*j+1,Finset.mem_insert_self _ _,by simp⟩
   intro r hr
-  rcases Finset.mem_insert.mp hr with rfl | hr
+  rcases mem_insert.1 hr with rfl | hr
   · refine ⟨hq,?_⟩
     rw [Nat.add_sub_cancel,mul_comm 2,mul_assoc]
     apply Nat.mul_dvd_mul_left
@@ -636,7 +542,7 @@ private theorem construct {n : ℕ} (hn : 0 < n) (S : Finset ℕ)
   have pair : Set.Pairwise (S : Set ℕ) (fun r s =>
       Nat.Coprime ((r ^ weight n r)^2) ((s ^ weight n s)^2)) := by
     intro r hr s hs hne
-    have hc := (Nat.coprime_primes (hready r hr).1 (hready s hs).1).mpr hne
+    have hc := (Nat.coprime_primes (hready r hr).1 (hready s hs).1).2 hne
     exact (((hc.pow_left _).pow_right _).pow_left _).pow_right _
   have form : carmichael (k^2) = S.lcm (fun r => carmichael ((r ^ weight n r)^2)) := by
     unfold k
@@ -660,7 +566,7 @@ private theorem construct {n : ℕ} (hn : 0 < n) (S : Finset ℕ)
       (Finset.dvd_prod_of_mem (fun s => s ^ weight n s) hr)
   · rw [Nat.dvd_iff_prime_pow_dvd_dvd]
     intro p a hp hd
-    have ha := (hp.pow_dvd_iff_le_factorization (Nat.mul_pos hn kp).ne').mp hd
+    have ha := (hp.pow_dvd_iff_le_factorization (Nat.mul_pos hn kp).ne').1 hd
     rw [Nat.factorization_mul hn.ne' kp.ne',Finsupp.add_apply,f] at ha
     by_cases hin : p ∈ S
     · rw [if_pos hin] at ha
@@ -669,7 +575,7 @@ private theorem construct {n : ℕ} (hn : 0 < n) (S : Finset ℕ)
       by_cases hpn : p ∈ n.primeFactors
       · obtain ⟨q,hq,hdq⟩ := cover p hpn hin
         exact (pow_dvd_pow p ha).trans (hdq.trans ((dvd_mul_left _ _).trans (lower q hq)))
-      · have hnot : ¬ p ∣ n := fun h => hpn (Nat.mem_primeFactors.mpr ⟨hp,h,hn.ne'⟩)
+      · have hnot : ¬ p ∣ n := fun h => hpn (Nat.mem_primeFactors.2 ⟨hp,h,hn.ne'⟩)
         rw [Nat.factorization_eq_zero_of_not_dvd hnot] at ha
         simp [show a = 0 by omega]
 
@@ -690,19 +596,19 @@ theorem OMA.solution : OMA.R_oeis_a341860_R1_H2_R1.H1 := by
         ∃ q ∈ T, p ^ n.factorization p ∣ q-1 := by
       by_cases hl : 1000 < p ^ n.factorization p
       · exact hyp p hp hp2 hl h
-      · exact small_prime_set (pow_pos (Nat.mem_primeFactors.mp hp).1.pos _) (by omega)
+      · exact small_prime_set (pow_pos (Nat.mem_primeFactors.1 hp).1.pos _) (by omega)
     obtain ⟨T,hT,hq⟩ := hs
     exact ⟨T,fun _ hr => enlarge hd (Finset.Subset.refl T) hT hr,Or.inr hq⟩
   choose! T hready hcover using one_set
   let S := insert 2 (n.primeFactors.biUnion T)
   have sub : ∀ p ∈ n.primeFactors, T p ⊆ S := by
     intro p hp q hq
-    exact Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr ⟨p,hp,hq⟩)
+    exact Finset.mem_insert_of_mem (mem_biUnion.2 ⟨p,hp,hq⟩)
   apply construct hn S (Finset.mem_insert_self _ _)
   · intro r hr
-    rcases Finset.mem_insert.mp hr with rfl | hr
+    rcases mem_insert.1 hr with rfl | hr
     · exact ⟨Nat.prime_two,one_dvd _⟩
-    obtain ⟨p,hp,hpr⟩ := Finset.mem_biUnion.mp hr
+    obtain ⟨p,hp,hpr⟩ := mem_biUnion.1 hr
     exact enlarge (dvd_refl n) (sub p hp) (hready p hp) hpr
   · intro p hp hpout
     rcases hcover p hp with hmem | ⟨q,hq,hd⟩

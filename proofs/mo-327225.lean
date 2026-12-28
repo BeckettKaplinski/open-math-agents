@@ -1,4 +1,8 @@
 import OMAStatements.S_mo_327225
+set_option maxHeartbeats 1500000 in
+section
+set_option synthInstance.maxHeartbeats 180000 in
+section
 
 /-
 For every field k, every line bundle on the gluing of the two opposite
@@ -114,7 +118,7 @@ private theorem not_affine_of_proper_over_field {k : Type u} [Field k]
   exact hab (hs (Set.mem_univ a) (Set.mem_univ b))
 
 private theorem coeff_toLaurent_of_neg {k : Type*} [CommRing k]
-    (p : Polynomial k) (i : ℤ) (hi : i < 0) : p.toLaurent.coeff i = 0 := by
+    (p : Polynomial k) (i : ℤ) (hi : i < 0 := by omega) : p.toLaurent.coeff i = 0 := by
   rw [LaurentPolynomial.coeff_toLaurent, Finsupp.mapDomain_of_notMem_range]
   rintro ⟨n, rfl⟩
   exact (not_lt_of_ge (Int.natCast_nonneg n)) hi
@@ -138,61 +142,14 @@ private theorem polynomial_transition_of_nonpositive {k : Type*} [CommRing k] [I
   · rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp
     · rw [Polynomial.coeff_C, if_neg (Nat.ne_of_gt hn), ← coeff_toLaurent_of_nat,
-        hcoeff, coeff_toLaurent_of_neg _ _ (by omega), zero_mul]
+        hcoeff, coeff_toLaurent_of_neg _ _, zero_mul]
   · rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp
     · have hzero := hcoeff (d - n)
       have heq : d - (d - n) = (n : ℤ) := by omega
-      rw [coeff_toLaurent_of_neg _ _ (by omega), heq, coeff_toLaurent_of_nat] at hzero
+      rw [coeff_toLaurent_of_neg _ _, heq, coeff_toLaurent_of_nat] at hzero
       rw [Polynomial.coeff_C, if_neg (Nat.ne_of_gt hn)]
       exact (mul_eq_zero.mp hzero.symm).resolve_right hc
-
-private theorem laurent_unit_monomial {k : Type*} [CommRing k] [IsDomain k]
-    (u : (LaurentPolynomial k)ˣ) :
-    ∃ (c : k) (d : ℤ), IsUnit c ∧ (u : LaurentPolynomial k) = C c * T d := by
-  obtain ⟨n, p, hp⟩ := exists_T_pow (u : LaurentPolynomial k)
-  obtain ⟨m, q, hq⟩ := exists_T_pow ((u⁻¹ : (LaurentPolynomial k)ˣ) : LaurentPolynomial k)
-  have hpq : p * q = Polynomial.X ^ (n + m) := by
-    apply Polynomial.toLaurent_injective
-    rw [map_mul, hp, hq, Polynomial.toLaurent_X_pow, Nat.cast_add, T_add]
-    calc
-      _ = ((u : LaurentPolynomial k) * ↑(u⁻¹)) * (T (n : ℤ) * T (m : ℤ)) := by ring
-      _ = _ := by rw [Units.mul_inv, one_mul]
-  obtain ⟨j, -, hj⟩ :=
-    (dvd_prime_pow (Polynomial.prime_X (R := k)) (n+m)).mp ⟨q, hpq.symm⟩
-  obtain ⟨a, ha⟩ := hj.symm
-  obtain ⟨c, hc, heq⟩ := Polynomial.isUnit_iff.mp a.isUnit
-  refine ⟨c, (j : ℤ) - n, hc, ?_⟩
-  calc
-    (u : LaurentPolynomial k) = p.toLaurent * T (-(n : ℤ)) := by
-      rw [hp, mul_T_assoc, add_neg_cancel, T_zero, mul_one]
-    _ = C c * T ((j : ℤ) - n) := by
-      rw [← ha, ← heq, map_mul, Polynomial.toLaurent_X_pow, Polynomial.toLaurent_C,
-        mul_comm (T (j : ℤ)), mul_T_assoc, sub_eq_add_neg]
-
-private theorem opposite_transition_exponents {k : Type*} [CommRing k] [IsDomain k]
-    (p q m n t : ℤ) (a b c d e : k)
-    (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) (hd : d ≠ 0) (he : e ≠ 0)
-    (h₁ : (AddMonoidAlgebra.single (p, 0, 0) a : AddMonoidAlgebra k (ℤ × ℤ × ℤ)) *
-      AddMonoidAlgebra.single (m, m, 0) b = AddMonoidAlgebra.single (0, n, 0) c)
-    (h₂ : (AddMonoidAlgebra.single (0, n, 0) c : AddMonoidAlgebra k (ℤ × ℤ × ℤ)) *
-      AddMonoidAlgebra.single (0, -q, q) d = AddMonoidAlgebra.single (0, 0, t) e) :
-    p + q = 0 := by
-  rw [AddMonoidAlgebra.single_mul_single] at h₁ h₂
-  have key {g h : ℤ × ℤ × ℤ} {r s : k} (hr : r ≠ 0) (hs : s ≠ 0)
-      (hEq : (AddMonoidAlgebra.single g r : AddMonoidAlgebra k (ℤ × ℤ × ℤ)) =
-        AddMonoidAlgebra.single h s) : g = h := by
-    have hSupport := congrArg (fun z : AddMonoidAlgebra k (ℤ × ℤ × ℤ) => z.coeff.support) hEq
-    simpa [Finsupp.support_single _ hr, Finsupp.support_single _ hs] using hSupport
-  have hx := key (mul_ne_zero ha hb) hc h₁
-  have hy := key (mul_ne_zero hc hd) he h₂
-  have e₀ := congrArg Prod.fst hx
-  have e₁ := congrArg (fun g : ℤ × ℤ × ℤ => g.2.1) hx
-  have e₂ := congrArg (fun g : ℤ × ℤ × ℤ => g.2.1) hy
-  change p + m = 0 at e₀
-  change 0 + m = n at e₁
-  change n + -q = 0 at e₂
-  omega
 
 private def trivialLineBundle (X : Scheme.{u}) : LineBundle X where
   trivializingOpen _ := ⊤
@@ -370,8 +327,6 @@ private theorem balanced_exponents_generated (m : ConeExponents)
     simp [entryExponent, Finsupp.single_apply, Finsupp.smul_apply, nsmul_eq_mul,
       a, b, c, d] <;> omega
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem conePresentation_surjective (k : Type u) [Field k] :
     Function.Surjective (conePresentation k) := by
   classical
@@ -407,8 +362,6 @@ private theorem coneRing_noetherian (k : Type u) [Field k] :
     IsNoetherianRing (coneRing k) :=
   isNoetherianRing_of_surjective _ _ _ (conePresentation_surjective k)
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def gluingCover {W X Y : Scheme.{u}} (a : W ⟶ X) (b : W ⟶ Y)
     [IsOpenImmersion a] [IsOpenImmersion b] : (pushout a b).OpenCover where
   I₀ := Bool
@@ -441,8 +394,6 @@ private def gluingCover {W X Y : Scheme.{u}} (a : W ⟶ X) (b : W ⟶ Y)
       · exact inferInstanceAs (IsOpenImmersion (colimit.ι (span a b) WalkingSpan.left))
       · exact inferInstanceAs (IsOpenImmersion (colimit.ι (span a b) WalkingSpan.right))
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem irreducible_gluing {W X Y : Scheme.{u}} (a : W ⟶ X) (b : W ⟶ Y)
     [IsOpenImmersion a] [IsOpenImmersion b] [Nonempty W]
     [IrreducibleSpace X] [IrreducibleSpace Y] : IrreducibleSpace (↥(pushout a b) : Type u) := by
@@ -491,18 +442,12 @@ private theorem coneVertex_closed (k : Type u) [Field k] :
 private def puncturedCone (k : Type u) [Field k] : (cone k).Opens :=
   ⟨{coneVertex k}ᶜ, (coneVertex_closed k).isOpen_compl⟩
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private abbrev doubledCone (k : Type u) [Field k] :=
   pushout (puncturedCone k).ι (puncturedCone k).ι
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def doubledConeCover (k : Type u) [Field k] : (doubledCone k).OpenCover :=
   gluingCover (puncturedCone k).ι (puncturedCone k).ι
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem doubledCone_unibranch (k : Type u) [Field k] :
     GeometricallyUnibranch (doubledCone k) := by
   letI := coneRing_integrallyClosed k
@@ -518,16 +463,12 @@ private theorem doubledCone_unibranch (k : Type u) [Field k] :
   · intro i z
     cases i <;> exact spec_stalk_integrallyClosed (CommRingCat.of (coneRing k)) z
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem doubledCone_reduced (k : Type u) [Field k] :
     IsReduced (doubledCone k) := by
   letI (i : (doubledConeCover k).I₀) : IsReduced ((doubledConeCover k).X i) := by
     cases i <;> exact inferInstanceAs (IsReduced (cone k))
   exact IsReduced.of_openCover _ (doubledConeCover k)
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem doubledCone_noetherian (k : Type u) [Field k] :
     IsNoetherian (doubledCone k) := by
   letI : Finite (doubledConeCover k).I₀ := inferInstanceAs (Finite Bool)
@@ -556,8 +497,6 @@ private theorem puncturedCone_nonempty (k : Type u) [Field k] :
   change p = coneVertex k at h
   exact hne (Ideal.mem_bot.mp (h ▸ hmem : coneEntry k false false ∈ p.asIdeal))
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem doubledCone_irreducible (k : Type u) [Field k] :
     IrreducibleSpace (↥(doubledCone k) : Type u) := by
   letI := puncturedCone_nonempty k
@@ -610,8 +549,6 @@ private theorem overlapSwap_inverse (k : Type u) [Field k] :
     _ = (overlapIncl k (chartSlope k) * inverseSlope k) * overlapSwap k (inverseSlope k) := by rw [hu]
     _ = overlapIncl k (chartSlope k) := by rw [mul_assoc, h, mul_one]
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlapSwap_involutive (k : Type u) [Field k] :
     Function.Involutive (overlapSwap k) := by
   have h : (overlapSwap k).comp (overlapSwap k) = RingHom.id _ := by
@@ -679,8 +616,6 @@ private theorem chartMap_constants (k : Type u) [Field k] (t i : Bool) (r : k) :
     | .inr b => MvPolynomial.X (some b))) (MvPolynomial.C r) = _
   rw [MvPolynomial.eval₂Hom_C]
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem overlap_chartMap (k : Type u) [Field k] (t : Bool) :
     (overlapIncl k).comp (chartMap k t false) =
       (overlapSwapChart k).comp (chartMap k t true) := by
@@ -700,8 +635,6 @@ private theorem overlap_chartMap (k : Type u) [Field k] (t : Bool) :
     cases t <;> cases i <;> cases j <;>
       simp [overlapSwapChart, cancel, ← mul_assoc, mul_comm (inverseSlope k), slope_mul_inverse]
 
-set_option maxHeartbeats 600000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def resolutionMap (k : Type u) [Field k] (t : Bool) :
     resolutionSpace k ⟶ cone k :=
   pushout.desc (Spec.map (CommRingCat.ofHom (chartMap k t false)))
@@ -861,17 +794,12 @@ private theorem coneResidue_ker (k : Type u) [Field k] :
     rintro _ ⟨⟨i, j⟩, rfl⟩
     exact coneResidue_entry k i j
 
-
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem vertex_asIdeal (k : Type u) [Field k] :
     (coneVertex k).asIdeal = RingHom.ker (coneResidue k) := by
   ext a
   change coneResidue k a ∈ IsLocalRing.maximalIdeal k ↔ coneResidue k a = 0
   rw [IsLocalRing.maximalIdeal_eq_bot, Ideal.mem_bot]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem punctured_exists_pivot (k : Type u) [Field k] (t : Bool)
     (p : cone k) (hp : p ∈ puncturedCone k) :
     ∃ i j, p ∈ PrimeSpectrum.basicOpen (orientedEntry k t i j) := by
@@ -886,8 +814,6 @@ private theorem punctured_exists_pivot (k : Type u) [Field k] (t : Bool)
   exact hp (PrimeSpectrum.ext ((PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp
     (coneVertex_closed k) |>.eq_of_le p.isPrime.ne_top hincl).symm)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem coneRing_hom_ext (k : Type u) [Field k] (t : Bool)
     {R : Type*} [CommRing R] {f g : coneRing k →+* R}
     (hc : ∀ a, f (coneConstants k a) = g (coneConstants k a))
@@ -913,8 +839,6 @@ private abbrev chartPivot (k : Type u) [Field k] (t i l : Bool) :=
 private abbrev conePivot (k : Type u) [Field k] (t i l : Bool) :=
   Localization.Away (orientedEntry k t i l)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private def pivotInverseBase (k : Type u) [Field k] (t i l : Bool) :
     resolutionChart k →+* conePivot k t i l :=
   MvPolynomial.eval₂Hom ((algebraMap _ _).comp (coneConstants k))
@@ -923,8 +847,6 @@ private def pivotInverseBase (k : Type u) [Field k] (t i l : Bool) :
         IsLocalization.Away.invSelf (S := conePivot k t i l) (orientedEntry k t i l)
     | some j => algebraMap _ _ (orientedEntry k t i j))
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem pivotInverseBase_comp (k : Type u) [Field k] (t i l : Bool) :
     (pivotInverseBase k t i l).comp (chartMap k t i) = algebraMap _ _ := by
   let a := algebraMap (coneRing k) (conePivot k t i l)
@@ -949,8 +871,6 @@ private theorem pivotInverseBase_comp (k : Type u) [Field k] (t i l : Bool) :
       rw [hj, mul_right_comm, ← map_mul, orientedEntry_minor k t j l i h,
         map_mul, mul_assoc, ha, mul_one]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem pivotInverseBase_unit (k : Type u) [Field k] (t i l : Bool) :
     IsUnit (pivotInverseBase k t i l (chartMap k t i (orientedEntry k t i l))) := by
   change IsUnit (((pivotInverseBase k t i l).comp (chartMap k t i)) _)
@@ -958,8 +878,6 @@ private theorem pivotInverseBase_unit (k : Type u) [Field k] (t i l : Bool) :
   exact IsLocalization.map_units (M := Submonoid.powers (orientedEntry k t i l))
     (conePivot k t i l) ⟨_, ⟨1, pow_one _⟩⟩
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private def pivotInverse (k : Type u) [Field k] (t i l : Bool) :
     chartPivot k t i l →+* conePivot k t i l :=
   IsLocalization.Away.lift _ (pivotInverseBase_unit k t i l)
@@ -968,14 +886,10 @@ private abbrev pivotForward (k : Type u) [Field k] (t i l : Bool) :
     conePivot k t i l →+* chartPivot k t i l :=
   Localization.awayMap (chartMap k t i) (orientedEntry k t i l)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem pivotForward_apply (k : Type u) [Field k] (t i l : Bool) (z : coneRing k) :
     pivotForward k t i l (algebraMap _ _ z) = algebraMap _ _ (chartMap k t i z) := by
   simp [Localization.awayMap, IsLocalization.Away.map, IsLocalization.map_eq]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem pivotForward_bijective (k : Type u) [Field k] (t i l : Bool) :
     Function.Bijective (pivotForward k t i l) := by
   let a := algebraMap (coneRing k) (conePivot k t i l)
@@ -1052,8 +966,6 @@ private abbrev constantGluingCover {W X : Scheme.{u}} (a b : W ⟶ X)
       · exact inferInstanceAs (IsOpenImmersion (colimit.ι (span a b) WalkingSpan.left))
       · exact inferInstanceAs (IsOpenImmersion (colimit.ι (span a b) WalkingSpan.right))
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem constantGluingCover_open {W X : Scheme.{u}} (a b : W ⟶ X)
     [IsOpenImmersion a] [IsOpenImmersion b] (i : Bool) :
     IsOpenImmersion ((constantGluingCover a b).f i) := by
@@ -1064,8 +976,6 @@ private theorem constantGluingCover_open {W X : Scheme.{u}} (a b : W ⟶ X)
 private abbrev resolutionCover (k : Type u) [Field k] : (resolutionSpace k).OpenCover :=
   constantGluingCover (chartInl k) (chartInr k)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem resolutionCover_map (k : Type u) [Field k] (t i : Bool) :
     (resolutionCover k).f i ≫ resolutionMap k t =
       Spec.map (CommRingCat.ofHom (chartMap k t i)) := by
@@ -1075,16 +985,12 @@ private theorem resolutionCover_map (k : Type u) [Field k] (t i : Bool) :
   · change pushout.inr (chartInl k) (chartInr k) ≫ resolutionMap k t = _
     rw [resolutionMap, pushout.inr_desc]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private def resolutionOverlap (k : Type u) [Field k] (i : Bool) :
     Spec (CommRingCat.of (overlapRing k)) ⟶ (resolutionCover k).X i := by
   cases i
   · exact chartInl k
   · exact chartInr k
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem resolutionOverlap_comm (k : Type u) [Field k] (i j : Bool) :
     resolutionOverlap k i ≫ (resolutionCover k).f i =
       resolutionOverlap k j ≫ (resolutionCover k).f j := by
@@ -1094,8 +1000,6 @@ private theorem resolutionOverlap_comm (k : Type u) [Field k] (i j : Bool) :
   · exact (pushout.condition (f := chartInl k) (g := chartInr k)).symm
   · rfl
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem resolutionOverlap_range (k : Type u) [Field k] (i : Bool) :
     Set.range (resolutionOverlap k i) =
       ((PrimeSpectrum.basicOpen (chartSlope k)).1 : Set ((resolutionCover k).X i)) := by
@@ -1123,15 +1027,11 @@ private abbrev conePivotLoc (k : Type u) [Field k] (t i l : Bool) :
     Spec (CommRingCat.of (conePivot k t i l)) ⟶ cone k :=
   Spec.map (CommRingCat.ofHom (algebraMap _ _))
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private def pivotSpecIso (k : Type u) [Field k] (t i l : Bool) :
     Spec (CommRingCat.of (chartPivot k t i l)) ≅ Spec (CommRingCat.of (conePivot k t i l)) :=
   Scheme.Spec.mapIso (RingEquiv.ofBijective (pivotForward k t i l)
     (pivotForward_bijective k t i l)).toCommRingCatIso.op
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private def pivotToResolution (k : Type u) [Field k] (t i l : Bool) :
     Spec (CommRingCat.of (conePivot k t i l)) ⟶ resolutionSpace k :=
   (pivotSpecIso k t i l).inv ≫ chartPivotLoc k t i l ≫ (resolutionCover k).f i
@@ -1148,8 +1048,6 @@ private instance pivotToResolution_open (k : Type u) [Field k] (t i l : Bool) :
     ((pivotSpecIso k t i l).inv ≫ chartPivotLoc k t i l ≫ (resolutionCover k).f i)
   infer_instance
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem chartPivot_square (k : Type u) [Field k] (t i l : Bool) :
     chartPivotLoc k t i l ≫ Spec.map (CommRingCat.ofHom (chartMap k t i)) =
       (pivotSpecIso k t i l).hom ≫ conePivotLoc k t i l := by
@@ -1164,15 +1062,11 @@ private theorem chartPivot_square (k : Type u) [Field k] (t i l : Bool) :
   intro x
   exact (pivotForward_apply k t i l x).symm
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem pivotToResolution_fac (k : Type u) [Field k] (t i l : Bool) :
     pivotToResolution k t i l ≫ resolutionMap k t = conePivotLoc k t i l := by
   rw [pivotToResolution, Category.assoc, Category.assoc, resolutionCover_map, chartPivot_square,
     Iso.inv_hom_id_assoc]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem pivot_belongs_to_chart (k : Type u) [Field k] (t i l : Bool)
     (z : resolutionSpace k)
     (hz : resolutionMap k t z ∈ PrimeSpectrum.basicOpen (orientedEntry k t i l)) :
@@ -1197,8 +1091,6 @@ private theorem pivot_belongs_to_chart (k : Type u) [Field k] (t i l : Bool)
     refine ⟨resolutionOverlap k i w, ?_⟩
     rw [← Scheme.Hom.comp_apply, resolutionOverlap_comm k i j, Scheme.Hom.comp_apply]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem pivotToResolution_range (k : Type u) [Field k] (t i l : Bool) :
     Set.range (pivotToResolution k t i l) =
       (resolutionMap k t) ⁻¹' ((PrimeSpectrum.basicOpen (orientedEntry k t i l)).1 : Set (cone k)) := by
@@ -1228,15 +1120,11 @@ private theorem pivotToResolution_range (k : Type u) [Field k] (t i l : Bool) :
     rw [pivotToResolution, Iso.hom_inv_id_assoc]
     rfl
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem conePivotRange (k : Type u) [Field k] (t i l : Bool) :
     Set.range (conePivotLoc k t i l) =
       ((PrimeSpectrum.basicOpen (orientedEntry k t i l)).1 : Set (cone k)) :=
   PrimeSpectrum.localization_away_comap_range _ _
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem conePivot_in_puncture (k : Type u) [Field k] (t i l : Bool) :
     Set.range (conePivotLoc k t i l) ⊆ Set.range (puncturedCone k).ι := by
   rw [conePivotRange, Scheme.Opens.range_ι]
@@ -1253,15 +1141,11 @@ private instance conePivotLoc_open (k : Type u) [Field k] (t i l : Bool) :
   Scheme.isOpenImmersion_SpecMap_localizationAway (R := CommRingCat.of (coneRing k))
     (orientedEntry k t i l)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private def pivotToPuncture (k : Type u) [Field k] (t i l : Bool) :
     Spec (CommRingCat.of (conePivot k t i l)) ⟶ (puncturedCone k).toScheme :=
   IsOpenImmersion.lift (puncturedCone k).ι (conePivotLoc k t i l)
     (conePivot_in_puncture k t i l)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem pivotToPuncture_fac (k : Type u) [Field k] (t i l : Bool) :
     pivotToPuncture k t i l ≫ (puncturedCone k).ι = conePivotLoc k t i l :=
   IsOpenImmersion.lift_fac _ _ _
@@ -1273,8 +1157,6 @@ private instance pivotToPuncture_open (k : Type u) [Field k] (t i l : Bool) :
     infer_instance
   exact IsOpenImmersion.of_comp _ (puncturedCone k).ι
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private def punctureCover (k : Type u) [Field k] (t : Bool) :
     (puncturedCone k).toScheme.OpenCover where
   I₀ := Bool × Bool
@@ -1299,15 +1181,11 @@ private abbrev resolutionPunctureMap (k : Type u) [Field k] (t : Bool) :
     resolutionOnPuncture k t ⟶ (puncturedCone k).toScheme :=
   pullback.snd (resolutionMap k t) (puncturedCone k).ι
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private def pivotToResolutionOnPuncture (k : Type u) [Field k] (t i l : Bool) :
     Spec (CommRingCat.of (conePivot k t i l)) ⟶ resolutionOnPuncture k t :=
   pullback.lift (pivotToResolution k t i l) (pivotToPuncture k t i l)
     ((pivotToResolution_fac k t i l).trans (pivotToPuncture_fac k t i l).symm)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem pivot_isPullback (k : Type u) [Field k] (t i l : Bool) :
     IsPullback (𝟙 _) (pivotToResolution k t i l) (conePivotLoc k t i l) (resolutionMap k t) := by
   apply IsOpenImmersion.isPullback
@@ -1318,8 +1196,6 @@ private theorem pivot_isPullback (k : Type u) [Field k] (t i l : Bool) :
     rw [conePivotRange, pivotToResolution_range]
     rfl
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem pivot_puncture_isPullback (k : Type u) [Field k] (t i l : Bool) :
     IsPullback (𝟙 _) (pivotToResolutionOnPuncture k t i l) (pivotToPuncture k t i l)
       (resolutionPunctureMap k t) := by
@@ -1331,8 +1207,6 @@ private theorem pivot_puncture_isPullback (k : Type u) [Field k] (t i l : Bool) 
     exact pivot_isPullback k t i l
   · rw [Category.id_comp, pivotToResolutionOnPuncture, pullback.lift_snd]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem resolutionPunctureMap_isIso (k : Type u) [Field k] (t : Bool) :
     IsIso (resolutionPunctureMap k t) := by
   change MorphismProperty.isomorphisms Scheme (resolutionPunctureMap k t)
@@ -1346,8 +1220,6 @@ private theorem resolutionPunctureMap_isIso (k : Type u) [Field k] (t : Bool) :
     infer_instance
   exact IsIso.of_isIso_comp_left h.isoPullback.hom _
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private def punctureToResolution (k : Type u) [Field k] (t : Bool) :
     (puncturedCone k).toScheme ⟶ resolutionSpace k :=
   letI := resolutionPunctureMap_isIso k t
@@ -1360,8 +1232,6 @@ private instance punctureToResolution_open (k : Type u) [Field k] (t : Bool) :
     pullback.fst (resolutionMap k t) (puncturedCone k).ι)
   infer_instance
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem punctureToResolution_fac (k : Type u) [Field k] (t : Bool) :
     punctureToResolution k t ≫ resolutionMap k t = (puncturedCone k).ι := by
   letI := resolutionPunctureMap_isIso k t
@@ -1369,8 +1239,6 @@ private theorem punctureToResolution_fac (k : Type u) [Field k] (t : Bool) :
   rw [Category.assoc, pullback.condition]
   exact IsIso.inv_hom_id_assoc _ _
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem punctureToResolution_range (k : Type u) [Field k] (t : Bool) :
     Set.range (punctureToResolution k t) = (resolutionMap k t) ⁻¹' (puncturedCone k).1 := by
   letI := resolutionPunctureMap_isIso k t
@@ -1394,16 +1262,12 @@ private abbrev counterexampleCover (k : Type u) [Field k] : (counterexampleSpace
 private abbrev constantDoubledCover (k : Type u) [Field k] : (doubledCone k).OpenCover :=
   constantGluingCover (puncturedCone k).ι (puncturedCone k).ι
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private def counterexampleMap (k : Type u) [Field k] : counterexampleSpace k ⟶ doubledCone k :=
   pushout.desc (resolutionMap k false ≫ (constantDoubledCover k).f false)
     (resolutionMap k true ≫ (constantDoubledCover k).f true) (by
       rw [← Category.assoc, ← Category.assoc, punctureToResolution_fac, punctureToResolution_fac]
       exact pushout.condition (f := (puncturedCone k).ι) (g := (puncturedCone k).ι))
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexampleCover_map (k : Type u) [Field k] (t : Bool) :
     (counterexampleCover k).f t ≫ counterexampleMap k =
       resolutionMap k t ≫ (constantDoubledCover k).f t := by
@@ -1415,8 +1279,6 @@ private theorem counterexampleCover_map (k : Type u) [Field k] (t : Bool) :
       counterexampleMap k = _
     rw [counterexampleMap, pushout.inr_desc]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem gluing_eq_iff {W X : Scheme.{u}} (a b : W ⟶ X)
     [IsOpenImmersion a] [IsOpenImmersion b] (x y : X) :
     pushout.inl a b x = pushout.inr a b y ↔ ∃ z : W, a z = x ∧ b z = y := by
@@ -1442,8 +1304,6 @@ private theorem gluing_eq_iff {W X : Scheme.{u}} (a b : W ⟶ X)
     exact congrFun (congrArg (fun h : W ⟶ pushout a b => (h : W → _))
       (pushout.condition (f := a) (g := b))) z
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem gluing_cross_range {W X : Scheme.{u}} (a b : W ⟶ X)
     [IsOpenImmersion a] [IsOpenImmersion b] (i j : Bool) (h : i ≠ j) (x : X) :
     (constantGluingCover a b).f j x ∈ Set.range ((constantGluingCover a b).f i) ↔
@@ -1466,8 +1326,6 @@ private theorem gluing_cross_range {W X : Scheme.{u}} (a b : W ⟶ X)
       exact ⟨b z, ((gluing_eq_iff a b x (b z)).mpr ⟨z, hz, rfl⟩).symm⟩
   · exact (h rfl).elim
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexample_pullback (k : Type u) [Field k] (t : Bool) :
     IsPullback ((counterexampleCover k).f t) (resolutionMap k t)
       (counterexampleMap k) ((constantDoubledCover k).f t) := by
@@ -1504,23 +1362,17 @@ private theorem resolutionOverlap_nonempty (k : Type u) [Field k] :
   obtain ⟨z, _⟩ := hp
   exact ⟨z⟩
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem resolution_irreducible (k : Type u) [Field k] :
     IrreducibleSpace (↥(resolutionSpace k) : Type u) := by
   letI := resolutionOverlap_nonempty k
   exact irreducible_gluing (chartInl k) (chartInr k)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexample_irreducible (k : Type u) [Field k] :
     IrreducibleSpace (↥(counterexampleSpace k) : Type u) := by
   letI := resolution_irreducible k
   letI := puncturedCone_nonempty k
   exact irreducible_gluing (punctureToResolution k false) (punctureToResolution k true)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem noetherian_of_resolutionCharts {X : Scheme.{u}} (k : Type u) [Field k]
     (𝒰 : X.OpenCover) [Finite 𝒰.I₀]
     (h : ∀ i, 𝒰.X i = Spec (CommRingCat.of (resolutionChart k))) : IsNoetherian X := by
@@ -1531,21 +1383,15 @@ private theorem noetherian_of_resolutionCharts {X : Scheme.{u}} (k : Type u) [Fi
   exact isNoetherianRing_of_ringEquiv _
     (Scheme.ΓSpecIso (CommRingCat.of (resolutionChart k))).commRingCatIsoToRingEquiv.symm
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem resolution_noetherian (k : Type u) [Field k] : IsNoetherian (resolutionSpace k) :=
   noetherian_of_resolutionCharts k (resolutionCover k) (fun _ => rfl)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexample_noetherian (k : Type u) [Field k] :
     IsNoetherian (counterexampleSpace k) := by
   let 𝒰 := (counterexampleCover k).bind fun _ => resolutionCover k
   letI : Finite 𝒰.I₀ := inferInstanceAs (Finite (Σ _ : Bool, Bool))
   exact noetherian_of_resolutionCharts k 𝒰 (fun _ => rfl)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem resolution_locallyOfFiniteType (k : Type u) [Field k] (t : Bool) :
     LocallyOfFiniteType (resolutionMap k t) := by
   letI (i : (resolutionCover k).I₀) : IsAffine ((resolutionCover k).X i) :=
@@ -1561,8 +1407,6 @@ private theorem resolution_locallyOfFiniteType (k : Type u) [Field k] (t : Bool)
   rw [h]
   exact RingHom.finiteType_algebraMap.mpr inferInstance
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem chart_extension (k : Type u) [Field k] (t i : Bool)
     {R K : Type u} [CommRing R] [Field K] (a : R →+* K) (ha : Function.Injective a)
     (β : coneRing k →+* R) (φ : resolutionChart k →+* K)
@@ -1590,8 +1434,6 @@ private theorem chart_extension (k : Type u) [Field k] (t i : Bool)
   refine ⟨ψ, hψ, RingHom.ext fun r => ha ?_⟩
   exact ((DFunLike.congr_fun hψ (chartMap k t i r)).trans (DFunLike.congr_fun hφ r))
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem spec_field_factors {K : Type u} [Field K] {X : Scheme.{u}} (𝒰 : X.OpenCover)
     (f : Spec (CommRingCat.of K) ⟶ X) : ∃ i, ∃ g : Spec (CommRingCat.of K) ⟶ 𝒰.X i,
       g ≫ 𝒰.f i = f := by
@@ -1603,8 +1445,6 @@ private theorem spec_field_factors {K : Type u} [Field K] {X : Scheme.{u}} (𝒰
     exact ⟨y, hy⟩
   exact ⟨i, IsOpenImmersion.lift (𝒰.f i) f h, IsOpenImmersion.lift_fac _ _ _⟩
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem specMap_ring_injective {R S : Type u} [CommRing R] [CommRing S]
     {a b : R →+* S} (h : Spec.map (CommRingCat.ofHom a) = Spec.map (CommRingCat.ofHom b)) :
     a = b := by
@@ -1612,8 +1452,6 @@ private theorem specMap_ring_injective {R S : Type u} [CommRing R] [CommRing S]
     Scheme.Spec.map_injective h
   exact congrArg (fun f => f.unop.hom) e
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem chartSwap_spec (k : Type u) [Field k] :
     Spec.map (CommRingCat.ofHom (overlapSwapChart k)) = chartInr k := by
   change Spec.map (CommRingCat.ofHom (overlapSwapChart k)) =
@@ -1624,8 +1462,6 @@ private theorem chartSwap_spec (k : Type u) [Field k] :
   change overlapSwapChart k = (overlapSwap k).comp (overlapIncl k)
   rw [overlapSwap, IsLocalization.Away.lift_comp]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem chart_swap_gluing (k : Type u) [Field k] (i : Bool) :
     chartInl k ≫ (resolutionCover k).f i =
       Spec.map (CommRingCat.ofHom (overlapSwapChart k)) ≫ (resolutionCover k).f (!i) := by
@@ -1646,8 +1482,6 @@ private theorem chart_swap_gluing (k : Type u) [Field k] (i : Bool) :
       e.hom ≫ chartInl k ≫ (resolutionCover k).f false at hc
     simpa only [Category.assoc, ← Category.assoc e.hom e.hom, hs, Category.id_comp] using hc
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem chart_unit_switch (k : Type u) [Field k] (i : Bool)
     {R : Type u} [CommRing R] (φ : resolutionChart k →+* R) (h : IsUnit (φ (chartSlope k))) :
     ∃ φ' : resolutionChart k →+* R,
@@ -1670,8 +1504,6 @@ private theorem chart_unit_switch (k : Type u) [Field k] (i : Bool)
     rw [hf] at hc
     exact hc.symm
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem chart_extension_switch (k : Type u) [Field k] (i : Bool)
     {K : Type u} [Field K] (φ : resolutionChart k →+* K) (h : φ (chartSlope k) ≠ 0) :
     ∃ φ' : resolutionChart k →+* K,
@@ -1683,8 +1515,6 @@ private theorem chart_extension_switch (k : Type u) [Field k] (i : Bool)
   apply mul_left_cancel₀ h
   rw [hφ', mul_inv_cancel₀ h]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem resolution_valuative_exists (k : Type u) [Field k] (t : Bool) :
     ValuativeCriterion.Existence (resolutionMap k t) := by
   intro S
@@ -1718,8 +1548,6 @@ private theorem resolution_valuative_exists (k : Type u) [Field k] (t : Bool) :
   · obtain ⟨φ', hs, hφ'⟩ := chart_extension_switch k i φ h
     exact liftOfInteger (!i) φ' (hφ'.trans hφ) (hs.symm ▸ hi)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem spec_local_factors {R : Type u} [CommRing R] [IsLocalRing R]
     {X : Scheme.{u}} (𝒰 : X.OpenCover) (f : Spec (CommRingCat.of R) ⟶ X) :
     ∃ i, ∃ g : Spec (CommRingCat.of R) ⟶ 𝒰.X i, g ≫ 𝒰.f i = f := by
@@ -1731,8 +1559,6 @@ private theorem spec_local_factors {R : Type u} [CommRing R] [IsLocalRing R]
     exact hs.mem_open (𝒰.f i).isOpenEmbedding.isOpen_range ⟨y, hy⟩
   exact ⟨i, IsOpenImmersion.lift (𝒰.f i) f h, IsOpenImmersion.lift_fac _ _ _⟩
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem chart_generic_slope_ne_zero (k : Type u) [Field k] (i j : Bool)
     (hij : i ≠ j) {K : Type u} [Field K] (a b : resolutionChart k →+* K)
     (h : Spec.map (CommRingCat.ofHom a) ≫ (resolutionCover k).f i =
@@ -1805,8 +1631,6 @@ private theorem resolution_local_hom_ext (k : Type u) [Field k]
   rw [hψ'θ] at hψ'
   exact hf'.symm.trans (hψ'.symm.trans hg')
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem resolution_valuative_unique (k : Type u) [Field k] (t : Bool) :
     ValuativeCriterion.Uniqueness (resolutionMap k t) := by
   intro S
@@ -1816,8 +1640,6 @@ private theorem resolution_valuative_unique (k : Type u) [Field k] (t : Bool) :
   exact resolution_local_hom_ext k (algebraMap S.R S.K) (IsFractionRing.injective S.R S.K)
     f.l g.l (f.fac_left.trans g.fac_left.symm)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem resolution_proper (k : Type u) [Field k] (t : Bool) :
     IsProper (resolutionMap k t) := by
   letI := resolution_noetherian k
@@ -1828,8 +1650,6 @@ private theorem resolution_proper (k : Type u) [Field k] (t : Bool) :
   letI := IsSeparated.of_valuativeCriterion _ h'
   exact ⟨⟩
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexample_proper (k : Type u) [Field k] :
     IsProper (counterexampleMap k) := by
   rw [IsZariskiLocalAtTarget.iff_of_openCover (P := @IsProper) (constantDoubledCover k)]
@@ -1840,8 +1660,6 @@ private theorem counterexample_proper (k : Type u) [Field k] :
   rw [h.isoPullback_hom_snd]
   exact resolution_proper k t
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexample_puncture_isPullback (k : Type u) [Field k] (t : Bool) :
     IsPullback (punctureToResolution k t ≫ (counterexampleCover k).f t) (𝟙 _)
       (counterexampleMap k) ((puncturedCone k).ι ≫ (constantDoubledCover k).f t) := by
@@ -1887,8 +1705,6 @@ private theorem spec_surjective_residue_isIso {R k : Type u} [CommRing R] [Field
   change IsIso (Scheme.Spec.map e.toCommRingCatIso.op.hom)
   infer_instance
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem overlap_unit_monomial (k : Type u) [Field k] (u : (overlapRing k)ˣ) :
     ∃ (c : k) (m n : ℕ), IsUnit c ∧
       ↑u * overlapIncl k (chartSlope k) ^ n =
@@ -1941,8 +1757,6 @@ private def vertexFiberChart (k : Type u) [Field k] (t i : Bool) :
     rw [Category.assoc, resolutionCover_map]
     exact (chartZeroSection_isPullback k t i).w)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem vertexFiberChart_isPullback (k : Type u) [Field k] (t i : Bool) :
     IsPullback (vertexFiberChart k t i) (chartZeroImmersion k)
       (pullback.fst (resolutionMap k t) (vertexMap k)) ((resolutionCover k).f i) := by
@@ -1973,8 +1787,6 @@ private def vertexFiberCover (k : Type u) [Field k] (t : Bool) : (vertexFiber k 
         constantGluingCover_open (chartInl k) (chartInr k) i
       exact IsOpenImmersion.of_isPullback (vertexFiberChart_isPullback k t i).flip inferInstance
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem vertexFiber_smooth (k : Type u) [Field k] (t : Bool) :
     Smooth (pullback.snd (resolutionMap k t) (vertexMap k)) := by
   let 𝒰 := vertexFiberCover k t
@@ -1991,7 +1803,7 @@ private theorem vertexFiber_smooth (k : Type u) [Field k] (t : Bool) :
   exact Algebra.Smooth.mk
 
 private theorem open_residue_isIso {X Y : Scheme.{u}} {f : X ⟶ Y}
-    (hf : IsOpenImmersion f) (x : X) : IsIso (f.residueFieldMap x) := by
+    (x : X) (hf : IsOpenImmersion f := by infer_instance) : IsIso (f.residueFieldMap x) := by
   letI := hf
   infer_instance
 
@@ -2001,8 +1813,6 @@ private theorem smooth_of_source_iso {A B C : Scheme.{u}} (e : A ≅ B) (f : B �
   have h' : Smooth (e.inv ≫ (e.hom ≫ f)) := inferInstance
   simpa using h'
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexample_regular_fiber_isIso (k : Type u) [Field k] (t : Bool)
     (y : cone k) (hy : y ≠ coneVertex k) :
     IsIso ((counterexampleMap k).fiberToSpecResidueField ((constantDoubledCover k).f t y)) := by
@@ -2013,7 +1823,7 @@ private theorem counterexample_regular_fiber_isIso (k : Type u) [Field k] (t : B
   let z := (constantDoubledCover k).f t y
   let g := (doubledCone k).fromSpecResidueField z
   let w : (puncturedCone k).toScheme := ⟨y, hy⟩
-  letI : IsIso (i.residueFieldMap w) := open_residue_isIso (f := i) (by infer_instance) w
+  letI : IsIso (i.residueFieldMap w) := open_residue_isIso (f := i) w
   let e : Spec ((puncturedCone k).toScheme.residueField w) ⟶
       Spec ((doubledCone k).residueField z) := Spec.map (i.residueFieldMap w)
   letI : IsIso e := by
@@ -2035,8 +1845,6 @@ private theorem counterexample_regular_fiber_isIso (k : Type u) [Field k] (t : B
     infer_instance
   exact IsIso.of_isIso_comp_left h.isoPullback.hom _
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexample_regular_fiber_properties (k : Type u) [Field k] (t : Bool)
     (y : cone k) (hy : y ≠ coneVertex k) :
     let f := (counterexampleMap k).fiberToSpecResidueField ((constantDoubledCover k).f t y)
@@ -2045,8 +1853,6 @@ private theorem counterexample_regular_fiber_properties (k : Type u) [Field k] (
   letI : IsIso f := counterexample_regular_fiber_isIso k t y hy
   exact ⟨inferInstance, projective_of_proper_affine f⟩
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexample_vertex_fiber_smooth (k : Type u) [Field k] (t : Bool) :
     Smooth ((counterexampleMap k).fiberToSpecResidueField
       ((constantDoubledCover k).f t (coneVertex k))) := by
@@ -2059,7 +1865,7 @@ private theorem counterexample_vertex_fiber_smooth (k : Type u) [Field k] (t : B
   letI : IsIso q := spec_surjective_residue_isIso _ (coneResidue_surjective k)
   let r : Spec ((cone k).residueField x) ⟶ Spec ((doubledCone k).residueField z) :=
     Spec.map (b.residueFieldMap x)
-  letI : IsIso (b.residueFieldMap x) := open_residue_isIso (f := b) (by infer_instance) x
+  letI : IsIso (b.residueFieldMap x) := open_residue_isIso (f := b) x
   letI : IsIso r := by
     dsimp only [r]
     change IsIso (Scheme.Spec.map (b.residueFieldMap x).op)
@@ -2443,7 +2249,6 @@ private theorem exists_fraction_with_orders (S : Finset R)
     intro q _
     have hne : p ≠ q.val := fun e => hp (e ▸ q.property)
     simp [hne, Ne.symm hne]
-
 
 private theorem factorOrder_zero_of_not_normalized_prime (p : R)
     (hp : ¬ (Irreducible p ∧ normalize p = p)) (z : FracUnit R) :
@@ -2885,8 +2690,6 @@ end FrameComparison
 private abbrev doubledVertex (k : Type u) [Field k] (t : Bool) : doubledCone k :=
   (constantDoubledCover k).f t (coneVertex k)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private def counterexample_vertex_fiber_iso (k : Type u) [Field k] (t : Bool) :
     vertexFiber k t ≅ (counterexampleMap k).fiber (doubledVertex k t) := by
   let b : cone k ⟶ doubledCone k := (constantDoubledCover k).f t
@@ -2898,7 +2701,7 @@ private def counterexample_vertex_fiber_iso (k : Type u) [Field k] (t : Bool) :
   letI : IsIso q := spec_surjective_residue_isIso _ (coneResidue_surjective k)
   let r : Spec ((cone k).residueField x) ⟶ Spec ((doubledCone k).residueField z) :=
     Spec.map (b.residueFieldMap x)
-  letI : IsIso (b.residueFieldMap x) := open_residue_isIso (f := b) (by infer_instance) x
+  letI : IsIso (b.residueFieldMap x) := open_residue_isIso (f := b) x
   letI : IsIso r := by
     dsimp only [r]
     change IsIso (Scheme.Spec.map (b.residueFieldMap x).op)
@@ -2917,7 +2720,6 @@ private def counterexample_vertex_fiber_iso (k : Type u) [Field k] (t : Bool) :
     exact h.of_iso (Iso.refl _) (Iso.refl _) e (Iso.refl _) (by simp) (by simp [p])
       (by simp) (by simpa only [Iso.refl_hom, Category.comp_id] using he.symm)
   exact hp.isoPullback
-
 
 private abbrev lineOverlapRing (k : Type u) [Field k] :=
   Localization.Away (Polynomial.X : Polynomial k)
@@ -3185,8 +2987,6 @@ private theorem evalSpec_range_bijective {R : Type u} [CommRing R] {X : Scheme.{
   exact (Scheme.ΓSpecIso (CommRingCat.of R)).commRingCatIsoToRingEquiv.bijective.comp
     ((f.appIso ⊤).commRingCatIsoToRingEquiv.bijective)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem basicOpen_evalSpec {R : Type u} [CommRing R] {X : Scheme.{u}}
     (f : Spec (CommRingCat.of R) ⟶ X) {U : X.Opens} (h : ⊤ ≤ f ⁻¹ᵁ U) (r : Γ(X,U)) :
     f ⁻¹ᵁ X.basicOpen r = PrimeSpectrum.basicOpen (evalSpec f h r) := by
@@ -3202,8 +3002,6 @@ private theorem basicOpen_evalSpec {R : Type u} [CommRing R] {X : Scheme.{u}}
   rw [show evalSpec g hg r = _ from he]
   exact IsLocalization.AtPrime.isUnit_to_map_iff _ p.asIdeal _
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem projective_of_spec_charts {R S : Type u} [CommRing R] [CommRing S]
     {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper f] [Subsingleton Y]
     (c : Bool → (Spec (CommRingCat.of R) ⟶ X)) [∀ i, IsOpenImmersion (c i)]
@@ -3269,9 +3067,6 @@ private theorem projective_of_spec_charts {R S : Type u} [CommRing R] [CommRing 
     · change X.basicOpen (if i = j then 1 else z j) = _
       rw [if_neg h, hzOpen j i (Ne.symm h), inf_comm]
 
-
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexample_vertex_fiber_projective (k : Type u) [Field k] (t : Bool) :
     ProjectiveMorphism ((counterexampleMap k).fiberToSpecResidueField (doubledVertex k t)) := by
   letI := counterexample_proper k
@@ -3350,8 +3145,6 @@ private theorem doubledVertex_closed (k : Type u) [Field k] (t : Bool) :
         exact Or.inr ⟨p, rfl⟩
   exact isOpen_compl_iff.mp (hW ▸ W.2)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexample_fiber_properties (k : Type u) [Field k] (y : doubledCone k) :
     Smooth ((counterexampleMap k).fiberToSpecResidueField y) ∧
       ProjectiveMorphism ((counterexampleMap k).fiberToSpecResidueField y) := by
@@ -3476,8 +3269,6 @@ private theorem normalizedCoefficient_regular {L : LineBundle X} {W : X.Opens} {
 
 end NormalizedCoefficients
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem variable_overlap_unit_monomial (k : Type u) [Field k] (i : Option Bool)
     (u : (Localization.Away (MvPolynomial.X i : resolutionChart k))ˣ) :
     ∃ (c : k) (m n : ℕ), IsUnit c ∧
@@ -3510,8 +3301,6 @@ private theorem variable_overlap_unit_monomial (k : Type u) [Field k] (i : Optio
   change (u : Localization.Away s) * a s ^ n = a (MvPolynomial.C c) * a s ^ m
   rw [hp, ← hv, hc', map_mul, map_pow, mul_comm]
 
-
-
 private theorem pivotToPuncture_resolution (k : Type u) [Field k] (t i j : Bool) :
     pivotToPuncture k t i j ≫ punctureToResolution k t = pivotToResolution k t i j := by
   let m := pullback.lift (pivotToResolution k t i j) (pivotToPuncture k t i j) (by
@@ -3525,7 +3314,6 @@ private abbrev totalChart (k : Type u) [Field k] (t i : Bool) :
     Spec (CommRingCat.of (resolutionChart k)) ⟶ counterexampleSpace k :=
   (resolutionCover k).f i ≫ (counterexampleCover k).f t
 
-set_option maxHeartbeats 1000000 in
 private theorem pivotToResolution_cross (k : Type u) [Field k] (i j : Bool) :
     pivotToResolution k false i j ≫ (counterexampleCover k).f false =
       pivotToResolution k true j i ≫ (counterexampleCover k).f true := by
@@ -3546,7 +3334,6 @@ private theorem pivotInverse_left (k : Type u) [Field k] (t i j : Bool) :
   exact (IsLocalization.Away.lift_eq _ _ _).trans
     (DFunLike.congr_fun (pivotInverseBase_comp k t i j) x)
 
-set_option maxHeartbeats 1000000 in
 private theorem pivotToResolution_spec (k : Type u) [Field k] (t i j : Bool) :
     pivotToResolution k t i j ≫ (counterexampleCover k).f t =
       Spec.map (CommRingCat.ofHom (pivotInverseBase k t i j)) ≫ totalChart k t i := by
@@ -3860,7 +3647,6 @@ private theorem pivot_frame (k : Type u) [Field k] (L : LineBundle (counterexamp
       (chartInField_injective k true j) b'] at h
   exact h
 
-
 private theorem pivot_unit_monomial (k : Type u) [Field k] (i j : Bool)
     (v : (conePivot k false i j)ˣ) :
     ∃ (c : k) (m n : ℕ), IsUnit c ∧
@@ -3999,9 +3785,7 @@ private theorem chartOrder_slope (k : Type u) [Field k] (a : Option Bool) (t : B
         coneEntryUnit k false false := by
     apply Units.ext
     rw [Units.val_div_eq_div_val, eq_div_iff (coneEntryUnit k false false).ne_zero]
-    cases t
-    · exact h1
-    · exact h1
+    cases t <;> exact h1
   rw [h, chartOrder, factorOrder_quotient]
   change chartOrder k a _ - chartOrder k a _ = _
   cases t <;> simp only [Bool.false_eq_true, Bool.true_eq, if_true, if_false, chartOrder_entry,
@@ -4133,7 +3917,6 @@ private theorem normalizedCoefficient_scale {R : Type u} [CommRing R] [IsDomain 
   simp only [Units.val_mul, Units.val_pow_eq_pow_val]
   ac_rfl
 
-
 private theorem coefficient_overlap {k : Type u} [Field k]
     {L : LineBundle (counterexampleSpace k)} {W : (counterexampleSpace k).Opens} {n : ℕ}
     (s : PowerSection L W n) (t : Bool) (b : Bool → FracUnit (resolutionChart k))
@@ -4240,7 +4023,6 @@ private theorem totalChart_fiber_point (k : Type u) [Field k] (t i : Bool) (p : 
       Category.assoc]
   exact congrFun (congrArg (fun f : _ ⟶ _ => (f : _ → _)) h) p
 
-set_option maxHeartbeats 1000000 in
 private theorem vertex_nonvanishing_constant {k : Type u} [Field k]
     {L : LineBundle (counterexampleSpace k)} {W : (counterexampleSpace k).Opens} {n : ℕ}
     (s : PowerSection L W n) (t : Bool) (b : Bool → FracUnit (resolutionChart k))
@@ -4320,8 +4102,6 @@ private theorem vertex_nonvanishing_constant {k : Type u} [Field k]
     · exact not_congr hzero.symm
   exact fun z w hz => (hnonvanishing w).mpr ((hnonvanishing z).mp hz)
 
-set_option maxHeartbeats 1500000 in
-set_option synthInstance.maxHeartbeats 180000 in
 private theorem counterexample_not_relativelyAmple (k : Type u) [Field k]
     (L : LineBundle (counterexampleSpace k)) : ¬ RelativelyAmple (counterexampleMap k) L := by
   choose b hb using fun (t i : Bool) => affine_frame_exists L (totalChart k t i)
@@ -4356,8 +4136,6 @@ private theorem counterexample_not_relativelyAmple (k : Type u) [Field k]
   exact vertex_nonvanishing_constant s t (b t) (hb t) hW (v t) (hv t) (c t) (m t) (l t)
     (hc t) ht (hm t) z w hz
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 180000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_327225.main) := by
   intro h
   let k := ULift ℚ

@@ -1,4 +1,5 @@
 import OMAReductions.R_GoldbachConjecture_goldbach_R3
+open List (mem_cons)
 
 -- Step GoldbachConjecture.goldbach.R2.H1
 -- Credit: @caa1982
@@ -30,11 +31,11 @@ private lemma checkDivs_sound (n : ℕ) (ps : List ℕ) (hsort : ps.Pairwise (·
   induction ps with
   | nil => simp
   | cons p ps ih =>
-    have ⟨hp_le, hps_sort⟩ := List.pairwise_cons.mp hsort
+    have ⟨hp_le, hps_sort⟩ := List.pairwise_cons.1 hsort
     unfold checkDivs at h
     split_ifs at h with h1 h2
     · intro q hq hqle
-      rcases List.mem_cons.mp hq with rfl | hq'
+      rcases mem_cons.1 hq with rfl | hq'
       · omega
       · have hpq : p ≤ q := hp_le q hq'
         have : p * p ≤ q * q := Nat.mul_le_mul hpq hpq
@@ -42,7 +43,7 @@ private lemma checkDivs_sound (n : ℕ) (ps : List ℕ) (hsort : ps.Pairwise (·
     · simp only [beq_iff_eq] at h2
       have hndvd : ¬ p ∣ n := fun hd => h2 (Nat.mod_eq_zero_of_dvd hd)
       intro q hq hqle
-      rcases List.mem_cons.mp hq with rfl | hq'
+      rcases mem_cons.1 hq with rfl | hq'
       · exact hndvd
       · exact ih hps_sort h q hq' hqle
 
@@ -80,16 +81,19 @@ private lemma checkChunk_sound (lo len : ℕ) (h : checkChunk lo len = true) :
     · exact h.1
     · exact ih (lo + 1) h.2 m (by omega) (by omega)
 
-private lemma chk0 : checkChunk 2 2499 = true := by decide +kernel
-private lemma chk1 : checkChunk 2501 2500 = true := by decide +kernel
-private lemma chk2 : checkChunk 5001 2500 = true := by decide +kernel
-private lemma chk3 : checkChunk 7501 2500 = true := by decide +kernel
-private lemma chk4 : checkChunk 10001 2500 = true := by decide +kernel
-private lemma chk5 : checkChunk 12501 2500 = true := by decide +kernel
-private lemma chk6 : checkChunk 15001 2500 = true := by decide +kernel
-private lemma chk7 : checkChunk 17501 2500 = true := by decide +kernel
-private lemma chk8 : checkChunk 20001 2500 = true := by decide +kernel
-private lemma chk9 : checkChunk 22501 2500 = true := by decide +kernel
+theorem ckd1 (ν0 ν1 : _) (h : checkChunk ν0 ν1 = true := by decide +kernel) :
+    checkChunk ν0 ν1 = true := h
+
+private def chk0 := ckd1 2 2499
+private def chk1 := ckd1 2501 2500
+private def chk2 := ckd1 5001 2500
+private def chk3 := ckd1 7501 2500
+private def chk4 := ckd1 10001 2500
+private def chk5 := ckd1 12501 2500
+private def chk6 := ckd1 15001 2500
+private def chk7 := ckd1 17501 2500
+private def chk8 := ckd1 20001 2500
+private def chk9 := ckd1 22501 2500
 
 theorem OMA.solution : OMA.R_GoldbachConjecture_goldbach_R3.H2 := by
   intro n hn2 heven hn50k
@@ -120,4 +124,4 @@ theorem OMA.solution : OMA.R_GoldbachConjecture_goldbach_R3.H2 := by
   obtain ⟨p, hp_mem, hp_lt, hq_fast⟩ := hgb
   have hp : p.Prime := smallPrimes_spec.2.1 p hp_mem
   have hq : (2 * m - p).Prime := prime_of_isPrimeFast (by omega) hq_fast
-  exact ⟨p, 2 * m - p, Nat.prime_iff.mp hp, Nat.prime_iff.mp hq, by omega⟩
+  exact ⟨p, 2 * m - p, Nat.prime_iff.1 hp, Nat.prime_iff.1 hq, by omega⟩

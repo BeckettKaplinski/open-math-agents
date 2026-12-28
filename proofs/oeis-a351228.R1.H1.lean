@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a351228_R1
+open Nat
 
 namespace OMA.Sol_oeis_a351228_R1_H1
 
@@ -6,514 +7,220 @@ open OMA.S_oeis_a351228
 
 theorem ad_eq (n : ℕ) :
     ad n = ∑ p ∈ n.primeFactorsList.toFinset, n.primeFactorsList.count p * (n / p) := by
-  unfold ad Nat.primeFactors
-  simp_rw [Nat.primeFactorsList_count_eq]
+  unfold ad primeFactors
+  simp_rw [primeFactorsList_count_eq]
 
-theorem D0 : ad 0 = 0 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E0 : A276086 0 = 1 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D1 : ad 1 = 0 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E1 : A276086 1 = 2 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D2 : ad 2 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E2 : A276086 2 = 3 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D3 : ad 3 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E3 : A276086 3 = 6 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D4 : ad 4 = 4 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E4 : A276086 4 = 9 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D5 : ad 5 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E5 : A276086 5 = 18 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D6 : ad 6 = 5 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E6 : A276086 6 = 5 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D7 : ad 7 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E7 : A276086 7 = 10 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D8 : ad 8 = 12 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E8 : A276086 8 = 15 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D9 : ad 9 = 6 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E9 : A276086 9 = 30 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D10 : ad 10 = 7 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E10 : A276086 10 = 45 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D11 : ad 11 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E11 : A276086 11 = 90 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D12 : ad 12 = 16 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E12 : A276086 12 = 25 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D13 : ad 13 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E13 : A276086 13 = 50 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D14 : ad 14 = 9 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E14 : A276086 14 = 75 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D15 : ad 15 = 8 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E15 : A276086 15 = 150 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D16 : ad 16 = 32 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E16 : A276086 16 = 225 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D17 : ad 17 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E17 : A276086 17 = 450 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D18 : ad 18 = 21 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E18 : A276086 18 = 125 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D19 : ad 19 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E19 : A276086 19 = 250 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D20 : ad 20 = 24 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E20 : A276086 20 = 375 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D21 : ad 21 = 10 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E21 : A276086 21 = 750 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D22 : ad 22 = 13 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E22 : A276086 22 = 1125 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D23 : ad 23 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E23 : A276086 23 = 2250 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D24 : ad 24 = 44 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E24 : A276086 24 = 625 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D25 : ad 25 = 10 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E25 : A276086 25 = 1250 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D26 : ad 26 = 15 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E26 : A276086 26 = 1875 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D27 : ad 27 = 27 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E27 : A276086 27 = 3750 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D28 : ad 28 = 32 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E28 : A276086 28 = 5625 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D29 : ad 29 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E29 : A276086 29 = 11250 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D30 : ad 30 = 31 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E30 : A276086 30 = 7 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D31 : ad 31 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E31 : A276086 31 = 14 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D32 : ad 32 = 80 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E32 : A276086 32 = 21 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D33 : ad 33 = 14 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E33 : A276086 33 = 42 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D34 : ad 34 = 19 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E34 : A276086 34 = 63 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D35 : ad 35 = 12 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E35 : A276086 35 = 126 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D36 : ad 36 = 60 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E36 : A276086 36 = 35 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D37 : ad 37 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E37 : A276086 37 = 70 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D38 : ad 38 = 21 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E38 : A276086 38 = 105 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D39 : ad 39 = 16 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E39 : A276086 39 = 210 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D40 : ad 40 = 68 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E40 : A276086 40 = 315 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D41 : ad 41 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E41 : A276086 41 = 630 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D42 : ad 42 = 41 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E42 : A276086 42 = 175 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D43 : ad 43 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E43 : A276086 43 = 350 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D44 : ad 44 = 48 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E44 : A276086 44 = 525 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D45 : ad 45 = 39 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E45 : A276086 45 = 1050 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D46 : ad 46 = 25 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E46 : A276086 46 = 1575 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D47 : ad 47 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E47 : A276086 47 = 3150 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D48 : ad 48 = 112 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E48 : A276086 48 = 875 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D49 : ad 49 = 14 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E49 : A276086 49 = 1750 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D50 : ad 50 = 45 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E50 : A276086 50 = 2625 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D51 : ad 51 = 20 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E51 : A276086 51 = 5250 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D52 : ad 52 = 56 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E52 : A276086 52 = 7875 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D53 : ad 53 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E53 : A276086 53 = 15750 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D54 : ad 54 = 81 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E54 : A276086 54 = 4375 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D55 : ad 55 = 16 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E55 : A276086 55 = 8750 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D56 : ad 56 = 92 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E56 : A276086 56 = 13125 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D57 : ad 57 = 22 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E57 : A276086 57 = 26250 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D58 : ad 58 = 31 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E58 : A276086 58 = 39375 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D59 : ad 59 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E59 : A276086 59 = 78750 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D60 : ad 60 = 92 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E60 : A276086 60 = 49 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D61 : ad 61 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E61 : A276086 61 = 98 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D62 : ad 62 = 33 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E62 : A276086 62 = 147 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D63 : ad 63 = 51 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E63 : A276086 63 = 294 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D64 : ad 64 = 192 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E64 : A276086 64 = 441 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D65 : ad 65 = 18 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E65 : A276086 65 = 882 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D66 : ad 66 = 61 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E66 : A276086 66 = 245 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D67 : ad 67 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E67 : A276086 67 = 490 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D68 : ad 68 = 72 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E68 : A276086 68 = 735 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D69 : ad 69 = 26 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E69 : A276086 69 = 1470 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D70 : ad 70 = 59 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E70 : A276086 70 = 2205 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D71 : ad 71 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E71 : A276086 71 = 4410 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D72 : ad 72 = 156 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E72 : A276086 72 = 1225 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D73 : ad 73 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E73 : A276086 73 = 2450 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D74 : ad 74 = 39 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E74 : A276086 74 = 3675 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D75 : ad 75 = 55 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E75 : A276086 75 = 7350 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D76 : ad 76 = 80 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E76 : A276086 76 = 11025 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D77 : ad 77 = 18 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E77 : A276086 77 = 22050 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D78 : ad 78 = 71 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E78 : A276086 78 = 6125 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D79 : ad 79 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E79 : A276086 79 = 12250 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D80 : ad 80 = 176 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E80 : A276086 80 = 18375 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D81 : ad 81 = 108 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E81 : A276086 81 = 36750 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D82 : ad 82 = 43 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E82 : A276086 82 = 55125 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D83 : ad 83 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E83 : A276086 83 = 110250 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D84 : ad 84 = 124 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E84 : A276086 84 = 30625 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D85 : ad 85 = 22 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E85 : A276086 85 = 61250 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D86 : ad 86 = 45 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E86 : A276086 86 = 91875 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D87 : ad 87 = 32 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E87 : A276086 87 = 183750 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D88 : ad 88 = 140 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E88 : A276086 88 = 275625 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D89 : ad 89 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E89 : A276086 89 = 551250 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D90 : ad 90 = 123 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E90 : A276086 90 = 343 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D91 : ad 91 = 20 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E91 : A276086 91 = 686 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D92 : ad 92 = 96 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E92 : A276086 92 = 1029 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D93 : ad 93 = 34 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E93 : A276086 93 = 2058 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D94 : ad 94 = 49 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E94 : A276086 94 = 3087 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D95 : ad 95 = 24 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E95 : A276086 95 = 6174 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D96 : ad 96 = 272 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E96 : A276086 96 = 1715 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D97 : ad 97 = 1 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E97 : A276086 97 = 3430 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D98 : ad 98 = 77 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E98 : A276086 98 = 5145 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D99 : ad 99 = 75 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E99 : A276086 99 = 10290 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
-theorem D100 : ad 100 = 140 := by
-  rw [ad_eq]; simp [Nat.primeFactorsList_ofNat]
-theorem E100 : A276086 100 = 15435 := by
-  simp [A276086, pe, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
-    Nat.nth_prime_two_eq_five, Nat.nth_prime_three_eq_seven]
+theorem ckm1 (ν0 ν1 : _) (h : ad ν0 = ν1 := by
+    rw [ad_eq]; simp [primeFactorsList_ofNat]) :
+    ad ν0 = ν1 := h
+
+def D0 := ckm1 0 0
+theorem ckm2 (ν0 ν1 : _) (h : A276086 ν0 = ν1 := by
+    simp [A276086, pe, nth_prime_zero_eq_two, nth_prime_one_eq_three,
+      nth_prime_two_eq_five, nth_prime_three_eq_seven]) :
+    A276086 ν0 = ν1 := h
+
+def E0 := ckm2 0 1
+def D1 := ckm1 1 0
+def E1 := ckm2 1 2
+def D2 := ckm1 2 1
+def E2 := ckm2 2 3
+def D3 := ckm1 3 1
+def E3 := ckm2 3 6
+def D4 := ckm1 4 4
+def E4 := ckm2 4 9
+def D5 := ckm1 5 1
+def E5 := ckm2 5 18
+def D6 := ckm1 6 5
+def E6 := ckm2 6 5
+def D7 := ckm1 7 1
+def E7 := ckm2 7 10
+def D8 := ckm1 8 12
+def E8 := ckm2 8 15
+def D9 := ckm1 9 6
+def E9 := ckm2 9 30
+def D10 := ckm1 10 7
+def E10 := ckm2 10 45
+def D11 := ckm1 11 1
+def E11 := ckm2 11 90
+def D12 := ckm1 12 16
+def E12 := ckm2 12 25
+def D13 := ckm1 13 1
+def E13 := ckm2 13 50
+def D14 := ckm1 14 9
+def E14 := ckm2 14 75
+def D15 := ckm1 15 8
+def E15 := ckm2 15 150
+def D16 := ckm1 16 32
+def E16 := ckm2 16 225
+def D17 := ckm1 17 1
+def E17 := ckm2 17 450
+def D18 := ckm1 18 21
+def E18 := ckm2 18 125
+def D19 := ckm1 19 1
+def E19 := ckm2 19 250
+def D20 := ckm1 20 24
+def E20 := ckm2 20 375
+def D21 := ckm1 21 10
+def E21 := ckm2 21 750
+def D22 := ckm1 22 13
+def E22 := ckm2 22 1125
+def D23 := ckm1 23 1
+def E23 := ckm2 23 2250
+def D24 := ckm1 24 44
+def E24 := ckm2 24 625
+def D25 := ckm1 25 10
+def E25 := ckm2 25 1250
+def D26 := ckm1 26 15
+def E26 := ckm2 26 1875
+def D27 := ckm1 27 27
+def E27 := ckm2 27 3750
+def D28 := ckm1 28 32
+def E28 := ckm2 28 5625
+def D29 := ckm1 29 1
+def E29 := ckm2 29 11250
+def D30 := ckm1 30 31
+def E30 := ckm2 30 7
+def D31 := ckm1 31 1
+def E31 := ckm2 31 14
+def D32 := ckm1 32 80
+def E32 := ckm2 32 21
+def D33 := ckm1 33 14
+def E33 := ckm2 33 42
+def D34 := ckm1 34 19
+def E34 := ckm2 34 63
+def D35 := ckm1 35 12
+def E35 := ckm2 35 126
+def D36 := ckm1 36 60
+def E36 := ckm2 36 35
+def D37 := ckm1 37 1
+def E37 := ckm2 37 70
+def D38 := ckm1 38 21
+def E38 := ckm2 38 105
+def D39 := ckm1 39 16
+def E39 := ckm2 39 210
+def D40 := ckm1 40 68
+def E40 := ckm2 40 315
+def D41 := ckm1 41 1
+def E41 := ckm2 41 630
+def D42 := ckm1 42 41
+def E42 := ckm2 42 175
+def D43 := ckm1 43 1
+def E43 := ckm2 43 350
+def D44 := ckm1 44 48
+def E44 := ckm2 44 525
+def D45 := ckm1 45 39
+def E45 := ckm2 45 1050
+def D46 := ckm1 46 25
+def E46 := ckm2 46 1575
+def D47 := ckm1 47 1
+def E47 := ckm2 47 3150
+def D48 := ckm1 48 112
+def E48 := ckm2 48 875
+def D49 := ckm1 49 14
+def E49 := ckm2 49 1750
+def D50 := ckm1 50 45
+def E50 := ckm2 50 2625
+def D51 := ckm1 51 20
+def E51 := ckm2 51 5250
+def D52 := ckm1 52 56
+def E52 := ckm2 52 7875
+def D53 := ckm1 53 1
+def E53 := ckm2 53 15750
+def D54 := ckm1 54 81
+def E54 := ckm2 54 4375
+def D55 := ckm1 55 16
+def E55 := ckm2 55 8750
+def D56 := ckm1 56 92
+def E56 := ckm2 56 13125
+def D57 := ckm1 57 22
+def E57 := ckm2 57 26250
+def D58 := ckm1 58 31
+def E58 := ckm2 58 39375
+def D59 := ckm1 59 1
+def E59 := ckm2 59 78750
+def D60 := ckm1 60 92
+def E60 := ckm2 60 49
+def D61 := ckm1 61 1
+def E61 := ckm2 61 98
+def D62 := ckm1 62 33
+def E62 := ckm2 62 147
+def D63 := ckm1 63 51
+def E63 := ckm2 63 294
+def D64 := ckm1 64 192
+def E64 := ckm2 64 441
+def D65 := ckm1 65 18
+def E65 := ckm2 65 882
+def D66 := ckm1 66 61
+def E66 := ckm2 66 245
+def D67 := ckm1 67 1
+def E67 := ckm2 67 490
+def D68 := ckm1 68 72
+def E68 := ckm2 68 735
+def D69 := ckm1 69 26
+def E69 := ckm2 69 1470
+def D70 := ckm1 70 59
+def E70 := ckm2 70 2205
+def D71 := ckm1 71 1
+def E71 := ckm2 71 4410
+def D72 := ckm1 72 156
+def E72 := ckm2 72 1225
+def D73 := ckm1 73 1
+def E73 := ckm2 73 2450
+def D74 := ckm1 74 39
+def E74 := ckm2 74 3675
+def D75 := ckm1 75 55
+def E75 := ckm2 75 7350
+def D76 := ckm1 76 80
+def E76 := ckm2 76 11025
+def D77 := ckm1 77 18
+def E77 := ckm2 77 22050
+def D78 := ckm1 78 71
+def E78 := ckm2 78 6125
+def D79 := ckm1 79 1
+def E79 := ckm2 79 12250
+def D80 := ckm1 80 176
+def E80 := ckm2 80 18375
+def D81 := ckm1 81 108
+def E81 := ckm2 81 36750
+def D82 := ckm1 82 43
+def E82 := ckm2 82 55125
+def D83 := ckm1 83 1
+def E83 := ckm2 83 110250
+def D84 := ckm1 84 124
+def E84 := ckm2 84 30625
+def D85 := ckm1 85 22
+def E85 := ckm2 85 61250
+def D86 := ckm1 86 45
+def E86 := ckm2 86 91875
+def D87 := ckm1 87 32
+def E87 := ckm2 87 183750
+def D88 := ckm1 88 140
+def E88 := ckm2 88 275625
+def D89 := ckm1 89 1
+def E89 := ckm2 89 551250
+def D90 := ckm1 90 123
+def E90 := ckm2 90 343
+def D91 := ckm1 91 20
+def E91 := ckm2 91 686
+def D92 := ckm1 92 96
+def E92 := ckm2 92 1029
+def D93 := ckm1 93 34
+def E93 := ckm2 93 2058
+def D94 := ckm1 94 49
+def E94 := ckm2 94 3087
+def D95 := ckm1 95 24
+def E95 := ckm2 95 6174
+def D96 := ckm1 96 272
+def E96 := ckm2 96 1715
+def D97 := ckm1 97 1
+def E97 := ckm2 97 3430
+def D98 := ckm1 98 77
+def E98 := ckm2 98 5145
+def D99 := ckm1 99 75
+def E99 := ckm2 99 10290
+def D100 := ckm1 100 140
+def E100 := ckm2 100 15435
 
 end OMA.Sol_oeis_a351228_R1_H1
 
