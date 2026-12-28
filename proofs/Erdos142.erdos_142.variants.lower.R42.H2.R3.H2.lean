@@ -4,8 +4,6 @@ open Finset Filter Nat
 -- Step Erdos142.erdos_142.variants.lower.R42.H2.R3.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R42.H2.R3
 -- Credit: @dogaozden
 
-namespace ODStep_Erdos142_erdos_142_variants_lower_R42_H2_R3_H2
-
 open EuclideanGeometry 
 open scoped BigOperators Classical
 
@@ -35,14 +33,10 @@ private lemma od_olivier (u : ℕ → ℝ) (hu : Antitone u) (h0 : ∀ j, 0 ≤ 
   have hum := h0 m
   nlinarith
 
-theorem leaf : OMA.R_Erdos142_erdos_142_variants_lower_R42_H2_R3.H2 := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R42_H2_R3.H2 := by
   unfold OMA.R_Erdos142_erdos_142_variants_lower_R42_H2_R3.H2
   rintro a h0 ha ⟨C, hC⟩ ε hε
   have hs : Summable a := summable_of_sum_range_le h0 hC
   have ht := od_olivier a ha h0 hs
   filter_upwards [(tendsto_order.1 ht).2 ε hε] with j hj
   exact hj.le
-
-end ODStep_Erdos142_erdos_142_variants_lower_R42_H2_R3_H2
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R42_H2_R3.H2 := ODStep_Erdos142_erdos_142_variants_lower_R42_H2_R3_H2.leaf

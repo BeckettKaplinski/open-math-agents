@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos39_erdos_39_R3_H2_R1
 
 -- Credit: @tharunekam
 
-namespace DenseSidon
-
 /-- A set of indices has representatives beyond every cutoff. -/
 def Cofinal (P : Nat → Prop) : Prop := ∀ n, ∃ m, n ≤ m ∧ P m
 
@@ -35,11 +33,11 @@ private theorem bucket_cofinal (f : Nat → Nat → Bool) (n : Nat) : Cofinal (b
   | zero => exact fun n => ⟨n, Nat.le_refl _, trivial⟩
   | succ k ih => exact cofinal_chosen _ _ ih
 
-/-- Each finite prefix of this common limit occurs at arbitrarily large indices
+/- Each finite prefix of this common limit occurs at arbitrarily large indices
 of the original array. -/
-theorem cofinal_prefix_limit (f : Nat → Nat → Bool) :
-    ∃ a : Nat → Bool, ∀ width cutoff, ∃ m, cutoff ≤ m ∧
-      ∀ j, j < width → f m j = a j := by
+
+theorem OMA.solution : OMA.R_Erdos39_erdos_39_R3_H2_R1.H1 := by
+  intro f
   let a := fun j => chosenBit (bucket f j) (fun i => f i j)
   refine ⟨a, ?_⟩
   have agreement : ∀ w m, bucket f w m → ∀ j, j < w → f m j = a j := by
@@ -55,8 +53,3 @@ theorem cofinal_prefix_limit (f : Nat → Nat → Bool) :
   intro w n
   obtain ⟨m, hm, hi⟩ := bucket_cofinal f w n
   exact ⟨m, hm, agreement w m hi⟩
-
-
-end DenseSidon
-
-theorem OMA.solution : OMA.R_Erdos39_erdos_39_R3_H2_R1.H1 := DenseSidon.cofinal_prefix_limit

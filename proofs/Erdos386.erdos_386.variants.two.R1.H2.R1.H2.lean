@@ -17,10 +17,8 @@ bounds on that index (and back).
 
 open Finset
 
-namespace Erdos386Step
-
-theorem primes_interval_eq_nth_Ico (a b : ℕ) :
-    ∃ p q : ℕ, (Icc a b).filter Nat.Prime = (Ico p q).image (Nat.nth Nat.Prime) := by
+theorem OMA.solution : OMA.R_Erdos386_erdos_386_variants_two_R1_H2_R1.H2 := by
+  intro a b
   have hi := Nat.infinite_setOfPred_prime
   refine ⟨Nat.count Nat.Prime a, Nat.count Nat.Prime (b + 1), ?_⟩
   ext r
@@ -43,8 +41,3 @@ theorem primes_interval_eq_nth_Ico (a b : ℕ) :
         Nat.succ_le_of_lt (Nat.lt_of_not_le hlt)
       have hle := (Nat.count_le_iff_le_nth hi (a := b + 1) (b := i)).mpr hb
       exact absurd hle (not_le_of_gt hiq)
-
-end Erdos386Step
-
-theorem OMA.solution : OMA.R_Erdos386_erdos_386_variants_two_R1_H2_R1.H2 :=
-  Erdos386Step.primes_interval_eq_nth_Ico

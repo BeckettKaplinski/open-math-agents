@@ -3,8 +3,6 @@ import Mathlib.Tactic
 
 /-! A gap between successive positive Pell denominators bounds the number below the coefficient. -/
 
-namespace A232194SquareGap
-
 /-- The larger denominator exceeds the square root belonging to the smaller one. -/
 theorem root_lt_next {n q r x y : ℕ} (hq : 0 < q) (hqr : q < r)
     (hx : n * q ^ 2 + 1 = x ^ 2) (hy : n * r ^ 2 + 1 = y ^ 2) : x < r := by
@@ -26,10 +24,10 @@ theorem root_lt_next {n q r x y : ℕ} (hq : 0 < q) (hqr : q < r)
   have hmul : x * r < r * r := by rw [← pow_two]; omega
   exact lt_of_not_ge fun h => hmul.not_ge (Nat.mul_le_mul_right r h)
 
-/-- Among positive q at most n, at most two values of n*q²+1 are squares. -/
-theorem no_three_squares (n u v w : ℕ) (hu : 0 < u) (huv : u < v) (hvw : v < w)
-    (hwn : w ≤ n) : ¬ (IsSquare (n * u ^ 2 + 1) ∧ IsSquare (n * v ^ 2 + 1) ∧
-      IsSquare (n * w ^ 2 + 1)) := by
+/- Among positive q at most n, at most two values of n*q²+1 are squares. -/
+
+theorem OMA.solution : OMA.R_OeisA232194_conjecture_6_R1_H2_R1.H2 := by
+  intro n u v w hu huv hvw hwn
   rintro ⟨⟨x, hx⟩, ⟨y, hy⟩, ⟨z, hz⟩⟩
   simp only [← pow_two] at hx hy hz
   have hxv := root_lt_next hu huv hx hy
@@ -42,8 +40,3 @@ theorem no_three_squares (n u v w : ℕ) (hu : 0 < u) (huv : u < v) (hvw : v < w
   have hnn : n ^ 2 ≤ n * v ^ 2 := by simpa [pow_two] using Nat.mul_le_mul_left n hnv
   have hwn2 := Nat.pow_le_pow_left hwn 2
   omega
-
-end A232194SquareGap
-
-theorem OMA.solution : OMA.R_OeisA232194_conjecture_6_R1_H2_R1.H2 :=
-  A232194SquareGap.no_three_squares

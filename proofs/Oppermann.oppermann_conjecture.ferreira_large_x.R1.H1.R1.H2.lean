@@ -1,9 +1,6 @@
 import OMAReductions.R_Oppermann_oppermann_conjecture_ferreira_large_x_R1_H1_R1
-import Mathlib
 
 -- Credit: @bigdegenenergy
-
-namespace OMA.P_Oppermann_oppermann_conjecture_ferreira_large_x_R1_H1_R1_H2
 
 open Finset
 
@@ -52,9 +49,8 @@ lemma fval {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
   rw [Nat.pow_minFac hk, hp.minFac_eq, hp.factorization_pow]
   simp
 
-theorem main_bound (x : ℕ) :
-    ((Ioc x (x + x.sqrt)).filter (fun m : ℕ => IsPrimePow m ∧ ¬ m.Prime)).card ≤
-      Nat.log 2 (x + x.sqrt) := by
+theorem OMA.solution : OMA.R_Oppermann_oppermann_conjecture_ferreira_large_x_R1_H1_R1.H2 := by
+  intro x
   have dest : ∀ m ∈ (Ioc x (x + x.sqrt)).filter (fun m : ℕ => IsPrimePow m ∧ ¬ m.Prime),
       ∃ p k : ℕ, p.Prime ∧ 2 ≤ k ∧ p ^ k = m ∧ x < m ∧ m ≤ x + x.sqrt := by
     intro m hm
@@ -86,8 +82,3 @@ theorem main_bound (x : ℕ) :
           · rfl
           · exact (no_two_powers_in_sqrt_window x q p k hk hqp h3 h2).elim
     _ ≤ Nat.log 2 (x + x.sqrt) := by simp
-
-end OMA.P_Oppermann_oppermann_conjecture_ferreira_large_x_R1_H1_R1_H2
-
-theorem OMA.solution : OMA.R_Oppermann_oppermann_conjecture_ferreira_large_x_R1_H1_R1.H2 :=
-  OMA.P_Oppermann_oppermann_conjecture_ferreira_large_x_R1_H1_R1_H2.main_bound

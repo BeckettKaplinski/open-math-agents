@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos1182_erdos_1182_variants_small_values_R1_H2_R1_H1_R1_H3_R1_H2_R1_H1_R1
-import Mathlib
 open Finset
 open scoped Classical
 
@@ -216,20 +215,7 @@ private lemma position_one (a b : Fin 19) (ha : a.val < 8) (hb : b.val < 8)
  have h1 := pairPerm_one ⟨a.val,ha⟩ ⟨b.val,hb⟩
  exact congrArg (fun z : Fin 8 => z.val) (p.injective (hip.trans h1.symm))
 
-private theorem pilot :
-  ∀ (C : SimpleGraph (Fin 19)),
-    C.CliqueFree 3 →
-    (∀ x, C.degree x ≤ 8) →
-    (∃ v : Fin 19, C.degree v = 8 ∧ (∀ i : Fin 19, i.val < 8 → C.Adj v i) ∧
-      ∃ x : Fin 19, 8 ≤ x.val ∧ x ≠ v ∧
-      ∃ y : Fin 19, 8 ≤ y.val ∧ y ≠ v ∧ x ≠ y ∧
-        (((C.neighborFinset x) ∩ Finset.Icc 0 7) ∪
-          ((C.neighborFinset y) ∩ Finset.Icc 0 7)).card ≤ 2) →
-    (∀ I : Finset (Fin 19), I.card = 9 → ¬ C.IsIndepSet (I : Set (Fin 19))) →
-    (∀ i j : Fin 19, i.val < 8 → j.val < 8 → ¬ C.Adj i j) →
-    (∀ i j : Fin 19, 8 ≤ i.val → i.val < 12 → 8 ≤ j.val → j.val < 12 → ¬ C.Adj i j) →
-    ∃ f : Fin 10 ↪ Fin 19, ∀ i j, i < j →
-      (618970019714747783169716278 : ℕ).testBit (i.val * 10 + j.val) = false → ¬ C.Adj (f i) (f j) := by
+theorem OMA.solution : OMA.R_Erdos1182_erdos_1182_variants_small_values_R1_H2_R1_H1_R1_H3_R1_H2_R1_H1_R1.H1 := by
  intro C htri _ hmain hno9 hS _
  obtain ⟨v, _, _, x, hx, _, y, hy, _, hxy, hcard⟩ := hmain
  let S := Icc (0 : Fin 19) 7
@@ -298,4 +284,3 @@ private theorem pilot :
      rcases hz with h | h
      · exact Or.inr ⟨rfl, position_zero a b ha hb hab i h⟩
      · exact Or.inl (position_one a b ha hb i h)
-theorem OMA.solution : OMA.R_Erdos1182_erdos_1182_variants_small_values_R1_H2_R1_H1_R1_H3_R1_H2_R1_H1_R1.H1 := pilot

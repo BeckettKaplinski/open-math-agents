@@ -1,5 +1,4 @@
 import OMAReductions.R_arxiv_1804_06328_R1_H2_R1_H3_R1_H4_R1
-import Mathlib
 
 /-!
 # Equality of sizes for exponent two
@@ -7,8 +6,6 @@ import Mathlib
 Cancel one common prime from both set sizes. The quotients are powers of
 the same prime and their ratio in either direction is strictly below two.
 -/
-
-namespace Balanced
 
 private lemma tight {q s t x : ℕ} (hq : 3≤q) (hs : 0<s) (hx : 0<x)
     (a : (q-1)*x*t≤q*s) : t<2*s ∧ (s=t → x=1) := by
@@ -46,11 +43,7 @@ private lemma equal {r u s t m : ℕ} (hr : 0<r) (hu : u.Prime)
     have f : 2*v ≤ w := by nlinarith [hu.two_le]
     nlinarith [Nat.mul_le_mul_left r f]
 
-theorem solve : ∀ p q a b s t x y : ℕ, p.Prime → q.Prime → p < q →
-    0 < s → 0 < t → s*t=p^(a+1)*q^(b+1) →
-    0 < x → 0 < y → (q-1)*x*t ≤ q*s → (q-1)*y*s ≤ q*t →
-    p∣s → p∣t → q∣s → q∣t → a=1 ∨ b=1 →
-    s=t ∧ x=1 ∧ y=1 := by
+theorem OMA.solution : OMA.R_arxiv_1804_06328_R1_H2_R1_H3_R1_H4_R1.H3 := by
   intro p q a b s t x y hp hq lt hs ht st hx hy A B ps pt qs qt ab
   have q3 : 3≤q := by have := hp.two_le; omega
   obtain ⟨sm',fx⟩ := tight q3 hs hx A
@@ -61,7 +54,3 @@ theorem solve : ∀ p q a b s t x y : ℕ, p.Prime → q.Prime → p < q →
     · rw [mul_comm (p^(a+1))] at st
       exact equal hq.pos hp st qs qt sm sm'
   exact ⟨h,fx h,fy h.symm⟩
-
-end Balanced
-
-theorem OMA.solution : OMA.R_arxiv_1804_06328_R1_H2_R1_H3_R1_H4_R1.H3 := Balanced.solve

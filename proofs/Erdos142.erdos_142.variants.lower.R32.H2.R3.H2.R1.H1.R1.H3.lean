@@ -6,8 +6,6 @@ import OMAReductions.R_Erdos142_erdos_142_variants_lower_R32_H2_R3_H2_R1_H1_R1
 
 open Real Filter
 
-namespace OMA.ProverW31
-
 theorem avg (p n : ℕ) [NeZero p] (B : Finset (ZMod p)) :
     ∃ c : ZMod p, n * B.card ≤
       p * ((Finset.range n).filter (fun a : ℕ => ((a : ZMod p) + c) ∈ B)).card := by
@@ -71,10 +69,7 @@ theorem t48 : ∀ p n k : ℕ, p.Prime → n ≤ p → 3 ≤ k → ∀ B : Finse
     convert this using 1
     ring
 
-theorem t32 : ∀ q L m k : ℕ, q.Prime → 0 < L → L < q → 3 ≤ k → ∀ B : Finset (ZMod q),
-    q ≤ m * B.card → ∃ A ⊆ Finset.range L, L ≤ m * A.card ∧
-      ∀ a d : ℕ, 0 < d → (∀ i : ℕ, i < k → a + i * d ∈ A) →
-        ∃ x t : ZMod q, t ≠ 0 ∧ ∀ i : ℕ, i < k → x + i * t ∈ B := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R32_H2_R3_H2_R1_H1_R1.H3 := by
   intro q L m k hq hL hLq hk B hB
   haveI : NeZero q := ⟨hq.ne_zero⟩
   obtain ⟨c, hc⟩ := avg q L B
@@ -102,7 +97,3 @@ theorem t32 : ∀ q L m k : ℕ, q.Prime → 0 < L → L < q → 3 ≤ k → ∀
       push_cast at this
       convert this using 1
       ring
-
-end OMA.ProverW31
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R32_H2_R3_H2_R1_H1_R1.H3 := OMA.ProverW31.t32

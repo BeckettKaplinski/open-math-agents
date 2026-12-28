@@ -4,12 +4,8 @@ import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R2_H1_R1_H2
 -- Credit: @saques
 -- Every x ∈ S with 3 ≤ x is x % 3 + (x / 3) * 3 with x / 3 ≥ 1; only 1 and 2 are left over.
 
-namespace OMA.P_Erdos142_R3_H2
-
-theorem residue_split : ∀ (N : ℕ) (S : Finset ℕ), 6 ≤ N → S ⊆ Finset.Icc 1 N →
-    (∀ r ∈ ({0, 1, 2} : Finset ℕ), ∀ j ∈ Finset.Icc 1 ((N - r) / 3), r + j * 3 ∈ Finset.Icc 1 N) ∧
-    S.card ≤ (∑ r ∈ Finset.range 3,
-      ((Finset.Icc 1 ((N - r) / 3)).filter (fun j => r + j * 3 ∈ S)).card) + 2 := by
+theorem OMA.solution :
+    OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R2_H1_R1_H2_R1_H2_R3.H2 := by
   intro N S hN hS
   refine ⟨?_, ?_⟩
   · intro r hr j hj
@@ -46,9 +42,3 @@ theorem residue_split : ∀ (N : ℕ) (S : Finset ℕ), 6 ≤ N → S ⊆ Finset
         omega
     rw [Finset.card_sigma] at hinj
     omega
-
-end OMA.P_Erdos142_R3_H2
-
-theorem OMA.solution :
-    OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R2_H1_R1_H2_R1_H2_R3.H2 :=
-  OMA.P_Erdos142_R3_H2.residue_split

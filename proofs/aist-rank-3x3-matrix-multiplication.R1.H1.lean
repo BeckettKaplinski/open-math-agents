@@ -1,10 +1,6 @@
 import OMAReductions.R_aist_rank_3x3_matrix_multiplication_R1
-import Mathlib
 
 -- A rank decomposition of the 3x3 matrix-multiplication tensor gives the bilinear algorithm.
-
-namespace OMA.P_MM3R1H1
-
 
 theorem mm_sum {R : Type*} [CommSemiring R] {n : ℕ} (A B : Matrix (Fin n) (Fin n) R)
     (i k : Fin n) :
@@ -27,7 +23,7 @@ theorem mm_sum {R : Type*} [CommSemiring R] {n : ℕ} (A B : Matrix (Fin n) (Fin
   rw [Finset.sum_congr rfl fun p _ => hq p, Fintype.sum_prod_type, Finset.sum_comm]
   simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
 
-theorem h1r : OMA.R_aist_rank_3x3_matrix_multiplication_R1.H1 := by
+theorem OMA.solution : OMA.R_aist_rank_3x3_matrix_multiplication_R1.H1 := by
   intro R u v w hdec A B i k
   rw [mm_sum A B i k]
   symm
@@ -49,7 +45,3 @@ theorem h1r : OMA.R_aist_rank_3x3_matrix_multiplication_R1.H1 := by
     _ = _ := by
         refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
         rw [← Finset.sum_mul, hdec]
-
-end OMA.P_MM3R1H1
-
-theorem OMA.solution : OMA.R_aist_rank_3x3_matrix_multiplication_R1.H1 := OMA.P_MM3R1H1.h1r

@@ -5,11 +5,7 @@ open Real
 /-! Take `C = B + 1`: with `x = 1 + log r ≥ 1`, `B x^B < (B+1) x^(B+1) ≤ log N`, so
 `exp (B x^B) < N` and `exp (B x^B) * N < N^2`. -/
 
-namespace OMA.ProverW31
-
-theorem an : ∀ B : ℕ, ∃ C : ℕ, 0 < C ∧ ∀ N r : ℕ, 0 < N → 0 < r →
-    C * (1 + log (r : ℝ))^C ≤ log (N : ℝ) →
-      exp (B * (1 + log (r : ℝ))^B) * N < (N : ℝ)^2 := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R12_H2_R2_H1_R1_H1_R1.H2 := by
   intro B
   refine ⟨B + 1, by omega, ?_⟩
   intro N r hN hr h
@@ -28,7 +24,3 @@ theorem an : ∀ B : ℕ, ∃ C : ℕ, 0 < C ∧ ∀ N r : ℕ, 0 < N → 0 < r 
       _ = N := Real.exp_log hNpos
   calc Real.exp (B * x ^ B) * N < N * N := mul_lt_mul_of_pos_right hexp hNpos
     _ = (N : ℝ) ^ 2 := by ring
-
-end OMA.ProverW31
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R12_H2_R2_H1_R1_H1_R1.H2 := OMA.ProverW31.an

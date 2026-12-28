@@ -1,5 +1,4 @@
 import OMAReductions.R_arxiv_1804_06328_R1_H2_R1
-import Mathlib
 
 /-!
 # Integral character norms and strict difference counts
@@ -11,7 +10,6 @@ then every translate by the subgroup it generates preserves the set,
 contrary to primitivity.
 -/
 
-namespace DualIntegral
 open OMA.S_arxiv_1804_06328 OMA.R_arxiv_1804_06328_R1
 
 private lemma strict {N : ℕ} [NeZero N] {T : Finset (ZMod N)}
@@ -62,8 +60,7 @@ private lemma integer_test {a b : ℕ} (hb : 0 < b) (x : ℂ)
     field_simp
   exact Int.natCast_dvd_natCast.mp ⟨z,by exact_mod_cast e.symm⟩
 
-theorem solve : ∀ (N : ℕ) [NeZero N] (S T : Finset (ZMod N)), IsFormallyDual S T → IsPrimitive T →
-    ∀ y : ZMod N, T.card ∣ S.card^2 * nu T y ∧ (y ≠ 0 → nu T y < T.card) := by
+theorem OMA.solution : OMA.R_arxiv_1804_06328_R1_H2_R1.H1 := by
   intro N _ S T dual ht y
   refine ⟨?_,strict ht y⟩
   apply integer_test dual.2.1.card_pos (((‖∑ s ∈ S, chi N y s‖ : ℝ) : ℂ)^2)
@@ -73,7 +70,3 @@ theorem solve : ∀ (N : ℕ) [NeZero N] (S T : Finset (ZMod N)), IsFormallyDual
     rw [← chi_nsmul_right,nsmul_eq_mul,ZMod.natCast_self,zero_mul,chi_zero_right]
     exact isIntegral_one
   · exact_mod_cast dual.2.2 y
-
-end DualIntegral
-
-theorem OMA.solution : OMA.R_arxiv_1804_06328_R1_H2_R1.H1 := DualIntegral.solve

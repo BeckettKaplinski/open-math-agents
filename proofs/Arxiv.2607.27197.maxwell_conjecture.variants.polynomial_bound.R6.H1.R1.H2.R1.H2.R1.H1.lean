@@ -7,8 +7,6 @@ import Mathlib
 -- The distinct pairs are the image of j ↦ (p j, b j), enumerated by Finset.equivFin; each
 -- merged coefficient is the sum of c over a fiber, and the sum splits fiberwise.
 
-namespace MaxwellH1
-
 open scoped BigOperators
 
 theorem combine {α : Type*} [DecidableEq α] (n : ℕ) (c : Fin n → ℝ) (q : Fin n → α) (K : α → ℝ → ℝ) :
@@ -40,12 +38,8 @@ theorem combine {α : Type*} [DecidableEq α] (n : ℕ) (c : Fin n → ℝ) (q :
     rw [Finset.sum_congr rfl h2, ← Finset.sum_coe_sort S]
     exact (Equiv.sum_comp e (fun x : S => (∑ i ∈ Finset.univ.filter (fun i => q i = x.1), c i) * K x.1 s)).symm
 
-theorem H1 : ∀ (n : ℕ) (c p b : Fin n → ℝ), (∀ j, 0 < b j) →
-    ∃ (m : ℕ) (c' p' b' : Fin m → ℝ),
-      m ≤ n ∧ (∀ j, 0 < b' j) ∧ Function.Injective (fun j => (p' j, b' j)) ∧
-      ∀ s : ℝ,
-        (∑ j, c j * (s - p j) / (Real.sqrt ((s - p j) ^ 2 + b j)) ^ 3) =
-          ∑ j, c' j * (s - p' j) / (Real.sqrt ((s - p' j) ^ 2 + b' j)) ^ 3 := by
+theorem OMA.solution :
+    OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R6_H1_R1_H2_R1_H2_R1.H1 := by
   intro n c p b hb
   obtain ⟨m, c', q', hm, hq, hinj, hs⟩ := combine n c (fun j => (p j, b j))
     (fun x s => (s - x.1) / (Real.sqrt ((s - x.1) ^ 2 + x.2)) ^ 3)
@@ -60,9 +54,3 @@ theorem H1 : ∀ (n : ℕ) (c p b : Fin n → ℝ), (∀ j, 0 < b j) →
     have := hs s
     simp only [mul_div_assoc] at this ⊢
     exact this
-
-end MaxwellH1
-
-theorem OMA.solution :
-    OMA.R_Arxiv_2607_27197_maxwell_conjecture_variants_polynomial_bound_R6_H1_R1_H2_R1_H2_R1.H1 :=
-  MaxwellH1.H1

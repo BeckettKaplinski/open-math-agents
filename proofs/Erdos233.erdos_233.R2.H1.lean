@@ -1,11 +1,9 @@
 import OMAReductions.R_Erdos233_erdos_233_R2
 import Mathlib
 
-namespace Erdos233R2H1
-
 open Filter Real
 
-private theorem solve_H1 : OMA.R_Erdos233_erdos_233_R2.H1 := by
+theorem OMA.solution : OMA.R_Erdos233_erdos_233_R2.H1 := by
   rintro ⟨C, N₀, hC⟩
   apply Asymptotics.IsBigO.of_bound (4 * (C : ℝ))
   rw [eventually_atTop]
@@ -33,8 +31,3 @@ private theorem solve_H1 : OMA.R_Erdos233_erdos_233_R2.H1 := by
   rw [Real.norm_of_nonneg (Finset.sum_nonneg (fun _ _ => sq_nonneg _)),
     Real.norm_of_nonneg (mul_nonneg hN_pos.le (sq_nonneg _))]
   exact (hbound.trans (mul_le_mul_of_nonneg_left hsq (by positivity))).trans_eq (by ring)
-
-end Erdos233R2H1
-
-theorem OMA.solution : OMA.R_Erdos233_erdos_233_R2.H1 :=
-  Erdos233R2H1.solve_H1

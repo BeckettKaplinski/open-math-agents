@@ -5,8 +5,6 @@ import OMAReductions.R_Erdos402_erdos_402_R3_H2_R1
 
 /-! A residue-class pigeonhole proof of the gcd bound. -/
 
-namespace Erdos402Residue
-
 private theorem bound {p x y : ℕ} (hp : p.Prime) (hy : 0 < y)
     (hlt : y < x) (heq : y ≡ x [MOD p]) (hn : ¬ p ∣ x) :
     (p + 1) * x.gcd y ≤ x := by
@@ -31,10 +29,8 @@ private theorem bound {p x y : ℕ} (hp : p.Prime) (hy : 0 < y)
     _ ≤ g * (x / g) := Nat.mul_le_mul_left _ hbound
     _ = x := hgx
 
-private theorem residue (A : Finset ℕ) (p : ℕ) (h0 : 0 ∉ A) (hp : p.Prime)
-    (hcard : p ≤ A.card)
-    (hval : ∀ x ∈ A, ∀ y ∈ A, x.factorization p = y.factorization p) :
-    ∃ a ∈ A, ∃ b ∈ A, (p + 1) * a.gcd b ≤ a := by
+theorem OMA.solution : OMA.R_Erdos402_erdos_402_R3_H2_R1.H2 := by
+  intro A p h0 hp hcard hval
   have hA : A.Nonempty := Finset.card_pos.mp (hp.pos.trans_le hcard)
   obtain ⟨z, hz⟩ := hA
   let s := p ^ z.factorization p
@@ -87,8 +83,3 @@ private theorem residue (A : Finset ℕ) (p : ℕ) (h0 : 0 ∉ A) (hp : p.Prime)
   rcases lt_or_gt_of_ne huinj with h | h
   · exact ⟨y, hy, x, hx, hbound hy hx h hmod⟩
   · exact ⟨x, hx, y, hy, hbound hx hy h hmod.symm⟩
-
-end Erdos402Residue
-
-theorem OMA.solution : OMA.R_Erdos402_erdos_402_R3_H2_R1.H2 := by
-  exact Erdos402Residue.residue

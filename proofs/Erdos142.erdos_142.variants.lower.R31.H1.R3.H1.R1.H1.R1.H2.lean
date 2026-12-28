@@ -3,15 +3,7 @@ import OMAReductions.R_Erdos142_erdos_142_variants_lower_R31_H1_R3_H1_R1_H1_R1
 /-! Take `t = {i | b i = inr j for some j ∈ s}` (nonempty: `b` hits every `inr j`) and
 `v i = (b i).elim id w`, then check the cases `b i = inl x`, `b i = inr j` with `j ∈ s`, and with `j ∉ s`. -/
 
-
-
-namespace OMA.ProverW31
-
-theorem fin31 : ∀ k m n : ℕ, ∀ b : Fin n → Fin k ⊕ Fin m,
-    (∀ j, ∃ i, b i = Sum.inr j) →
-    ∀ s : Finset (Fin m), s.Nonempty → ∀ w : Fin m → Fin k,
-      ∃ t : Finset (Fin n), t.Nonempty ∧ ∃ v : Fin n → Fin k, ∀ a : Fin k, ∀ i,
-        (if i ∈ t then a else v i) = (b i).elim id (fun j => if j ∈ s then a else w j) := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R31_H1_R3_H1_R1_H1_R1.H2 := by
   intro k m n b hb s hs w
   refine ⟨Finset.univ.filter (fun i => ∃ j ∈ s, b i = Sum.inr j), ?_,
     fun i => (b i).elim id w, ?_⟩
@@ -40,7 +32,3 @@ theorem fin31 : ∀ k m n : ℕ, ∀ b : Fin n → Fin k ⊕ Fin m,
           exact hj hj'
         rw [if_neg hni]
         simp [hbi, hj]
-
-end OMA.ProverW31
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R31_H1_R3_H1_R1_H1_R1.H2 := OMA.ProverW31.fin31

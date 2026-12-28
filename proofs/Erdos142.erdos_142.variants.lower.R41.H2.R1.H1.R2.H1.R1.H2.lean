@@ -8,12 +8,7 @@ group `ZMod (2 * 2 ^ j)` each equation `e • d = 0` has at most `e < k` solutio
 
 open Real Filter
 
-namespace OMA.ProverW31
-
-theorem zord : ∀ k j : ℕ, 11 ≤ k → ∀ A : Finset (ZMod (2 * 2 ^ j)),
-    (A : Set (ZMod (2 * 2 ^ j))).IsAPOfLengthFree k →
-    (Finset.univ.filter (fun p : ZMod (2 * 2 ^ j) × ZMod (2 * 2 ^ j) =>
-      ∀ i : Fin k, p.1 + i.val • p.2 ∈ A)).card ≤ (2 * 2 ^ j) * k ^ 2 := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R41_H2_R1_H1_R2_H1_R1.H2 := by
   intro k j hk A hA
   have hsub : (Finset.univ.filter (fun p : ZMod (2 * 2 ^ j) × ZMod (2 * 2 ^ j) =>
       ∀ i : Fin k, p.1 + i.val • p.2 ∈ A)) ⊆
@@ -87,7 +82,3 @@ theorem zord : ∀ k j : ℕ, 11 ≤ k → ∀ A : Finset (ZMod (2 * 2 ^ j)),
           Finset.univ.filter (fun d : ZMod (2 * 2 ^ j) => e • d = 0))).card := by
         rw [Finset.card_product, Finset.card_univ, ZMod.card]
     _ ≤ (2 * 2 ^ j) * k ^ 2 := Nat.mul_le_mul_left _ hD
-
-end OMA.ProverW31
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R41_H2_R1_H1_R2_H1_R1.H2 := OMA.ProverW31.zord

@@ -1,20 +1,14 @@
 import OMAReductions.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R3_H3_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R1_H1_R1
-import Mathlib
 
 -- Credit: @drdedge
 
-namespace Diamond
-
 open IsLocalRing
 
-/-- Lift arbitrary scalars and the whole augmentation ideal from generators.
+/- Lift arbitrary scalars and the whole augmentation ideal from generators.
 No choice of lifts is required to preserve products or sums. -/
-theorem lifts (B S M : Type) [CommRing B] [CommRing S] [AddCommGroup M] [Module S M]
-    (J : Ideal B) (X Y : Set S) (ρ : B →+* Module.End S M)
-    (hg : Subring.closure X = ⊤)
-    (hx : ∀ a ∈ X, ∃ b, ρ b = a • 1)
-    (hy : ∀ a ∈ Y, ∃ b ∈ J, ρ b = a • 1) :
-    ∀ a : S, ∃ b, ρ b = a • 1 ∧ (a ∈ Ideal.span Y → b ∈ J) := by
+
+theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R3_H3_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R1_H1_R1.H3 := by
+  intro B S M _i0 _i1 _i2 _i3 J X Y ρ hg hx hy
   simp only [← Algebra.algebraMap_eq_smul_one] at hx hy ⊢
   have hall (a : S) : ∃ b, ρ b = algebraMap S (Module.End S M) a := by
     have ht : Subring.closure X ≤ ρ.range.comap (algebraMap S (Module.End S M)) :=
@@ -39,8 +33,3 @@ theorem lifts (B S M : Type) [CommRing B] [CommRing S] [AddCommGroup M] [Module 
     exact ⟨b, eb, fun _ => hb⟩
   · obtain ⟨b, eb⟩ := hall a
     exact ⟨b, eb, fun h => (ha h).elim⟩
-
-end Diamond
-
-theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R3_H3_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R1_H1_R1.H3 :=
-  Diamond.lifts

@@ -1,5 +1,4 @@
 import OMAReductions.R_OeisA234642_conjecture_R3_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1
-import Mathlib
 
 /-!
 # Proof of `OeisA234642.conjecture.R3.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1`
@@ -9,8 +8,6 @@ admits a representation `p ^ a * q ^ b * (p + q - 1) = m` for primes `5 ≤ p < 
 and natural numbers `a, b`. All 37 cases (`m = 1019 + 4 * i`, `i < 37`) are
 verified in a single kernel-decidable table check using trial division up to 33.
 -/
-
-namespace OMA.OeisA234642_R3_H2_R1x6_H1
 
 private def isOddPrime35 (n : ℕ) : Bool :=
   5 ≤ n && n < 1225 && n % 2 == 1 &&
@@ -70,7 +67,7 @@ private def checkEntry (i : Fin 37) : Bool :=
 private theorem all_valid : ∀ i : Fin 37, checkEntry i = true := by
   decide +kernel
 
-theorem proof_H1 :
+theorem OMA.solution :
     OMA.R_OeisA234642_conjecture_R3_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
   intro m hlo hhi hmod
   let i : Fin 37 := ⟨(m - 1019) / 4, by omega⟩
@@ -84,9 +81,3 @@ theorem proof_H1 :
   simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hchk
   rcases hchk with ⟨⟨⟨⟨hp5, hpq⟩, hpp⟩, hqp⟩, heq⟩
   exact ⟨p, q, a, b, hp5, hpq, prime_of_isOddPrime35 hpp, prime_of_isOddPrime35 hqp, heq.trans hm⟩
-
-end OMA.OeisA234642_R3_H2_R1x6_H1
-
-theorem OMA.solution :
-    OMA.R_OeisA234642_conjecture_R3_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 :=
-  OMA.OeisA234642_R3_H2_R1x6_H1.proof_H1

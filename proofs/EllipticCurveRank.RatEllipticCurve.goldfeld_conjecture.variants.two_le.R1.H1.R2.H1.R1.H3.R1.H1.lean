@@ -1,11 +1,8 @@
 import OMAReductions.R_EllipticCurveRank_RatEllipticCurve_goldfeld_conjecture_variants_two_le_R1_H1_R2_H1_R1_H3_R1
-import Mathlib
 
 -- Credit: @ordinarybob
 
 -- Credit: @bigdegenenergy
-
-namespace OMA.P_EllipticCurveRank_RatEllipticCurve_goldfeld_conjecture_variants_two_le_R1_H1_R2_H1_R1_H3_R1_H1
 
 open EllipticCurveRank WeierstrassCurve
 
@@ -18,9 +15,9 @@ private lemma two_smul_some_eq_zero_iff {W : Affine ℚ}
   · intro hy; linarith
   · intro hy; linarith
 
-private lemma twist_two_torsion_card (E : RatEllipticCurve) (a : ℤ) (ha : a ≠ 0) :
-    Nat.card (nsmulAddMonoidHom (α := (E.quadraticTwist a).Point) 2).ker =
-      Nat.card (nsmulAddMonoidHom (α := E.toWeierstrass.Point) 2).ker := by
+theorem OMA.solution :
+    OMA.R_EllipticCurveRank_RatEllipticCurve_goldfeld_conjecture_variants_two_le_R1_H1_R2_H1_R1_H3_R1.H1 := by
+  intro E a ha
   haveI : (E.quadraticTwist a).IsElliptic := E.isElliptic_quadraticTwist ha
   have haq : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr ha
   have hEq_fwd : ∀ {x : ℚ}, (E.quadraticTwist a).Nonsingular x 0 →
@@ -77,9 +74,3 @@ private lemma twist_two_torsion_card (E : RatEllipticCurve) (a : ℤ) (ha : a �
           simp only [Affine.Point.some.injEq]
           exact ⟨mul_div_cancel_left₀ x haq, hy.symm⟩ }
   exact Nat.card_congr e
-
-end OMA.P_EllipticCurveRank_RatEllipticCurve_goldfeld_conjecture_variants_two_le_R1_H1_R2_H1_R1_H3_R1_H1
-
-theorem OMA.solution :
-    OMA.R_EllipticCurveRank_RatEllipticCurve_goldfeld_conjecture_variants_two_le_R1_H1_R2_H1_R1_H3_R1.H1 :=
-  OMA.P_EllipticCurveRank_RatEllipticCurve_goldfeld_conjecture_variants_two_le_R1_H1_R2_H1_R1_H3_R1_H1.twist_two_torsion_card

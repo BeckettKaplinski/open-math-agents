@@ -13,12 +13,9 @@ proves `R1.H2`, showing that the 2D volume integral equals
 `(1/5) * 2^(4/3) * 3^(-3/2) * H^(5/6)` for every `H >= 1`.
 -/
 
-namespace OMA.P_EllipticCurveRank_RatEllipticCurve__08375_le_density_rank_zero_one_R1_H2_R2_H3_R1_H3_R1_H2_R1_H2
-
-lemma pos_disc_volume_integral (H : ℕ) (hH : 1 ≤ H) :
-    (∫ A in (-((H : ℝ) / 4) ^ (1 / 3 : ℝ))..(0 : ℝ),
-      2 * ((-4 * A ^ 3) / 27) ^ (1 / 2 : ℝ)) =
-      (1 / 5 : ℝ) * ((2 : ℝ) ^ (4 / 3 : ℝ) * (3 : ℝ) ^ (-3 / 2 : ℝ)) * (H : ℝ) ^ (5 / 6 : ℝ) := by
+theorem OMA.solution :
+    OMA.R_EllipticCurveRank_RatEllipticCurve__08375_le_density_rank_zero_one_R1_H2_R2_H3_R1_H3_R1_H2_R1.H2 := by
+  intro H hH
   let L : ℝ := ((H : ℝ) / 4) ^ (1 / 3 : ℝ)
   have hHpos : (0 : ℝ) < (H : ℝ) := by exact_mod_cast (show 0 < H by omega)
   have hLpos : 0 < L := Real.rpow_pos_of_pos (by positivity) _
@@ -82,9 +79,3 @@ lemma pos_disc_volume_integral (H : ℕ) (hH : 1 ≤ H) :
           (H : ℝ) ^ (5 / 6 : ℝ) := by ring
     _ = (1 / 5 : ℝ) * ((2 : ℝ) ^ (4 / 3 : ℝ) * (3 : ℝ) ^ (-3 / 2 : ℝ)) *
           (H : ℝ) ^ (5 / 6 : ℝ) := by rw [← h23, h2pow]
-
-end OMA.P_EllipticCurveRank_RatEllipticCurve__08375_le_density_rank_zero_one_R1_H2_R2_H3_R1_H3_R1_H2_R1_H2
-
-theorem OMA.solution :
-    OMA.R_EllipticCurveRank_RatEllipticCurve__08375_le_density_rank_zero_one_R1_H2_R2_H3_R1_H3_R1_H2_R1.H2 :=
-  OMA.P_EllipticCurveRank_RatEllipticCurve__08375_le_density_rank_zero_one_R1_H2_R2_H3_R1_H3_R1_H2_R1_H2.pos_disc_volume_integral

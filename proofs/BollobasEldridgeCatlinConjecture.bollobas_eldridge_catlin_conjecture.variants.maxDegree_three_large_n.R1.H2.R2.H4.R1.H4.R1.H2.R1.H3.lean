@@ -7,8 +7,6 @@ import OMAReductions.R_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin
 open OMA.R_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1
 open scoped BigOperators
 
-namespace OMA.P_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1_H3
-
 private def HallReady {α : Type} [DecidableEq α]
     (X Y : Finset α) (k : ℕ) (A : α → Finset α) : Prop :=
   X.card = Y.card ∧
@@ -50,9 +48,7 @@ private theorem incidence_moments {α : Type} [DecidableEq α] (S : Finset α)
     exact Finset.sum_congr rfl fun y _ => by
       by_cases hxy : y ∈ A x <;> by_cases hzy : y ∈ A z <;> simp [b, hxy, hzy]
 
-private theorem moments_to_hall :
-    ∀ (α : Type) [DecidableEq α] (X W Y : Finset α) (k : ℕ) (A : α → Finset α),
-      MomentReady X W Y k A → HallReady X Y k (fun x => A x ∩ Y) := by
+theorem OMA.solution : OMA.R_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1.H3 := by
   intro α _ X W Y k A h
   obtain ⟨hbal, hYW, hleft, hright, hmom⟩ := h
   refine ⟨hbal, fun x hx => ⟨Finset.inter_subset_right, (hleft x hx).2⟩, ?_, ?_⟩
@@ -93,8 +89,3 @@ private theorem moments_to_hall :
       have hsum := Finset.card_sdiff_add_card_inter Y U
       omega
     · omega
-
-end OMA.P_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1_H3
-
-theorem OMA.solution : OMA.R_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1.H3 :=
-  OMA.P_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1_H3.moments_to_hall

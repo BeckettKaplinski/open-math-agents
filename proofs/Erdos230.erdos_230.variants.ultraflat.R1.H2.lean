@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos230_erdos_230_variants_ultraflat_R1
-import Mathlib
 
 open Real
 /-! Exponential moment averaging over all sign vectors. For each j, the sum over sign
@@ -8,8 +7,6 @@ which is at most 2 exp((t w)^2/2). Summing over j, some sign vector has total at
 card J times exp(t^2 V/2), and taking logarithms gives the bound for every j. -/
 
 open Finset Real
-
-namespace OMA.P2b230
 
 theorem pair_le (x : ℝ) : exp x + exp (-x) ≤ 2 * exp (x ^ 2 / 2) := by
   have h := cosh_le_exp_half_sq x
@@ -36,7 +33,7 @@ theorem col (n : ℕ) (v : Fin n → ℝ) (t : ℝ) :
         refine Finset.sum_congr rfl (fun k _ => ?_)
         ring
 
-theorem sol : OMA.R_Erdos230_erdos_230_variants_ultraflat_R1.H2 := by
+theorem OMA.solution : OMA.R_Erdos230_erdos_230_variants_ultraflat_R1.H2 := by
   unfold OMA.R_Erdos230_erdos_230_variants_ultraflat_R1.H2
   intro n J _ _ w V t ht hV
   have hj : ∀ j, ∑ s : Fin n → Bool, exp (t * ∑ k, (if s k then (1:ℝ) else -1) * w j k) ≤
@@ -53,7 +50,3 @@ theorem sol : OMA.R_Erdos230_erdos_230_variants_ultraflat_R1.H2 := by
   have := log_le_log (exp_pos _) (le_trans (Finset.single_le_sum (f := fun j => exp (t * ∑ k, (if s k then (1:ℝ) else -1) * w j k))
       (fun j _ => (exp_pos _).le) (Finset.mem_univ j)) hs)
   rwa [log_exp, log_mul hcard.ne' (exp_pos _).ne', log_exp] at this
-
-end OMA.P2b230
-
-theorem OMA.solution : OMA.R_Erdos230_erdos_230_variants_ultraflat_R1.H2 := OMA.P2b230.sol

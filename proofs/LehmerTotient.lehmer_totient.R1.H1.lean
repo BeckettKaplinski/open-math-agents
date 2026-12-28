@@ -3,8 +3,6 @@ import Mathlib
 
 -- Product of at least two primes: at least 4, a product of a prime and a factor above 1, and its totient is multiplicative over the coprime prime factors.
 
-namespace OMA.P_LehmerR1H1
-
 theorem totient_prod (S : Finset ℕ) (hS : ∀ p ∈ S, Nat.Prime p) :
     Nat.totient (∏ p ∈ S, p) = ∏ p ∈ S, (p - 1) := by
   induction S using Finset.induction_on with
@@ -18,7 +16,7 @@ theorem totient_prod (S : Finset ℕ) (hS : ∀ p ∈ S, Nat.Prime p) :
       exact (Nat.coprime_primes hqp (hS' p hp)).mpr (fun h => hq (h ▸ hp))
     rw [Nat.totient_mul hcop, Nat.totient_prime hqp, ih hS']
 
-theorem h1 : OMA.R_LehmerTotient_lehmer_totient_R1.H1 := by
+theorem OMA.solution : OMA.R_LehmerTotient_lehmer_totient_R1.H1 := by
   intro S hcard hS
   have hge : 2 ^ S.card ≤ ∏ p ∈ S, p := Finset.pow_card_le_prod S _ 2 fun p hp => (hS p hp).two_le
   have h4 : 4 ≤ 2 ^ S.card := by
@@ -39,7 +37,3 @@ theorem h1 : OMA.R_LehmerTotient_lehmer_totient_R1.H1 := by
     omega
   · have := (hS q hq).two_le
     omega
-
-end OMA.P_LehmerR1H1
-
-theorem OMA.solution : OMA.R_LehmerTotient_lehmer_totient_R1.H1 := OMA.P_LehmerR1H1.h1

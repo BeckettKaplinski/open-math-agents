@@ -1,5 +1,4 @@
 import OMAReductions.R_arxiv_1804_06328_R1_H2_R1
-import Mathlib
 
 /-!
 # Multiplication of differences by units
@@ -10,7 +9,6 @@ at every primitive N-th root via the cyclotomic minimal polynomial.
 This gives the same multiplicity after scaling by a unit.
 -/
 
-namespace DualUnits
 open OMA.S_arxiv_1804_06328 OMA.R_arxiv_1804_06328_R1 Polynomial
 
 private lemma transfer {N : ℕ} [NeZero N] {z : ℂ} (h : IsPrimitiveRoot z N)
@@ -22,8 +20,7 @@ private lemma transfer {N : ℕ} [NeZero N] {z : ℂ} (h : IsPrimitiveRoot z N)
   rw [← cyclotomic_eq_minpoly h pos,cyclotomic_eq_minpoly same pos]
   exact minpoly.aeval _ _
 
-theorem solve : ∀ (N : ℕ) [NeZero N] (S T : Finset (ZMod N)), IsFormallyDual S T →
-    ∀ (u : (ZMod N)ˣ) (y : ZMod N), nu T (↑u*y) = nu T y := by
+theorem OMA.solution : OMA.R_arxiv_1804_06328_R1_H2_R1.H2 := by
   intro N _ S T dual u y
   let z := Complex.exp (2*Real.pi*Complex.I/(N:ℂ))
   let p : ℤ[X] := (T.card : ℤ[X]) *
@@ -51,7 +48,3 @@ theorem solve : ∀ (N : ℕ) [NeZero N] (S T : Finset (ZMod N)), IsFormallyDual
   rw [eval _ _ hw,sub_eq_zero] at vanish'
   have nz : (S.card:ℂ) ≠ 0 := Nat.cast_ne_zero.mpr dual.1.card_pos.ne'
   exact_mod_cast mul_left_cancel₀ (pow_ne_zero 2 nz) vanish'
-
-end DualUnits
-
-theorem OMA.solution : OMA.R_arxiv_1804_06328_R1_H2_R1.H2 := DualUnits.solve

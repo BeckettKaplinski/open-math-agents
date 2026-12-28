@@ -5,8 +5,6 @@ import Mathlib
 
 open Finset
 
-namespace LB2v197
-
 theorem noAP (w : ℕ → ℕ) (hw : ∀ i j k : ℕ, i < j → j < k → w i + w k ≠ 2 * w j) :
     ¬ HasMonotoneAP w 3 := by
   rintro ⟨l, ⟨a, d, h⟩, hl⟩
@@ -24,7 +22,7 @@ theorem noAP (w : ℕ → ℕ) (hw : ∀ i j k : ℕ, i < j → j < k → w i + 
       apply hw i j k hij hjk
       omega
 
-theorem main_step : OMA.R_Erdos197_erdos_197_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos197_erdos_197_R1.H1 := by
   rintro ⟨u, v, hu, hv, hpart, hnu, hnv⟩
   refine ⟨Set.range u, Set.range v, ?_, ⟨Equiv.ofInjective u hu, noAP u hnu⟩,
     ⟨Equiv.ofInjective v hv, noAP v hnv⟩⟩
@@ -38,8 +36,3 @@ theorem main_step : OMA.R_Erdos197_erdos_197_R1.H1 := by
       by_cases hx : ∃ j, v j = x
       · exact Or.inr hx
       · exact Or.inl ((hpart x).2 hx)
-
-end LB2v197
-
-theorem OMA.solution : OMA.R_Erdos197_erdos_197_R1.H1 :=
-  LB2v197.main_step

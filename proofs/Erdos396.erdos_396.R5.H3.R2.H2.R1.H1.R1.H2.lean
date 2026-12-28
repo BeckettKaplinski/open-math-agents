@@ -5,8 +5,6 @@ import OMAReductions.R_Erdos396_erdos_396_R5_H3_R2_H2_R1_H1_R1
 
 open Finset Nat
 
-namespace OMA.PrimeSum396
-
 private lemma square_le_two_pow (d : ℕ) (hd : 4 ≤ d) : d ^ 2 ≤ 2 ^ d := by
   induction d, hd using le_induction with
   | base => decide
@@ -35,9 +33,8 @@ private lemma div_le_multiplicity (X p : ℕ) (hp : p.Prime) :
   simpa using (single_le_sum (f := fun i => X / p ^ i) (fun _ _ => zero_le _)
     (show 1 ∈ Ico 1 (log p X + 2) by simp))
 
-theorem bound (A : ℕ) : ∃ r ≥ 1, ∃ X₀ : ℕ, ∀ X ≥ X₀,
-    A * (∑ p ∈ (Icc 2 X).filter (fun p => p.Prime ∧ p ^ r ≤ X),
-      (2 * (X / p)) / 2 ^ ((log p X - 1) / 2)) ≤ X := by
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R5_H3_R2_H2_R1_H1_R1.H2 := by
+  intro A
   refine ⟨16 * A + 12, by omega, 2, ?_⟩
   intro X hX
   let S := (Icc 2 X).filter (fun p => p.Prime ∧ p ^ (16 * A + 12) ≤ X)
@@ -70,8 +67,3 @@ theorem bound (A : ℕ) : ∃ r ≥ 1, ∃ X₀ : ℕ, ∀ X ≥ X₀,
       exact one_le_pow _ _ (prime_of_mem_primeFactors hp).pos
     _ = X.factorial := (prod_primeFactors_pow_factorization X.factorial_ne_zero).symm
     _ ≤ X ^ X := factorial_le_pow X
-
-end OMA.PrimeSum396
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R5_H3_R2_H2_R1_H1_R1.H2 := by
-  exact OMA.PrimeSum396.bound

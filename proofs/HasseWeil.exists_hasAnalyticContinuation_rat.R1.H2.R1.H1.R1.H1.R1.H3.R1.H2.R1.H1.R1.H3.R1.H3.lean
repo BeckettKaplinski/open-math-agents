@@ -1,5 +1,4 @@
 import OMAReductions.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H1_R1_H3_R1
-import Mathlib
 
 -- Credit: @drdedge
 
@@ -11,15 +10,13 @@ Raising it to the order of the group element gives one, so the root
 is integral over the integers.
 -/
 
-namespace WeightOneSeries
-
 open scoped Classical
 noncomputable section
 
+end
+
 open scoped Matrix in
-theorem b_roots : ∀ (G : Type) [Group G] [Finite G]
-    (ρ : G →* Matrix.GeneralLinearGroup (Fin 2) ℂ) (g : G) (a b : ℂ),
-    a+b = (ρ g).1.trace → a*b = (ρ g).1.det → IsIntegral ℤ a ∧ IsIntegral ℤ b := by
+theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H1_R1_H3_R1.H3 := by
   intro G _ _ ρ g a b ht hd
   have hp : (ρ g).1 ^ orderOf g = (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
     change ((ρ g) ^ orderOf g).1 = (1 : Matrix.GeneralLinearGroup (Fin 2) ℂ).1
@@ -36,9 +33,3 @@ theorem b_roots : ∀ (G : Type) [Group G] [Finite G]
     rw [he]
     exact isIntegral_one
   exact ⟨hint a (by ring), hint b (by ring)⟩
-
-end
-
-end WeightOneSeries
-
-theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H1_R1_H3_R1.H3 := WeightOneSeries.b_roots

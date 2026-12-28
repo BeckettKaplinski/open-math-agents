@@ -6,8 +6,6 @@ import OMAReductions.R_CollatzConjecture_collatz_conjecture_R1_H2_R4
 -- Proof: every m in 3..1000 other than 4 reaches a value below m within 200 steps (checked in the kernel),
 -- which contradicts the minimality hypothesis; the cycle hypothesis is not needed.
 
-namespace W11CollatzH1
-
 open CollatzConjecture
 
 /-- Computable Collatz step, equal to `collatzStep`. -/
@@ -38,7 +36,7 @@ lemma drops_sound : ∀ (f m x : ℕ), drops f m x = true → ∃ i, collatzStep
 lemma table : (List.range 1001).all (fun m => decide (m ≤ 2) || m == 4 || drops 200 m m) = true := by
   decide +kernel
 
-theorem h1 : OMA.R_CollatzConjecture_collatz_conjecture_R1_H2_R4.H1 := by
+theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R1_H2_R4.H1 := by
   intro m k hm _ _ h1 h2 h4 hmin
   by_contra hle
   have hc := List.all_eq_true.mp table m (List.mem_range.mpr (by omega))
@@ -48,7 +46,3 @@ theorem h1 : OMA.R_CollatzConjecture_collatz_conjecture_R1_H2_R4.H1 := by
   · exact h4 hc
   · obtain ⟨i, hi⟩ := drops_sound 200 m m hc
     exact absurd (hmin i) (by omega)
-
-end W11CollatzH1
-
-theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R1_H2_R4.H1 := W11CollatzH1.h1

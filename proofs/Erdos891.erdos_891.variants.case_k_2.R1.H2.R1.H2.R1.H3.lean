@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos891_erdos_891_variants_case_k_2_R1_H2_R1_H2_R1
-import Mathlib
 
 /- Erdős 891. Sieving three simultaneous primes modulo 5, 7 and 13. -/
 -- Credit: @pankajarm
@@ -56,15 +55,8 @@ private theorem good_residue {M m p : ℕ} (hp : p.Prime) (pl : 4 < p) (ph : p �
       (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))) hp.two_le (by omega) (hp2 rfl)
 
 set_option maxHeartbeats 1800000 in
-theorem sieve_windows :
-  ∀ M a b i : ℕ, 100 ≤ M → 3 ≤ i → M = 2^a * 3^b → Odd a → Odd b →
-    12 ∣ M → (a-1).Coprime b → a.Coprime (b-1) →
-    (M/2-1).Prime → (M/3-1).Prime →
-    (i = 3 → (M/2+1).Prime) → (4 ≤ i → (M/4-1).Prime) →
-    ((i = 3 ∧ ((a % 6 = 1 ∧ b % 6 = 1) ∨ (a % 6 = 3 ∧ b % 6 = 3))) ∨
-     (4 ≤ i ∧ (a % 12, b % 12) ∈ [(1,1), (3,3), (3,11), (5,1), (7,7),
-       (9,5), (9,9), (11,7), (11,11)]))
-    := by
+
+theorem OMA.solution : OMA.R_Erdos891_erdos_891_variants_case_k_2_R1_H2_R1_H2_R1.H3 := by
   intro M a b i hM hi hm ha hb hd hc hc' h2 h3 hplus h4
   let m := 2^(a%12) * 3^(b%12)
   have e5 : M ≡ m [MOD 5] := by
@@ -107,6 +99,3 @@ theorem sieve_windows :
     right
     exact ⟨by omega, e false (by dsimp; omega) (by dsimp; omega) na nb
       ⟨x false f g, y false f g, z false f g⟩⟩
-
-theorem OMA.solution : OMA.R_Erdos891_erdos_891_variants_case_k_2_R1_H2_R1_H2_R1.H3 :=
-  sieve_windows

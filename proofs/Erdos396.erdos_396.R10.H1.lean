@@ -2,15 +2,7 @@ import OMAReductions.R_Erdos396_erdos_396_R10
 import Mathlib
 open Nat
 
-namespace OMAA6deR10H1
-
-theorem main : ∀ k n : ℕ, k < n →
-    (descFactorial n (k + 1) ∣ centralBinom n →
-      ∀ p : ℕ, p.Prime → 3 ≤ p → 2 * n < 3 * p → ¬ p ∣ descFactorial n (k + 1)) ∧
-    ((∀ p : ℕ, p.Prime → p = 2 ∨ 3 * p ≤ 2 * n →
-        (descFactorial n (k + 1)).factorization p ≤ (centralBinom n).factorization p) →
-      (∀ p : ℕ, p.Prime → 3 ≤ p → 2 * n < 3 * p → ¬ p ∣ descFactorial n (k + 1)) →
-      descFactorial n (k + 1) ∣ centralBinom n) := by
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R10.H1 := by
   intro k n hkn
   have hd0 : descFactorial n (k + 1) ≠ 0 := by
     rw [Ne, descFactorial_eq_zero_iff_lt]; omega
@@ -42,7 +34,3 @@ theorem main : ∀ k n : ℕ, k < n →
         exact zero_le _
     · rw [factorization_eq_zero_of_not_prime _ hp]
       exact zero_le _
-
-end OMAA6deR10H1
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R10.H1 := OMAA6deR10H1.main

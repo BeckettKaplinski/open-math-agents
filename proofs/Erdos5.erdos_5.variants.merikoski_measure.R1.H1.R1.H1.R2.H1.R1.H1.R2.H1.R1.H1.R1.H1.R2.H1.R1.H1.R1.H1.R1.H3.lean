@@ -1,11 +1,8 @@
 import OMAReductions.R_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R1_H1_R2_H1_R1_H1_R2_H1_R1_H1_R1_H1_R2_H1_R1_H1_R1_H1_R1
-import Mathlib
 
 -- Credit: @bigdegenenergy
 
 -- Pole bound for the log derivative of zeta via the entire function (s - 1) zeta (s).
-
-namespace OMA.P_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R1_H1_R2_H1_R1_H1_R2_H1_R1_H1_R1_H1_R2_H1_R1_H1_R1_H1_R1_H3
 
 open Complex Filter Set
 open scoped Topology
@@ -36,7 +33,7 @@ lemma zetaReg_ne_zero (x : ℝ) (hx : 1 ≤ x) :
     refine mul_ne_zero (sub_ne_zero.mpr hne) (riemannZeta_ne_zero_of_one_lt_re ?_)
     simpa using h
 
-theorem h3_proof : OMA.R_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R1_H1_R2_H1_R1_H1_R2_H1_R1_H1_R1_H1_R2_H1_R1_H1_R1_H1_R1.H3 := by
+theorem OMA.solution : OMA.R_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R1_H1_R2_H1_R1_H1_R2_H1_R1_H1_R1_H1_R2_H1_R1_H1_R1_H1_R1.H3 := by
   set g := DirichletCharacter.LFunctionTrivChar₁ 1 with hg
   have hgd : Differentiable ℂ g := DirichletCharacter.differentiable_LFunctionTrivChar₁ 1
   have hga : AnalyticOnNhd ℂ g univ := hgd.differentiableOn.analyticOnNhd isOpen_univ
@@ -70,8 +67,3 @@ theorem h3_proof : OMA.R_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R1_H1_R
   have := neg_abs_le ((logDeriv g (σ : ℂ)).re)
   have := le_max_left C 0
   linarith
-
-end OMA.P_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R1_H1_R2_H1_R1_H1_R2_H1_R1_H1_R1_H1_R2_H1_R1_H1_R1_H1_R1_H3
-
-theorem OMA.solution : OMA.R_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R1_H1_R2_H1_R1_H1_R2_H1_R1_H1_R1_H1_R2_H1_R1_H1_R1_H1_R1.H3 :=
-  OMA.P_Erdos5_erdos_5_variants_merikoski_measure_R1_H1_R1_H1_R2_H1_R1_H1_R2_H1_R1_H1_R1_H1_R2_H1_R1_H1_R1_H1_R1_H3.h3_proof

@@ -2,13 +2,9 @@ import OMAReductions.R_Erdos396_erdos_396_R2_H2_R2_H2_R1_H2_R2_H2_R1
 
 open Finset
 
-namespace OMATplA6de
-
 open scoped Classical
 
-
-theorem f21 : ∀ p d : ℕ, 2 ≤ p → ((range (p ^ d)).filter
-    (fun c => ∀ r ∈ range d, 2 * ((c / p ^ r) % p) < p)).card ≤ ((p + 1) / 2) ^ d := by
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R1_H2_R2_H2_R1.H1 := by
   intro p d hp
   induction d with
   | zero => simp
@@ -47,8 +43,3 @@ theorem f21 : ∀ p d : ℕ, 2 ≤ p → ((range (p ^ d)).filter
       _ = A.card * Sd.card := card_product _ _
       _ ≤ ((p + 1) / 2) * ((p + 1) / 2) ^ d := Nat.mul_le_mul hAc ih
       _ = ((p + 1) / 2) ^ (d + 1) := by ring
-
-
-end OMATplA6de
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R1_H2_R2_H2_R1.H1 := OMATplA6de.f21

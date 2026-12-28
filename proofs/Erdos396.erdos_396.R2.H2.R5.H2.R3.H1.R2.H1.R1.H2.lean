@@ -6,10 +6,7 @@ mod `p`. Then `t ↦ t / p` is injective on them and lands in `range (T / p + 1)
 open Finset
 open scoped Classical
 
-namespace OMA.ProverW31
-
-theorem rescount : ∀ M b p T : ℕ, b < M → 0 < M → M < p → p.Prime →
-    ((range T).filter (fun t => p ∣ M * t + b)).card ≤ T / p + 1 := by
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R5_H2_R3_H1_R2_H1_R1.H2 := by
   intro M b p T hbM hM hMp hp
   haveI := Fact.mk hp
   have hp0 : 0 < p := hp.pos
@@ -42,7 +39,3 @@ theorem rescount : ∀ M b p T : ℕ, b < M → 0 < M → M < p → p.Prime →
           have heq' : t1 / p = t2 / p := heq
           rw [← Nat.div_add_mod t1 p, ← Nat.div_add_mod t2 p, heq', hmod]
     _ = T / p + 1 := Finset.card_range _
-
-end OMA.ProverW31
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R5_H2_R3_H1_R2_H1_R1.H2 := OMA.ProverW31.rescount

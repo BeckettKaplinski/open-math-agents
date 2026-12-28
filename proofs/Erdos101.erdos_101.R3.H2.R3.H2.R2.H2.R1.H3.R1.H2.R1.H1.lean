@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R3_H2_R2_H2_R1_H3_R1_H2_R1
-import Mathlib
 
 open Finset Classical in
 lemma forcedCount (P : Type) [DecidableEq P] (B X : Finset P) (hX : X ⊆ B) (g : P → Fin 12) :
@@ -21,13 +20,7 @@ lemma forcedCount (P : Type) [DecidableEq P] (B X : Finset P) (hX : X ⊆ B) (g 
     simpa [(mem_sdiff.mp b.2).2] using this
 
 open Finset Classical in
-lemma colorLemma : ∀ (P A : Type) [DecidableEq P] [DecidableEq A] (B : Finset P) (F : Finset A)
-    (U : A → Finset P) (W : P → Finset P),
-    (∀ s ∈ F, (U s).card ≤ 12 ∧ (∀ p ∈ U s, W p ⊆ B ∧ (W p).card ≤ 4) ∧
-      (∀ p ∈ U s, ∀ q ∈ U s, p ≠ q → Disjoint (W p) (W q))) →
-    ∃ color : P → Fin 12, ∃ G : Finset A, G ⊆ F ∧ F.card ≤ 12 ^ 48 * G.card ∧
-      ∀ s ∈ G, ∃ tag : P → Fin 12, Set.InjOn tag (U s : Set P) ∧
-        ∀ p ∈ U s, ∀ a ∈ W p, color a = tag p := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R3_H2_R2_H2_R1_H3_R1_H2_R1.H1 := by
   intro P A _ _ B F U W h
   let col : (B → Fin 12) → P → Fin 12 := fun c a => if ha : a ∈ B then c ⟨a, ha⟩ else 0
   let Good : A → (B → Fin 12) → Prop := fun s c =>
@@ -106,5 +99,3 @@ lemma colorLemma : ∀ (P A : Type) [DecidableEq P] [DecidableEq A] (B : Finset 
   refine ⟨col c, F.filter (fun s => Good s c), filter_subset _ _, hc, ?_⟩
   intro s hs
   exact (mem_filter.mp hs).2
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R3_H2_R2_H2_R1_H3_R1_H2_R1.H1 := colorLemma

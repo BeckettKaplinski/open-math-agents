@@ -1,5 +1,4 @@
 import OMAReductions.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H1_R1_H3_R1
-import Mathlib
 
 -- Credit: @drdedge
 
@@ -10,18 +9,13 @@ Outside the prime divisors of three times the absolute discriminant,
 the ramification index is one. The inertia subgroup is therefore trivial.
 -/
 
-namespace WeightOneSeries
-
 open NumberField
 open scoped Classical
 noncomputable section
 
-theorem b_unram : ∀ (L : Subfield ℂ) [FiniteDimensional ℚ L] [IsGalois ℚ L],
-    ∃ S : ℕ, 0 < S ∧ 3 ∣ S ∧ ∀ p : ℕ, p.Prime → ¬ p ∣ S →
-      ∃ P : Ideal (integralClosure ℤ L), P.IsMaximal ∧
-        ((p : ℤ) : integralClosure ℤ L) ∈ P ∧
-        ∀ τ : L ≃ₐ[ℚ] L, (∀ x : integralClosure ℤ L, ∃ y : integralClosure ℤ L,
-          (y : L) = τ (x : L) ∧ y - x ∈ P) → τ = 1 := by
+end
+
+theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H1_R1_H3_R1.H2 := by
   intro L _ _
   letI : NumberField L := NumberField.of_module_finite ℚ L
   refine ⟨3 * (NumberField.discr L).natAbs,
@@ -56,9 +50,3 @@ theorem b_unram : ∀ (L : Subfield ℂ) [FiniteDimensional ℚ L] [IsGalois ℚ
     rwa [← he]
   rw [hbot] at hmem
   exact Subgroup.mem_bot.mp hmem
-
-end
-
-end WeightOneSeries
-
-theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H1_R1_H3_R1.H2 := WeightOneSeries.b_unram

@@ -6,8 +6,6 @@ import OMAReductions.R_Erdos727_erdos_727_R1_H4_R2
 -- the p-adic valuation of C(2m, m) is constant until the last step, which loses v_p(n + i).
 -- Credit: @58trgrgy2s-oss
 
-namespace OMA.P_Erdos727_erdos_727_R1_H4_R2_H2
-
 theorem centralBinom_step (p m : ℕ) (hm : ¬ p ∣ 2 * (2 * m + 1)) :
     (m + 1).factorization p + (m + 1).centralBinom.factorization p =
       m.centralBinom.factorization p := by
@@ -18,9 +16,7 @@ theorem centralBinom_step (p m : ℕ) (hm : ¬ p ∣ 2 * (2 * m + 1)) :
   rw [Nat.factorization_eq_zero_of_not_dvd hm, zero_add] at h
   exact h
 
-theorem main_step : ∀ n i p : ℕ, p.Prime → 0 < i → 2*i < p → p ∣ n+i →
-    n.centralBinom.factorization p =
-      (n+i).factorization p + (n+i).centralBinom.factorization p := by
+theorem OMA.solution : OMA.R_Erdos727_erdos_727_R1_H4_R2.H2 := by
   intro n i p hp hi hpi hdvd
   obtain ⟨i, rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
   have hp2 : ¬ p ∣ 2 := fun h => by have := Nat.le_of_dvd (by norm_num) h; omega
@@ -53,8 +49,3 @@ theorem main_step : ∀ n i p : ℕ, p.Prime → 0 < i → 2*i < p → p ∣ n+i
         Nat.factorization_eq_zero_of_not_dvd (hnd j (by omega)), zero_add]
   have h := centralBinom_step p (n + i) (hodd i le_rfl)
   rw [← add_assoc, h, hconst i le_rfl]
-
-end OMA.P_Erdos727_erdos_727_R1_H4_R2_H2
-
-theorem OMA.solution : OMA.R_Erdos727_erdos_727_R1_H4_R2.H2 :=
-  OMA.P_Erdos727_erdos_727_R1_H4_R2_H2.main_step

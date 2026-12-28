@@ -9,12 +9,9 @@ uniformly over all `j : ℕ` by `exp (4 * max 1 ((4 / c) ^ (1 / η)))`.
 
 -- Credit: @longvvy
 
-namespace OMA.Proof.Erdos142_lower_R99_H1_R2_H1_R2_H1_R1_H2
-
 open Real
 
-theorem solution_H2 :
-    OMA.R_Erdos142_erdos_142_variants_lower_R99_H1_R2_H1_R2_H1_R1.H2 := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R99_H1_R2_H1_R2_H1_R1.H2 := by
   intro c η hc hη
   let L₀ : ℝ := max 1 ((4 / c) ^ (1 / η))
   refine ⟨exp (4 * L₀), (exp_pos _).le, ?_⟩
@@ -52,8 +49,3 @@ theorem solution_H2 :
         _ = c * (L * L ^ η) := by ring
         _ = c * L ^ (1 + η) := by rw [← hadd]
     linarith
-
-end OMA.Proof.Erdos142_lower_R99_H1_R2_H1_R2_H1_R1_H2
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R99_H1_R2_H1_R2_H1_R1.H2 :=
-  OMA.Proof.Erdos142_lower_R99_H1_R2_H1_R2_H1_R1_H2.solution_H2

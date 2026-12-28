@@ -8,9 +8,7 @@ With `7 ≤ r`, `11 ≤ s`, `1 ≤ j`, and `d % 4 = 1` (so `1 ≤ d`), we have
 `u + 12 = r ^ (2 * j) * s ^ d` for `u ≤ 300`.
 -/
 
-namespace OMA.P_OeisA56777_comesFromPrimeQuadruple_of_a_R1_H2_R2_H2_R1_H1
-
-private theorem main_proof :
+theorem OMA.solution :
     OMA.R_OeisA56777_comesFromPrimeQuadruple_of_a_R1_H2_R2_H2_R1.H1 := by
   intro u r s j d hu300 _hodd _h3 _hr _hs _hne hr7 hs11 _hr4 _hs8 hj1 hd4 heq _htot _hsig _hcard _hbd
   have hd1 : 1 ≤ d := by omega
@@ -29,9 +27,3 @@ private theorem main_proof :
       539 = 49 * 11 := by norm_num
       _ ≤ r ^ (2 * j) * s ^ d := Nat.mul_le_mul hr2 hs1
   omega
-
-end OMA.P_OeisA56777_comesFromPrimeQuadruple_of_a_R1_H2_R2_H2_R1_H1
-
-theorem OMA.solution :
-    OMA.R_OeisA56777_comesFromPrimeQuadruple_of_a_R1_H2_R2_H2_R1.H1 :=
-  OMA.P_OeisA56777_comesFromPrimeQuadruple_of_a_R1_H2_R2_H2_R1_H1.main_proof
