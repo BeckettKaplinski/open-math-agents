@@ -93,36 +93,6 @@ variable {k : ℕ} (P : (Fin (k + 1) → ℕ) → Prop) [DecidablePred P]
 
 end Head
 
-lemma ch2 (n : ℕ) : ((n + 1).choose 2 : ℚ) = (n + 1) * n / 2 := by
-  induction n with
-  | zero => simp [Nat.choose]
-  | succ m ih =>
-    have h : (m + 1 + 1).choose 2 = (m + 1).choose 1 + (m + 1).choose 2 :=
-      Nat.choose_succ_succ' (m + 1) 1
-    rw [h, Nat.cast_add, ih, Nat.choose_one_right]
-    push_cast
-    ring
-
-lemma ch3 (n : ℕ) : ((n + 1).choose 3 : ℚ) = (n + 1) * n * (n - 1) / 6 := by
-  induction n with
-  | zero => simp [Nat.choose]
-  | succ m ih =>
-    have h : (m + 1 + 1).choose 3 = (m + 1).choose 2 + (m + 1).choose 3 :=
-      Nat.choose_succ_succ' (m + 1) 2
-    rw [h, Nat.cast_add, ih, ch2]
-    push_cast
-    ring
-
-lemma ch4 (n : ℕ) : ((n + 1).choose 4 : ℚ) = (n + 1) * n * (n - 1) * (n - 2) / 24 := by
-  induction n with
-  | zero => simp [Nat.choose]
-  | succ m ih =>
-    have h : (m + 1 + 1).choose 4 = (m + 1).choose 3 + (m + 1).choose 4 :=
-      Nat.choose_succ_succ' (m + 1) 3
-    rw [h, Nat.cast_add, ih, ch3]
-    push_cast
-    ring
-
 lemma hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin 4 → Fin m),
     good (fun i => e₁ (g i)) ↔ good (fun i => e₂ (g i)) := by
   intro m e₁ e₂ g
@@ -155,8 +125,7 @@ lemma a_eq (n : ℕ) : (a n : ℚ) =
   obtain ⟨p0, p1, p2, p3, p4⟩ := pcv
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, p0, p1, p2, p3, p4]
   push_cast
-  simp only [ch2, ch3, ch4]
-  simp
+  norm_num [Nat.cast_choose_eq_descPochhammer_div, descPochhammer_succ_right]
   ring
 
 lemma values : a 1 = 10 ∧ a 2 = 37 ∧ a 3 = 94 ∧ a 4 = 195 ∧ a 5 = 356 := by
@@ -167,14 +136,11 @@ lemma values : a 1 = 10 ∧ a 2 = 37 ∧ a 3 = 94 ∧ a 4 = 195 ∧ a 5 = 356 :=
 /-- Barker's recurrence, for n > 5. -/
 theorem recurrence (n : ℕ) (hn : 5 < n) :
     (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 6 := ⟨n - 6, by omega⟩
-  simp only [show q + 6 - 1 = q + 5 by omega, show q + 6 - 2 = q + 4 by omega, show q + 6 - 3 = q +
-    3 by omega, show q + 6 - 4 = q + 2 by omega, show q + 6 - 5 = q + 1 by omega]
-  have h : (a (q + 6) : ℚ) = 5 * a (q + 5) - 10 * a (q + 4) + 10 * a (q + 3) - 5 * a (q + 2) + a (q + 1) := by
-    rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq]
-    push_cast
-    ring
-  exact_mod_cast h
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' (show 6 ≤ n from hn)
+  qify
+  simp only [Nat.reduceSubDiff, a_eq]
+  push_cast
+  ring
 
 /-- Barker's g.f., as A(x) (1 - x)^5 = N(x) in Z[[x]]. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 5 =
@@ -194,17 +160,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   have v := values
   rcases Nat.lt_or_ge n 6 with hn | hn
   · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 6 := ⟨n - 6, by omega⟩
-    have h := recurrence (q + 6) (by omega)
-    simp only [show q + 6 - 1 = q + 5 by omega, show q + 6 - 2 = q + 4 by omega, show q + 6 - 3 =
-      q + 3 by omega, show q + 6 - 4 = q + 2 by omega, show q + 6 - 5 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega, show
-      ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0 by omega, show 1 ≤ q + 6 by
-      omega, show 2 ≤ q + 6 by omega, show 3 ≤ q + 6 by omega, show 4 ≤ q + 6 by omega, show 5 ≤ q +
-      6 by omega, show ¬ q + 6 = 1 by omega, show ¬ q + 6 = 2 by omega, show ¬ q + 6 = 3 by omega,
-      show ¬ q + 6 = 4 by omega, show ¬ q + 6 = 5 by omega, if_true, if_false]
-    rw [h]
-    ring
+  · simp (disch := omega) only [if_pos, if_neg]
+    linear_combination recurrence n hn
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

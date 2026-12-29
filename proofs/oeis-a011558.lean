@@ -11,10 +11,8 @@ the large parts. -/
 private theorem selection_fiber {n : ℕ} (p : Selection) :
     weight 5 p = n ↔ p.one.toNat + 2 * p.two.toNat = n % 5 ∧
       p.exponents = (n / 5).bitIndices.toFinset := by
-  have hs : p.one.toNat + 2 * p.two.toNat < 5 := by
-    have := Bool.toNat_le p.one
-    have := Bool.toNat_le p.two
-    omega
+  have := Bool.toNat_le p.one
+  have := Bool.toNat_le p.two
   change _ ↔ _ ∧ p.exponents = Finset.equivBitIndices (n / 5)
   rw [weight, ← Finset.mul_sum, ← Equiv.symm_apply_eq, Finset.equivBitIndices_symm_apply]
   omega
@@ -32,4 +30,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a011558.main := by
     interval_cases r <;> cases o <;> cases t <;> simp [pick]
   rw [fiber, a]
   split_ifs <;> simp_all <;> omega
-

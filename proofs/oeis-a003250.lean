@@ -29,8 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a003250.main := by
   have : F * φ ^ 2 = F * φ + F := by rw [q];ring
   have f : ⌊(B k : ℝ) * φ⌋ = 2 * F + k := by
     rw [show (B k : ℝ) = k + F by exact_mod_cast hB k,Int.floor_eq_iff];push_cast
-    constructor <;> nlinarith [mul_nonneg (sub_nonneg.2 u) (by linarith : (0:ℝ) ≤ 2 - φ),
-      mul_pos (by linarith : 0 < (F:ℝ) + 1 - k * φ) (by linarith : (0:ℝ) < 2 - φ)]
+    constructor <;> nlinarith
   have b := Int.floor_le ((C k : ℝ) * φ)
   have := congrArg (Nat.cast : ℕ → ℤ) hk
   push_cast [hC,hB (C k),f,hB] at this
@@ -38,7 +37,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a003250.main := by
     rw [← e];exact_mod_cast (by omega : ⌊(C k : ℝ) * φ⌋ = 3 * F + k + 1) ▸ b
   have hm : ⌊(3 - φ) * k⌋ = 3 * k - F - 1 := by
     rw [Int.floor_eq_iff];push_cast
-    constructor <;> nlinarith [mul_nonneg (by linarith : (0:ℝ) ≤ 3 - φ) (by linarith : (0:ℝ) ≤ φ + 1)]
+    constructor <;> nlinarith
   obtain ⟨m,g⟩ := Int.eq_ofNat_of_zero_le (Int.floor_nonneg.2 (by nlinarith : (0:ℝ) ≤ (3 - φ) * k))
   rw [g] at hm ⊢
   refine K m ?_

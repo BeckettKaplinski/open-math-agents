@@ -1,8 +1,7 @@
 import OMAStatements.S_oeis_a238549
 import Mathlib
 
-open Finset
-open PowerSeries (C X coeff_C_mul coeff_X_pow coeff_mk coeff_mul_X_pow' mk)
+open Finset PowerSeries
 
 namespace OMA.P_oeis_a238549
 
@@ -16,8 +15,8 @@ lemma t_even (k : ℕ) : t (2 * k) = 2 ^ k := by
 lemma t_odd (k : ℕ) : t (2 * k + 1) = 4 * 2 ^ k := by
   unfold t
   rw [show (2 * ((2 * k + 1 : ℕ) : ℤ) - 1 + (-1) ^ (2 * k + 1)) / 4 = k by simp [pow_succ]; omega,
-    Int.toNat_natCast, show (5 - 3 * (-1 : ℤ) ^ (2 * k + 1)) * 2 ^ k = (4 * 2 ^ k) * 2 by simp [pow_succ]; ring,
-    Int.mul_ediv_cancel _ (by norm_num)]
+    Int.toNat_natCast]
+  simp [pow_succ] <;> omega
 
 lemma t_step (i : ℕ) : t (i + 2) = 2 * t i := by
   rcases Nat.even_or_odd' i with ⟨k, rfl | rfl⟩
@@ -36,7 +35,7 @@ end OMA.P_oeis_a238549
 open OMA.S_oeis_a238549 OMA.P_oeis_a238549 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a238549.main := by
   refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
     exact rec m
   · rw [show ∀ f : PowerSeries ℚ, f * ((X - 1) * (2 * X ^ 2 - 1))
         = f - f * X ^ 1 - C (2 : ℚ) * (f * X ^ 2) + C (2 : ℚ) * (f * X ^ 3) by

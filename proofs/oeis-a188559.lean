@@ -156,23 +156,15 @@ theorem full :
       9 - 64 * X + 203 * X ^ 2 - 372 * X ^ 3 + 430 * X ^ 4 - 320 * X ^ 5 + 150 * X ^ 6 - 40 * X ^ 7 + 5 * X ^ 8) ∧
     (∀ n > 9, (a n : ℤ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + 1 * a (n - 9)) := by
   refine ⟨fun n hn => by rw [a_closed n hn]; ring, ?_, fun n hn => ?_⟩
-  · have hX : (PowerSeries.mk (fun n => (a (n + 1) : ℚ))) * (1 - X) ^ 9 =
-        PowerSeries.mk (fun n => (a (n + 1) : ℚ)) + C (-9 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 1) + C (36 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 2) + C (-84 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 3) + C (126 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 4) + C (-126 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 5) + C (84 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 6) + C (-36 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 7) + C (9 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 8) + C (-1 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 9) := by
-      simp only [map_neg, map_ofNat, map_one, neg_mul, one_mul]; ring
-    rw [hX, show (9 - 64 * X + 203 * X ^ 2 - 372 * X ^ 3 + 430 * X ^ 4 - 320 * X ^ 5 + 150 * X ^ 6 - 40 * X ^ 7 + 5 * X ^ 8 : PowerSeries ℚ) = C (9 : ℚ) * X ^ 0 + C (-64 : ℚ) * X ^ 1 + C (203 : ℚ) * X ^ 2 + C (-372 : ℚ) * X ^ 3 + C (430 : ℚ) * X ^ 4 + C (-320 : ℚ) * X ^ 5 + C (150 : ℚ) * X ^ 6 + C (-40 : ℚ) * X ^ 7 + C (5 : ℚ) * X ^ 8 by
-      simp only [map_neg, map_ofNat, map_one, neg_mul, one_mul, pow_zero, mul_one]; ring]
-    ext c
-    simp only [map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_C_mul_X_pow]
-    rcases Nat.lt_or_ge c 9 with h | h
-    · interval_cases c <;> simp [av] <;> norm_num
-    · obtain ⟨m, rfl⟩ : ∃ m, c = m + 9 := ⟨c - 9, by omega⟩
-      simp (disch := omega) only [coeff_C, if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
-      simp only [av]
-      first | (push_cast; ring) | (simp; push_cast; ring) | simp
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 10 := ⟨n - 10, by omega⟩
-    simp only [show m + 10 - 1 = m + 8 + 1 by omega, show m + 10 - 2 = m + 7 + 1 by omega, show m + 10 - 3 = m + 6 + 1 by omega, show m + 10 - 4 = m + 5 + 1 by omega, show m + 10 - 5 = m + 4 + 1 by omega, show m + 10 - 6 = m + 3 + 1 by omega, show m + 10 - 7 = m + 2 + 1 by omega, show m + 10 - 8 = m + 1 + 1 by omega, show m + 10 - 9 = m + 0 + 1 by omega, show m + 10 = m + 9 + 1 by omega]
+  · ring_nf
+    ext (_ | _ | _ | _ | _ | _ | _ | _ | _ | m) <;>
+      simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X,
+        coeff_X, a_closed] <;> ring
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 10 ≤ n from hn)
     qify
-    simp only [av]; push_cast; ring
+    simp only [Nat.reduceSubDiff, av]
+    push_cast
+    ring
 
 end OMA.P_oeis_a188559
 
