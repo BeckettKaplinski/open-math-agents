@@ -33,34 +33,14 @@ private lemma state_eq_pat (n : ℕ) (hn : 2 ≤ n) : state n = pat (n % 2 == 0)
           intro u v h; simp [state, h]
         have hst1 : ∀ u v : ℤ, 1 < |u| ∨ 1 < |v| → state 1 u v = true := by
           intro u v huv
-          have hnz : ∀ a b : ℤ, 0 < |a| ∨ 0 < |b| → ¬(a = 0 ∧ b = 0) := by
-            rintro a b (ha | hb) ⟨rfl, rfl⟩
-            · simp at ha
-            · simp at hb
-          have ⟨hux, huy⟩ : (0 < |u - 1| ∨ 0 < |v|) ∧ (0 < |u + 1| ∨ 0 < |v|) := by
-            rcases huv with hu | hv
-            · have := abs_nb (a := u) (k := 1) (by omega); exact ⟨Or.inl (by omega), Or.inl (by omega)⟩
-            · exact ⟨Or.inr (by omega), Or.inr (by omega)⟩
-          have ⟨hvx, hvy⟩ : (0 < |u| ∨ 0 < |v - 1|) ∧ (0 < |u| ∨ 0 < |v + 1|) := by
-            rcases huv with hu | hv
-            · exact ⟨Or.inl (by omega), Or.inl (by omega)⟩
-            · have := abs_nb (a := v) (k := 1) (by omega); exact ⟨Or.inr (by omega), Or.inr (by omega)⟩
-          change step (state 0) u v = true; unfold step
-          rw [h0 u v (hnz u v (by omega)), h0 (u - 1) v (hnz _ _ hux),
-              h0 (u + 1) v (hnz _ _ huy), h0 u (v - 1) (hnz _ _ hvx), h0 u (v + 1) (hnz _ _ hvy)]
+          simp only [abs_eq_max_neg] at huv
+          change step (state 0) u v = true
+          unfold step
+          simp (disch := omega) only [h0]
           decide
-        have hfar : 2 < |x| ∨ 2 < |y| := by omega
-        have ⟨hx1, hx2⟩ : (1 < |x - 1| ∨ 1 < |y|) ∧ (1 < |x + 1| ∨ 1 < |y|) := by
-          rcases hfar with hx | hy
-          · have := abs_nb (a := x) (k := 2) (by omega); exact ⟨Or.inl (by omega), Or.inl (by omega)⟩
-          · exact ⟨Or.inr (by omega), Or.inr (by omega)⟩
-        have ⟨hy1, hy2⟩ : (1 < |x| ∨ 1 < |y - 1|) ∧ (1 < |x| ∨ 1 < |y + 1|) := by
-          rcases hfar with hx | hy
-          · exact ⟨Or.inl (by omega), Or.inl (by omega)⟩
-          · have := abs_nb (a := y) (k := 2) (by omega); exact ⟨Or.inr (by omega), Or.inr (by omega)⟩
-        change step (state 1) x y = _; unfold step
-        rw [hst1 x y (by omega), hst1 (x - 1) y hx1, hst1 (x + 1) y hx2,
-            hst1 x (y - 1) hy1, hst1 x (y + 1) hy2]
+        change step (state 1) x y = _
+        unfold step
+        simp (disch := simp only [abs_eq_max_neg] at h ⊢; omega) only [hst1]
         simp [pat, show 2 ≤ |x| ∨ 2 ≤ |y| by omega]; decide
     · rw [show state (n + 1) = step (state n) from rfl, ih (by omega)]
       funext x y; rw [step_pat]; congr 1

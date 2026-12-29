@@ -21,19 +21,13 @@ def subR : List ℕ → List ℕ
   | x :: t => (x - (t.length + 1)) :: subR t
 
 lemma length_addR (l : List ℕ) : (addR l).length = l.length := by
-  induction l with
-  | nil => rfl
-  | cons x t ih => simp [addR, ih]
+  induction l <;> simp_all [addR]
 
 lemma length_subR (l : List ℕ) : (subR l).length = l.length := by
-  induction l with
-  | nil => rfl
-  | cons x t ih => simp [subR, ih]
+  induction l <;> simp_all [subR]
 
 lemma subR_addR (l : List ℕ) : subR (addR l) = l := by
-  induction l with
-  | nil => rfl
-  | cons x t ih => simp [addR, subR, ih, length_addR]
+  induction l <;> simp_all [addR, subR, length_addR]
 
 lemma sum_addR (l : List ℕ) : (addR l).sum = l.sum + l.length * (l.length + 1) / 2 := by
   induction l with
@@ -99,69 +93,40 @@ lemma augDiff_addR : ∀ y : List ℕ, y.IsChain (· ≥ ·) →
     omega
 
 lemma isChain_addR : ∀ y : List ℕ, y.IsChain (· ≥ ·) → (addR y).IsChain (· ≥ ·)
-  | [], _ => List.IsChain.nil
-  | [x], _ => List.isChain_singleton _
+  | [], _ => .nil
+  | [_], _ => List.isChain_singleton _
   | x :: z :: t, h => by
-    rw [List.isChain_cons_cons] at h
-    have ih := isChain_addR (z :: t) h.2
-    have e : addR (x :: z :: t) = (x + (t.length + 1) + 1) :: (z + t.length + 1) :: addR t := rfl
-    rw [e, List.isChain_cons_cons]
-    refine ⟨?_, ih⟩
-    have h1 : z ≤ x := h.1
-    show z + t.length + 1 ≤ x + (t.length + 1) + 1
-    omega
+    obtain ⟨hx, ht⟩ := List.isChain_cons_cons.mp h
+    simp only [addR, List.length_cons]
+    exact List.isChain_cons_cons.mpr ⟨by change z ≤ x at hx; omega, isChain_addR _ ht⟩
 
 lemma addR_ge_two : ∀ y : List ℕ, (∀ x ∈ y, 1 ≤ x) → ∀ w ∈ addR y, 2 ≤ w
   | [], _ => by simp [addR]
   | x :: t, h => by
-    intro w hw
-    simp only [addR, List.mem_cons] at hw
-    rcases hw with rfl | hw
-    · have := h x (by simp); omega
-    · exact addR_ge_two t (fun u hu => h u (List.mem_cons_of_mem _ hu)) w hw
+    simp only [List.forall_mem_cons] at h
+    rw [addR, List.forall_mem_cons]
+    exact ⟨by omega, addR_ge_two t h.2⟩
 
 lemma subR_spec : ∀ y : List ℕ, (∀ e ∈ augDiff y, 2 ≤ e) →
     addR (subR y) = y ∧ (subR y).IsChain (· ≥ ·) ∧ (∀ x ∈ subR y, 1 ≤ x) ∧
       (∀ x, y.head? = some x → y.length + 1 ≤ x)
   | [], _ => by simp [subR, addR]
   | [x], h => by
-    have hx : 2 ≤ x := h x (by simp [augDiff])
-    refine ⟨?_, List.isChain_singleton _, ?_, ?_⟩
-    · show [x - 1 + 0 + 1] = [x]
-      congr 1; omega
-    · intro w hw
-      simp only [subR, List.length_nil, List.mem_cons, List.not_mem_nil, or_false] at hw
-      omega
-    · intro w hw
-      simp only [List.head?_cons, Option.some.injEq] at hw
-      simp only [List.length_cons, List.length_nil]
-      omega
+    simp [augDiff, subR, addR] at *
+    omega
   | x :: z :: t, h => by
     rw [augDiff_cons_cons] at h
     have hxz : 2 ≤ x - z + 1 := h _ (by simp)
     obtain ⟨ih1, ih2, ih3, ih4⟩ := subR_spec (z :: t) (fun e he => h e (List.mem_cons_of_mem _ he))
     have hz := ih4 z rfl
     simp only [List.length_cons] at hz
-    have e : subR (x :: z :: t) = (x - (t.length + 2)) :: subR (z :: t) := rfl
-    have e2 : subR (z :: t) = (z - (t.length + 1)) :: subR t := rfl
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [e]
-      show (x - (t.length + 2) + (subR (z :: t)).length + 1) :: addR (subR (z :: t)) = x :: z :: t
-      rw [ih1, length_subR]
-      simp only [List.length_cons, List.cons.injEq, and_true]
-      omega
-    · rw [e, e2, List.isChain_cons_cons, ← e2]
-      exact ⟨by show z - (t.length + 1) ≤ x - (t.length + 2); omega, ih2⟩
-    · rw [e]
-      intro w hw
-      rcases List.mem_cons.mp hw with rfl | hw
-      · omega
-      · exact ih3 w hw
-    · intro w hw
-      simp only [List.head?_cons, Option.some.injEq] at hw
-      subst hw
-      simp only [List.length_cons]
-      omega
+    rw [subR]
+    refine ⟨?_, ?_, List.forall_mem_cons.mpr ⟨by simp; omega, ih3⟩, ?_⟩
+    · rw [addR, ih1, length_subR]
+      simp; omega
+    · rw [subR, List.isChain_cons_cons]
+      exact ⟨by simp; omega, ih2⟩
+    · simp; omega
 
 /-- Partitions of `n` (as weakly decreasing lists) with the property. -/
 def W (n : ℕ) : Finset (List ℕ) :=
@@ -267,10 +232,8 @@ lemma card_A (k n : ℕ) :
     have hz : ∀ x ∈ z, 1 ≤ x := fun x hx => h2 x hx
     refine ⟨⟨(pairwise_append_one hz).mpr h1, ?_, ?_, ?_, ?_⟩, by simp⟩
     · intro x hx
-      simp only [List.mem_append, List.mem_singleton] at hx
-      rcases hx with hx | rfl
-      · exact h2 x hx
-      · norm_num
+      simp at hx
+      exact hx.elim (hz x) (by omega)
     · simp [h3]
     · rw [augDiff_append_one z hz, pairwise_append_one (augDiff_ge_one z hz)]
       exact h4

@@ -17,10 +17,9 @@ theorem g0 (r : ℕ) (hr : r = 1 ∨ r = 2 ∨ r = 3 := by norm_num) : mk (d0 r)
   rcases hr with rfl | rfl | rfl <;> (unfold d0; split_ifs <;> omega)
 
 theorem g1 (r : ℕ) (hr : r = 1 ∨ r = 2 ∨ r = 3 := by norm_num) : mk (d1 r) * (1 - X ^ r) ^ 2 = X ^ r := by
-  have h2 : (C (2 : ℤ) : PowerSeries ℤ) = 2 := map_ofNat C 2
   have e : mk (d1 r) * (1 - X ^ r) ^ 2 =
       mk (d1 r) - C 2 * (mk (d1 r) * X ^ r) + mk (d1 r) * X ^ (2 * r) := by
-    rw [h2]; ring
+    rw [map_ofNat]; ring
   rw [e]
   ext u
   simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_X_pow]
@@ -68,31 +67,14 @@ theorem a_coeff (n : ℕ) : aZ n = if 3 ≤ n then coeff (n - 3) P else 0 := by
   rw [Nat.cast_sum]
   split_ifs with hn
   · simp only [Nat.cast_sum]
-    have hsum :
-        (∑ x ∈ (Finset.Icc 1 (n / 3)).sigma (fun k => Finset.Icc k ((n - k) / 2)),
-          (x.1 : ℤ)) =
-        ∑ k ∈ Finset.Icc 1 (n / 3), ∑ _i ∈ Finset.Icc k ((n - k) / 2), (k : ℤ) := by
-      rw [Finset.sum_sigma']
-    rw [← hsum, coeff_P]
+    rw [Finset.sum_sigma', coeff_P]
     apply Finset.sum_nbij'
       (fun x : Σ _ : ℕ, ℕ => (3 * (x.1 - 1) + 2 * (x.2 - x.1), 3 * (x.1 - 1)))
       (fun y => ⟨1 + y.2 / 3, 1 + y.2 / 3 + (y.1 - y.2) / 2⟩)
-    · rintro ⟨k,i⟩ h
-      simp [indices, Finset.mem_sigma, Finset.mem_Icc] at h ⊢
-      omega
-    · rintro ⟨s,u⟩ h
-      simp [indices, Finset.mem_sigma, Finset.mem_Icc] at h ⊢
-      omega
-    · rintro ⟨k,i⟩ h
-      simp [Finset.mem_sigma, Finset.mem_Icc] at h
-      congr <;> dsimp <;> omega
-    · rintro ⟨s,u⟩ h
-      simp [indices] at h
-      ext <;> simp <;> omega
-    · rintro ⟨k,i⟩ h
-      simp [Finset.mem_sigma, Finset.mem_Icc] at h
-      dsimp
-      omega
+    all_goals
+      rintro ⟨u,v⟩ h
+      simp [indices] at h ⊢
+      first | omega | congr <;> dsimp <;> omega | ext <;> simp <;> omega
   · apply Finset.sum_eq_zero
     intro k hk
     simp only [Finset.mem_Icc] at hk
@@ -108,10 +90,7 @@ theorem hP : P * ((1 - X ^ 3) ^ 2 * (1 - X ^ 2) * (1 - X)) = 1 := by
       ext n
       simp
     rw [h]
-    calc
-      (mk (d0 3) + mk (d1 3)) * (1 - X ^ 3) ^ 2 =
-        (mk (d0 3) * (1 - X ^ 3)) * (1 - X ^ 3) + mk (d1 3) * (1 - X ^ 3) ^ 2 := by ring
-      _ = 1 := by rw [g0 3, g1 3]; ring
+    linear_combination (1 - X^3) * g0 3 + g1 3
   calc
     P * ((1 - X ^ 3) ^ 2 * (1 - X ^ 2) * (1 - X)) =
       (mk (fun u => d0 3 u + d1 3 u) * (1 - X ^ 3) ^ 2) *

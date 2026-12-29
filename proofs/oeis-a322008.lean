@@ -189,62 +189,35 @@ lemma deficit_bounds (n : ℕ) :
     rw [powerTower_eq_exp n hx.1]
     exact exp_neg_cubic _ (z_nonneg n hx)
 
-end A322008Proof
-
-
-
-namespace A322008Proof
-
 noncomputable def lower (n : ℝ) : ℝ := 1 / (n+1)^2 - 1 / (2*n+1)^3
 noncomputable def upper (n : ℝ) : ℝ := lower n + 1 / (3*n+1)^4
 noncomputable def base (n : ℝ) : ℝ := (n+1)^2 + n/8
 
 lemma lower_pos {n : ℝ} (hn : 1 ≤ n) : 0 < lower n := by
-  have h1 : n + 1 ≠ 0 := by linarith
-  have h2 : 2*n + 1 ≠ 0 := by linarith
-  have hi : lower n = n*(8*n^2+11*n+4) / ((n+1)^2*(2*n+1)^3) := by
-    dsimp [lower]
-    field_simp
-    ring
-  rw [hi]
-  have hn0 : 0 < n := by linarith
-  positivity
+  have : 0 < n := by linarith
+  unfold lower
+  field_simp
+  linarith [sq_nonneg n, show 0 < n^3 by positivity]
 
 lemma upper_pos {n : ℝ} (hn : 1 ≤ n) : 0 < upper n :=
   lt_of_lt_of_le (lower_pos hn) (by dsimp [upper]; exact le_add_of_nonneg_right (by positivity))
 
 lemma reciprocal_lower_bound {n : ℝ} (hn : 1 ≤ n) :
     base n + 1/4 < 1 / upper n := by
-  have h1 : n + 1 ≠ 0 := by linarith
-  have h2 : 2*n + 1 ≠ 0 := by linarith
-  have h3 : 3*n + 1 ≠ 0 := by linarith
-  have hi : 1 - (base n + 1/4) * upper n =
-      (341*n^7 + 1962*n^6 + 3730*n^5 + 3362*n^4 + 1560*n^3 + 348*n^2 +
-        (23*n - 2)) / (8*(n+1)^2*(2*n+1)^3*(3*n+1)^4) := by
-    dsimp [base, upper, lower]
-    field_simp
-    ring
-  have hn0 : 0 < n := by linarith
-  have hn23 : 0 < 23*n - 2 := by linarith
-  have hp : 0 < 1 - (base n + 1/4) * upper n := by rw [hi]; positivity
-  exact (lt_div_iff₀ (upper_pos hn)).mpr (by linarith)
+  rw [lt_div_iff₀ (upper_pos hn)]
+  have : 0 < n := by linarith
+  unfold base upper lower
+  field_simp
+  linarith [sq_nonneg n, show 0 < n^3 by positivity, sq_nonneg (n^2),
+    show 0 < n^5 by positivity, sq_nonneg (n^3), show 0 < n^7 by positivity]
 
 lemma reciprocal_upper_bound {n : ℝ} (hn : 6 ≤ n) :
     1 / lower n < base n + 3/8 := by
-  have h1 : n + 1 ≠ 0 := by linarith
-  have h2 : 2*n + 1 ≠ 0 := by linarith
-  have hi : 1 - (base n + 3/8) * lower n =
-      -(3*(n-6)^3 + 43*(n-6)^2 + 172*(n-6) + 124) /
-        (8*(n+1)^2*(2*n+1)^3) := by
-    dsimp [base, lower]
-    field_simp
-    ring
-  have ht : 0 ≤ n-6 := by linarith
-  have hn0 : 0 < n := by linarith
-  have hp : 1 - (base n + 3/8) * lower n < 0 := by
-    rw [hi]
-    exact div_neg_of_neg_of_pos (neg_neg_of_pos (by positivity)) (by positivity)
-  exact (div_lt_iff₀ (lower_pos (by linarith))).mpr (by nlinarith)
+  rw [div_lt_iff₀ (lower_pos (by linarith : 1 ≤ n))]
+  obtain ⟨t, ht, rfl⟩ : ∃ t, 0 ≤ t ∧ n = t + 6 := ⟨n-6, by linarith, by ring⟩
+  unfold base lower
+  field_simp
+  linarith [sq_nonneg t, show 0 ≤ t^3 by positivity]
 
 lemma reciprocal_bounds {n D : ℝ} (hn : 6 ≤ n)
     (hlo : lower n ≤ D) (hhi : D ≤ upper n) :
@@ -266,10 +239,6 @@ lemma round_from_uniform_bounds (n : ℕ) (R : ℝ)
   rw [round_eq_iff]
   constructor <;> simp only [Int.cast_add, Int.cast_pow, Int.cast_natCast, Int.cast_one] <;>
     dsimp [base] at * <;> linarith
-
-end A322008Proof
-
-namespace A322008Proof
 
 def value (n : ℕ) : ℤ :=
   (n+1 : ℤ)^2 + ((n+6)/8 : ℕ) + (if n = 0 then 1 else 0) + (if n = 1 then 1 else 0)
@@ -297,34 +266,11 @@ lemma round_deficit (n : ℕ) : round (1 / deficit n) = value n := by
 lemma value_recurrence (n : ℕ) (hn : 11 < n) :
     value n = 2 * value (n-1) - value (n-2) + value (n-8) -
       2 * value (n-9) + value (n-10) := by
-  have hsub1 : (n-1 : ℕ) + 1 = n := by omega
-  have hsub2 : (n-2 : ℕ) + 2 = n := by omega
-  have hsub8 : (n-8 : ℕ) + 8 = n := by omega
-  have hsub9 : (n-9 : ℕ) + 9 = n := by omega
-  have hsub10 : (n-10 : ℕ) + 10 = n := by omega
   have hd0 : ((n+6)/8 : ℕ) = (n-8+6)/8+1 := by omega
   have hd1 : ((n-1+6)/8 : ℕ) = (n-9+6)/8+1 := by omega
   have hd2 : ((n-2+6)/8 : ℕ) = (n-10+6)/8+1 := by omega
-  simp only [value]
-  simp only [show n ≠ 0 by omega, show n ≠ 1 by omega,
-    show n-1 ≠ 0 by omega, show n-1 ≠ 1 by omega,
-    show n-2 ≠ 0 by omega, show n-2 ≠ 1 by omega,
-    show n-8 ≠ 0 by omega, show n-8 ≠ 1 by omega,
-    show n-9 ≠ 0 by omega, show n-9 ≠ 1 by omega,
-    show n-10 ≠ 0 by omega, show n-10 ≠ 1 by omega, ↓reduceIte, add_zero]
-  rw [hd0, hd1, hd2]
-  push_cast
-  have hs1 : ((n-1 : ℕ) : ℤ) = (n : ℤ)-1 := by omega
-  have hs2 : ((n-2 : ℕ) : ℤ) = (n : ℤ)-2 := by omega
-  have hs8 : ((n-8 : ℕ) : ℤ) = (n : ℤ)-8 := by omega
-  have hs9 : ((n-9 : ℕ) : ℤ) = (n : ℤ)-9 := by omega
-  have hs10 : ((n-10 : ℕ) : ℤ) = (n : ℤ)-10 := by omega
-  rw [hs1, hs2, hs8, hs9, hs10]
+  simp (disch := omega) only [value, if_neg, add_zero, hd0, hd1, hd2, Nat.cast_add, Nat.cast_one, Nat.cast_sub, Nat.cast_ofNat]
   ring
-
-end A322008Proof
-
-namespace A322008Proof
 
 lemma sequence_formula (n : ℕ) : OMA.S_oeis_a322008.a n = value n :=
   round_deficit n
@@ -350,18 +296,9 @@ lemma generating_function : denominator * generatingSeries = numerator := by
   simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul',
     generatingSeries, coeff_mk, coeff_X_pow, coeff_one, sequence_formula]
   by_cases hn : 11 < n
-  · have hrec := value_recurrence n hn
-    have hrecQ : (value n : ℚ) = 2 * value (n-1) - value (n-2) + value (n-8) -
-        2 * value (n-9) + value (n-10) := by exact_mod_cast hrec
-    simp only [if_pos (show 1 ≤ n by omega), if_pos (show 2 ≤ n by omega),
-      if_pos (show 8 ≤ n by omega), if_pos (show 9 ≤ n by omega),
-      if_pos (show 10 ≤ n by omega),
-      if_neg (show n ≠ 0 by omega), if_neg (show n ≠ 1 by omega),
-      if_neg (show n ≠ 2 by omega), if_neg (show n ≠ 3 by omega),
-      if_neg (show n ≠ 4 by omega), if_neg (show n ≠ 5 by omega),
-      if_neg (show n ≠ 6 by omega), if_neg (show n ≠ 7 by omega),
-      if_neg (show n ≠ 9 by omega), if_neg (show n ≠ 10 by omega),
-      if_neg (show n ≠ 11 by omega)]
+  · simp (disch := omega) only [if_pos, if_neg]
+    have hrec := congrArg (Int.cast (R := ℚ)) (value_recurrence n hn)
+    push_cast at hrec
     linarith
   · interval_cases n <;> norm_num [value]
 

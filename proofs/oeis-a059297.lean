@@ -6,7 +6,6 @@ import OMAStatements.S_oeis_a059297
 -- Differentiate the translated Abel polynomial to remove one
 -- row and one column at a time.
 
-namespace OMA.S_oeis_a059297.Proof
 open OMA.S_oeis_a059297 Polynomial Finset
 
 private noncomputable def abel : ℕ → ℤ[X]
@@ -17,14 +16,9 @@ private lemma entry (n j : ℕ) : A137452 n j = (abel n).coeff j := by
   cases n <;> simp [abel, A137452, coeff_one, eq_comm]
 
 private lemma row_degree (n : ℕ) : (abel n).natDegree ≤ n := by
-  cases n with
-  | zero => simp [abel]
-  | succ n =>
-    apply natDegree_mul_le.trans
-    simp only [natDegree_X, natDegree_pow, natDegree_X_sub_C, mul_one]
-    omega
+  cases n <;> simp only [abel] <;> compute_degree <;> omega
 
-private lemma translate (p : ℤ[X]) (N k : ℕ) (hp : p.natDegree < N) :
+private lemma abelShift (p : ℤ[X]) (N k : ℕ) (hp : p.natDegree < N) :
     (∑ j ∈ range N, p.coeff j * ((j.choose k : ℤ) * (k : ℤ) ^ (j - k))) =
       (taylor (k : ℤ) p).coeff k := by
   conv_rhs => rw [as_sum_range' p N hp]
@@ -61,11 +55,8 @@ private lemma reverse_mul (N : ℕ) : block A137452 N * block A059297 N = 1 := b
   simp only [block, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply]
   rw [Fin.sum_univ_eq_sum_range (fun j => A137452 i j * A059297 j k) N]
   simp only [entry, A059297]
-  rw [translate _ _ _ ((row_degree i).trans_lt i.isLt), shifted]
+  rw [abelShift _ _ _ ((row_degree i).trans_lt i.isLt), shifted]
   exact if_congr Fin.val_inj rfl rfl
 
-end OMA.S_oeis_a059297.Proof
-
-open OMA.S_oeis_a059297.Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a059297.main := fun N =>
   ⟨mul_eq_one_comm.mp (reverse_mul N), reverse_mul N⟩

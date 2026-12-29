@@ -35,11 +35,7 @@ private def allDiff : ℕ → ℕ → ℕ → Prop
 private theorem allDiff_low (m x y b d : ℕ) (hb : b < 3) (hd : d < 3) :
     allDiff (m+1) (b + 3*x) (d + 3*y) ↔ b ≠ d ∧ allDiff m x y := by
   rw [allDiff]
-  have hx : (b + 3*x) / 3 = x := by omega
-  have hy : (d + 3*y) / 3 = y := by omega
-  have hbx : (b + 3*x) % 3 = b := by omega
-  have hdy : (d + 3*y) % 3 = d := by omega
-  rw [hx, hy, hbx, hdy]
+  grind
 
 private theorem allDiff_high (m x y b d : ℕ) (hx : x < 3^m) (hy : y < 3^m)
     (hb : b < 3) (hd : d < 3) :
@@ -52,20 +48,13 @@ private theorem allDiff_high (m x y b d : ℕ) (hx : x < 3^m) (hy : y < 3^m)
     subst y
     simpa using allDiff_low 0 0 0 b d hb hd
   | succ m ih =>
-    have hxp : x / 3 < 3^m := by
-      rw [pow_succ] at hx
-      omega
-    have hyp : y / 3 < 3^m := by
-      rw [pow_succ] at hy
-      omega
+    rw [pow_succ] at hx hy
     have split (a e : ℕ) :
         a + 3^(m+1)*e = a % 3 + 3*(a/3 + 3^m*e) := by
       rw [pow_succ]
-      have h := Nat.mod_add_div a 3
-      conv_lhs => rw [← h]
-      ring
+      nlinarith [Nat.mod_add_div a 3]
     rw [split x b, split y d, allDiff_low _ _ _ _ _ (by omega) (by omega),
-      ih _ _ hxp hyp]
+      ih _ _ (by omega) (by omega)]
     change (_ ∧ _ ∧ _) ↔ (_ ∧ _ ∧ _)
     tauto
 
@@ -178,16 +167,7 @@ private theorem shuffle_sign (n : ℕ) :
         rcases lt_or_gt_of_ne hn with h | h <;> simp [h, h.not_gt]
       _ = ∏ _x ∈ t, (-1 : ℤˣ) := by
         symm
-        apply Finset.prod_bij (fun x _ => triples n x)
-        · intro x hx
-          exact (hmem x).2 hx
-        · intro a _ b _ h
-          exact (triples n).injective h
-        · intro i hi
-          obtain ⟨x, rfl⟩ := (triples n).surjective i
-          exact ⟨x, (hmem x).1 hi, rfl⟩
-        · intros
-          rfl
+        exact Finset.prod_equiv (triples n) (fun x => (hmem x).symm) (fun _ _ => rfl)
       _ = _ := by simp [t, Finset.prod_const, Fin.card_Iio, Fin.card_Ioi]
   rw [sign_eq_prod_prod_Iio]
   calc
