@@ -10,9 +10,8 @@ open PowerSeries OMA.S_oeis_a186341
 theorem OMA.solution : type_of% @OMA.S_oeis_a186341.main := by
   have u : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
   have s : S ^ 2 = R := by
-    rw [S, ← subst_pow u, pow_two, ← binomialSeries_add, show (1 / 2 : ℚ) + 1 / 2 = (1 : ℕ) by norm_num,
-      binomialSeries_nat, pow_one, subst_add u, subst_X u, ← coe_substAlgHom u, map_one]
-    ring
+    rw [S, sq, ← subst_mul u, ← binomialSeries_add, add_halves, ← Nat.cast_one (R := ℚ), binomialSeries_nat]
+    simp [← coe_substAlgHom u, substAlgHom_X]
   intro n hn
   obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
   unfold a
@@ -26,18 +25,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a186341.main := by
     unfold P at h
     linear_combination -(1-2*X-2*X^2+3*X^3-S)*h
   have e : (1-X)*T^2 = U := by
-    apply mul_left_cancel₀ (show (1-X : ℚ⟦X⟧) ≠ 0 by
+    apply mul_left_cancel₀ (a := 1-X) (by
       intro z
       simpa using congrArg constantCoeff z)
-    rw [← b] at s
-    unfold R at s
+    rw [← b, R] at s
     unfold U
     linear_combination s
   have q : 2*U*((1-X)*d⁄dX ℚ T) - (U+(1-X)*d⁄dX ℚ U)*T = 0 := by
     rw [← e]
     simp
     ring
-  have c := congrArg (coeff (k+10)) q
-  simp [U,T, coeff_X, ← map_ofNat (C : ℚ →+* ℚ⟦X⟧), add_mul, sub_mul, pow_succ,
-    mul_assoc, coeff_succ_X_mul, coeff_derivative] at c ⊢
+  have c := congr(coeff (k+10) $q)
+  simp [U,T, coeff_X, ← map_ofNat C, add_mul, sub_mul, pow_succ,
+    mul_assoc, coeff_derivative] at c ⊢
   linear_combination -c/4

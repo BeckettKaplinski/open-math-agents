@@ -18,9 +18,8 @@ private abbrev q0 (s : Finset (α × ℕ)) (i : α) := s.filter fun p => p.1 = i
 private theorem q1 (s : Finset (α × ℕ)) {i j : α} (h : i ≠ j) :
     (q0 s i).card + (q0 s j).card ≤ s.card := by
   have hd : Disjoint (q0 s i) (q0 s j) := by
-    rw [Finset.disjoint_left]
-    intro p hp hq
-    exact h ((mem_filter.mp hp).2.symm.trans (mem_filter.mp hq).2)
+    simp only [Finset.disjoint_left, q0]
+    grind
   rw [← card_union_of_disjoint hd]
   exact card_le_card (union_subset (filter_subset ..) (filter_subset ..))
 
@@ -37,18 +36,16 @@ private theorem q2 (s : Finset (α × ℕ)) (ns : s.Nonempty) (prev : Option α)
     have := q1 s hj
     omega
   · push Not at h
-    obtain ⟨p, hps⟩ := ns
-    by_cases e : prev = some p.1
-    · have other : ∃ q ∈ s, p.1 ≠ q.1 := by
-        by_contra! he
-        have eq : q0 s p.1 = s := filter_true_of_mem (fun q hq => (he q hq).symm)
-        have := hp _ e
-        rw [eq] at this
-        have := card_pos.mpr ⟨p, hps⟩
-        omega
-      obtain ⟨q, hq, hne⟩ := other
-      exact ⟨q, hq, by simpa [e] using hne, fun j _ => h j⟩
-    · exact ⟨p, hps, e, fun j _ => h j⟩
+    suffices ∃ p ∈ s, prev ≠ some p.1 by
+      obtain ⟨p, hs, e⟩ := this
+      exact ⟨p, hs, e, fun j _ => h j⟩
+    by_contra! same
+    obtain ⟨p, hs⟩ := ns
+    have eq : q0 s p.1 = s := filter_true_of_mem fun q hq => Option.some.inj ((same q hq).symm.trans (same p hs))
+    have := h p.1
+    rw [eq] at this
+    have := card_pos.mpr ⟨p, hs⟩
+    omega
 
 private theorem q3 (s : Finset (α × ℕ)) (prev : Option α)
     (hb : ∀ i, 2 * (q0 s i).card ≤ s.card + 1)
@@ -60,22 +57,20 @@ private theorem q3 (s : Finset (α × ℕ)) (prev : Option α)
   · obtain ⟨p, hs, hprev, hother⟩ := q2 s ns prev hp
     have hspos := card_pos.mpr ns
     have hsize := card_erase_of_mem hs
-    have hown : (q0 (s.erase p) p.1).card = (q0 s p.1).card - 1 := by
-      rw [q0, filter_erase, card_erase_of_mem (by simpa using hs)]
-    have hmem : p ∈ q0 s p.1 := by simpa using hs
-    have hpos := card_pos.mpr ⟨p, hmem⟩
-    have hold := hb p.1
-    have hsmall : 2 * (q0 (s.erase p) p.1).card ≤ (s.erase p).card := by omega
-    have hbalance : ∀ j, 2 * (q0 (s.erase p) j).card ≤ (s.erase p).card + 1 := by
-      intro j
+    have hsmall : 2 * (q0 (s.erase p) p.1).card ≤ (s.erase p).card := by
+      have hm : p ∈ q0 s p.1 := by simpa using hs
+      have := card_pos.mpr ⟨p, hm⟩
+      have := hb p.1
+      rw [q0, filter_erase, card_erase_of_mem hm]
+      omega
+    have hbalance (j) : 2 * (q0 (s.erase p) j).card ≤ (s.erase p).card + 1 := by
       by_cases e : j = p.1
       · subst j; omega
-      · have hn : p ∉ q0 s j := by simp [q0, Ne.symm e]
-        have eq : q0 (s.erase p) j = q0 s j := by
-          rw [q0, filter_erase, erase_eq_of_notMem hn]
-        have := hother j e
-        rw [eq]
-        omega
+      have : (q0 (s.erase p) j).card ≤ (q0 s j).card := by
+        rw [q0, filter_erase]
+        exact card_le_card (erase_subset ..)
+      have := hother j e
+      omega
     obtain ⟨l, hnd, hm, hc, hf⟩ := q3 (s.erase p) (some p.1) hbalance (by
       intro i hi; cases hi; exact hsmall)
     refine ⟨p :: l, nodup_cons.mpr ⟨by simp [hm], hnd⟩, ?_, ?_, ?_⟩
@@ -146,23 +141,17 @@ private theorem q7 (s : Finset (α × ℕ)) (v : q4 s) :
     have hzu : z ∉ u := fun hz => fresh z (hu hz) rfl
     have hbe : b ∈ s.erase a := mem_erase.mpr ⟨hab.symm, hb⟩
     have small : t.card < s.card := by
-      have h₁ := card_erase_add_one ha
-      have h₂ := card_erase_add_one hbe
       rw [card_insert_of_notMem hzu]
-      dsimp [u]; omega
+      exact (card_erase_add_one hbe).trans_lt (card_erase_lt_of_mem ha)
     have vt : q4 t := by
-      refine ⟨?_, ?_⟩
-      · intro p hp
-        rcases mem_insert.mp hp with rfl | hpu
-        · exact add_pos (v.1 a ha) (v.1 b hb)
-        · exact v.1 p (hu hpu)
-      · intro p hp q hq eq
-        rcases mem_insert.mp hp with rfl | hpu <;>
-          rcases mem_insert.mp hq with rfl | hqu
-        · rfl
-        · exact (fresh q (hu hqu) eq.symm).elim
-        · exact (fresh p (hu hpu) eq).elim
-        · exact v.2 (hu hpu) (hu hqu) eq
+      obtain ⟨pos, inj⟩ := v
+      have := add_pos (pos a ha) (pos b hb)
+      unfold q4 Set.InjOn
+      simp only [t, mem_coe, Finset.mem_insert]
+      unfold Set.InjOn at inj
+      simp only [mem_coe] at inj
+      grind
+
     have same (j : α) : q5 t j = q5 s j := by
       let f := fun p : α × ℕ => if p.1 = j then p.2 else 0
       have h₁ := sum_erase_add s f ha
@@ -180,13 +169,7 @@ private abbrev q8 (s : Finset (α × ℕ)) (i : α) := (q0 s i).image Prod.snd
 
 private theorem q9 {s : Finset (α × ℕ)} {i : α} {k : ℕ} :
     k ∈ q8 s i ↔ (i, k) ∈ s := by
-  constructor
-  · intro h
-    obtain ⟨⟨j, l⟩, hp, rfl⟩ := mem_image.mp h
-    obtain ⟨hs, rfl⟩ := mem_filter.mp hp
-    exact hs
-  · intro h
-    exact mem_image.mpr ⟨(i,k), mem_filter.mpr ⟨h, rfl⟩, rfl⟩
+  simp [q8, q0, Finset.mem_image, Prod.exists]
 
 private theorem q10 (s : Finset (α × ℕ)) (i : α) :
     q5 s i = ∑ x ∈ q8 s i, x := by
@@ -212,11 +195,9 @@ private theorem q11 {n : ℕ} (c : Composition n) :
       exact pos_of_ne_zero (fun eq => hpos i (eq ▸ h))
     · rintro ⟨i,k⟩ hp ⟨j,l⟩ hq e
       change k = l at e; subst l
-      have hi := (hm i k).mp hp
-      have hj := (hm j k).mp hq
       by_cases hij : i = j
       · cases hij; rfl
-      · exact (disjoint_left.mp (hd i j hij) hi hj).elim
+      · exact (disjoint_left.mp (hd i j hij) ((hm _ _).mp hp) ((hm _ _).mp hq)).elim
     · intro i
       have eq : q8 s i = S i := ext fun _ => q9.trans (hm i _)
       rw [q10, eq, hs]
@@ -283,22 +264,16 @@ private theorem q16 {n : ℕ} (c : Composition n) :
     let tag : {r // r ∈ rows} → Fin c.length × ℕ := fun b =>
       (b.val.head (ne_nil_of_mem_splitBy b.property), b.val.length)
     let l := rows.attach.map tag
-    have lens : l.map Prod.snd = rows.map length := by
-      simp [l, tag, List.map_map, Function.comp_def]
-    have nd : (l.map Prod.snd).Nodup := lens ▸ lengths
-    have pos (p) (hp : p ∈ l) : 0 < p.2 := by
-      obtain ⟨b, _, rfl⟩ := mem_map.mp hp
-      exact length_pos_iff.mpr (ne_nil_of_mem_splitBy b.property)
+    have nd : (l.map Prod.snd).Nodup := by
+      simpa [l, tag, List.map_map, Function.comp_def, rows] using lengths
     have exp : l.map q12 = rows := by
-      calc
-        l.map q12 = rows.attach.map (fun b => b.val) := by
-          rw [show l = rows.attach.map tag from rfl, List.map_map]
-          apply map_congr_left
-          intro b _
-          exact q15 b.property
-        _ = rows := by simp
+      unfold l
+      rw [List.map_map]
+      exact (map_congr_left (g := Subtype.val) fun b _ => q15 b.property).trans (by simp)
     refine ⟨l.toFinset, ⟨?_, ?_⟩, ?_⟩
-    · exact fun p hp => pos p (mem_toFinset.mp hp)
+    · intro p hp
+      obtain ⟨b, _, rfl⟩ := mem_map.mp (mem_toFinset.mp hp)
+      exact length_pos_iff.mpr (ne_nil_of_mem_splitBy b.property)
     · intro p hp q hq hlen
       exact inj_on_of_nodup_map nd (mem_toFinset.mp hp) (mem_toFinset.mp hq) hlen
     · intro i

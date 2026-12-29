@@ -49,8 +49,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267539.main := by
     rw [e]
     ext n
     simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_one, coeff_mk]
-    obtain ⟨v0, v1, v2, v3, v4⟩ : a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 6 ∧ a 3 = 12 ∧ a 4 = 25 := by decide
-    rcases n with _ | _ | _ | _ | _ | n <;> simp [v0, v1, v2, v3, v4, R]
+    match n with
+    | 0 | 1 | 2 | 3 | 4 => decide
+    | n + 5 => simp [R]
   · have := H n
     unfold A198274
     omega
