@@ -1,371 +1,337 @@
 import OMAStatements.S_mo_98449
-import Mathlib
 
-open Set
-open scoped Topology
+namespace OMA.Aux
 
-namespace OMA.S_mo_98449
+variable {𝕜 : Type*} [RCLike 𝕜] {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
 
-variable {𝕜 : Type*} [RCLike 𝕜] {X Y : Type*}
-  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+lemma refl_helper (F : Submodule 𝕜 V) [FiniteDimensional 𝕜 F]
+    (g : Module.Dual 𝕜 (StrongDual 𝕜 F)) : ∃ e₀ : F, ∀ ψ : StrongDual 𝕜 F, g ψ = ψ e₀ := by
+  let L : Module.Dual 𝕜 F ≃ₗ[𝕜] StrongDual 𝕜 F := LinearMap.toContinuousLinearMap
+  let g'' : Module.Dual 𝕜 (Module.Dual 𝕜 F) := g ∘ₗ L.toLinearMap
+  refine ⟨(Module.evalEquiv 𝕜 F).symm g'', fun ψ => ?_⟩
+  have h := congrArg (fun G => G (ψ : Module.Dual 𝕜 F)) ((Module.evalEquiv 𝕜 F).apply_symm_apply g'')
+  simp only [Module.evalEquiv_apply, Module.Dual.eval_apply] at h
+  rw [show ψ ((Module.evalEquiv 𝕜 F).symm g'') = (ψ : F →ₗ[𝕜] 𝕜) ((Module.evalEquiv 𝕜 F).symm g'') from rfl, h]
+  show g ψ = g (L (ψ : F →ₗ[𝕜] 𝕜))
+  congr 1
 
-private abbrev restrictDual (W : Submodule 𝕜 Y) :
-    StrongDual 𝕜 Y →ₗ[𝕜] Module.Dual 𝕜 W :=
-  W.dualRestrict.comp (ContinuousLinearMap.coeLM 𝕜)
-
-/-- A finite-dimensional space of functionals can be normed using finitely many test vectors. -/
-private lemma finite_tests (T : X →L[𝕜] Y) (F : Submodule 𝕜 (StrongDual 𝕜 Y))
-    [FiniteDimensional 𝕜 F] {c : ℝ} (hc : 0 < c)
-    (hF : ∀ f ∈ F, c * ‖f‖ ≤ ‖f.comp T‖) :
-    ∃ (W : Submodule 𝕜 Y), FiniteDimensional 𝕜 W ∧
-      ∀ f ∈ F, ∀ g, restrictDual W f = restrictDual W g → c * ‖f‖ ≤ 2 * ‖g.comp T‖ := by
-  classical
-  let I := {x : X // ‖x‖ = 1}
-  let U (x : I) : Set F := {f | c / 2 < ‖(f : StrongDual 𝕜 Y) (T x)‖}
-  have hU (x : I) : IsOpen (U x) := by
-    apply isOpen_lt continuous_const
-    exact ((ContinuousLinearMap.apply 𝕜 𝕜 (T x)).continuous.comp continuous_subtype_val).norm
-  have hcover : Metric.sphere (0 : F) 1 ⊆ ⋃ x, U x := by
-    intro f hf
-    have hu : ‖(f : StrongDual 𝕜 Y)‖ = 1 := mem_sphere_zero_iff_norm.mp hf
-    simp only [mem_iUnion, U, mem_ofPred_eq]
-    by_contra! h
-    have h' : ‖(f : StrongDual 𝕜 Y).comp T‖ ≤ c / 2 :=
-      ContinuousLinearMap.opNorm_le_of_unit_norm (by positivity) fun x hx => h ⟨x, hx⟩
-    have := hF f f.property
-    rw [hu, mul_one] at this
-    linarith
-  obtain ⟨s, hs⟩ := (isCompact_sphere (0 : F) 1).elim_finite_subcover U hU hcover
-  let W := Submodule.span 𝕜 ((fun x : I => T x) '' (s : Set I))
-  refine ⟨W, FiniteDimensional.span_of_finite 𝕜 (s.finite_toSet.image _), ?_⟩
-  intro f hf g heq
-  by_cases hf0 : f = 0
-  · simp [hf0, norm_nonneg]
-  have hfn : 0 < ‖f‖ := norm_pos_iff.mpr hf0
-  let a : 𝕜 := (‖f‖⁻¹ : ℝ)
-  let u : F := a • (⟨f, hf⟩ : F)
-  have hu : u ∈ Metric.sphere (0 : F) 1 := by
-    change dist (a • f) (0 : StrongDual 𝕜 Y) = 1
-    rw [dist_zero_right, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
-      inv_mul_cancel₀ hfn.ne']
-  obtain ⟨x, hx, hux⟩ := by simpa only [mem_iUnion] using hs hu
-  have hmem : T x ∈ W := Submodule.subset_span (mem_image_of_mem _ hx)
-  have hfg : f (T x) = g (T x) :=
-    congrArg (fun p : Module.Dual 𝕜 W => p ⟨T x, hmem⟩) heq
-  have hn : c * ‖f‖ ≤ 2 * ‖f (T x)‖ := by
-    change c / 2 < ‖(a • f) (T x)‖ at hux
-    rw [smul_apply, smul_eq_mul, norm_mul, RCLike.norm_ofReal,
-      abs_of_nonneg (by positivity), ← div_eq_inv_mul, lt_div_iff₀ hfn] at hux
-    linarith
-  rw [hfg] at hn
-  exact hn.trans (mul_le_mul_of_nonneg_left ((g.comp T).unit_le_opNorm x x.property.le) (by norm_num))
-
-/-- The selected functionals and the vectors used to test their norms at one stage. -/
-private structure Selection (T : X →L[𝕜] Y) (E : Submodule 𝕜 (StrongDual 𝕜 Y)) (c : ℝ) where
-  funcs : Submodule 𝕜 (StrongDual 𝕜 Y)
-  tests : Submodule 𝕜 Y
-  finite_funcs : FiniteDimensional 𝕜 funcs
-  finite_tests : FiniteDimensional 𝕜 tests
-  funcs_le : funcs ≤ E
-  bound : ∀ f ∈ funcs, ∀ g, restrictDual tests f = restrictDual tests g →
-    c * ‖f‖ ≤ 2 * ‖g.comp T‖
-
-private lemma selection_step {T : X →L[𝕜] Y} {E : Submodule 𝕜 (StrongDual 𝕜 Y)}
-    {c : ℝ} (hc : 0 < c) (hE : ¬ FiniteDimensional 𝕜 E)
-    (hbound : ∀ f ∈ E, c * ‖f‖ ≤ ‖f.comp T‖) (s : Selection T E c) (y : Y) :
-    ∃ t : Selection T E c, s.funcs < t.funcs ∧ s.tests ≤ t.tests ∧ y ∈ t.tests ∧
-      t.funcs ≤ s.funcs ⊔ LinearMap.ker (restrictDual s.tests) := by
-  have := s.finite_funcs
-  have := s.finite_tests
-  let L : E →ₗ[𝕜] Module.Dual 𝕜 s.tests := (restrictDual s.tests).comp E.subtype
-  have hi : ¬ Function.Injective L := fun hinj => hE (FiniteDimensional.of_injective L hinj)
-  have hk : LinearMap.ker L ≠ ⊥ := by
-    intro hz
-    apply hi
-    intro a b hab
-    have hab' : a - b ∈ LinearMap.ker L := by
-      change L (a - b) = 0
-      exact (L.map_sub a b).trans (sub_eq_zero.mpr hab)
-    rw [hz] at hab'
-    exact sub_eq_zero.mp ((Submodule.mem_bot 𝕜).mp hab')
-  obtain ⟨f, hf, hf0⟩ := (Submodule.ne_bot_iff _).mp hk
-  have hzero : restrictDual s.tests (f : StrongDual 𝕜 Y) = 0 := LinearMap.mem_ker.mp hf
-  have hnmem : (f : StrongDual 𝕜 Y) ∉ s.funcs := by
-    intro hm
-    have h := s.bound f hm 0 (by simpa using hzero)
-    simp only [ContinuousLinearMap.zero_comp, norm_zero, mul_zero] at h
-    exact hf0 (Subtype.ext (norm_eq_zero.mp (le_antisymm
-      (nonpos_of_mul_nonpos_right h hc) (norm_nonneg _))))
-  let F := s.funcs ⊔ 𝕜 ∙ (f : StrongDual 𝕜 Y)
-  have : FiniteDimensional 𝕜 F := by dsimp [F]; infer_instance
-  have hFE : F ≤ E := sup_le s.funcs_le ((Submodule.span_singleton_le_iff_mem _ _).mpr f.property)
-  obtain ⟨W, hW, htest⟩ := finite_tests T F hc (fun g hg => hbound g (hFE hg))
-  have := hW
-  let V := (s.tests ⊔ 𝕜 ∙ y) ⊔ W
-  have hWV : W ≤ V := le_sup_right
-  let t : Selection T E c :=
-    { funcs := F, tests := V, finite_funcs := inferInstance
-      finite_tests := by dsimp [V]; infer_instance
-      funcs_le := hFE
-      bound := fun g hg a ha => htest g hg a (by
-        ext w
-        exact congrArg (fun b : Module.Dual 𝕜 V => b ⟨w, hWV w.property⟩) ha) }
-  have hy : y ∈ s.tests ⊔ 𝕜 ∙ y := Submodule.mem_sup_right (Submodule.mem_span_singleton_self y)
-  refine ⟨t, lt_of_le_not_ge le_sup_left ?_, le_sup_left.trans le_sup_left,
-    Submodule.mem_sup_left hy, ?_⟩
-  · exact fun h => hnmem (h (Submodule.mem_sup_right (Submodule.mem_span_singleton_self _)))
-  · exact sup_le_sup_left ((Submodule.span_singleton_le_iff_mem _ _).mpr hzero) _
-
-set_option maxHeartbeats 600000 in
-/-- A lower bound on an infinite-dimensional subspace of the dual yields the same kind
-of lower bound on the annihilator of a closed subspace of infinite codimension. -/
-private lemma quotient_annihilator_bound [TopologicalSpace.SeparableSpace Y]
-    (T : X →L[𝕜] Y) (E : Submodule 𝕜 (StrongDual 𝕜 Y))
-    (hE : ¬ FiniteDimensional 𝕜 E) {c : ℝ} (hc : 0 < c)
-    (hbound : ∀ f ∈ E, c * ‖f‖ ≤ ‖f.comp T‖) :
-    ∃ Z : Submodule 𝕜 Y, IsClosed (Z : Set Y) ∧ ¬ FiniteDimensional 𝕜 (Y ⧸ Z) ∧
-      ∀ g : StrongDual 𝕜 Y, (∀ y ∈ Z, g y = 0) → c * ‖g‖ ≤ 2 * ‖g.comp T‖ := by
-  classical
-  obtain ⟨d, hd⟩ := TopologicalSpace.exists_dense_seq Y
-  choose next hnext using fun (s : Selection T E c) n => selection_step hc hE hbound s (d n)
-  let initial : Selection T E c :=
-    { funcs := ⊥, tests := ⊥, finite_funcs := inferInstance, finite_tests := inferInstance
-      funcs_le := bot_le
-      bound := fun f hf g _ => by
-        simp [(Submodule.mem_bot 𝕜).mp hf, norm_nonneg] }
-  let stages : ℕ → Selection T E c := Nat.rec initial (fun n s => next s n)
-  let F (n : ℕ) := (stages n).funcs
-  let W (n : ℕ) := (stages n).tests
-  have hstep (n : ℕ) : F n < F (n + 1) ∧ W n ≤ W (n + 1) ∧ d n ∈ W (n + 1) ∧
-      F (n + 1) ≤ F n ⊔ LinearMap.ker (restrictDual (W n)) := hnext (stages n) n
-  have hF : StrictMono F := strictMono_nat_of_lt_succ fun n => (hstep n).1
-  have hW : Monotone W := monotone_nat_of_le_succ fun n => (hstep n).2.1
-  let S := ⨆ n, F n
-  have hS : ¬ FiniteDimensional 𝕜 S := by
-    intro hfinite
-    have hr (n : ℕ) : n ≤ Module.finrank 𝕜 (F n) := by
-      induction n with
-      | zero => exact Nat.zero_le _
-      | succ n ih =>
-        have : FiniteDimensional 𝕜 (F (n + 1)) := (stages (n + 1)).finite_funcs
-        exact (Nat.succ_le_succ ih).trans (Submodule.finrank_lt_finrank_of_lt (hstep n).1)
-    have hle (n : ℕ) : Module.finrank 𝕜 (F n) ≤ Module.finrank 𝕜 S :=
-      Submodule.finrank_mono (le_iSup F n)
-    let N := Module.finrank 𝕜 S
-    exact (Nat.not_succ_le_self N) ((hr (N + 1)).trans (hle (N + 1)))
-  let A : Submodule 𝕜 (Module.Dual 𝕜 Y) := S.map (ContinuousLinearMap.coeLM 𝕜)
-  let Z := A.dualCoannihilator
-  have hZ (y : Y) : y ∈ Z ↔ ∀ f ∈ S, (f : StrongDual 𝕜 Y) y = 0 := by
-    simp only [Z, Submodule.mem_dualCoannihilator, A, Submodule.mem_map]
-    exact ⟨fun h f hf => h _ ⟨f, hf, rfl⟩, fun h _ ⟨f, hf, heq⟩ => heq ▸ h f hf⟩
-  refine ⟨Z, ?_, ?_, ?_⟩
-  · have hset : (Z : Set Y) = ⋂ f : S, {y : Y | (f : StrongDual 𝕜 Y) y = 0} := by
-      ext y
-      simp only [mem_iInter, mem_ofPred_eq, SetLike.mem_coe, hZ, Subtype.forall]
-    rw [hset]
-    exact isClosed_iInter fun f => isClosed_eq (f : StrongDual 𝕜 Y).continuous continuous_const
-  · intro hfinite
-    have hA := (Subspace.finiteDimensional_quot_dualCoannihilator_iff (W := A)).mp hfinite
-    apply hS
-    exact FiniteDimensional.of_injective ((ContinuousLinearMap.coeLM 𝕜).submoduleMap S)
-      (fun a b hab => Subtype.ext (ContinuousLinearMap.ext fun y =>
-        congrArg (fun p : A => (p : Module.Dual 𝕜 Y) y) hab))
-  · intro g hg
-    apply (le_div_iff₀' hc).mp
-    apply g.opNorm_le_bound (by positivity)
-    intro y
-    refine hd.induction_on y (isClosed_le g.continuous.norm (continuous_const.mul continuous_norm))
-      (fun n => ?_)
-    let m := n + 1
-    let B := (F m).map (restrictDual (W m))
-    have hmap : S.map (restrictDual (W m)) ≤ B := by
-      rw [Submodule.map_iSup]
-      apply iSup_le
-      intro k
-      rcases le_total k m with h | h
-      · exact Submodule.map_mono (hF.monotone h)
-      · induction k, h using Nat.le_induction with
-        | base => exact le_rfl
-        | succ k h ih =>
-          have hker : LinearMap.ker (restrictDual (W k)) ≤
-              LinearMap.ker (restrictDual (W m)) := by
-            intro a ha
-            apply LinearMap.mem_ker.mpr
-            ext w
-            exact congrArg (fun p : Module.Dual 𝕜 (W k) => p ⟨w, hW h w.property⟩)
-              (LinearMap.mem_ker.mp ha)
-          have hker_map := LinearMap.le_ker_iff_map.mp hker
-          exact (Submodule.map_mono (hstep k).2.2.2).trans (by
-            rwa [Submodule.map_sup, hker_map, sup_bot_eq])
-    have hBg : restrictDual (W m) g ∈ B := by
-      have : FiniteDimensional 𝕜 (F m) := (stages m).finite_funcs
-      have : FiniteDimensional 𝕜 B := by dsimp [B]; infer_instance
-      rw [← Subspace.dualCoannihilator_dualAnnihilator_eq (W := B)]
-      apply (Submodule.mem_dualAnnihilator (W := B.dualCoannihilator) _).mpr
-      intro w hw
-      exact hg w ((hZ w).2 (by
-        intro f hf
-        exact (Submodule.mem_dualCoannihilator w).mp hw _
-          (hmap (Submodule.mem_map_of_mem (f := restrictDual (W m)) hf))))
-    obtain ⟨f, hf, hfg⟩ := Submodule.mem_map.mp hBg
-    have hfnorm := (stages m).bound f hf g hfg
-    have hfd : f (d n) = g (d n) :=
-      congrArg (fun p : Module.Dual 𝕜 (W m) => p ⟨d n, (hstep n).2.2.1⟩) hfg
-    rw [← hfd]
-    exact (f.le_opNorm _).trans (mul_le_mul_of_nonneg_right
-      ((le_div_iff₀' hc).2 hfnorm) (norm_nonneg _))
-
-/-- A lower bound on the adjoint forces the closure of the image of the unit ball
-to contain a ball. -/
-private lemma closedBall_subset_closure_image (L : X →L[𝕜] Y)
-    {δ : ℝ} (hL : ∀ g : StrongDual 𝕜 Y, δ * ‖g‖ ≤ ‖g.comp L‖) :
-    Metric.closedBall (0 : Y) δ ⊆ closure (L '' Metric.closedBall (0 : X) 1) := by
-  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
-  let : NormedSpace ℝ Y := NormedSpace.restrictScalars ℝ 𝕜 Y
-  have hc : Convex ℝ (closure (L '' Metric.closedBall (0 : X) 1)) :=
-    ((convex_closedBall (0 : X) 1).linear_image (L.restrictScalars ℝ).toLinearMap).closure
-  intro y hy
-  by_contra hyC
-  obtain ⟨g, u, hu, huy⟩ :=
-    RCLike.geometric_hahn_banach_closed_point (𝕜 := 𝕜) hc isClosed_closure hyC
-  have hunit (x : X) (hx : ‖x‖ ≤ 1) : RCLike.re (g (L x)) < u :=
-    hu _ (subset_closure (mem_image_of_mem L (by simpa [Metric.mem_closedBall, dist_zero_right])))
-  have hu0 : 0 ≤ u := (by simpa using hunit 0 (by simp) : 0 < u).le
-  have hg : ‖g.comp L‖ ≤ u := by
-    apply ContinuousLinearMap.opNorm_le_of_unit_norm hu0
+lemma interp [CompleteSpace X] (F : Submodule 𝕜 V) [FiniteDimensional 𝕜 F]
+    (ι : V →L[𝕜] StrongDual 𝕜 X) (hinj : ∀ v ∈ F, ι v = 0 → v = 0)
+    (ψ : V →L[𝕜] 𝕜) (M : ℝ) (hM : 0 < M) (h : ∀ v ∈ F, ‖ψ v‖ ≤ M * ‖ι v‖) :
+    ∃ x : X, (∀ v ∈ F, ι v x = ψ v) ∧ ‖x‖ ≤ 2 * M := by
+  let R : X →L[𝕜] StrongDual 𝕜 F := (ι.comp F.subtypeL).flip
+  have hR : ∀ x (v : F), R x v = ι v x := fun x v => rfl
+  let φ : StrongDual 𝕜 F := ψ.comp F.subtypeL
+  have hsurj : Function.Surjective R := by
+    refine (LinearMap.range_eq_top (f := (R : X →ₗ[𝕜] StrongDual 𝕜 F))).mp ?_
+    by_contra hne
+    obtain ⟨g, hg0, hgk⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr hne)
+    obtain ⟨e₀, he₀⟩ := refl_helper F g
+    have hz : ι e₀ = 0 := by
+      ext x
+      have : g (R x) = 0 := hgk ⟨x, rfl⟩
+      rw [he₀, hR] at this
+      simpa using this
+    have : e₀ = 0 := Subtype.ext (hinj _ e₀.2 hz)
+    apply hg0
+    ext ψ'
+    simp [he₀, this]
+  have hopen : IsOpen (R '' Metric.ball (0:X) (2 * M)) := R.isOpenMap hsurj _ Metric.isOpen_ball
+  have hconv : Convex ℝ (R '' Metric.ball (0:X) (2 * M)) := by
+    let _ : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+    refine (convex_ball (0:X) (2 * M)).is_linear_image (f := R) ⟨fun a b => map_add R a b, fun t a => ?_⟩
+    ext v
+    rw [smul_apply, hR, hR, RCLike.real_smul_eq_coe_smul (K := 𝕜) t a, map_smul,
+      RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+  by_cases hφ : φ ∈ R '' Metric.ball (0:X) (2 * M)
+  · obtain ⟨x, hx, hxφ⟩ := hφ
+    refine ⟨x, fun v hv => ?_, ?_⟩
+    · have := congrArg (fun G => G ⟨v, hv⟩) hxφ
+      simpa [hR, φ] using this
+    · have := mem_ball_zero_iff.mp hx
+      linarith
+  exfalso
+  obtain ⟨f, hf⟩ := RCLike.geometric_hahn_banach_open_point (𝕜 := 𝕜) hconv hopen hφ
+  obtain ⟨e₀, he₀⟩ := refl_helper F f.toLinearMap
+  have hfe : ∀ G, f G = G e₀ := fun G => he₀ G
+  have key : ∀ x : X, ‖x‖ < 2 * M → RCLike.re (ι e₀ x) < RCLike.re (ψ e₀) := by
     intro x hx
-    let v := g (L x)
-    change ‖v‖ ≤ u
-    by_cases hv : v = 0
-    · simpa [hv] using hu0
-    let a : 𝕜 := (‖v‖ : 𝕜) / v
-    have ha : ‖a‖ = 1 := by
-      rw [norm_div, RCLike.norm_ofReal, abs_of_nonneg (norm_nonneg v),
-        div_self (norm_pos_iff.mpr hv).ne']
-    have h := hunit (a • x) (by simp [norm_smul, ha, hx])
-    rw [map_smul, map_smul, smul_eq_mul] at h
-    change RCLike.re (a * v) < u at h
-    dsimp [a] at h
-    rw [div_mul_cancel₀ _ hv, RCLike.ofReal_re] at h
-    exact h.le
-  have hy' : ‖y‖ ≤ δ := by simpa [Metric.mem_closedBall, dist_zero_right] using hy
-  have hgy : RCLike.re (g y) ≤ u := calc
-    RCLike.re (g y) ≤ ‖g y‖ := RCLike.re_le_norm _
-    _ ≤ ‖g‖ * ‖y‖ := g.le_opNorm y
-    _ ≤ ‖g‖ * δ := mul_le_mul_of_nonneg_left hy' (norm_nonneg g)
-    _ = δ * ‖g‖ := mul_comm _ _
-    _ ≤ ‖g.comp L‖ := hL g
-    _ ≤ u := hg
-  exact (not_lt_of_ge hgy) huy
+    have := hf (R x) ⟨x, mem_ball_zero_iff.mpr hx, rfl⟩
+    rw [hfe, hfe] at this
+    simpa [hR, φ] using this
+  set s0 := RCLike.re (ψ (e₀ : V)) with hs0
+  have hs0pos : 0 < s0 := by
+    have := key 0 (by simp; linarith)
+    simpa using this
+  have hs0le : s0 ≤ M * ‖ι e₀‖ := (RCLike.re_le_norm _).trans (h _ e₀.2)
+  have hιpos : 0 < ‖ι e₀‖ := by
+    by_contra hh
+    push Not at hh
+    nlinarith [norm_nonneg (ι e₀)]
+  have hr : s0 / (2 * M) < ‖ι e₀‖ := by
+    rw [div_lt_iff₀ (by positivity)]
+    nlinarith
+  obtain ⟨x₁, hx₁, hlt⟩ := (ι e₀).exists_lt_apply_of_lt_opNorm hr
+  set a := ι e₀ x₁ with ha
+  have hapos : 0 < ‖a‖ := lt_of_le_of_lt (by positivity) hlt
+  let x₂ : X := ((2 * M : ℝ) : 𝕜) • ((starRingEnd 𝕜 a) / ((‖a‖ : ℝ) : 𝕜)) • x₁
+  have hx₂ : ‖x₂‖ < 2 * M := by
+    simp only [x₂, norm_smul, norm_div, RCLike.norm_conj, RCLike.norm_ofReal]
+    rw [abs_of_pos hapos, abs_of_pos (by positivity : (0:ℝ) < 2 * M), div_self hapos.ne', one_mul]
+    nlinarith
+  have hval : ι e₀ x₂ = (((2 * M) * ‖a‖ : ℝ) : 𝕜) := by
+    simp only [x₂, map_smul, smul_eq_mul, ← ha]
+    have hane : ((‖a‖ : ℝ) : 𝕜) ≠ 0 := by exact_mod_cast hapos.ne'
+    rw [div_mul_eq_mul_div, RCLike.conj_mul]
+    field_simp
+    push_cast
+    ring
+  have := key x₂ hx₂
+  rw [hval, RCLike.ofReal_re] at this
+  rw [div_lt_iff₀ (by positivity)] at hlt
+  nlinarith
 
-private lemma approx_preimage (L : X →L[𝕜] Y) {δ : ℝ} (hδ : 0 < δ)
-    (hball : Metric.closedBall (0 : Y) δ ⊆ closure (L '' Metric.closedBall (0 : X) 1))
-    (y : Y) : ∃ x : X, ‖x‖ ≤ ‖y‖ / δ ∧ ‖y - L x‖ ≤ (1 / 2 : ℝ) * ‖y‖ := by
-  by_cases hy : y = 0
-  · exact ⟨0, by simp [hy], by simp [hy]⟩
-  have hyn : 0 < ‖y‖ := norm_pos_iff.mpr hy
-  let r : ℝ := ‖y‖ / δ
-  have hr : 0 < r := div_pos hyn hδ
-  let a : 𝕜 := (r : 𝕜)
-  have ha : ‖a‖ = r := by rw [RCLike.norm_ofReal, abs_of_pos hr]
-  have ha0 : a ≠ 0 := by
-    intro h
-    exact hr.ne' (by simpa [h] using ha.symm)
-  let z := a⁻¹ • y
-  have hz : z ∈ Metric.closedBall (0 : Y) δ := by
-    rw [Metric.mem_closedBall, dist_zero_right, norm_smul, norm_inv, ha,
-      ← div_eq_inv_mul, div_le_iff₀ hr]
-    rw [mul_comm δ r]
-    exact (div_mul_cancel₀ _ hδ.ne').symm.le
-  obtain ⟨_, ⟨x, hx, rfl⟩, hdist⟩ := Metric.mem_closure_iff.mp (hball hz) (δ / 2) (by positivity)
-  have hx' : ‖x‖ ≤ 1 := by simpa [Metric.mem_closedBall, dist_zero_right] using hx
-  refine ⟨a • x, ?_, ?_⟩
-  · rw [norm_smul, ha]
-    exact mul_le_of_le_one_right hr.le hx'
-  have hscale : a • z = y := smul_inv_smul₀ ha0 y
-  calc
-    ‖y - L (a • x)‖ = r * ‖z - L x‖ := by
-      rw [map_smul, ← hscale, ← smul_sub, norm_smul, ha]
-    _ ≤ r * (δ / 2) := mul_le_mul_of_nonneg_left (by simpa [dist_eq_norm] using hdist.le) hr.le
-    _ = (1 / 2 : ℝ) * ‖y‖ := by dsimp [r]; field_simp
 
-/-- Successively approximating the residuals gives a summable series of preimages. -/
-private lemma surjective_of_approx_preimages [CompleteSpace X] (L : X →L[𝕜] Y)
-    {δ : ℝ} (hδ : 0 < δ)
-    (happ : ∀ y : Y, ∃ x : X, ‖x‖ ≤ ‖y‖ / δ ∧ ‖y - L x‖ ≤ (1 / 2 : ℝ) * ‖y‖) :
-    Function.Surjective L := by
-  classical
-  choose pre hpre herr using happ
-  intro y
-  let r : ℕ → Y := Nat.rec y (fun _ z => z - L (pre z))
-  have hr (n : ℕ) : ‖r n‖ ≤ (1 / 2 : ℝ) ^ n * ‖y‖ := by
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+
+lemma iterate_surj [CompleteSpace X] (T : X →L[𝕜] Y) (Z : Submodule 𝕜 Y) (hZ : IsClosed (Z : Set Y))
+    (C : ℝ) (hC : 0 ≤ C)
+    (happ : ∀ u : Y, ∃ x : X, ‖x‖ ≤ C * ‖u‖ ∧ ∃ r : Y, ‖r‖ ≤ ‖u‖ / 2 ∧ u - T x - r ∈ Z) :
+    ∀ u : Y, ∃ x : X, u - T x ∈ Z := by
+  choose gx hgx gr hgr hgz using happ
+  intro u
+  let r : ℕ → Y := fun n => Nat.rec u (fun _ v => gr v) n
+  have hr0 : r 0 = u := rfl
+  have hrs : ∀ n, r (n + 1) = gr (r n) := fun n => rfl
+  let xs : ℕ → X := fun n => gx (r n)
+  have hrn : ∀ n, ‖r n‖ ≤ ‖u‖ * (1 / 2) ^ n := by
+    intro n
     induction n with
-    | zero => simp [r]
+    | zero => simp [hr0]
     | succ n ih =>
-      change ‖r n - L (pre (r n))‖ ≤ _
-      refine (herr _).trans ?_
-      calc
-        (1 / 2 : ℝ) * ‖r n‖ ≤ (1 / 2 : ℝ) * ((1 / 2 : ℝ) ^ n * ‖y‖) :=
-          mul_le_mul_of_nonneg_left ih (by norm_num)
-        _ = _ := by rw [pow_succ']; ring
-  have hhalf : ‖(1 / 2 : ℝ)‖ < 1 := by norm_num
-  have hs : Summable (fun n : ℕ => (1 / 2 : ℝ) ^ n * (‖y‖ / δ)) :=
-    (summable_geometric_of_norm_lt_one hhalf).mul_right _
-  have hsum : Summable (fun n => pre (r n)) := .of_norm_bounded hs fun n =>
-    (hpre _).trans (by rw [← mul_div_assoc]; exact div_le_div_of_nonneg_right (hr n) hδ.le)
-  refine ⟨∑' n, pre (r n), ?_⟩
-  have ht : Filter.Tendsto (fun n => L (∑ i ∈ Finset.range n, pre (r i))) Filter.atTop
-      (𝓝 (L (∑' n, pre (r n)))) :=
-    (L.continuous.tendsto _).comp hsum.hasSum.tendsto_sum_nat
-  have htel (n : ℕ) : L (∑ i ∈ Finset.range n, pre (r i)) = y - r n := by
+      rw [hrs, pow_succ]
+      have := hgr (r n)
+      nlinarith
+  have hxn : ∀ n, ‖xs n‖ ≤ C * ‖u‖ * (1 / 2) ^ n := by
+    intro n
+    have := hgx (r n)
+    have := hrn n
+    calc ‖xs n‖ ≤ C * ‖r n‖ := hgx (r n)
+      _ ≤ C * (‖u‖ * (1 / 2) ^ n) := by gcongr
+      _ = _ := by ring
+  have hsum : Summable xs :=
+    Summable.of_norm_bounded ((summable_geometric_two).mul_left (C * ‖u‖)) hxn
+  have hpart : ∀ n, u - T (∑ i ∈ Finset.range n, xs i) - r n ∈ Z := by
+    intro n
     induction n with
-    | zero => simp [r]
+    | zero => simp [hr0]
     | succ n ih =>
-      rw [Finset.sum_range_succ, map_add, ih]
-      change y - r n + L (pre (r n)) = y - (r n - L (pre (r n)))
-      abel
-  have hlimr : Filter.Tendsto r Filter.atTop (𝓝 0) := by
-    apply tendsto_zero_iff_norm_tendsto_zero.mpr
-    apply squeeze_zero (fun n => norm_nonneg (r n)) hr
-    simpa only [zero_mul] using
-      (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hhalf).mul_const ‖y‖
-  have hlim : Filter.Tendsto (fun n => y - r n) Filter.atTop (𝓝 y) := by
-    simpa only [sub_zero] using tendsto_const_nhds.sub hlimr
-  exact tendsto_nhds_unique ht (hlim.congr fun n => (htel n).symm)
+      have h2 := hgz (r n)
+      have : u - T (∑ i ∈ Finset.range (n + 1), xs i) - r (n + 1) =
+          (u - T (∑ i ∈ Finset.range n, xs i) - r n) + (r n - T (xs n) - gr (r n)) := by
+        rw [Finset.sum_range_succ, map_add, hrs]; abel
+      rw [this]
+      exact Z.add_mem ih h2
+  refine ⟨∑' i, xs i, ?_⟩
+  have ht1 : Filter.Tendsto (fun n => ∑ i ∈ Finset.range n, xs i) Filter.atTop (nhds (∑' i, xs i)) :=
+    hsum.hasSum.tendsto_sum_nat
+  have ht2 : Filter.Tendsto r Filter.atTop (nhds 0) := by
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    refine squeeze_zero (fun n => norm_nonneg _) hrn ?_
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0:ℝ) ≤ 1 / 2)
+      (by norm_num)).const_mul ‖u‖
+  have ht : Filter.Tendsto (fun n => u - T (∑ i ∈ Finset.range n, xs i) - r n) Filter.atTop
+      (nhds (u - T (∑' i, xs i) - 0)) :=
+    (tendsto_const_nhds.sub ((T.continuous.tendsto _).comp ht1)).sub ht2
+  rw [sub_zero] at ht
+  exact hZ.mem_of_tendsto ht (Filter.Eventually.of_forall hpart)
 
-end OMA.S_mo_98449
+lemma exists_new (W : Submodule 𝕜 (StrongDual 𝕜 Y)) (hW : ¬ FiniteDimensional 𝕜 W)
+    (G : Submodule 𝕜 (Module.Dual 𝕜 Y)) [FiniteDimensional 𝕜 G] (S : Set Y) (hS : S.Finite) :
+    ∃ w ∈ W, (w : Module.Dual 𝕜 Y) ∉ G ∧ ∀ q ∈ S, w q = 0 := by
+  have : Finite S := hS.to_subtype
+  by_contra hne
+  push Not at hne
+  apply hW
+  let L : W →ₗ[𝕜] (S → 𝕜) :=
+    { toFun := fun w q => (w : StrongDual 𝕜 Y) q
+      map_add' := fun a b => by ext q; simp
+      map_smul' := fun c a => by ext q; simp }
+  have hker : ∀ w ∈ LinearMap.ker L, ((w : StrongDual 𝕜 Y) : Module.Dual 𝕜 Y) ∈ G := by
+    intro w hw
+    by_contra hG
+    obtain ⟨q, hq, hq0⟩ := hne w w.2 hG
+    have : L w ⟨q, hq⟩ = 0 := by rw [LinearMap.mem_ker.mp hw]; rfl
+    exact hq0 this
+  let f : LinearMap.ker L →ₗ[𝕜] G :=
+    LinearMap.codRestrict G
+      ((ContinuousLinearMap.coeLM 𝕜 : StrongDual 𝕜 Y →ₗ[𝕜] Module.Dual 𝕜 Y) ∘ₗ W.subtype ∘ₗ
+        (LinearMap.ker L).subtype) (fun w => hker w w.2)
+  have hf : Function.Injective f := by
+    intro a b hab
+    have := congrArg (fun g : G => (g : Module.Dual 𝕜 Y)) hab
+    simp only [f] at this
+    exact Subtype.ext (Subtype.ext (ContinuousLinearMap.coe_injective this))
+  have h1 : Module.rank 𝕜 (LinearMap.ker L) < Cardinal.aleph0 :=
+    lt_of_le_of_lt (LinearMap.rank_le_of_injective f hf) (Module.rank_lt_aleph0 _ _)
+  have h2 : Module.rank 𝕜 (LinearMap.range L) < Cardinal.aleph0 :=
+    lt_of_le_of_lt (Submodule.rank_le _) (Module.rank_lt_aleph0 _ _)
+  have hsum := Cardinal.add_lt_aleph0 h2 h1
+  have h3 := LinearMap.rank_range_add_rank_ker (R := 𝕜) (M := ↥W) (M₁ := ↑S → 𝕜) L
+  have : Module.Free 𝕜 W := Module.Free.of_divisionRing 𝕜 W
+  exact Module.rank_lt_aleph0_iff.mp (lt_of_eq_of_lt h3.symm hsum)
 
-open OMA.S_mo_98449
+noncomputable def build {α : Type*} (step : (n : ℕ) → (Fin n → α) → α) (n : ℕ) : α :=
+  step n (fun i => build step i)
+termination_by n
+decreasing_by exact i.2
+
+lemma build_eq {α : Type*} (step : (n : ℕ) → (Fin n → α) → α) (n : ℕ) :
+    build step n = step n (fun i => build step i) := by
+  rw [build]
+
+lemma chain_bound (D : Submodule 𝕜 (Module.Dual 𝕜 Y)) [Module.Finite 𝕜 D]
+    (v : ℕ → Module.Dual 𝕜 Y) (hvD : ∀ n, v n ∈ D)
+    (hv : ∀ n, v n ∉ Submodule.span 𝕜 (Set.range fun i : Fin n => v i)) : False := by
+  let G : ℕ → Submodule 𝕜 (Module.Dual 𝕜 Y) := fun n => Submodule.span 𝕜 (Set.range fun i : Fin n => v i)
+  have hGD : ∀ n, G n ≤ D := fun n => Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact hvD i)
+  have hrank : ∀ n, n ≤ Module.finrank 𝕜 (G n) := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have hle : G n ≤ G (n + 1) := Submodule.span_mono (by
+        rintro _ ⟨i, rfl⟩; exact ⟨i.castSucc, rfl⟩)
+      have hmem : v n ∈ G (n + 1) := Submodule.subset_span ⟨Fin.last n, rfl⟩
+      have hlt : G n < G (n + 1) := lt_of_le_of_ne hle (fun h => hv n (by rw [← h] at hmem; exact hmem))
+      have : FiniteDimensional 𝕜 (G (n + 1)) :=
+        FiniteDimensional.span_of_finite 𝕜 (Set.finite_range _)
+      have := Submodule.finrank_lt_finrank_of_lt hlt
+      omega
+  have h1 := hrank (Module.finrank 𝕜 D + 1)
+  have h2 := Submodule.finrank_mono (hGD (Module.finrank 𝕜 D + 1))
+  omega
+
+lemma adj_apply (T : X →L[𝕜] Y) (w : StrongDual 𝕜 Y) (x : X) :
+    OMA.S_mo_98449.banachAdjoint T w x = w (T x) := rfl
+
+lemma exists_x [CompleteSpace X] (T : X →L[𝕜] Y) (W : Submodule 𝕜 (StrongDual 𝕜 Y)) (c : ℝ) (hc : 0 < c)
+    (hb : ∀ z : W, c * ‖(z : StrongDual 𝕜 Y)‖ ≤ ‖OMA.S_mo_98449.banachAdjoint T z‖)
+    (n : ℕ) (ws : Fin n → StrongDual 𝕜 Y) (hws : ∀ i, ws i ∈ W) (u : Y) :
+    ∃ x : X, ‖x‖ ≤ 2 / c * ‖u‖ ∧ ∀ i, ws i (T x) = ws i u := by
+  by_cases hu : u = 0
+  · exact ⟨0, by simp [hu], fun i => by simp [hu]⟩
+  have hupos : 0 < ‖u‖ := norm_pos_iff.mpr hu
+  let F : Submodule 𝕜 (StrongDual 𝕜 Y) := Submodule.span 𝕜 (Set.range ws)
+  have hFW : F ≤ W := Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact hws i)
+  have : FiniteDimensional 𝕜 F := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range _)
+  have hbv : ∀ v ∈ F, c * ‖v‖ ≤ ‖OMA.S_mo_98449.banachAdjoint T v‖ := fun v hv => hb ⟨v, hFW hv⟩
+  obtain ⟨x, hx, hxn⟩ := interp F (OMA.S_mo_98449.banachAdjoint T)
+    (fun v hv h0 => by
+      have := hbv v hv
+      rw [h0, norm_zero] at this
+      exact norm_le_zero_iff.mp (by nlinarith [norm_nonneg v]))
+    (ContinuousLinearMap.apply 𝕜 𝕜 u) (‖u‖ / c) (by positivity)
+    (fun v hv => by
+      have := hbv v hv
+      rw [ContinuousLinearMap.apply_apply]
+      calc ‖v u‖ ≤ ‖v‖ * ‖u‖ := v.le_opNorm u
+        _ ≤ ‖u‖ / c * ‖OMA.S_mo_98449.banachAdjoint T v‖ := by
+          rw [div_mul_eq_mul_div, le_div_iff₀ hc]; nlinarith [norm_nonneg u])
+  refine ⟨x, by convert hxn using 1; ring, fun i => ?_⟩
+  have := hx (ws i) (Submodule.subset_span ⟨i, rfl⟩)
+  rwa [adj_apply, ContinuousLinearMap.apply_apply] at this
+
+theorem main_aux [CompleteSpace X] [TopologicalSpace.SeparableSpace Y] (T : X →L[𝕜] Y)
+    (hT : OMA.S_mo_98449.StrictlyCosingular T) :
+    OMA.S_mo_98449.StrictlySingular (OMA.S_mo_98449.banachAdjoint T) := by
+  intro W _hWc hWfin ⟨c, hc, hb⟩
+  obtain ⟨y, hy⟩ := TopologicalSpace.exists_dense_seq Y
+  set K : ℝ := 2 / c with hK
+  have hKpos : 0 ≤ K := by positivity
+  have hxs : ∀ (n : ℕ) (prev : Fin n → StrongDual 𝕜 Y × X), ∃ x : X, (∀ i, (prev i).1 ∈ W) →
+      ‖x‖ ≤ K * ‖y n‖ ∧ ∀ i, (prev i).1 (T x) = (prev i).1 (y n) := by
+    intro n prev
+    by_cases h : ∀ i, (prev i).1 ∈ W
+    · obtain ⟨x, hx⟩ := exists_x T W c hc hb n (fun i => (prev i).1) h (y n)
+      exact ⟨x, fun _ => hx⟩
+    · exact ⟨0, fun h' => absurd h' h⟩
+  choose xsel hxsel using hxs
+  have hws : ∀ (n : ℕ) (prev : Fin n → StrongDual 𝕜 Y × X), ∃ w : StrongDual 𝕜 Y, w ∈ W ∧
+      (w : Module.Dual 𝕜 Y) ∉ Submodule.span 𝕜 (Set.range fun i : Fin n => ((prev i).1 : Module.Dual 𝕜 Y)) ∧
+      ∀ q ∈ insert (y n - T (xsel n prev)) (Set.range fun i : Fin n => y i - T (prev i).2), w q = 0 := by
+    intro n prev
+    have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range fun i : Fin n => ((prev i).1 : Module.Dual 𝕜 Y))) :=
+      FiniteDimensional.span_of_finite 𝕜 (Set.finite_range _)
+    exact exists_new W hWfin _ _ ((Set.finite_range _).insert _)
+  choose wsel hwsel using hws
+  let a : ℕ → StrongDual 𝕜 Y × X := build (fun n prev => (wsel n prev, xsel n prev))
+  have ha : ∀ n, a n = (wsel n (fun i => a i), xsel n (fun i => a i)) := fun n =>
+    build_eq (fun n prev => (wsel n prev, xsel n prev)) n
+  have hP : ∀ n, (a n).1 ∈ W ∧
+      ((a n).1 : Module.Dual 𝕜 Y) ∉ Submodule.span 𝕜 (Set.range fun i : Fin n => ((a i).1 : Module.Dual 𝕜 Y)) ∧
+      ‖(a n).2‖ ≤ K * ‖y n‖ ∧ (∀ i : Fin n, (a i).1 (T (a n).2) = (a i).1 (y n)) ∧
+      ∀ q ∈ insert (y n - T (a n).2) (Set.range fun i : Fin n => y i - T (a i).2), (a n).1 q = 0 := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n IH =>
+    have hxspec := hxsel n (fun i => a i) (fun i => (IH i i.2).1)
+    have hwspec := hwsel n (fun i => a i)
+    rw [ha n]
+    exact ⟨hwspec.1, hwspec.2.1, hxspec.1, hxspec.2, hwspec.2.2⟩
+  have hZmem : ∀ k i, (a i).1 (y k - T (a k).2) = 0 := by
+    intro k i
+    rcases lt_trichotomy i k with h | h | h
+    · rw [map_sub, (hP k).2.2.2.1 ⟨i, h⟩, sub_self]
+    · subst h; exact (hP i).2.2.2.2 _ (Set.mem_insert _ _)
+    · exact (hP i).2.2.2.2 _ (Set.mem_insert_of_mem _ ⟨⟨k, h⟩, rfl⟩)
+  let Z : Submodule 𝕜 Y := ⨅ i, LinearMap.ker ((a i).1 : Y →ₗ[𝕜] 𝕜)
+  have hZset : (Z : Set Y) = ⋂ i, {v | (a i).1 v = 0} := by
+    ext v; simp [Z]
+  have hZc : IsClosed (Z : Set Y) := by
+    rw [hZset]; exact isClosed_iInter fun i => isClosed_eq (a i).1.continuous continuous_const
+  have hmemZ : ∀ v, v ∈ Z ↔ ∀ i, (a i).1 v = 0 := by
+    intro v; simp [Z, Submodule.mem_iInf]
+  have hZfin : ¬ FiniteDimensional 𝕜 (Y ⧸ Z) := by
+    intro hfd
+    have : Module.Finite 𝕜 Z.dualAnnihilator := Module.Finite.equiv Z.dualQuotEquivDualAnnihilator
+    refine chain_bound Z.dualAnnihilator (fun n => ((a n).1 : Module.Dual 𝕜 Y)) (fun n => ?_)
+      (fun n => (hP n).2.1)
+    rw [Submodule.mem_dualAnnihilator]
+    intro v hv
+    exact (hmemZ v).mp hv n
+  apply hT Z hZc hZfin
+  have hall := iterate_surj T Z hZc (2 * K) (by positivity) (fun u => by
+    by_cases hu : u = 0
+    · exact ⟨0, by simp [hu], 0, by simp [hu], by simp [hu]⟩
+    have hupos : 0 < ‖u‖ := norm_pos_iff.mpr hu
+    obtain ⟨k, hk⟩ := Metric.denseRange_iff.mp hy u (‖u‖ / 2) (by positivity)
+    refine ⟨(a k).2, ?_, u - y k, ?_, ?_⟩
+    · have h1 := (hP k).2.2.1
+      have h2 : ‖y k‖ ≤ ‖u‖ + ‖u‖ / 2 := by
+        have := norm_sub_norm_le (y k) u
+        rw [dist_eq_norm] at hk
+        rw [norm_sub_rev] at hk
+        linarith
+      calc ‖(a k).2‖ ≤ K * ‖y k‖ := h1
+        _ ≤ K * (‖u‖ + ‖u‖ / 2) := by gcongr
+        _ ≤ 2 * K * ‖u‖ := by nlinarith
+    · rw [← dist_eq_norm]; exact hk.le
+    · have : u - T (a k).2 - (u - y k) = y k - T (a k).2 := by abel
+      rw [this, hmemZ]
+      exact fun i => hZmem k i)
+  intro q
+  obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective Z q
+  obtain ⟨x, hx⟩ := hall u
+  refine ⟨x, ?_⟩
+  show Submodule.Quotient.mk (T x) = Submodule.Quotient.mk u
+  rw [Submodule.Quotient.eq]
+  have := Z.neg_mem hx
+  rwa [neg_sub] at this
+
+end OMA.Aux
 
 theorem OMA.solution : type_of% @OMA.S_mo_98449.main := by
-  classical
-  intro 𝕜 _ X Y _ _ _ _ _ _ _ _ _ _ T hT E _ hE
-  rintro ⟨c, hc, hbound⟩
-  obtain ⟨Z, hZ, hZinf, hZbound⟩ :=
-    quotient_annihilator_bound T E hE hc (fun f hf => hbound ⟨f, hf⟩)
-  have := hZ
-  let L : X →L[𝕜] Y ⧸ Z := Z.mkQL.comp T
-  apply hT Z hZ hZinf
-  apply surjective_of_approx_preimages L (δ := c / 4) (by positivity)
-  apply approx_preimage L (by positivity)
-  apply closedBall_subset_closure_image L
-  intro g
-  let f : StrongDual 𝕜 Y := g.comp Z.mkQL
-  have hf : ∀ y ∈ Z, f y = 0 := by
-    intro y hy
-    change g (Z.mkQ y) = 0
-    rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero Z).mpr hy, map_zero]
-  have hnorm : ‖g‖ ≤ 2 * ‖f‖ := by
-    apply g.opNorm_le_of_unit_norm (by positivity)
-    intro z hz
-    obtain ⟨y, hy, hny⟩ := Submodule.Quotient.norm_mk_lt z (ε := 1) (by norm_num)
-    have heq : f y = g z := congrArg g hy
-    rw [← heq]
-    calc
-      ‖f y‖ ≤ ‖f‖ * ‖y‖ := f.le_opNorm y
-      _ ≤ 2 * ‖f‖ := by
-        rw [mul_comm 2]
-        exact mul_le_mul_of_nonneg_left (by linarith) (norm_nonneg f)
-  have hb : c * ‖f‖ ≤ 2 * ‖g.comp L‖ := hZbound f hf
-  have h := mul_le_mul_of_nonneg_left hnorm hc.le
-  linarith
+  intro 𝕜 _ X Y _ _ _ _ _ _ _ _ _ _ T hT
+  exact OMA.Aux.main_aux T hT
