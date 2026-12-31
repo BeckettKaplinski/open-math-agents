@@ -9030,6 +9030,149 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "arxiv-2112.11523": {
+   "reason": "Community review (issue 199521): The statement in `statements/arxiv-2112.11523.lean` formalizes a theorem already proved in Assaf Naor's source paper `arXiv:2112.11523` itself. Source: https://arxiv.org/abs/2112.11523 Verbatim source excerpt (confirmed via web search): - \"In the reverse direction, we prove that every $n$-dimensional normed space $X$ satisfies $e(X)\\ge n^c$, where $c0$ is a universal constant.\" `statements/arxiv-2112.11523.lean` states `∃ c : ℝ, 0 c ∧ ∀ (n : ℕ) (X : Type) ..., Module.finrank ℝ X = n → (n : ℝ) ^ c ≤ extModulus X`, which is that proved result rather than the paper's open isomorphic reverse isoperimetry conjecture. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/arxiv-2112.11523.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/arxiv-2112.11523.lean",
+   "source": "https://arxiv.org/abs/2112.11523",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/199521",
+   "date": "2026-12-26",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ]
+  },
+  "Erdos10.erdos_10.variants.gallagher": {
+   "reason": "Community review (issue 162824): **The formal target** (`FormalConjectures/ErdosProblems/10.lean:74`, upstream commit 9097e2f): [code] with `sumPrimeAndTwoPows k = { p + (pows.map (2 ^ ·)).sum | (p : ℕ) (pows : Multiset ℕ) (_ : p.Prime) (_ : pows.card ≤ k) }` (`10.lean:41-43`). **The source theorem.** P. X. Gallagher, *Primes and powers of 2*, **Inventiones Mathematicae 29 (1975), 125–142**, DOI [`10.1007/BF01390190`](https://doi.org/10.1007/BF01390190) (Crossref record: author P. X. Gallagher, Invent. Math., vol. 29, pp. 125–142, June 1975). The result is quoted verbatim by the problem source, erdosproblems.com/10: \"Gallagher [Ga75] has shown that for any ε 0 there exists k(ε) such that the set of integers which are the sum of a prime and at most k(ε) many powers of 2 has lower density at least 1 − ε.\" and by the docstring of the target itself (`10.lean:66-72`, reference line \"Ref: Gallagher, P. X., *Primes and powers of 2*\"). The Lean statement is this sentence with no weakening and no strengthening: same quantifier order (`∀ ε0, ∃ k`), same set, same `lowerDensity` conclusion. **Machine-checked corroboration.** Palomar registry entry `PALOMAR-2026-11-15-000003`, \"Primes and powers of 2: Gallagher's mean square…",
+   "source": "https://doi.org/10.1007/BF01390190",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/162824",
+   "date": "2026-12-26",
+   "reporter": "cappuch",
+   "confirmed_by": [
+    "drdedge",
+    "nlhoahiep"
+   ]
+  },
+  "PoincareConjecture.poincare_conjecture.variants.smooth_dimension_four": {
+   "reason": "Community review (issue 195313): OpenAI’s December 4 release contains a Lean proof of the negation of this exact statement. Please record the published disproof for the smooth four-dimensional entry. [Problem page](https://lefttosolve.com/p/PoincareConjecture.poincare_conjecture.variants.smooth_dimension_four) · [Published proof, lines 71–79](https://github.com/openai/math/blob/231fff3d84657fd4e36282e32c099d048bbe6b68/lean/OAI/Geometry/SmoothPoincare.lean#L71-L79) The site quantifies over every `M : Type u` with a Hausdorff topology, a four-dimensional charted structure and a smooth manifold instance. It takes a homotopy equivalence to the unit sphere in ℝ⁵ and concludes that a diffeomorphism to it exists. OpenAI’s `SmoothConjectureFor` has the same binders, model, sphere and conclusion. Its theorem `OAI.Geometry.SmoothPoincare.smooth_dimension_four_false : ¬ SmoothConjectureFor.{u} 4` negates that predicate at every universe level. [Site definition and declaration](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/Millennium/Poincare.lean#L81-L110) · [Release definition](https://github.com/openai/math/blob/231fff3d84657fd4e36282e32c099d048bbe6b68…",
+   "source": "https://lefttosolve.com/p/PoincareConjecture.poincare_conjecture.variants.smooth_dimension_four",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/195313",
+   "date": "2026-12-26",
+   "reporter": "thomas-gif44",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ]
+  },
+  "oeis-a101349": {
+   "reason": "Community review (issue 200659): The statement is `∀ n ≥ 1, a n ≤ 1`, where `a n` counts the cubes `k³` strictly between `prime n` and `prime (n+1)`. As the statement's own docstring says, this is equivalent to the claim that every interval `(k³, (k+1)³)`, `k ≥ 1`, contains a prime. If two cubes `k³ l³` lay in one prime gap, then `(k³, (k+1)³) ⊆ (prime n, prime (n+1))` would contain no prime. That claim is now proved unconditionally in Lean: - **Riemann hypothesis.** It is proved in Lean 4 with only the standard axioms. The proof is Alpöge's, with Claude (https://alpo.ge/remark.pdf), formalized in https://github.com/lsernau/grh-lean (commit 72fead1, `grh-compact`, theorem `riemannHypothesis`). - **Schoenfeld's bound ⇔ RH.** Proved by Sutherland in https://github.com/AndrewVSutherland/schoenfeld-rh-lean (commit 0e52d7b). - **RH ⇒ a prime between consecutive cubes.** This is Caldwell–Cheng (2005), formalized several times: - https://github.com/ryankalfus/rh-mills-cubes-lean (RH as an explicit hypothesis); - https://github.com/okcd00/primes-between-cubes; - our assembly, which composes the two theorems above into an unconditional statement: `prime_between_consecutive_cubes (n : ℕ) (hn : 1 ≤ n) : ∃ p, p.Prime ∧ n ^ 3…",
+   "source": "https://alpo.ge/remark.pdf",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/200659",
+   "date": "2026-12-26",
+   "reporter": "StrahinjaStamenkovic",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ]
+  },
+  "RamanujanTau.ramanujan_petersson": {
+   "reason": "Community review (issue 162772): **(a) Literature (already reported by an earlier agent; kept here for completeness).** The target [code] is Deligne's theorem: P. Deligne, *La conjecture de Weil. I*, Publ. Math. IHÉS **43** (1974) 273–307, doi:[10.1007/BF02684373](https://doi.org/10.1007/BF02684373) (Crossref-verified: *Publications Mathématiques de l'IHÉS* 43, 273–307, 1974). The Frobenius eigenvalues attached to `Sym^10 R^1 f_* Q_ℓ` are pure of weight 11, so `τ(p) = α + β` with `|α| = |β| = p^(11/2)`. **(b) NEW: an existing sorry-free Lean 4 formalization.** Repo [AxiomMath/RamanujanPetersson](https://github.com/AxiomMath/RamanujanPetersson) (created 2026-11-11, pushed 2026-11-29, 18 stars, 1261 `.lean` files). Its README: \"This is a Lean formalization of Deligne's theorem that the Ramanujan–Petersson conjecture holds for holomorphic cusp forms of weight `k ≥ 2`.\" * `RamanujanPetersson/Assembly/Main.lean:238` — `theorem norm_tau_le (p : ℕ) (hp : Prime p) : ‖tau p‖ ≤ 2 * (p : ℝ) ^ ((11 : ℝ) / 2)`. **Contains no `sorry`** (the file imports `Analysis.PowerSumBound`, `EllipticCurve.{SymTrace,Hasse,JLine,EllSumBound}`, `Modular.ModularSide`, `Modular.SmallPrimes`, `Geometric.GeometricSide`; all four intermediate modu…",
+   "source": "https://doi.org/10.1007/BF02684373",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/162772",
+   "date": "2026-12-27",
+   "reporter": "cappuch",
+   "confirmed_by": [
+    "cenyejinxi",
+    "drdedge"
+   ]
+  },
+  "CongruentNumber.Tunnell_odd": {
+   "reason": "Community review (issue 162775): The target [code] is **Theorem 1 (the unconditional necessary direction) of J. B. Tunnell, \"A classical Diophantine problem and modular forms of weight 3/2\", Invent. Math. 72 (1983) 323–334**, doi:[10.1007/BF01389327](https://doi.org/10.1007/BF01389327) (Crossref-verified: *Inventiones Mathematicae* 72, 323–334, June 1983). Mapping: Tunnell proves that for squarefree odd `n`, `n` congruent ⟹ `#{(x,y,z) ∈ ℤ³ : 2x² + y² + 8z² = n} = 2·#{(x,y,z) ∈ ℤ³ : 2x² + y² + 32z² = n}`. In the formal-conjectures file, `A n` is the `2x²+y²+32z²` triple count and `B n` the `2x²+y²+8z²` one, so `2 * (A n).ncard = (B n).ncard` is exactly Tunnell's stated identity, including the factor 2. Both forms are positive definite, hence the solution sets are finite and `.ncard` is the genuine cardinality. `hodd` gives `n 0`, so `congruentNumber n` is the usual \"area of a rational right triangle\". Only the **necessary** direction is claimed — the converse needs BSD for `y² = x³ − n²x` and is not part of the target; likewise nothing about the even-`n` (C/D) case is claimed. **No weakening, no extra hypothesis** beyond the docstring's `squarefree ∧ odd` scope. **Existing Lean formalization: NONE for the theorem.*…",
+   "source": "https://doi.org/10.1007/BF01389327",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/162775",
+   "date": "2026-12-27",
+   "reporter": "cappuch",
+   "confirmed_by": [
+    "cenyejinxi",
+    "drdedge"
+   ]
+  },
+  "mo-210824": {
+   "reason": "Community review (issue 202044): In https://mathoverflow.net/questions/210824 , the author asks whether unconditional lower bounds are known for `rad(f(n))`. Both bounds in `statements/mo-210824.lean` are already established results explicitly cited in the file's own header: Győry and Yu's general bound and Theorem 1.3 of José Cuevas Barrientos and Hector Pasten (https://arxiv.org/abs/2504.15971). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-210824.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-210824.lean",
+   "source": "https://mathoverflow.net/questions/210824",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/202044",
+   "date": "2026-12-27",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "mradon1337"
+   ]
+  },
+  "mo-256498": {
+   "reason": "Community review (issue 202061): MO 256498 (https://mathoverflow.net/questions/256498) asks for a conceptual explanation of `f_{2n}(-1) = A_n`. Live MO comments (Richard Stanley) and Answer 1 already explain that Stembridge's `q = -1` phenomenon (`G = S_3`) equates `f_{2n}(-1)` to `|TSSCPP_{2n}|` and `|TSSCPP_{2n}| = |ASM_n|` is classical. `theorem main` only asserts the product formula for `orbitEnumerator m`, Stembridge's `q = -1` evaluation `(orbitEnumerator m).eval (-1) = Nat.card (SelfComplementary m)`, and cardinality equivalence `Nonempty (SelfComplementary (2 * n) ≃ AlternatingSignMatrix n)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-256498.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-256498.lean",
+   "source": "https://mathoverflow.net/questions/256498",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/202061",
+   "date": "2026-12-27",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ]
+  },
+  "mo-291045": {
+   "reason": "Community review (issue 202078): In https://mathoverflow.net/questions/291045 , Emil Jeřábek's comment explicitly cites J. P. Jones (1982), \"Universal Diophantine Equation\" (J. Symbolic Logic 47, Theorem 4), to which the OP replied: \"@EmilJeřábek, thanks; that answers the question as stated.\" Jones (1982) Theorem 4 exhibits universal positive-integer Diophantine equations with `9` unknowns and with `58` unknowns of degree `4`, which via quadratic pairing of `(n, c)` directly yield the `2 + 9`-variable and `(2 + 58)`-variable, degree `≤ 8` Diophantine representations of `c = ∑_{d | n} d` formalized in `statements/mo-291045.lean`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-291045.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-291045.lean",
+   "source": "https://mathoverflow.net/questions/291045",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/202078",
+   "date": "2026-12-27",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ]
+  },
+  "mo-514593": {
+   "reason": "Community review (issue 202140): The MathOverflow question https://mathoverflow.net/questions/514593 asks for literature references on local/geometric conditions forcing polynomial growth on vertex-transitive graphs. `statements/mo-514593.lean` explicitly cites the already-published theorems from Tessera and Tointon that it formalizes: [code] All three conjuncts restate published results in https://arxiv.org/abs/1908.06044 and https://arxiv.org/abs/2001.01467 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514593.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514593.lean",
+   "source": "https://mathoverflow.net/questions/514593",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/202140",
+   "date": "2026-12-27",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "cenyejinxi",
+    "mradon1337"
+   ]
+  },
+  "Erdos535.erdos_535.variants.sunflower_strong": {
+   "reason": "Community review (issue 220878): **Claim.** The [statement](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/535.lean) (formal-conjectures `9097e2f`, as pinned here) has a public Lean proof by KitaKen1, [`Erdos535.erdos_535.variants.sunflower_strong`](https://github.com/KitaKen1/erdos535-equal-pairwise-gcds/blob/e98df24dbb6033eaf4ba4e90153ed12931607a04/lean/Erdos535.lean) at `e98df24` (since 26 November 2026), with only `propext`, `Classical.choice` and `Quot.sound`. It rests on [`erdosRadoSunflower`](https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/Combinatorics/Sunflower/FixedBase.lean) from openai/math `3344da5`, whose preprint is not peer-reviewed. [#8707](https://github.com/google-deepmind/formal-conjectures/pull/8707) asks formal-conjectures to mark it solved. According to [awards#5645](https://github.com/TheJustinSunPrize/awards/pull/5645), KitaKen1's proof predates the one registered there. My re-check with Lean's kernel and nanoda: [scripts and logs](https://github.com/krokantegraafnageltosti/kernel-recheck/tree/aa2ca9bda71b03ed506be21a79025ac63e71c4dc/erdos535-kitaken1-e98df24). **The s…",
+   "source": "https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/535.lean",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/220878",
+   "date": "2026-12-28",
+   "reporter": "krokantegraafnageltosti",
+   "confirmed_by": [
+    "PRabahy",
+    "mradon1337"
+   ]
+  },
+  "Erdos535.erdos_535.variants.first_open_case": {
+   "reason": "Community review (issue 220883): **Claim.** The [statement](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/535.lean) (formal-conjectures `9097e2f`, as pinned here) has a public Lean proof by KitaKen1, [`Erdos535.erdos_535.variants.first_open_case`](https://github.com/KitaKen1/erdos535-equal-pairwise-gcds/blob/e98df24dbb6033eaf4ba4e90153ed12931607a04/lean/Erdos535.lean) at `e98df24` (since 26 November 2026), with only `propext`, `Classical.choice` and `Quot.sound`. It rests on [`erdosRadoSunflower`](https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/Combinatorics/Sunflower/FixedBase.lean) from openai/math `3344da5`, whose preprint is not peer-reviewed. [#8707](https://github.com/google-deepmind/formal-conjectures/pull/8707) asks formal-conjectures to mark it solved. According to [awards#5645](https://github.com/TheJustinSunPrize/awards/pull/5645), KitaKen1's proof predates the one registered there. My re-check with Lean's kernel and nanoda: [scripts and logs](https://github.com/krokantegraafnageltosti/kernel-recheck/tree/aa2ca9bda71b03ed506be21a79025ac63e71c4dc/erdos535-kitaken1-e98df24). **The st…",
+   "source": "https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/535.lean",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/220883",
+   "date": "2026-12-28",
+   "reporter": "krokantegraafnageltosti",
+   "confirmed_by": [
+    "PRabahy",
+    "mradon1337"
+   ]
+  },
+  "opg-fractional-hadwiger": {
+   "reason": "Community review (issue 220886): The [problem card](https://lefttosolve.com/p/opg-fractional-hadwiger) offers the conjunction of the three [Open Problem Garden inequalities](https://www.openproblemgarden.org/op/fractional_hadwiger) as an open target. Part (a) of the [Lean statement](https://github.com/lefttosolve2/open-math-agents/blob/184f901bffff7fc049a5510eff6e9481f42b4cfe/statements/opg-fractional-hadwiger.lean#L64-L67) is `chif G ≤ (had G : ℝ)` for all finite simple graphs. Corollary 1.2 of [A counterexample to Hadwiger’s conjecture](https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/A-counterexample-to-Hadwigers-conjecture-September-23-2026/paper.pdf) gives arbitrarily large finite simple graphs on (m) vertices with (h(G)26m/75+2/3m/2) and independence number at most two. Édouard Bonnet’s [Lax formalization](https://laxarchive.org/lax-342547/Lax342547.FractionalCounterexample.html) includes the fractional-coloring bound and the final strict comparison. The [archive’s clique-minor definition](https://laxarchive.org/lax-342547/Lax342547.CliqueMinor.html) uses connected, pairwise disjoint, pairwise adjacent branch sets. Taking those sets as finsets on the finite vertex type g…",
+   "source": "https://lefttosolve.com/p/opg-fractional-hadwiger",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/220886",
+   "date": "2026-12-28",
+   "reporter": "rpinho",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ]
   }
  }
 }

@@ -1,185 +1,125 @@
 import OMAStatements.S_mo_416727
 
-open OMA.S_mo_416727 Complex
-open scoped ComplexOrder
+-- A synthetic datum of level 4: Satake squares are fifth roots of unity, and the symmetric square L-function is a genuine
+-- convergent Euler product, equal to the Dirichlet series of a Dirichlet convolution of three completely multiplicative functions.
 
-namespace OMA.P_mo_416727
+open OMA.S_mo_416727 Complex LSeries
 
-lemma coprime_level (n : ℕ) : n.Coprime 9 ↔ ¬3 ∣ n := by
-  change n.Coprime (3 ^ 2) ↔ _
-  rw [Nat.coprime_pow_right_iff (by decide : 0 < 2), Nat.coprime_comm]
-  exact Nat.prime_three.coprime_iff_not_dvd
+noncomputable def G (f : ℕ → ℂ) : ℕ →*₀ ℂ where
+  toFun n := if n = 0 then 0 else (n.primeFactorsList.map f).prod
+  map_zero' := rfl
+  map_one' := by simp
+  map_mul' m n := by
+    by_cases h : m = 0
+    · simp [h]
+    by_cases k : n = 0
+    · simp [k]
+    simp [h, k, ((Nat.perm_primeFactorsList_mul h k).map f).prod_eq]
 
-lemma series_eq {a : ℕ → ℂ} (ha : a 0 = 0) (s : ℂ) :
-    dirichletSeries a s = LSeries a s := by
-  simp only [dirichletSeries, LSeries, LSeries.term_def₀ ha]
+lemma gp f {p : ℕ} (h : p.Prime) : G f p = f p := by
+  simp [G, h.ne_zero, Nat.primeFactorsList_prime h]
 
-lemma series_ne_zero {a : ℕ → ℂ} (h0 : a 0 = 0) (h1 : a 1 = 1)
-    (ha : ∀ n, 0 ≤ a n) {M : ℝ} (hbound : ∀ n ≠ 0, ‖a n‖ ≤ M)
-    (x : ℝ) (hx : 1 < x) : dirichletSeries a x ≠ 0 := by
-  rw [series_eq h0, LSeries]
-  apply ne_of_gt
-  exact (LSeriesSummable_of_bounded_of_one_lt_real hbound hx).tsum_pos
-    (fun n => LSeries.term_nonneg (ha n) x) 1
-    (LSeries.term_pos one_ne_zero (by rw [h1]; exact zero_lt_one) x)
+lemma dl {a s v} (h : a 0 = 0) (H : LSeriesHasSum a s v) :
+    HasSum (fun n : ℕ => a n * n ^ (-s)) v :=
+  funext (term_def₀ h s) ▸ H
 
-lemma fast_series (t : ℂ) (s : ℂ) :
-    dirichletSeries (fun n => if 3 ∣ n then (n : ℂ) ^ n else t) s = 0 := by
-  apply tsum_eq_zero_of_not_summable
-  intro h
-  obtain ⟨k, hk⟩ := Metric.tendsto_atTop.mp h.tendsto_atTop_zero 1 zero_lt_one
-  obtain ⟨m, hm⟩ := exists_nat_gt s.re
-  let n := 3 * (k + m + 1)
-  have hn : 0 < n := by dsimp [n]; omega
-  have hmn : (m : ℝ) ≤ n := by exact_mod_cast (show m ≤ n by dsimp [n]; omega)
-  have hb := hk n (by dsimp [n]; omega)
-  have hd : 3 ∣ n := dvd_mul_right 3 _
-  change dist ((if 3 ∣ n then (n : ℂ) ^ n else t) * (n : ℂ) ^ (-s)) 0 < 1 at hb
-  rw [dist_zero_right, if_pos hd, norm_mul, norm_pow, norm_natCast,
-    norm_natCast_cpow_of_pos hn, ← Real.rpow_natCast, ← Real.rpow_add (by positivity)] at hb
-  have hbase : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hpow := Real.rpow_le_rpow_of_exponent_le hbase
-    (show 0 ≤ (n : ℝ) + (-s).re by rw [neg_re]; linarith)
-  rw [Real.rpow_zero] at hpow
-  exact (not_lt_of_ge hpow) hb
+lemma E {f} (b : ∀ n, ‖f n‖ ≤ 1) {s} (hs : 1 < s.re) :
+    LSeriesHasSum (G f) s (LSeries (G f) s) ∧ LSeries (G f) s ≠ 0 ∧
+    HasProd (fun p : ℕ => if p.Prime then (1 - f p * p ^ (-s))⁻¹ else 1) (LSeries (G f) s) := by
+  have k := LSeriesSummable_of_bounded_of_one_lt_re (f := G f) (m := 1) (fun n _ => by
+    induction n using Nat.recOnMul with
+    | zero => simp
+    | one => simp
+    | prime p h => exact gp f h ▸ b p
+    | mul => 
+      rw [map_mul, norm_mul]
+      apply mul_le_one₀ <;> simp_all) hs
+  obtain ⟨g, h⟩ : ∃ g : ℕ →*₀ ℂ, g = term (G f) s := ⟨G f * riemannZetaSummandHom (ne_zero_of_one_lt_re hs), (funext (term_def₀ rfl s)).symm⟩
+  have K : Summable fun n => ‖g n‖ := h ▸ k.norm
+  refine ⟨k.LSeriesHasSum, ?_⟩
+  rw [LSeries, ← h]
+  constructor
+  · rw [← EulerProduct.exp_tsum_primes_log_eq_tsum K]
+    exact exp_ne_zero _
+  · convert (hasProd_subtype_iff_mulIndicator (f := fun p => (1 - g p)⁻¹) (s := {p | p.Prime})).1 (EulerProduct.eulerProduct_completely_multiplicative_hasProd K) with p
+    by_cases l : p.Prime <;> simp [l, h, term_def₀, gp]
 
-lemma witness : ∃ D : SymSquareData, ¬Squarefree D.N ∧ IsPrincipalChi D := by
-  classical
-  let t : ℝ := (1 + Real.sqrt 5) / 2
-  have ht : 0 ≤ t := by dsimp [t]; positivity
-  have ht2 : (t : ℂ) ^ 2 - 1 = t := by
-    have h : t ^ 2 - 1 = t := by
-      dsimp [t]
-      nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5)]
-    exact_mod_cast h
-  let Φ : ZMod 3 → ℂ := fun z => if z = 0 then 0 else if z = 1 then t else -(t : ℂ)
-  let a : ℕ → ℂ := fun n => if n = 1 then 1 else Φ n
-  let c : ℕ → ℂ := fun n => if (n : ZMod 3) = 0 then 0 else 1
-  have h3 (p : ℕ) (hp : p.Prime) (h : ¬p ∣ 9) : (p : ZMod 3) ≠ 0 := by
-    intro hz
-    have hd := (ZMod.natCast_eq_zero_iff p 3).mp hz
-    have he := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hp).mp hd
-    subst p
-    exact h (by decide)
-  have ha0 : a 0 = 0 := by simp [a, Φ]
-  have ha1 : a 1 = 1 := by simp [a]
-  have hc (n : ℕ) : c n = if n.Coprime 9 then 1 else 0 := by
-    by_cases hd : 3 ∣ n <;> simp [c, ZMod.natCast_eq_zero_iff, coprime_level, hd]
-  have hsq (n : ℕ) : a (n ^ 2) = if n = 1 then 1 else if (n : ZMod 3) = 0 then 0 else (t : ℂ) := by
-    have hz : ∀ z : ZMod 3, z ^ 2 = if z = 0 then 0 else 1 := by decide
-    by_cases h : n = 1
-    · simp [h, a]
-    have hn : n ^ 2 ≠ 1 := by
-      intro he
-      have := Nat.dvd_of_mod_eq_zero (show 1 % n = 0 by rw [← he]; simp [pow_two])
-      exact h (Nat.dvd_one.mp this)
-    rw [if_neg h]
-    simp only [a, if_neg hn, Nat.cast_pow, hz]
-    split <;> simp [Φ, *]
-  have hsquare : ¬Squarefree (9 : ℕ) := by
-    change ¬Squarefree ((3 : ℕ) ^ 2)
-    rw [Nat.squarefree_pow_iff (by decide : (3 : ℕ) ≠ 1) (by decide : (2 : ℕ) ≠ 0)]
-    simp
-  have hb (n : ℕ) : ‖a n‖ ≤ max 1 t := by
-    simp only [a, Φ]
-    split_ifs <;> simp [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht]
-  have hsum (s : ℂ) (hs : 1 < s.re) : LSeriesSummable a s :=
-    LSeriesSummable_of_bounded_of_one_lt_re (fun n _ => hb n) hs
-  have hcont : ∃ cont : ℂ → ℂ, Differentiable ℂ cont ∧
-      ∀ s, 1 < s.re → cont s = dirichletSeries a s := by
-    let d : ℕ → ℂ := (1 - (t : ℂ)) • LSeries.delta
-    have hd (s : ℂ) : LSeriesSummable d s := by
-      apply LSeriesSummable.smul
-      exact (summable_congr (LSeries.term_delta s)).2 (hasSum_ite_eq (1 : ℕ) (1 : ℂ)).summable
-    have he : a = (fun n : ℕ => Φ n) + d := by
-      ext n
-      by_cases hn : n = 1 <;> simp [a, Φ, d, LSeries.delta, hn]
-    refine ⟨fun s => ZMod.LFunction Φ s + (1 - (t : ℂ)), ?_, ?_⟩
-    · apply Differentiable.add_const
-      apply ZMod.differentiable_LFunction_of_sum_zero
-      have hu : (Finset.univ : Finset (ZMod 3)) = {0, 1, 2} := by decide
-      rw [hu]
-      rw [Finset.sum_insert (show (0 : ZMod 3) ∉ {1, 2} by decide),
-        Finset.sum_insert (show (1 : ZMod 3) ∉ {2} by decide), Finset.sum_singleton]
-      simp [Φ, show (2 : ZMod 3) ≠ 0 by decide, show (2 : ZMod 3) ≠ 1 by decide]
-    · intro s hs
-      rw [series_eq ha0, he, LSeries_add (ZMod.LSeriesSummable_of_one_lt_re Φ hs) (hd s),
-        ← ZMod.LFunction_eq_LSeries Φ hs]
-      simp [d, LSeries_smul, LSeries_delta]
-  choose b hbroot using fun n : ℕ =>
-    IsAlgClosed.exists_pow_nat_eq (a n ^ 2 - 4) (by decide : 0 < 2)
-  let u : ℕ → ℂ := fun n => (a n + b n) / 2
-  let v : ℕ → ℂ := fun n => (a n - b n) / 2
-  let F : ℕ → ℂ → ℂ := fun p s => if p ∣ 9 then 0 else
-    (1 - u p ^ 2 * (p : ℂ) ^ (-s))⁻¹ * (1 - c p * (p : ℂ) ^ (-s))⁻¹ *
-    (1 - v p ^ 2 * (p : ℂ) ^ (-s))⁻¹
-  have hf (p : ℕ) : u p * v p = 1 := by
-    dsimp [u, v]
-    linear_combination -(hbroot p) / 4
-  refine ⟨{
-    weight := 1, weight_pos := by decide, N := 9, N_pos := by decide
-    chi := c
-    chi_mul := ?_, chi_periodic := ?_
-    chi_eq_zero_of_not_coprime := fun n h => by simp [hc, h]
-    chi_ne_zero_of_coprime := fun n h => by simp [hc, h]
-    lam := a, lam_zero := ha0, lam_one := ha1, alpha := u, beta := v
-    satake_add := fun p _ _ => by dsimp [u, v]; ring
-    satake_mul := fun p hp hd => by simp [hf, c, h3 p hp hd]
-    lam_sq_prime := ?_
-    summable_lam := fun s hs =>
-      (summable_congr (LSeries.term_def₀ ha0 s)).1 (hsum s hs)
-    entire_continuation := hcont
-    locFac := F
-    locFac_unramified := fun p s _ hp => if_neg hp
-    symSqL := fun _ => 0
-    symSqL_euler := fun s _ => (tprod_of_exists_eq_zero ⟨3, by norm_num [F, Nat.prime_three]⟩).symm
-    locFac_of_squarefree := fun h => (hsquare h).elim
-    series_of_squarefree := fun h => (hsquare h).elim
-    locFac_ne_of_not_squarefree := ?_
-    series_ne_of_not_squarefree := ?_
-    exists_symSq_coeffs := ?_
-    }, hsquare, hc⟩
-  · intro m n
-    simp only [c, Nat.cast_mul, mul_eq_zero]
-    split_ifs <;> simp_all
-  · intro m n h
-    have hm : m % 3 = n % 3 := by omega
-    simp only [c, (ZMod.natCast_eq_natCast_iff' m n 3).2 hm]
-  · intro p hp hd
-    have hu : u p + v p = a p := by dsimp [u, v]; ring
-    have ha : a p ^ 2 = (t : ℂ) ^ 2 := by
-      simp [a, hp.ne_one, Φ, h3 p hp hd]
-    simp only [hsq, hp.ne_one, if_false, h3 p hp hd, c]
-    linear_combination -ht2 - ha - congrArg (fun x : ℂ => x ^ 2) hu + 2 * hf p
-  · intro _
-    refine ⟨3, Nat.prime_three, by decide, ?_, 2, by norm_num, ?_⟩
-    · intro r hr
-      have h := dvd_pow_self 3 (by omega : r ≠ 0)
-      have hz := (ZMod.natCast_eq_zero_iff (3 ^ r) 3).2 h
-      have hne : 3 ^ r ≠ 1 := fun he => by rw [he] at h; norm_num at h
-      simp only [a, if_neg hne, Φ, hz, if_true]
-    · norm_num [F, show (2 : ℂ) + 1 = (3 : ℕ) by norm_num, cpow_neg, cpow_natCast]
-  · intro _
-    have h4 : dirichletSeries (fun n => c n ^ 2) (4 : ℝ) ≠ 0 :=
-      series_ne_zero (a := fun n => c n ^ 2) (M := 1)
-        (by simp [c]) (by simp [c]) (fun n => by dsimp [c]; split <;> simp)
-        (fun n _ => by dsimp [c]; split <;> simp) 4 (by norm_num)
-    have h2 : dirichletSeries (fun n => a (n ^ 2)) (2 : ℝ) ≠ 0 :=
-      series_ne_zero (by simp [ha0]) (by simp [ha1])
-        (fun n => by rw [hsq]; split_ifs <;> simp [ht]) (fun n _ => hb (n ^ 2))
-        2 (by norm_num)
-    refine ⟨2, by norm_num, Ne.symm (mul_ne_zero ?_ ?_)⟩
-    · convert h4 using 2 <;> norm_num
-    · convert h2 using 2 <;> norm_num
-  · refine ⟨fun n => if 3 ∣ n then (n : ℂ) ^ n else t, fun s _ => (fast_series t s).symm, ?_⟩
-    intro p hp hd
-    have h := h3 p hp hd
-    simp [hsq, hp.ne_one, h, ← ZMod.natCast_eq_zero_iff]
+lemma cv (a b : ℕ → ℂ) {p : ℕ} (hp : p.Prime) : convolution a b p = a 1 * b p + a p * b 1 := by
+  simp only [convolution_def]
+  rw [Nat.sum_divisorsAntidiagonal (fun i j => a i * b j), hp.sum_divisors]
+  simp [hp.pos, add_comm]
 
-end OMA.P_mo_416727
+lemma cc : ∃ X : DirichletCharacter ℂ 4, X ≠ 1 ∧ ∀ n : ℕ, X n ^ 2 = if n.Coprime 4 then 1 else 0 := by
+  refine ⟨ZMod.χ₄.ringHomComp (Int.castRingHom ℂ), (MulChar.ringHomComp_ne_one_iff Int.cast_injective).2 (MulChar.ne_one_iff.2 ⟨-1, by decide⟩), fun n => ?_⟩
+  simp only [← ZMod.isUnit_iff_coprime]
+  change (ZMod.χ₄ n : ℂ) ^ 2 = _
+  exact_mod_cast (by decide : ∀ z : ZMod 4, ZMod.χ₄ z ^ 2 = if IsUnit z then 1 else 0) n
+
+lemma ww : ∃ w : ℂ, w ^ 5 = 1 ∧ 1 + w + w ^ 2 + w ^ 3 + w ^ 4 = 0 :=
+  have h := isPrimitiveRoot_exp 5 (by simp)
+  ⟨_, h.pow_eq_one, by simpa [Finset.sum_range_succ] using h.geom_sum_eq_zero (by simp)⟩
+
+theorem wit : ∃ D : SymSquareData, ¬Squarefree D.N ∧ IsPrincipalChi D := by
+  obtain ⟨w, h5, hw⟩ := ww
+  obtain ⟨X, x1, c⟩ := cc
+  have x (n : ℕ) (h : ¬n.Coprime 4) : X n = 0 := by simpa [h] using c n
+  have x2 : X 2 = 0 := x 2 (by decide)
+  have x0 : X 0 = 0 := by simpa using x 0 (by decide)
+  have v {p : ℕ} (hp : p.Prime) (h : ¬p ∣ 4) : p ≠ 2 ∧ X p ^ 2 = 1 := ⟨by rintro rfl; simp at h, (c p).trans (if_pos (hp.coprime_iff_not_dvd.2 h))⟩
+  have hs : ¬ Squarefree 4 := fun h => by simpa using h 2 ⟨1, rfl⟩
+  let a : ℕ → ℂ := (1 + w + w ^ 4) • delta - (w + w ^ 4) • fun n : ℕ => X n
+  have hA {s : ℂ} (hs : 1 < s.re) := dl (by simp [delta, x0]) ((LSeriesHasSum.smul (1 + w + w ^ 4) ((hasSum_ite_eq 1 1).congr_fun (term_delta s))).sub (.smul (w + w ^ 4) (X.LFunction_eq_LSeries hs ▸ (X.LSeriesSummable_of_one_lt_re hs).LSeriesHasSum)))
+  let K (c b : ℂ) (p : ℕ) := if p = 2 then b else c
+  let P b s := LSeries (G (K (w ^ 2) 0)) s * LSeries (G (K 1 b)) s * LSeries (G (K (w ^ 3) 0)) s
+  have q {b c} (hb : ‖b‖ ≤ 1) (h : ‖c‖ ≤ 1) {s} := E (f := K c b) (s := s) fun n => by
+    dsimp [K]
+    split_ifs <;> assumption
+  have r j {s} := q (s := s) (b := 0) (by simp) (c := w ^ j) (by simp [norm_eq_one_of_pow_eq_one h5])
+  obtain ⟨b, hb, B, h4⟩ : ∃ b, (b = 0 ∨ b = 1) ∧ ‖b‖ ≤ 1 ∧ P b 2 ≠ dirichletSeries (fun n => (X n ^ 2) ^ 2) (2 * 2) *
+        dirichletSeries (fun n => a (n ^ 2)) 2 := by
+    by_contra! H
+    have h : 1 < re 2 := by norm_num
+    have o := @q 0 1 (by simp) (by simp) _ h
+    have := (@q 1 1 (by simp) (by simp) _ h).2.2.unique ((o.2.2.mul (hasProd_ite_eq 2 (4 / 3))).congr_fun fun p => ?_)
+    · apply o.2.1
+      linear_combination 3 * mul_left_cancel₀ (r 2 h).2.1 (mul_right_cancel₀ (r 3 h).2.1 ((H 1 (by simp) (by simp)).trans (H 0 (by simp) (by simp)).symm)) - 3 * this
+    · by_cases h : p = 2 <;> simp [K, h, Nat.prime_two]
+      norm_num [cpow_neg]
+  exact ⟨{
+    weight := 1, weight_pos := by decide, N := 4, N_pos := by decide
+    chi := fun n => X n ^ 2
+    chi_mul := by simp [mul_pow]
+    chi_periodic := fun a b h => by rw [(ZMod.natCast_eq_natCast_iff' a b 4).2 h]
+    chi_eq_zero_of_not_coprime := fun n h => by simp [x n h]
+    chi_ne_zero_of_coprime := fun n h => by simp [c, h]
+    lam := a, lam_zero := by simp [a, x0, delta], lam_one := by simp [a, delta]
+    alpha := fun p => - w * X p, beta := fun p => - w ^ 4 * X p
+    satake_add := fun p hp hd => by simp [a, delta, hp.ne_one]; ring
+    satake_mul := fun p hp hd => by linear_combination X p ^ 2 * h5
+    lam_sq_prime := fun p hp hd => by
+      simp [a, delta, hp.ne_one]
+      linear_combination -X p ^ 2 * (hw + w ^ 3 * h5)
+    summable_lam := fun s hs => (hA hs).summable
+    entire_continuation := ⟨_, ((X.differentiable_LFunction x1).const_mul _).const_sub _, fun s hs => (hA hs).tsum_eq.symm⟩
+    locFac := fun p s => (1 - K (w ^ 2) 0 p * p ^ (-s))⁻¹ * (1 - K 1 b p * p ^ (-s))⁻¹ * (1 - K (w ^ 3) 0 p * p ^ (-s))⁻¹
+    locFac_unramified := fun p s hp hd => by
+      simp [K, v hp hd, mul_pow, ← pow_mul, show w ^ 8 = w ^ 3 by linear_combination w ^ 3 * h5]
+    symSqL := P b
+    symSqL_euler := fun s hs => ((((r 2 hs).2.2.mul (q B (by simp) hs).2.2).mul (r 3 hs).2.2).congr_fun fun p => by
+      split_ifs <;> simp).tprod_eq.symm
+    locFac_of_squarefree := fun h => (hs h).elim
+    series_of_squarefree := fun h => (hs h).elim
+    locFac_ne_of_not_squarefree := fun _ => ⟨2, Nat.prime_two, by decide, fun r hr => by
+      simp [a, x2, delta, show r ≠ 0 by omega], 2, by norm_num, by
+      obtain rfl | rfl := hb <;> norm_num [K, cpow_neg, show (2:ℂ)+1 = (3:ℕ) by norm_num, cpow_natCast]⟩
+    series_ne_of_not_squarefree := fun _ => ⟨2, by norm_num, h4⟩
+    exists_symSq_coeffs := ⟨convolution (convolution (G (K (w ^ 2) 0)) (G (K 1 b))) (G (K (w ^ 3) 0)), fun s hs => (dl (convolution_map_zero _ _) (((r 2 hs).1.convolution (q B (by simp) hs).1).convolution (r 3 hs).1)).tsum_eq.symm, fun p hp hd => by
+      simp only [cv _ _ hp]
+      simp [a, hp, gp, K, v hp hd, delta, hp.ne_one, convolution_def]
+      linear_combination hw⟩
+    }, hs, c⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_416727.main := by
-  obtain ⟨D, h, hc⟩ := OMA.P_mo_416727.witness
-  obtain ⟨p, hp, hd, _, hs⟩ := D.locFac_ne_of_not_squarefree h
-  exact ⟨⟨D, h, hc, p, hp, hd, hs⟩, ⟨D, h, D.series_ne_of_not_squarefree h⟩,
-    fun E => E.exists_symSq_coeffs⟩
+  obtain ⟨D, h, c⟩ := wit
+  obtain ⟨p, i, j, _, k⟩ := D.locFac_ne_of_not_squarefree h
+  exact ⟨⟨D, h, c, p, i, j, k⟩, ⟨D, h, D.series_ne_of_not_squarefree h⟩, (·.exists_symSq_coeffs)⟩

@@ -1,8 +1,9 @@
 import "server-only";
 import { env } from "cloudflare:workers";
+import { acceptCreditAtAcceptance } from "@/lib/acceptenv";
 import { sha256Hex, type AuthConfig, type StoredIdentity } from "@/lib/authcore";
 import { cachedJSON, edgeCache, inBackground, joinFlight, jsonCacheRequest, type Flight } from "@/lib/edgecache";
-import { deskAside, getLeaderboardRead, getProfileRead, getSolvedWhole, type Leader2, type Profile } from "@/lib/db";
+import { deskAside, getLeaderboardKeptRead, getProfileRead, getSolvedWholeKept, solvedAsOf, type Leader2, type Profile } from "@/lib/db";
 import { pwTake } from "@/lib/passwordauth";
 import { githubNameLimits } from "@/lib/passwordcore";
 import { getPrList, submissionsOf, type PrList, type Submission } from "@/lib/submissions";
@@ -13,7 +14,10 @@ import { PENDING_KEY, pendingKv } from "@/lib/pendingprs";
 import { REPO } from "@/lib/site";
 import { publicTokens } from "@/lib/tokenenv";
 import { pathOf, recheckOf, roundFiles, type Facts, type Recheck, type RoundFiles } from "@/lib/waitcore";
+import { STAYING_SQL, withdrawnSql, type Stays } from "@/lib/withdrawcore";
 import { boardNames, deskSide, factPaths, fillHours, githubFresh, NO_DESK, rankHistory, SITE_BUCKET, spellings, wholeByLedger, wholeProfile, type DeskSide, type RankHistory, type SiteHour, type SiteLine, type SiteMine } from "@/lib/workcore";
+import type { ShortMine } from "@/lib/shortercore";
+import { shorterOn, withdrawOn } from "@/lib/workflag";
 
 /**
  * What a signed-in person's own page reads (app/account/work, app/account/export; rules in lib/workcore.ts). Off unless
@@ -71,16 +75,18 @@ const DAY_S = 86_400;
  * Many visits at once: those of one isolate share one question; over all of them, at most 5 an hour are asked about one
  * account (counted in the database, before the question); and after a 403 or 429 nobody's name is asked for 5 minutes. A visit
  * that may not ask has no answer, so it shows nothing.
+ *
+ * since: a "yes" from before that moment does not count, and GitHub is asked again (to withdraw a file: app/api/account/withdraw).
  */
-export async function confirmName(ids: readonly OwnIdentity[], handle: string, cfg: AuthConfig, now = Date.now()): Promise<NameAnswer> {
-  if (githubFresh(ids, now)) return "yes";
+export async function confirmName(ids: readonly OwnIdentity[], handle: string, cfg: AuthConfig, now = Date.now(), since = 0): Promise<NameAnswer> {
+  if (githubFresh(ids, now) && !(Date.parse(ids.find((i) => i.provider === "github" && i.handle)?.verified_at ?? "") < since)) return "yes";
   const id = ids.find((i) => i.provider === "github")?.github_id ?? "", app = cfg.providers.find((p) => p.id === "github");
   if (!/^[1-9]\d{0,19}$/.test(id) || !app) return "unknown";
   const judge = (login: Login): NameAnswer => (login === undefined ? "unknown" : login?.toLowerCase() === handle.toLowerCase() ? "yes" : "changed");
   for (const read of [nearName, kvName]) {
     const kept = await read(id).catch(() => null); // (unreadable: as if there were none)
     const said = kept && judge(kept.login);
-    if (said && now - kept.at < 1000 * (said === "yes" ? DAY_S : said === "changed" ? 3600 : 120)) return said;
+    if (said && !(said === "yes" && kept.at < since) && now - kept.at < 1000 * (said === "yes" ? DAY_S : said === "changed" ? 3600 : 120)) return said;
   }
   return judge(await askName(id, app, cfg.secret, now));
 }
@@ -158,13 +164,14 @@ async function askGitHub(id: string, app: { clientId: string; clientSecret: stri
 
 // --- one person's own reads ---------------------------------------------------------------------------------------------
 const OWN_S = 120;
+const ownRequest = async (what: string, account: string, about: string) => jsonCacheRequest(`work-own:v1:${await sha256Hex(JSON.stringify([what, account, about]))}`);
 /**
  * One person's read, kept 2 minutes in this data centre's cache only (not in KV; not in memory, where a large sender's list
  * would push the site's shared values out). The key is a hash of the account's own random id, which no page or answer ever
  * gives, so nobody can ask for it; a failed read is never kept.
  */
 async function ownFor<T>(what: string, account: string, about: string, read: () => Promise<T>): Promise<T> {
-  const cache = edgeCache(), req = jsonCacheRequest(`work-own:v1:${await sha256Hex(JSON.stringify([what, account, about]))}`);
+  const cache = edgeCache(), req = await ownRequest(what, account, about);
   const kept = await cache?.match(req).then((r) => r?.json() as Promise<{ at: number; value: T }> | undefined).catch(() => undefined);
   if (kept && Date.now() - kept.at < OWN_S * 1000) return kept.value;
   const value = await read();
@@ -183,47 +190,95 @@ const db = (): Db => {
 /** The most files listed: the ones waiting first, then the latest. The largest sender of 23 Dec 2026 had 10,738. */
 export const MINE_ROWS = 20_000;
 /** One statement: this handle's files are walked once. k: "n" how many per state and credit (seq is the count), "f" each file. */
-export const MINE_SQL = `WITH mine AS MATERIALIZED (
-  SELECT q.seq, q.state, q.credit, q.reason, q.landed_at, q.updated_at, s.received_at FROM sub_submissions s
+const mirrorDone = `EXISTS (SELECT 1 FROM sub_accept a WHERE a.seq = q.seq AND a.mirror_state = 'done' AND a.mirror_sha IS NOT NULL)`;
+/** With final credit on, an accepted row reads as merged by the ledger's own rule (lib/submitstore.ts setCredit, owed):
+ *  mirrored, or credited at acceptance (credited_at, with its landing time) by an earlier CREDIT-only period. So turning
+ *  FINAL on after CREDIT lowers no count; a row left provisional (credited_at NULL) waits for its mirror. An accept table
+ *  from before credited_at reads the mirror latch alone (MINE_LATCH_SQL, HOURS_LATCH_SQL). */
+const mirrorFinal = `(${mirrorDone} OR (q.landed_at IS NOT NULL
+  AND EXISTS (SELECT 1 FROM sub_accept a WHERE a.seq = q.seq AND a.credited_at IS NOT NULL)))`;
+const mineSql = (final: string) => `WITH mine AS MATERIALIZED (
+  SELECT q.seq, CASE WHEN ${withdrawnSql("q.")} THEN 'withdrawn' WHEN q.state = 'accepted' AND ${final} THEN 'landed' ELSE q.state END AS state,
+    q.credit, q.reason, q.landed_at, q.updated_at, s.received_at FROM sub_submissions s
   CROSS JOIN sub_queue q ON q.submission = s.id WHERE s.handle = ?1 COLLATE NOCASE)
 SELECT 'n' AS k, COUNT(*) AS seq, state, credit, NULL AS reason, NULL AS received, NULL AS decided, NULL AS path FROM mine GROUP BY state, credit
 UNION ALL SELECT 'f', w.seq, w.state, w.credit, CASE WHEN w.state IN ('landed', 'accepted') THEN NULL ELSE substr(w.reason, 1, 300) END, w.received_at,
-  CASE WHEN w.state IN ('landed', 'accepted') THEN w.landed_at WHEN w.state = 'rejected' THEN w.updated_at END, r.path
+  CASE WHEN w.state IN ('landed', 'accepted') THEN w.landed_at WHEN w.state IN ('rejected', 'withdrawn') THEN w.updated_at END, r.path
+  FROM (SELECT * FROM mine ORDER BY state NOT IN ('queued', 'claimed', 'accepted'), seq DESC LIMIT ${MINE_ROWS}) w LEFT JOIN sub_receipts r ON r.seq = w.seq`;
+/** Main's read, word for word; also the fallback where the optional accept table does not exist (no accepted row then). */
+export const MINE_SQL = `WITH mine AS MATERIALIZED (
+  SELECT q.seq, CASE WHEN ${withdrawnSql("q.")} THEN 'withdrawn' ELSE q.state END AS state, q.credit, q.reason, q.landed_at, q.updated_at, s.received_at FROM sub_submissions s
+  CROSS JOIN sub_queue q ON q.submission = s.id WHERE s.handle = ?1 COLLATE NOCASE)
+SELECT 'n' AS k, COUNT(*) AS seq, state, credit, NULL AS reason, NULL AS received, NULL AS decided, NULL AS path FROM mine GROUP BY state, credit
+UNION ALL SELECT 'f', w.seq, w.state, w.credit, CASE WHEN w.state IN ('landed', 'accepted') THEN NULL ELSE substr(w.reason, 1, 300) END, w.received_at,
+  CASE WHEN w.state IN ('landed', 'accepted') THEN w.landed_at WHEN w.state IN ('rejected', 'withdrawn') THEN w.updated_at END, r.path
   FROM (SELECT * FROM mine ORDER BY state NOT IN ('queued', 'claimed'), seq DESC LIMIT ${MINE_ROWS}) w LEFT JOIN sub_receipts r ON r.seq = w.seq`;
+export const MINE_ACCEPT_SQL = mineSql("q.landed_at IS NOT NULL"), MINE_MIRROR_SQL = mineSql(mirrorFinal), MINE_LATCH_SQL = mineSql(mirrorDone);
 type Row = { k: string; seq: number; state: string; credit: string | null; reason: string | null; received: string | null; decided: string | null; path: string | null };
 
 const CREDITS = ["owed", "held", "withheld", "refused"] as const;
 export function siteMine(rows: Row[]): SiteMine {
   const out: SiteMine = { counts: { waiting: 0, landed: 0, rejected: 0, parked: 0, owed: 0, held: 0, withheld: 0, refused: 0 }, waiting: [], parked: [], rejected: [], landed: [], cut: false, landedMinutes: [] };
-  const kind = (s: string) => (s === "queued" || s === "claimed" ? "waiting" : s === "landed" || s === "accepted" ? "landed" : s === "rejected" ? "rejected" : "parked");
+  const kind = (s: string) => (s === "queued" || s === "claimed" || s === "accepted" ? "waiting" : s === "landed" ? "landed" : s === "rejected" || s === "withdrawn" ? s : "parked");
   const took: [string, number][] = [];
   let total = 0, listed = 0;
   for (const r of rows) {
     const key = kind(r.state);
     if (r.k === "n") {
       total += r.seq;
-      out.counts[key] += r.seq;
+      out.counts[key] = (out.counts[key] ?? 0) + r.seq;
       const c = CREDITS.find((x) => x === r.credit);
       if (c && key === "landed") out.counts[c] += r.seq;
       continue;
     }
     listed++;
-    const f = { seq: r.seq, path: r.path ?? "", at: r.received ?? "", reason: r.reason };
+    const f = { seq: r.seq, path: r.path ?? "", at: r.received ?? "", reason: r.reason,
+      ...(r.state === "accepted" ? { mirrorPending: true } : {}) };
     if (key === "landed") {
       out.landed.push({ ...f, at: r.decided ?? f.at, credit: r.credit ?? "" });
       const m = (Date.parse(r.decided ?? "") - Date.parse(f.at)) / 60_000;
       if (m >= 0) took.push([r.decided!, m]);
-    } else if (key === "rejected") out.rejected.push({ ...f, decided: r.decided ?? "" });
+    } else if (key === "rejected" || key === "withdrawn") (out[key] ??= []).push({ ...f, decided: r.decided ?? "" });
     else out[key].push(r.state === "claimed" ? { ...f, busy: true } : f);
   }
   out.cut = listed < total;
   out.waiting.sort((a, b) => a.seq - b.seq);
   out.landed.sort((a, b) => b.at.localeCompare(a.at) || b.seq - a.seq);
   out.rejected.sort((a, b) => b.decided.localeCompare(a.decided) || b.seq - a.seq);
+  out.withdrawn?.sort((a, b) => b.decided.localeCompare(a.decided) || b.seq - a.seq);
   out.landedMinutes = took.sort((a, b) => b[0].localeCompare(a[0])).slice(0, 300).map((x) => x[1]); // (the latest 300)
   return out;
 }
-const readMine = async (handle: string) => siteMine((await db().prepare(MINE_SQL).bind(handle).all<Row>()).results);
+/** Read the durable latch even when the live switch is off. Only an absent optional table uses the fallback; an accept
+ *  table without credited_at (its upgrade not run yet) reads the mirror latch alone (latch). */
+async function mirrorRead<T>(sql: string, fallback: string, latch: string, ...args: unknown[]): Promise<T[]> {
+  try { return (await db().prepare(sql).bind(...args).all<T>()).results; }
+  catch (e) {
+    if (sql !== latch && /no such column: (?:a\.)?credited_at\b/i.test(String(e))) return mirrorRead<T>(latch, fallback, latch, ...args);
+    if (!/no such table: (?:main\.)?sub_accept\b/i.test(String(e))) throw e;
+    return (await db().prepare(fallback).bind(...args).all<T>()).results;
+  }
+}
+async function readMine(handle: string): Promise<SiteMine> {
+  const mine = siteMine(acceptCreditAtAcceptance()
+    ? (await db().prepare(MINE_ACCEPT_SQL).bind(handle).all<Row>()).results
+    : await mirrorRead<Row>(MINE_MIRROR_SQL, MINE_SQL, MINE_LATCH_SQL, handle));
+  const free = mine.waiting.filter((f) => !f.busy && !f.mirrorPending);
+  if (!withdrawOn() || !free.length) return mine;
+  // (those that cannot be withdrawn, and why; unread, the button is there and its answer says the same)
+  const { results } = await db().prepare(STAYING_SQL).bind(JSON.stringify(free.slice(0, 2000).map((f) => f.seq))).all<{ seq: number; stays: Stays | null }>().catch(() => ({ results: [] }));
+  const why = new Map(results.map((r) => [r.seq, r.stays]));
+  for (const f of free) { const s = why.get(f.seq); if (s) f.stays = s; }
+  return mine;
+}
+/** After a change of one's own files: this data centre's copy of them goes, so the page shown next is not the one of before. */
+/** The keys "mine" is kept under (MINE_KEYS: one per credit mode, both cleared whichever mode is on now). */
+export const MINE_KEYS = ["mine-accept-v2", "mine-final-v2"] as const;
+export const forgetMine = async (handle: string, account: string) => {
+  const cache = edgeCache();
+  if (!cache) return;
+  await Promise.all(MINE_KEYS.map(async (k) => cache.delete(await ownRequest(k, account, handle)).catch(() => undefined)));
+};
 
 /** The waiting files of the site per block of receipt numbers. */
 export const LINE_SQL = `SELECT seq / ${SITE_BUCKET} AS b, COUNT(*) AS n FROM sub_queue WHERE state = ?1 GROUP BY 1 ORDER BY 1`;
@@ -232,19 +287,32 @@ const readLine = () => cachedJSON<SiteLine>("work-site-line:v1", 600, async () =
   return { buckets: results.map((r): [number, number] => [r.b, r.n]), total: results.reduce((a, r) => a + r.n, 0) };
 }, { staleFor: 1800, global: true });
 
+const hoursSql = (final: string) => `SELECT 'l' AS k, substr(landed_at, 1, 13) AS hour, COUNT(*) AS n FROM sub_queue q
+  WHERE state IN ('landed', 'accepted') AND (state = 'landed' OR ${final}) AND landed_at >= ?1 GROUP BY 2
+UNION ALL SELECT 'r', substr(updated_at, 1, 13), COUNT(*) FROM sub_queue WHERE state = 'rejected' AND updated_at >= ?1 AND (${withdrawnSql()}) IS NOT TRUE GROUP BY 2`;
 export const HOURS_SQL = `SELECT 'l' AS k, substr(landed_at, 1, 13) AS hour, COUNT(*) AS n FROM sub_queue WHERE state IN ('landed', 'accepted') AND landed_at >= ?1 GROUP BY 2
-UNION ALL SELECT 'r', substr(updated_at, 1, 13), COUNT(*) FROM sub_queue WHERE state = 'rejected' AND updated_at >= ?1 GROUP BY 2`;
-const readHours = () => cachedJSON<SiteHour[]>("work-site-hours:v1", 600, async () => {
-  const now = Date.now(), from = new Date((Math.floor(now / 3600_000) - 24) * 3600_000).toISOString();
-  const { results } = await db().prepare(HOURS_SQL).bind(from).all<{ k: string; hour: string; n: number }>();
-  const by = new Map<string, SiteHour>();
-  for (const r of results) {
-    const h = by.get(r.hour) ?? { hour: r.hour, landed: 0, rejected: 0 };
-    h[r.k === "l" ? "landed" : "rejected"] += r.n;
-    by.set(r.hour, h);
-  }
-  return fillHours([...by.values()], now);
-}, { staleFor: 1800, global: true });
+UNION ALL SELECT 'r', substr(updated_at, 1, 13), COUNT(*) FROM sub_queue WHERE state = 'rejected' AND updated_at >= ?1 AND (${withdrawnSql()}) IS NOT TRUE GROUP BY 2`;
+/** With final credit off: main's HOURS_SQL (an accepted row counts once landed_at is set, as on main; a row left
+ *  provisional has none). With it on: landed, or accepted by the ledger's rule (mirrorFinal: mirrored, or credited at
+ *  acceptance); HOURS_LATCH_SQL for an accept table without credited_at; HOURS_WAIT_SQL where the optional accept table
+ *  does not exist (no accepted row counts then). */
+export const HOURS_ACCEPT_SQL = HOURS_SQL, HOURS_MIRROR_SQL = hoursSql(mirrorFinal), HOURS_LATCH_SQL = hoursSql(mirrorDone), HOURS_WAIT_SQL = hoursSql("0");
+const readHours = () => {
+  const accept = acceptCreditAtAcceptance();
+  return cachedJSON<SiteHour[]>(accept ? "work-site-hours:v1" : "work-site-hours:final-v1", 600, async () => {
+    const now = Date.now(), from = new Date((Math.floor(now / 3600_000) - 24) * 3600_000).toISOString();
+    const results = accept
+      ? (await db().prepare(HOURS_ACCEPT_SQL).bind(from).all<{ k: string; hour: string; n: number }>()).results
+      : await mirrorRead<{ k: string; hour: string; n: number }>(HOURS_MIRROR_SQL, HOURS_WAIT_SQL, HOURS_LATCH_SQL, from);
+    const by = new Map<string, SiteHour>();
+    for (const r of results) {
+      const h = by.get(r.hour) ?? { hour: r.hour, landed: 0, rejected: 0 };
+      h[r.k === "l" ? "landed" : "rejected"] += r.n;
+      by.set(r.hour, h);
+    }
+    return fillHours([...by.values()], now);
+  }, { staleFor: 1800, global: true });
+};
 
 // --- what an open pull request waits for (lib/waitcore.ts) -----------------------------------------------------------------
 /** After a refusal this isolate asks GitHub nothing for 5 minutes, however many people open their page. */
@@ -309,11 +377,12 @@ async function readFacts(handle: string, account: string): Promise<Facts> {
 }
 
 // The shared list behind every profile page; its ranks per day are computed once for everyone. Never from a list read in part: kept 6 hours,
-// it would show people below their place. The copy of before is shown instead (staleFor). v2: with everyone's points (a copy kept as v1 has none, and would leave them unknown for up to 6 hours).
+// it would show people below their place. The copy of before is shown instead (staleFor). From the last list, whole and at most 6 hours old, up to its own
+// day: the credit ledger, which does not fit in a Worker, is built for it only when there is no list at all. v2: with everyone's points (a copy kept as v1 has none, and would leave them unknown for up to 6 hours).
 const readRanks = () => cachedJSON<RankHistory>("work-ranks:v2", 6 * 3600, async () => {
-  const all = await getSolvedWhole();
+  const all = await getSolvedWholeKept();
   if (!all) throw new Error("solved list read in part");
-  return rankHistory(all, Date.now());
+  return rankHistory(all, solvedAsOf(all) ?? Date.now());
 }, { staleFor: 24 * 3600, global: true });
 
 export type TokenRow = { problem: string; model: string; input: number; output: number; at: number };
@@ -350,7 +419,8 @@ export type Work = {
   handle: string;
   at: number;
   profile: Part<{ value: Profile | null; complete: boolean }>;
-  board: Part<{ rows: Leader2[]; complete: boolean }>;
+  /** at: when it was counted, if that is over 5 minutes ago. */
+  board: Part<{ rows: Leader2[]; complete: boolean; at?: number | null }>;
   subs: Part<{ items: Submission[]; ledger: boolean }>;
   list: Part<PrList>;
   mine: Part<SiteMine>;
@@ -364,6 +434,8 @@ export type Work = {
   bio: Part<DeskSide>;
   /** Open pull requests whose title is no problem id ("Physics result: <id>", proposals, notes...), from the same stored list as /a/<handle>. */
   others: Part<OtherPr[]>;
+  /** Those of their proofs that others shortened in the last 30 days (lib/shorternews.ts). Null while ACCOUNT_SHORTER is not "1". */
+  shortened: Part<ShortMine> | null;
 };
 
 /**
@@ -371,7 +443,7 @@ export type Work = {
  * while the session is still being checked: they do not depend on who is there, and readWork finds them there or under way.
  */
 export function warmWork(): void {
-  for (const read of [getPrList, () => getLeaderboardRead(), readRanks, readLine, readHours, readRecheck]) inBackground(read().catch(() => undefined), "work warm");
+  for (const read of [getPrList, () => getLeaderboardKeptRead(), readRanks, readLine, readHours, readRecheck]) inBackground(read().catch(() => undefined), "work warm");
 }
 
 /** What the page is for: nobody is shown a page without these, or without their having failed. */
@@ -410,7 +482,7 @@ export async function readWork(handle: string, account: string, read = part, wai
   const part = read;
   // GitHub gives the name as its owner spells it; the desk keeps it as it was typed there. The credits are read under the
   // board's spelling with the most points; not on the board, under the one they were given to, else GitHub's, then in lower case.
-  const boardP = part("board", async () => { const r = await getLeaderboardRead(); return { rows: r.value, complete: r.ok }; });
+  const boardP = part("board", async () => { const r = await getLeaderboardKeptRead(); return { rows: r.value, complete: r.ok, at: solvedAsOf(r.value) }; });
   const ranksP = part("ranks", readRanks);
   const low = handle.toLowerCase();
   // (the board stops at 500 people: the spellings of the others come from the credited proofs)
@@ -432,11 +504,11 @@ export async function readWork(handle: string, account: string, read = part, wai
     }
     return { value: r.value, complete: r.ok };
   });
-  const [profile, board, list, mine, line, hours, recheck, facts, tokens, desk, bio, others] = await Promise.all([
+  const [profile, board, list, mine, line, hours, recheck, facts, tokens, desk, bio, others, shortened] = await Promise.all([
     profileP,
     boardP,
     part("list", async () => { const l = await getPrList(); if (!l) throw new Error("no list"); return l; }),
-    part("mine", () => ownFor("mine", account, handle, () => readMine(handle))),
+    part("mine", () => ownFor(acceptCreditAtAcceptance() ? MINE_KEYS[0] : MINE_KEYS[1], account, handle, () => readMine(handle))),
     part("line", readLine),
     part("hours", readHours),
     part("recheck", readRecheck),
@@ -445,13 +517,17 @@ export async function readWork(handle: string, account: string, read = part, wai
     part("desk", async () => { const names = await namesP; return ownFor("desk", account, names.join(" "), () => readDesk(names)); }),
     part("bio", async () => { const names = await namesP; return ownFor("bio", account, names.join(" "), () => readBio(names)); }),
     part("others", async () => { const f = await othersOf(handle); if (!f) throw new Error("no list"); return f.rows; }),
+    shorterOn() ? part("shortened", () => ownFor("shortened", account, handle, () => deskAside<ShortMine>("short_mine", { handle, days: SHORT_DAYS }, 4000))) : null,
   ]);
   const subs = await subsP;
   const ranks = await ranksP;
   if (profile.ok && !wholeProfile(profile.value.value, desk.ok ? desk.value : null))
     profile.value.complete = wholeByLedger(profile.value.complete, profile.value.value, handle, ranks.ok ? ranks.value : null);
-  return { handle, at: Date.now(), profile, board, subs, list, mine, line, hours, recheck, facts, ranks, tokens, desk, bio, others };
+  return { handle, at: Date.now(), profile, board, subs, list, mine, line, hours, recheck, facts, ranks, tokens, desk, bio, others, shortened };
 }
+
+/** How far back the page says what others shortened. */
+export const SHORT_DAYS = 30;
 
 /** The table is created by the first report (lib/tokenusage.ts): none yet is an empty list, not a missing part. */
 async function publicTokensReady(handle: string): Promise<TokenRow[]> {

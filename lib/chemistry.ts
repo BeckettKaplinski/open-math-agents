@@ -5,6 +5,7 @@ import { chemStatusOf, type ChemExisting, type ChemExtras, type ChemProblem, typ
 import { csProblem, csStatus } from "@/lib/cs";
 import { CHEMISTRY_ENABLED } from "@/lib/flags";
 import { outcomeOf } from "@/lib/outcome";
+import { readingPause } from "@/lib/science-reading";
 import { physicsProblem } from "@/lib/physics";
 
 // As lib/cs.ts: bundled at build time (a Worker has no file system), and with the section off empty, not merely hidden: a
@@ -36,12 +37,16 @@ const NONE: Proved = new Set();
 /** Chemistry questions that another catalogue of the site already has, still open there; existingPath leads to each. */
 export const chemExisting = (proved: Proved = NONE): ChemExisting[] => LINKED.filter((p) => !proved.has(p.id));
 export const chemResults = (id: string): ChemResult[] => RESULTS.filter((r) => r.problem === id);
-const provedAs = (p: ChemProblem, proved: Proved): ChemExtras["proved"] =>
-  p.check !== "lean" || !proved.has(p.id) ? undefined : outcomeOf(getProblem(p.id)?.kind, p.id) === "misstated" ? "misstated" : "settled";
+const provedAs = (p: ChemProblem, proved: Proved): ChemExtras["proved"] => {
+  if (p.check !== "lean" || !proved.has(p.id)) return undefined;
+  const o = outcomeOf(getProblem(p.id)?.kind ?? "open", p.id); // (as lib/cs.ts: out of the catalogue and without a review, the cautious answer)
+  return o === "misstated" || o === "pending" ? o : "settled";
+};
 export const chemStatus = (p: ChemProblem, proved: Proved = NONE): ChemStatus => chemStatusOf(p, chemResults(p.id), provedAs(p, proved));
 /** A Lean problem is a mathematics catalogue problem (scripts/build_data.mjs), as a computer-science one: the desk hands it
  * out as one, first its statement ("unformalized"), then its proof. */
 export const chemExtras = (p: ChemProblem, proved: Proved = NONE): ChemExtras => {
   const m = p.check === "lean" ? getProblem(p.id) : undefined, done = provedAs(p, proved);
-  return { results: chemResults(p.id), listed: !!m, onMain: !!m && m.kind !== "unformalized", ...(done ? { proved: done } : {}) };
+  const reading = !done && !p.withdrawn && m ? readingPause(p.id) : undefined;
+  return { reading, results: chemResults(p.id), listed: !!m, onMain: !!m && m.kind !== "unformalized", ...(done ? { proved: done } : {}) };
 };
