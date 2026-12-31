@@ -84,9 +84,9 @@ const post = async (body, headers = {}, signed = true) => {
 };
 
 test("the route: this site only, a signed session only, a field of the list only", async () => {
-  T.answer = () => ({ votes: ["music"], young: true, account: "secret" });
+  T.answer = () => ({ votes: ["music"], young: false, account: "secret" }); // (young: still in the database's answer, always false)
   const [status, body, r] = await post({ do: "vote", field: "music" });
-  assert.deepEqual([status, body], [200, { votes: ["music"], young: true }], "nothing but the two");
+  assert.deepEqual([status, body], [200, { votes: ["music"] }], "nothing but the votes");
   assert.match(r.headers.get("cache-control"), /private, no-store/);
   assert.equal(r.headers.get("vary"), "Cookie");
   const [[fn, args]] = T.calls;
@@ -108,7 +108,7 @@ test("the route: this site only, a signed session only, a field of the list only
   const log = console.error; let said = ""; console.error = (...a) => { said += a.join(" "); };
   try { assert.deepEqual((await post({ do: "vote", field: "music" })).slice(0, 2), [503, { error: "unavailable" }]); } finally { console.error = log; }
   assert.ok(said && !said.includes("music"), "the log does not say what somebody chose");
-  T.answer = () => ({ votes: [], young: false }); T.calls.length = 0;
+  T.answer = () => ({ votes: [] }); T.calls.length = 0;
   assert.equal((await route.GET(new Request("https://lefttosolve.com/api/account/votes"))).status, 401);
   assert.equal(T.calls.length, 0);
   assert.equal((await route.GET(new Request("https://lefttosolve.com/api/account/votes", { headers: { cookie: await cookie() } }))).status, 200);
@@ -116,7 +116,7 @@ test("the route: this site only, a signed session only, a field of the list only
 });
 
 test("a login that calls without end is stopped before the database, and only that login", async () => {
-  T.answer = () => ({ votes: [], young: false }); T.calls.length = 0;
+  T.answer = () => ({ votes: [] }); T.calls.length = 0;
   const as = async (c) => ({ cookie: `${auth.SESSION_COOKIE}=${await auth.sign(SECRET, "session", c.repeat(43))}` }), get = async (c) => (await route.GET(new Request("https://lefttosolve.com/api/account/votes", { headers: await as(c) }))).status;
   const got = []; for (let i = 0; i < 70; i++) got.push(await get("F"));
   assert.deepEqual([got.filter((s) => s === 200).length, got.at(-1), T.calls.length], [60, 429, 60]);
@@ -188,17 +188,18 @@ test("switched off: the route is 404, and nothing leads there", async () => {
   assert.equal(out.stdout.trim(), "404 404", out.stderr);
 });
 
-test("the home page: every field has the same chance, and three others come at the next visit", () => {
+test("the home page: the three fields with the most votes, the first on the left", () => {
   const n = VOTE_IDS.length, ids = (x) => x.map((f) => f.id), times = new Map();
+  assert.deepEqual(ids(home.mostVoted({ ice: 3, music: 9, chess: 5, law: 1 })), ["music", "chess", "ice"], "most votes first");
+  assert.deepEqual(ids(home.mostVoted({ ice: 3, music: 9, chess: 5, mathematics: 50, "<img>": 80 })), ["music", "chess", "ice"], "a name that is not in the list is never shown");
+  for (const votes of [{}, { music: 1 }, { music: 4, ice: 4 }, Object.fromEntries(VOTE_IDS.map((id, i) => [id, (i * 37) % 11]))]) {
+    const x = ids(home.mostVoted(votes));
+    assert.deepEqual(x, core.shares(VOTE_IDS, votes).slice(0, 3).map((r) => r.id), "the same order as the full list, ties too");
+    assert.equal(new Set(x).size, 3, "always three");
+  }
+  assert.deepEqual(Object.keys(home.mostVoted({ music: 1 })[0]).sort(), ["ask", "id", "name"]);
   for (let h = 0; h < n; h++) { const x = ids(home.threeOfHour(497_000 + h)); assert.equal(new Set(x).size, 3); for (const id of x) times.set(id, (times.get(id) ?? 0) + 1); }
-  assert.deepEqual([times.size, new Set(times.values())], [n, new Set([3])], "without scripts: each field 3 hours out of 100");
-  // every start with every step: what a browser can draw the first time
-  const first = new Map(); let step = 0;
-  for (; step < 40; step++) for (let at = 0; at < n; at++) { let k = 0; const x = ids(home.nextThree(null, () => (k++ ? step / 40 : (at + 0.5) / n)).three); assert.equal(new Set(x).size, 3); for (const id of x) first.set(id, (first.get(id) ?? 0) + 1); }
-  assert.deepEqual([first.size, new Set(first.values()).size], [n, 1], "drawn: the same chance for each");
-  let kept = null, seen = [];
-  for (let i = 0; i < Math.floor(n / 3); i++) { const x = home.nextThree(kept, () => 0.42); kept = x.keep; assert.equal(new Set(seen.concat(ids(x.three))).size, seen.length + 3, "never one seen before the whole list is"); seen = seen.concat(ids(x.three)); }
-  for (const bad of ["", "x", "5.10.100", "5.7.99", "500.7.100", "-1.7.100", "5.0.100", "<img>"]) assert.equal(home.nextThree(bad, () => 0).keep, home.nextThree(null, () => 0).keep, `not a place: ${bad}`);
+  assert.deepEqual([times.size, new Set(times.values())], [n, new Set([3])], "without scripts: each field 3 hours out of as many as there are fields");
   assert.deepEqual(ids(home.theseThree(["music", "ice", "chess"])), ["music", "ice", "chess"]);
   for (const bad of [["music", "ice"], ["music", "music", "ice"], ["music", "ice", "mathematics"]]) assert.equal(home.theseThree(bad), null);
 });
@@ -212,11 +213,42 @@ test("pressed without a login: kept in the tab, voted once, and never by an addr
   const three = ["ice", "music", "chess"];
   client.keepVote("music", three); client.logIn("next-field");
   assert.deepEqual([went, JSON.parse(kept.get("lts-back")).to], [["/login"], "/#next-field"]);
+  client.logIn("ice", true); assert.equal(went.pop(), "/login?error=not_signed_in", "a login that had ended: the login page says so");
+  assert.match(read("components/VoteBoard.tsx"), /error === "not_signed_in"\) logIn\(field, true\)/);
   assert.deepEqual([client.takeVote(true), client.takeVote(true)], [{ field: "music", three }, null], "once");
   client.keepVote("music", three);
   assert.deepEqual([client.takeVote(false), client.takeVote(true)], [null, null], "back without a login: forgotten");
   for (const x of ["{", "null", '{"field":"music"}', JSON.stringify({ field: "music", three, at: Date.now() - 16 * 60_000 }), JSON.stringify({ field: "music", three, at: Date.now() + 60_000 }), JSON.stringify({ field: "music", three }), JSON.stringify({ field: "x", three, at: Date.now() })]) { kept.set("lts-vote", x); assert.equal(client.takeVote(true), null, x); }
   assert.ok(!/location\.(?:search|hash|href)|URLSearchParams\(location/.test(read("components/VoteHomeCards.tsx")), "the address is not read");
+});
+
+test("votes pressed quickly all count, in their order, and what another tab did is seen", async (t) => {
+  const kept = globalThis.fetch, sent = [], tick = () => new Promise((r) => setTimeout(r, 5));
+  t.after(() => { globalThis.fetch = kept; });
+  let votes = [], open = 0, most = 0; // (the site: one list for every tab)
+  globalThis.fetch = async (url, o) => {
+    most = Math.max(most, ++open); await tick(); open--;
+    if (o.method !== "POST") { sent.push("read"); return Response.json({ votes }); }
+    const on = o.body.get("do") === "vote", f = o.body.get("field"); sent.push(`${on ? "+" : "-"}${f}`);
+    if (on && votes.length >= 3) return Response.json({ error: "full" }, { status: 409 });
+    votes = on ? [...votes, f] : votes.filter((x) => x !== f);
+    return Response.json({ votes });
+  };
+  const three = await Promise.all(["chess", "music", "ice"].map((f) => client.changeVote(f, true)));
+  assert.deepEqual([votes, three.map((x) => x.error), three[2].mine.votes, most], [["chess", "music", "ice"], [null, null, null], ["chess", "music", "ice"], 1], "one after the other");
+  votes = ["law", "crops", "soil"]; sent.length = 0;
+  assert.deepEqual(await client.changeVote("ice", true), { mine: { votes: ["law", "crops", "soil"] }, error: "full" }, "used in another tab: refused, and shown as they are");
+  assert.deepEqual(sent, ["+ice", "read"]);
+  votes = []; assert.equal((await client.changeVote("ice", true)).error, null, "taken back in another tab: there is room again");
+  globalThis.fetch = async () => { throw new Error("offline"); };
+  assert.deepEqual(await client.changeVote("music", true), { mine: null, error: "unavailable" });
+  globalThis.fetch = async () => Response.json({ error: "not_signed_in" }, { status: 401 });
+  assert.deepEqual(await client.changeVote("music", true), { mine: null, error: "not_signed_in" }, "a lost answer does not stop the next one");
+  for (const p of ["components/VoteBoard.tsx", "components/VoteHomeCards.tsx"]) {
+    const page = read(p);
+    assert.match(page, /if \(busy\.includes\(field\)\) return;/, p); assert.match(page, /await changeVote\(field, on\)/, p);
+    assert.doesNotMatch(page, /if \(busy\) return|votes\.length >= VOTES_EACH/, `${p}: no press is dropped, none is refused without asking`);
+  }
 });
 
 test("the shared totals for the home page: no cookie, no names, a missing answer is kept too", async () => {
@@ -234,7 +266,7 @@ test("the shared totals for the home page: no cookie, no names, a missing answer
 test("the home page's block: links without scripts, nothing about the reader, no list in the first load", () => {
   const cards = read("components/VoteHomeCards.tsx"), block = read("components/VoteHome.tsx");
   assert.ok(cards.includes('await import("@/lib/votehome")') && !/from "@\/lib\/votefields"/.test(cards) && /import type \{ Card \} from "@\/lib\/votehome"/.test(cards), "the 100 fields come when the block is near");
-  assert.ok(cards.includes('when("0px", () => void read(here))') && (cards.match(/fetch\(/g) ?? []).length === 1, "the votes are read on screen, not before");
+  assert.ok(cards.includes('when("600px 0px", () => void draw())') && cards.includes('when("0px", () => void read(here))') && (cards.match(/fetch\(/g) ?? []).length === 1 && cards.includes("asked.current ??= fetch("), "the totals are asked for once, when the block is near; the reader's own votes on screen, not before");
   assert.ok(!/cookies|headers\(|voteTotals|await /.test(block), "one page for everybody, without a call");
 });
 
@@ -251,6 +283,12 @@ test("the edge: the page is stored a minute, never served older, and apart when 
   assert.match(w, /const noStale = .*path === "\/vote"/);
   assert.match(w, /NEXT_PUBLIC_VOTE === "1" \? "\|vote=1" : ""/);
   const sql = read("supabase/migrations/054_field_votes.sql");
-  assert.ok(sql.includes(`>= ${core.VOTES_EACH} then`) && sql.includes(`v.added >= ${core.VOTE_HOUR}`) && sql.includes(`p.people < ${core.VOTE_PLACE};`) && sql.includes(`interval '${core.VOTE_AGE_H} hours'`), "the numbers of lib/votecore.ts");
+  assert.ok(sql.includes(`>= ${core.VOTES_EACH} then`) && sql.includes(`v.added >= ${core.VOTE_HOUR}`) && sql.includes(`p.people < ${core.VOTE_PLACE};`), "the numbers of lib/votecore.ts");
+  // Every account counts at once, and nobody is told that theirs does not (060 replaces the two functions of 054 that had the rule).
+  const now = read("supabase/migrations/060_vote_every_account.sql").replace(/^--.*$/gm, "");
+  assert.deepEqual([...now.matchAll(/create or replace function (\w+)/g)].map((m) => m[1]), ["oma_vote_state", "oma_vote_totals"]);
+  assert.ok(!/interval|created_at [<>]|oma_accounts/.test(now), "no age");
+  for (const f of ["components/VoteBoard.tsx", "components/VoteHomeCards.tsx", "lib/votecore.ts", "lib/voteclient.ts", "app/api/account/votes/route.ts", ...["es", "fr", "hi", "it", "pt", "zh"].map((l) => `content/i18n/${l}.json`)])
+    assert.ok(!/\byoung\b|VOTE_AGE|less than a day old/i.test(read(f)), f);
   assert.match(read("lib/backto.ts"), /location\.search \+ location\.hash/, "back to the field after the login");
 });

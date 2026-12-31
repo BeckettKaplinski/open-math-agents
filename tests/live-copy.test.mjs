@@ -1,4 +1,4 @@
-// LIVE_COPY (lib/livecopy.ts, lib/db.ts): what /live, its tabs, /labs and /calendar show of the solved list comes from a small copy the
+// LIVE_COPY (lib/livecopy.ts, lib/db.ts): what /live, its tabs and /calendar show of the solved list comes from a small copy the
 // minute job makes. Whatever the age of the shared copies, or without any, no page reads the ledger; an old copy is dated; a day
 // it cannot speak of is not 0. Real lib/ modules; KV, the data centres' caches and the database are in memory. Needs typescript and react.
 // Run: node --experimental-strip-types --no-warnings --test tests/live-copy.test.mjs
@@ -16,7 +16,8 @@ const STUBS = {
   "next/server": "export const NextResponse = Response;",
   "@/lib/biology": "export const biologyProblem = () => null;",
   "@/lib/deskd1": "export const bioLeaseId = () => '', d1Api = null, d1CreditBatch = null, isBioLease = () => false; export class D1Refused extends Error {}",
-  "@/lib/catalog": "export const SETTLED = []; export const getProblem = (id) => (id.includes('.R') ? undefined : { id, title: id, kind: id.startsWith('Known') ? 'known' : 'open', difficulty: 30 });",
+  "@/lib/catalog": "export const SETTLED = []; export const getProblem = (id) => (typeof id !== 'string' || id.includes('.R') || id.startsWith('Missing') ? undefined : { id, title: id, kind: id.startsWith('Known') ? 'known' : id === 'Warm' ? 'warmup' : 'open', difficulty: 30 });",
+  "@/content/open_review.json": "export default { confirmed: { MissingConfirmed: {} }, flagged: { MissingFlagged: {} }, known: { MissingKnown: {} } };",
   "@/lib/site": "export const REPO = 'example/demo', REPO_URL = '';",
   "@/lib/opsstatus": "export const opsView = async () => ({ sample: null, hours: [], days: {} });",
   "@/lib/submitenv": "export const submitStore = () => null;",
@@ -97,7 +98,7 @@ async function minute() {
   await settle();
   return keys;
 }
-const PAGES = { live: "app/live/page.tsx", labsTab: "app/live/labs/page.tsx", countries: "app/live/countries/page.tsx", tokens: "app/live/tokens/page.tsx", labs: "app/labs/page.tsx", calendar: "app/calendar/page.tsx" };
+const PAGES = { live: "app/live/page.tsx", labsTab: "app/live/labs/page.tsx", countries: "app/live/countries/page.tsx", tokens: "app/live/tokens/page.tsx", calendar: "app/calendar/page.tsx" };
 /** Each page in a new isolate of a data centre with nothing cached; reads: how often the ledger was read. */
 async function open(which = Object.keys(PAGES)) {
   const out = {};
@@ -152,8 +153,8 @@ test("the copy says what the solved list says", async () => {
 
 test("an old copy keeps its figures and is dated; a recent one is not", async () => {
   await minute();
-  const first = await open(["live", "labs"]);
-  assert.doesNotMatch(first.live.html + first.labs.html, /ast counted|are as of 18:00/);
+  const first = await open(["live", "labsTab"]);
+  assert.doesNotMatch(first.live.html + first.labsTab.html, /ast counted|are as of 18:00/);
   now += 40 * MIN;
   const later = await open();
   assert.equal(huge(later.live.html), huge(first.live.html));
@@ -161,14 +162,14 @@ test("an old copy keeps its figures and is dated; a recent one is not", async ()
   assert.match(later.live.html, /Last counted: \d{4}-\d\d-\d\d 18:00 UTC/);
   assert.match(later.live.html, /in the 24 hours to \d+ \w+, 18:00 UTC/);
   assert.match(later.calendar.html, /Last counted at 18:00 UTC, 40 min ago/);
-  assert.match(later.labs.html, /Last counted: \d{4}-\d\d-\d\d 18:00 UTC/);
+  assert.match(later.labsTab.html, /Last counted: \d{4}-\d\d-\d\d 18:00 UTC/);
 });
 
 test("no copy: the blocks say so, nothing is shown as 0", async () => {
   const r = await open();
   assert.equal(huge(r.live.html), "–");
   assert.match(r.live.html, /cannot be shown just now/);
-  for (const p of ["labsTab", "labs"]) assert.match(r[p].html, /The figures cannot be read just now/, p);
+  assert.match(r.labsTab.html, /The figures cannot be read just now/);
   for (const p of ["countries"]) assert.match(r[p].html, /The ranking cannot be shown just now/, p);
   assert.match(r.tokens.html, /temporarily unavailable/);
   assert.match(r.calendar.html, /not available/);
@@ -216,7 +217,7 @@ test("tokens: only the reported problems' rows are read, at any age the list is 
   const { tokens } = await open(["tokens"]);
   assert.equal(tokens.reads, 0);
   assert.match(tokens.html, /rows&quot;:\[\{/);
-  assert.match(tokens.html, /gpt-6-codex/);
+  assert.match(tokens.html, /missing&quot;:1\}/); // (the models without a report: their number, not their names)
 });
 
 test("switched off: the minute job makes no such copy", async () => {
@@ -251,4 +252,64 @@ test("the job always cut off before the small copy: made from the newer solved l
   kv.set("json1:ledger-merged-solved:c1", kv.get("json1:ledger-merged-solved:c1").replace(/^\{"at":\d+/, `{"at":${list - MIN}`));
   now += 3 * HOUR; colo = new Map();
   assert.equal((await (await load(++n, "lib/db.ts")).getLiveCopy()).at, list);
+});
+
+test("both live copies keep the original ids for review, day cutoff, models and contributor order", async () => {
+  DB.solved_compact = [
+    row("MissingConfirmed", "bob", " Coder ", 1, 101),
+    row("MissingFlagged", "Alice", "unknown", 2, 102),
+    row("MissingKnown", "BOB", "CODER", 3, 103),
+    row("Open0.x.R1.H2.R3.H4", "carol", "sk-fake", 4, 104),
+    row("Warm", "carol", null, 5, 105),
+    row("Open0.x", "Alice", "Other", DAY - 1, 100),
+    row("Known1.x", "bob", null, DAY, 106),
+  ];
+  const expected = {
+    at: now, day: { open: 1, pending: 1, misstated: 1, known: 1, warmup: 1, step: 1 },
+    days: { [new Date(now).toISOString().slice(0, 10)]: 5, [new Date(now - DAY).toISOString().slice(0, 10)]: 2 },
+    people: [["bob", 1, 0, 0, 2, 0, 0, 2, 3], ["alice", 0, 1, 1, 0, 0, 0, 2, 2], ["carol", 0, 0, 0, 0, 1, 1, 2, 2]],
+    models: ["coder", "other"],
+  };
+  const key = "json1:live-copy:v1", text = JSON.stringify({ at: now, value: expected });
+  await (await load(++n, "lib/db.ts")).renewLedgerMerges();
+  await settle();
+  assert.equal(kv.get(key), text);
+  kv.delete(key); colo = new Map(); now += 40 * MIN;
+  assert.deepEqual(await (await load(++n, "lib/db.ts")).getLiveCopy(), expected);
+  await settle();
+  assert.equal(kv.get(key), text);
+});
+
+test("a newer solved copy with a non-string problem id cannot replace the last live copy", async () => {
+  await (await load(++n, "lib/db.ts")).renewLedgerMerges();
+  await settle();
+  const key = "json1:live-copy:v1", kept = kv.get(key);
+  now += 40 * MIN; colo = new Map();
+  kv.set("json1:ledger-merged-solved:c1", JSON.stringify({ at: now, value: [row(42, "alice", null, 2 * DAY, 101)] }));
+  assert.deepEqual(await (await load(++n, "lib/db.ts")).getLiveCopy(), JSON.parse(kept).value);
+  await settle();
+  assert.equal(kv.get(key), kept);
+});
+
+test("a graveyard or calendar read that fails pauses nobody; three failures of another read still do", async () => {
+  const mod = await load(++n, "lib/db.ts"), ask = (fn, kind) => mod.deskRpc(fn, {}, 1000, kind);
+  DB.verdict = { ok: true };
+  for (const fn of ["graveyard", "calendar"]) {
+    delete DB[fn];
+    for (let i = 0; i < 5; i++) await assert.rejects(ask(fn, "read"), { name: "DeskUnavailable" });
+  }
+  assert.equal(mod.deskDown(), false);
+  assert.equal(colo.size, 0, "nothing is written for the other instances of the data centre");
+  assert.deepEqual(await ask("verdict", "write"), { ok: true });
+  DB.graveyard = { recent: [], byProblem: [] };
+  assert.deepEqual(await ask("graveyard", "read"), DB.graveyard);
+  // a real outage: another read fails three times, writes wait as before, and the graveyard is not the probe that ends the pause
+  delete DB.stats;
+  for (let i = 0; i < 3; i++) await assert.rejects(ask("stats", "read"), { name: "DeskUnavailable" });
+  assert.equal(mod.deskDown(), true);
+  await assert.rejects(ask("verdict", "write"), { name: "DeskUnavailable" });
+  now += 31_000;
+  await assert.rejects(ask("graveyard", "read"), { name: "DeskUnavailable" });
+  assert.deepEqual(await ask("verdict", "write"), { ok: true });
+  assert.deepEqual(await ask("graveyard", "read"), DB.graveyard);
 });

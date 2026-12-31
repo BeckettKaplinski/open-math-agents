@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import ProblemRow, { type RowData } from "./ProblemRow";
+import { keepList, keptList } from "@/lib/listkept";
 import { N, num, own, ta, tas, tx } from "@/lib/i18n";
 
 type SourceStat = { source: string; total: number; solved: number; open: number; openSolved: number };
-type Props = { sources: string[]; fields: string[]; initial: { total: number; items: RowData[] }; counts: Record<string, number>; initialSource?: string; initialKind?: string; bySource?: SourceStat[]; words?: boolean };
+type Props = { sources: string[]; fields: string[]; initial: { total: number; items: RowData[] }; counts: Record<string, number>; initialSource?: string; initialKind?: string; bySource?: SourceStat[]; words?: boolean;
+  /** SEARCH_EASIEST_HONEST is on (lib/easiest.ts): "easiest" is the honest order, named as such, its rows say "est. difficulty". */
+  honest?: boolean };
 
 const pct = (a: number, b: number) => (b ? (100 * a) / b : 0);
 const pctText = (a: number, b: number) => { const v = pct(a, b); return v === 0 ? "0%" : v < 0.1 ? "<0.1%" : v < 10 ? `${v.toFixed(1)}%` : `${Math.round(v)}%`; };
@@ -17,7 +20,28 @@ const KINDS = [
   ["all", N("Everything")],
 ] as const;
 
-export default function Search({ sources, fields, initial, counts, initialSource, initialKind, bySource, words }: Props) {
+const PAGE = 30;
+
+/** The filters of the list that /search can take (lib/searchwords.ts filtersOf: source, field, state), for the home page's search form.
+ * "Not solved yet" is a state there only for one kind: open (Lean) -> open, open (to state) -> unstated, known -> known. */
+const UNSOLVED_STATE: Record<string, string> = { open: "open", unformalized: "unstated", known: "known" };
+export function searchCarry(f: { kind: string; source: string; field: string; status: string }): [string, string][] {
+  const out: [string, string][] = [];
+  if (f.source && f.source !== "all") out.push(["source", f.source]);
+  if (f.field && f.field !== "all") out.push(["field", f.field]);
+  if (f.status === "hide" && UNSOLVED_STATE[f.kind]) out.push(["state", UNSOLVED_STATE[f.kind]]);
+  return out;
+}
+
+/** One answer of /api/problems. An error is an error: its body has no items. */
+async function ask(params: string, signal?: AbortSignal): Promise<{ total: number; items: RowData[] }> {
+  const r = await fetch(`/api/problems?${params}`, { signal });
+  if (!r.ok) throw new Error(`/api/problems ${r.status}`);
+  const j = await r.json();
+  return { total: j.total, items: j.items };
+}
+
+export default function Search({ sources, fields, initial, counts, initialSource, initialKind, bySource, words, honest }: Props) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState(initialKind ?? "open");
   const [source, setSource] = useState(initialSource ?? "all");
@@ -26,31 +50,48 @@ export default function Search({ sources, fields, initial, counts, initialSource
   const [status, setStatus] = useState("any");
   const [data, setData] = useState(initial);
   const [loading, setLoading] = useState(false);
-  const first = useRef(true);
+  const [failed, setFailed] = useState(false);
+  const [back, setBack] = useState(0); // rows shown when the visitor left this list, asked for again after Back
+  const first = useRef(true), turn = useRef(0), want = useRef(PAGE);
 
-  function params(offset: number) {
-    const sp = new URLSearchParams({ kind, source, field, limit: "30", offset: String(offset) });
+  function params(offset: number, limit = PAGE) {
+    const sp = new URLSearchParams({ kind, source, field, limit: String(limit), offset: String(offset) });
     if (q.trim()) sp.set("q", q.trim());
     if (sort !== "default") sp.set("sort", sort);
     if (status !== "any") sp.set("solved", status);
     return sp.toString();
   }
 
+  // Back from a problem: the list as it was left (its filters, and how many rows), read before anything is asked.
+  useEffect(() => {
+    const gone = () => { turn.current++; }; // rows still on their way when the page is left are dropped
+    const k = keptList();
+    if (!k) return gone;
+    setQ(k.q); setKind(k.kind); setSource(k.source); setField(k.field); setSort(k.sort); setStatus(k.status);
+    want.current = k.rows;
+    setBack(k.rows);
+    return gone;
+  }, []);
+
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     const ctl = new AbortController();
+    turn.current++;
     const t = setTimeout(async () => {
       setLoading(true);
-      try {
-        const r = await fetch(`/api/problems?${params(0)}`, { signal: ctl.signal });
-        const j = await r.json();
-        setData({ total: j.total, items: j.items });
-      } catch {}
+      const rows = want.current;
+      want.current = PAGE;
+      let got: typeof data | null = null;
+      try { got = await ask(params(0, rows), ctl.signal); } catch {}
+      if (ctl.signal.aborted) return; // another filter was chosen meanwhile: its own answer is on the way
+      setFailed(!got);
+      setData(got ?? { total: 0, items: [] }); // never the rows of the filter before under this one
       setLoading(false);
+      if (got) keepList({ q, kind, source, field, sort, status, rows: got.items.length });
     }, 180);
     return () => { clearTimeout(t); ctl.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, kind, source, field, sort, status]);
+  }, [q, kind, source, field, sort, status, back]);
 
   function pickSource(src: string) {
     setSource(src);
@@ -60,10 +101,18 @@ export default function Search({ sources, fields, initial, counts, initialSource
   }
 
   async function more() {
+    if (loading) return; // (aria-disabled, not disabled: the keyboard keeps its place on the button)
+    const mine = turn.current;
     setLoading(true);
-    const r = await fetch(`/api/problems?${params(data.items.length)}`);
-    const j = await r.json();
-    setData((d) => ({ total: j.total, items: [...d.items, ...j.items] }));
+    let got: typeof data | null = null;
+    try { got = await ask(params(data.items.length)); } catch {}
+    if (mine !== turn.current) return; // a filter was changed meanwhile: these rows are not of its list
+    setFailed(!got);
+    if (got) {
+      const items = [...data.items, ...got.items];
+      setData({ total: got.total, items });
+      keepList({ q, kind, source, field, sort, status, rows: items.length });
+    }
     setLoading(false);
   }
 
@@ -73,9 +122,11 @@ export default function Search({ sources, fields, initial, counts, initialSource
           without JavaScript too. The lists and tabs below then only sort out the list of this page. */}
       {words && <form className="home-search" action="/search" method="get" role="search">
         <input className="input q" type="search" name="q" maxLength={120} enterKeyHint="search" {...tas({ placeholder: N("Search: twin primes, Erdős 3, Sidon sets, Collatz, Ramsey, Hadamard…"), "aria-label": N("Search problems") })} />
+        {/* The list's filters go along, where /search has them, so "Not solved yet" is not lost on searching (testers, 27 Dec 2026). */}
+        {searchCarry({ kind, source, field, status }).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <button type="submit" className="btn primary" {...tx("Search")} />
       </form>}
-      {words && <p className="find-link"><a href="/search" {...tx("Search by simple words, field, difficulty or year →")} /></p>}
+      {words && <p className="find-link"><a href="/search" {...tx("More filters →")} /></p>}
       <div className="searchbar s4">
         {!words && <input className="input q" type="search" {...tas({ placeholder: N("Search: twin primes, Erdős 3, Sidon sets, Collatz, Ramsey, Hadamard…"), "aria-label": N("Search problems") })}
           value={q} onChange={(e) => setQ(e.target.value)} />}
@@ -97,7 +148,7 @@ export default function Search({ sources, fields, initial, counts, initialSource
           {/* without a search, the default order already is "most famous first": show it once */}
           {(q || sort === "famous") && <option value="famous" {...tx("Most famous first")} />}
           <option value="active" {...tx("Most agents now")} />
-          <option value="easiest" {...tx("Easiest first")} />
+          <option value="easiest" {...tx(honest ? "Lowest estimated difficulty (a guess)" : "Easiest first")} />
           <option value="hardest" {...tx("Hardest first")} />
           <option value="prize" {...tx("Biggest prize")} />
         </select>
@@ -111,7 +162,7 @@ export default function Search({ sources, fields, initial, counts, initialSource
       </div>
       {bySource && bySource.length > 0 && (
         <details className="srcstats">
-          <summary {...tx("Solved by source: what share of each source is done")} />
+          <summary {...tx("Solved by source")} />
           <div className="tw">
             <table className="t">
               <thead><tr><th {...tx("Source⟨of a problem⟩")} /><th className="n" {...tx("Problems")} /><th className="n" {...tx("Solved here")} /><th className="n" {...tx("% solved")} /><th className="n" {...tx("Open problems")} /><th className="n" {...tx("Open solved")} /></tr></thead>
@@ -129,16 +180,18 @@ export default function Search({ sources, fields, initial, counts, initialSource
               </tbody>
             </table>
           </div>
-          <p className="srcnote" {...tx("\"Solved here\": a proof checked by Lean on this site, including formalized known results and warm-ups. \"Open solved\": an open problem whose proof was accepted and whose formal statement was checked against the original. Proofs still being verified are not counted there. Click a source to list its solved problems, most famous first.")} />
+          <p className="srcnote" {...tx("\"Solved here\": Lean accepted a proof, known results included. \"Open solved\": open problems whose statement was checked too.")} />
         </details>
       )}
-      <div className="count" {...(loading ? tx("Searching…") : tx("{n} results", { n: data.total }))} />
+      {(loading || !failed || data.items.length > 0) && <div className="count" {...(loading ? tx("Searching…") : tx("{n} results", { n: data.total }))} />}
       <div className="results">
-        {data.items.map((p) => <ProblemRow key={p.id} p={p} />)}
-        {data.items.length === 0 && !loading && <div className="row"><div><h3 {...tx("Nothing matches.")} /><p {...tx("Try fewer words or another filter.")} /></div></div>}
+        {honest && sort === "easiest" && data.items.length > 0 && <p className="srcnote" {...tx("Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.")} />}
+        {data.items.map((p) => <ProblemRow key={p.id} p={honest && sort === "easiest" ? { ...p, estimate: true } : p} />)}
+        {data.items.length === 0 && !loading && !failed && <div className="row"><div><h3 {...tx("Nothing matches.")} /><p {...tx("Try fewer words or another filter.")} /></div></div>}
       </div>
+      {failed && !loading && <p className="callout" role="status" {...tx("This list cannot be read right now. Try again in a few minutes.")} />}
       {data.items.length < data.total && (
-        <button className="btn more" onClick={more} disabled={loading} {...tx(loading ? "Loading…" : "Show 30 more")} />
+        <button className="btn more" onClick={more} aria-disabled={loading} {...tx(loading ? "Loading…" : "Show 30 more")} />
       )}
     </div>
   );

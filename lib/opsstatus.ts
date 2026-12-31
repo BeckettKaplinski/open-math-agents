@@ -1,13 +1,15 @@
 import "server-only";
 import { env } from "cloudflare:workers";
+import { acceptCreditAtAcceptance } from "@/lib/acceptenv";
 import { cachedJSON } from "@/lib/edgecache";
 import { ledgerStatus } from "@/lib/ledgerstatus";
 import { ledgerStatusEnv } from "@/lib/ledgerstatusenv";
+import { landableOn as switchOn, readLandable } from "@/lib/landable";
 import { SITE } from "@/lib/site";
 import { OTHERS_KEY, PRS_KEY, snapshotPages, type PendingKv } from "@/lib/pending-snapshot";
 import { submitLiveStrict, submitStore } from "@/lib/submitenv";
-import type { D1Like } from "@/lib/submitstore";
-import { ALERTED, alertFor, assess, countsOf, dayOf, hourOf, mergerLine, newMerges, waiting, SAMPLE_MS, type Day, type LastMerge, type Sample } from "@/lib/opsstatus-core";
+import { ACCEPT_FINAL, type D1Like } from "@/lib/submitstore";
+import { ALERTED, alertFor, assess, countsOf, dayOf, diskFree, hourOf, logStart, mergerLine, newMerges, readSeconds, waiting, SAMPLE_MS, type Day, type LastMerge, type Sample } from "@/lib/opsstatus-core";
 
 /**
  * The collector behind /live/status and /live/queue (docs/ops-status.md). The Worker's cron runs it every five minutes;
@@ -23,11 +25,14 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS ops_counts (bucket TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (bucket, k)) WITHOUT ROWID",
   "CREATE TABLE IF NOT EXISTS ops_state (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID",
 ];
-type Env = { SUBMISSIONS?: D1Like; DESK_KV?: PendingKv; OPS_SAMPLES?: unknown; OPS_ALERT_WEBHOOK?: unknown; STATUS_PARTS?: unknown };
+type Env = { SUBMISSIONS?: D1Like; DESK_KV?: PendingKv; OPS_SAMPLES?: unknown; OPS_ALERT_WEBHOOK?: unknown; STATUS_PARTS?: unknown; LANDABLE_COUNT?: unknown };
 const bindings = () => env as unknown as Env;
 
 /** The fuller status page (components/StatusParts.tsx), off unless STATUS_PARTS is "1". */
 export const statusPartsOn = () => String(bindings().STATUS_PARTS ?? "").trim() === "1";
+/** The count of files that can still land (lib/landable.ts), read with each sample and shown next to the queue's figures.
+ *  Off unless LANDABLE_COUNT is "1": then nothing is read, stored or shown. */
+export const landableOn = () => switchOn(bindings().LANDABLE_COUNT);
 
 async function text(name: string): Promise<string | null> {
   try {
@@ -42,28 +47,43 @@ async function readMerger(now: number, known: LastMerge | null): Promise<{ merge
   const [saved, status, vlog, queue] = await Promise.all(["saved", "status.txt", "vlog.txt", "queue.tsv"].map(text));
   const savedAt = Number(saved?.trim() || NaN) * 1000, line = status === null ? null : mergerLine(status);
   if (!Number.isFinite(savedAt) || !line || vlog === null) return { merger: null, merges: [], last: known };
-  const { times, last } = newMerges(vlog, savedAt, known);
+  const { times, last } = newMerges(vlog, savedAt, known), merged = (known?.n ?? 0) + times.length;
+  const start = known?.seen === undefined ? null : logStart(vlog, savedAt), holes = (known?.holes ?? 0) + (start !== null && start > known!.seen! ? 1 : 0);
   // (the queue itself when it was read: the count in the status line is minutes older and includes failed checks)
   const q = queue === null ? null : waiting(queue, now);
-  return { merger: { savedAt, ...line, waiting: q?.passed ?? null, failed: q?.failed ?? null, lastMergeAt: last?.t ?? null, ages: q?.ages ?? null }, merges: times, last };
+  return { merger: { savedAt, ...line, waiting: q?.passed ?? null, failed: q?.failed ?? null, lastMergeAt: last?.t ?? null, ages: q?.ages ?? null, merged, diskMb: diskFree(status!), holes, readS: readSeconds(status!) }, merges: times, last: last && { ...last, n: merged, seen: savedAt, holes } };
 }
 
 async function readSite(db: D1Like, now: number): Promise<{ site: Sample["site"]; hours: { h: string; n: number }[] }> {
   const store = submitStore();
   if (!store) return { site: null, hours: [] };
   const since = new Date(now - CHART_HOURS * 3_600_000).toISOString();
-  const [live, c, r] = await Promise.all([submitLiveStrict(), store.counts(),
-    // Match migration 0021’s partial index when present. Accepted files have not landed yet.
-    db.prepare("SELECT substr(landed_at, 1, 13) AS h, COUNT(*) AS n, MAX(landed_at) AS last FROM sub_queue WHERE state IN ('landed', 'accepted') AND state = 'landed' AND landed_at >= ?1 GROUP BY h ORDER BY h")
-      .bind(since).all<{ h: string; n: number; last: string }>()]);
+  if (acceptCreditAtAcceptance()) {   // (final credit off: main's read, landed rows only)
+    const [live, c, r] = await Promise.all([submitLiveStrict(), store.counts(),
+      // Match migration 0021’s partial index when present. Accepted files have not landed yet.
+      db.prepare("SELECT substr(landed_at, 1, 13) AS h, COUNT(*) AS n, MAX(landed_at) AS last FROM sub_queue WHERE state IN ('landed', 'accepted') AND state = 'landed' AND landed_at >= ?1 GROUP BY h ORDER BY h")
+        .bind(since).all<{ h: string; n: number; last: string }>()]);
+    if (live === null) return { site: null, hours: [] };
+    return { site: { live, waiting: c.queued ?? 0, landed: c.landed ?? 0, rejected: c.rejected ?? 0, lastLandedAt: time(r.results.at(-1)?.last), creditOwed: c.credit_owed ?? 0 },
+      hours: r.results.map((x) => ({ h: x.h, n: Number(x.n) })) };
+  }
+  const [live, c] = await Promise.all([submitLiveStrict(), store.counts()]);
   if (live === null) return { site: null, hours: [] };
-  return { site: { live, waiting: c.queued ?? 0, landed: c.landed ?? 0, rejected: c.rejected ?? 0, lastLandedAt: time(r.results.at(-1)?.last), creditOwed: c.credit_owed ?? 0 },
+  // With no accepted rows, keep the old query usable before the optional accept schema exists.
+  const final = c.accepted ? ACCEPT_FINAL("sub_queue.seq") : "0";
+  const [r, mirrored] = await Promise.all([
+    // Match migration 0021’s partial index; only the mirror's durable landing latch makes an acceptance final.
+    db.prepare(`SELECT substr(landed_at, 1, 13) AS h, COUNT(*) AS n, MAX(landed_at) AS last FROM sub_queue WHERE state IN ('landed', 'accepted') AND (state = 'landed' OR ${final}) AND landed_at >= ?1 GROUP BY h ORDER BY h`)
+      .bind(since).all<{ h: string; n: number; last: string }>(),
+    c.accepted ? db.prepare(`SELECT COUNT(*) AS n FROM sub_queue WHERE state = 'accepted' AND ${final}`).first<{ n: number }>() : null,
+  ]);
+  return { site: { live, waiting: c.queued ?? 0, landed: (c.landed ?? 0) + Number(mirrored?.n ?? 0), rejected: c.rejected ?? 0, lastLandedAt: time(r.results.at(-1)?.last), creditOwed: c.credit_owed ?? 0 },
     hours: r.results.map((x) => ({ h: x.h, n: Number(x.n) })) };
 }
 
 async function readLedger(now: number): Promise<Sample["ledger"]> {
   const s = ledgerStatusEnv();
-  const l = await ledgerStatus(s.db, s, new Date(now)) as unknown as { main?: { observed_at?: unknown } | null; credit_check?: Report; sender?: Report };
+  const l = await ledgerStatus(s.db, s, new Date(now), { acceptStats: false }) as unknown as { main?: { observed_at?: unknown } | null; credit_check?: Report; sender?: Report };
   type Report = { updated_at?: unknown; red?: unknown; error?: unknown; bad_count?: unknown } | null | undefined;
   const report = (r: Report) => { const at = time(r?.updated_at); return at === null ? null : { at, red: r?.red !== false, unread: r?.error != null, bad: typeof r?.bad_count === "number" ? r.bad_count : null }; };
   return { mainObservedAt: time(l.main?.observed_at), creditCheck: report(l.credit_check), sender: report(l.sender) };
@@ -106,8 +126,9 @@ export async function runOpsSample(now = Date.now()): Promise<Sample | null> {
 
   // The last merge seen is kept across samples: the saved log rolls over, and its lines carry no date.
   const known = JSON.parse((await getState(db, "merges")) ?? "null") as LastMerge | null;
-  const [m, site, ledger, checks, proposals] = await Promise.all([readMerger(now, known), or(readSite(db, now)), or(readLedger(now)), or(readChecks()), or(readProposals(now))]);
-  const sample: Sample = { at: now, merger: m.merger, site: site?.site ?? null, ledger, checks, proposals };
+  const [m, site, ledger, checks, proposals, landable] = await Promise.all([readMerger(now, known), or(readSite(db, now)), or(readLedger(now)), or(readChecks()), or(readProposals(now)),
+    landableOn() ? readLandable(db, now) : undefined]);
+  const sample: Sample = { at: now, merger: m.merger, site: site?.site ?? null, ledger, checks, proposals, ...(landable === undefined ? {} : { landable }) };
   const counts = countsOf(sample, m.merges, undefined, statusPartsOn());
   // (the site's own landings are counted from the queue's record each time, so a missed sample leaves no hole)
   // GROUP BY omits empty hours. Exclude the partial hour at the cutoff by time, never by position.
