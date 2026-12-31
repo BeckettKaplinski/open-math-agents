@@ -1,39 +1,36 @@
 import OMAStatements.S_mo_165140
-import Mathlib.Tactic.Ring
+import Mathlib
 
 open OMA.S_mo_165140
 
-namespace OMA.P_mo_165140
+namespace OMA_Helpers
 
-lemma sign_xor (x y : Bool) : sign (xor x y) = sign x * sign y := by
-  cases x <;> cases y <;> decide
+lemma sign_xor (a b : Bool) : sign (xor a b) = sign a * sign b := by
+  cases a <;> cases b <;> decide
 
-lemma product_eq {V : Type} (D : Data V) (c : Loop V) :
-    localProduct D c = sign (xor (parity (opposing D) c) (parity (leaves D) c)) := by
+lemma local_eq {V : Type} (D : Data V) (c : Loop V) :
+    localProduct D c = -sign (q D c) := by
+  unfold q
+  simp only [sign_xor, show sign true = -1 by rfl, neg_one_mul, neg_neg]
   induction c with
   | nil => rfl
   | cons a t ih =>
-    simp only [localProduct, parity, ih]
-    generalize opposing D a = x, leaves D a = y
-    generalize parity (opposing D) t = z, parity (leaves D) t = w
-    cases x <;> cases y <;> cases z <;> cases w <;> decide
+    rw [localProduct, ih, parity, parity, sign_xor, sign_xor]
+    ring
 
-lemma handle (x y : Bool) :
-    1 - sign x - sign y - sign x * sign y =
-      sign (xor true x && xor true y) * 2 := by
-  cases x <;> cases y <;> decide
+lemma pair_eq (a b : Bool) :
+    1 - -sign a - -sign b - (-sign a) * (-sign b) = sign (a && b) * 2 := by
+  cases a <;> cases b <;> decide
 
-end OMA.P_mo_165140
+end OMA_Helpers
 
-open OMA.P_mo_165140
+open OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_165140.main := by
   intro V D cycles
   induction cycles with
   | nil => rfl
-  | cons ab t ih =>
-    obtain ⟨a, b⟩ := ab
-    simp only [stateSum, arf, List.length_cons, ih, sign_xor, pow_succ]
-    rw [product_eq D a, product_eq D b, handle]
-    unfold q
+  | cons p t ih =>
+    obtain ⟨a, b⟩ := p
+    rw [stateSum, local_eq, local_eq, pair_eq, ih, arf, sign_xor, List.length_cons, pow_succ]
     ring

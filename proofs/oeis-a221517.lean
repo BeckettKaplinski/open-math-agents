@@ -82,7 +82,7 @@ theorem ψ_inj : Function.Injective ψ := by
 theorem set_eq (n : ℕ) :
     {x : Fin 6 → ℕ | x 0 = 0 ∧ (∀ i, x i ≤ n) ∧ good x} = ψ '' (T n : Set _) := by
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
+  simp only [Set.mem_ofPred_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
     Finset.mem_product, Finset.mem_range]
   constructor
   · rintro ⟨h0, hb, hg⟩
@@ -263,7 +263,7 @@ theorem F_val (n : ℕ) : F n = n ^ 2 - n := by
     rw [sum_range_succ, if_neg (lt_irrefl n), add_zero,
       sum_congr rfl (fun y hy => if_pos (mem_range.1 hy))]
     simp
-  simp only [sum_add_distrib, sum_sub_distrib, h1, h2, sum_const, card_range, nsmul_eq_mul]
+  simp only [sum_sub_distrib, h1, h2, sum_const, card_range, nsmul_eq_mul]
   push_cast
   ring
 
@@ -303,7 +303,7 @@ theorem Q_val (n z : ℕ) (hz : z ≤ n) : Q n z = (if 0 < z then F n - D n (z -
 
 theorem mid (m zz : ℕ) (h1 : 3 ≤ zz) (h2 : zz ≤ m + 3) :
     G (m + 6) * P (m + 6) zz - E (m + 6) zz * Q (m + 6) zz = (m : ℤ) ^ 4 + 23 * (m : ℤ) ^ 3 + 179 * (m : ℤ) ^ 2 + 592 * (m : ℤ) + 708 := by
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, if_pos, if_neg]
+  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, if_pos]
   push_cast
   ring
 
@@ -357,29 +357,15 @@ theorem a_poly (n : ℕ) (hn : 5 ≤ n) : (a n : ℤ) = (n : ℤ) ^ 5 - 20 * (n 
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
     exact a_big m
 
-/-- Barker's recurrence, for n > 10. -/
-theorem recurrence (n : ℕ) (hn : 10 < n) :
+end OMA.S_oeis_a221517
+
+open PowerSeries OMA.S_oeis_a221517 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a221517.main := by
+  have recn (n : ℕ) (hn : 10 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-  simp only [ show q + 11 - 1 = q + 10 by omega, show q + 11 - 2 = q + 9 by omega,
-    show q + 11 - 3 = q + 8 by omega, show q + 11 - 4 = q + 7 by omega,
-    show q + 11 - 5 = q + 6 by omega, show q + 11 - 6 = q + 5 by omega]
-  rw [ a_poly (q + 11) (by omega), a_poly (q + 10) (by omega), a_poly (q + 9) (by omega),
-    a_poly (q + 8) (by omega), a_poly (q + 7) (by omega), a_poly (q + 6) (by omega),
-    a_poly (q + 5) (by omega)]
-  push_cast
-  ring
-
-theorem val (n v : ℕ) (hn : 5 ≤ n) (h : (n : ℤ) ^ 5 - 20 * (n : ℤ) ^ 3 + 78 * (n : ℤ) ^ 2 - 146 * (n : ℤ) + 125 = v) : a n = v := by
-  have := a_poly n hn
-  rw [h] at this
-  exact_mod_cast this
-
-/-- Barker's g.f., as A(x) (1 - x)^6 = X ^ 2 * (5 + 59 * X + 73 * X ^ 2 + 13 * X ^ 3 - 32 * X ^ 4 + 9 * X ^ 5 - 9 * X ^ 6 + 3 * X ^ 7 - X ^ 8) in Z[[x]], with
-A(x) = Sum_{n >= 1} a(n) x^n. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
-    X ^ 2 * (5 + 59 * X + 73 * X ^ 2 + 13 * X ^ 3 - 32 * X ^ 4 + 9 * X ^ 5 - 9 * X ^ 6 + 3 * X ^ 7 -
-      X ^ 8) := by
+    simp (disch := omega) only [a_poly,Nat.cast_sub,Nat.cast_ofNat]
+    ring
+  refine ⟨?_, recn⟩
   set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
   have e1 : A * (1 - X) ^ 6 = A - C 6 * (A * X ^ 1) + C 15 * (A * X ^ 2) - C 20 * (A * X ^ 3)
       + C 15 * (A * X ^ 4) - C 6 * (A * X ^ 5) + A * X ^ 6 := by
@@ -393,44 +379,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   ext n
   have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v1 : a 1 = 0 := by exact_mod_cast small1
-  have v2 : a 2 = 5 := by exact_mod_cast small2
-  have v3 : a 3 = 89 := by exact_mod_cast small3
-  have v4 : a 4 = 532 := by exact_mod_cast small4
-  have v5 : a 5 = 1970 := by exact_mod_cast small5
-  have v6 : a 6 = 5513 := val 6 _ (by norm_num) (by norm_num)
-  have v7 : a 7 = 12872 := val 7 _ (by norm_num) (by norm_num)
-  have v8 : a 8 = 26477 := val 8 _ (by norm_num) (by norm_num)
-  have v9 : a 9 = 49598 := val 9 _ (by norm_num) (by norm_num)
-  have v10 : a 10 = 86465 := val 10 _ (by norm_num) (by norm_num)
   rcases Nat.lt_or_ge n 11 with hn | hn
-  · interval_cases n <;> simp [ v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-    have h := recurrence (q + 11) (by omega)
-    simp only [ show q + 11 - 1 = q + 10 by omega, show q + 11 - 2 = q + 9 by omega,
-      show q + 11 - 3 = q + 8 by omega, show q + 11 - 4 = q + 7 by omega,
-      show q + 11 - 5 = q + 6 by omega, show q + 11 - 6 = q + 5 by omega] at h ⊢
-    simp only [ show ¬ q + 11 = 0 by omega, show ¬ q + 10 = 0 by omega, show ¬ q + 9 = 0 by omega,
-      show ¬ q + 8 = 0 by omega, show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega,
-      show ¬ q + 5 = 0 by omega, show 1 ≤ q + 11 by omega, show 2 ≤ q + 11 by omega,
-      show 3 ≤ q + 11 by omega, show 4 ≤ q + 11 by omega, show 5 ≤ q + 11 by omega,
-      show 6 ≤ q + 11 by omega, show ¬ q + 11 = 1 by omega, show ¬ q + 11 = 2 by omega,
-      show ¬ q + 11 = 3 by omega, show ¬ q + 11 = 4 by omega, show ¬ q + 11 = 5 by omega,
-      show ¬ q + 11 = 6 by omega, show ¬ q + 11 = 7 by omega, show ¬ q + 11 = 8 by omega,
-      show ¬ q + 11 = 9 by omega, show ¬ q + 11 = 10 by omega, if_true, if_false]
-    rw [h]
+  · interval_cases n <;> simp (disch := decide) only [Nat.reduceSub,Nat.reduceLeDiff,Nat.reduceEqDiff,if_true,if_false,small1,small2,small3,small4,a_poly] <;> norm_num
+  · simp (disch := omega) only [if_pos,if_neg]
+    rw [recn n (by omega)]
     ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
-      X ^ 2 * (5 + 59 * X + 73 * X ^ 2 + 13 * X ^ 3 - 32 * X ^ 4 + 9 * X ^ 5 - 9 * X ^ 6 +
-        3 * X ^ 7 - X ^ 8) ∧
-    ∀ n : ℕ, 10 < n → (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) +
-      6 * a (n - 5) - a (n - 6) :=
-  ⟨gf, recurrence⟩
-
-end OMA.S_oeis_a221517
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a221517.main :=
-  OMA.S_oeis_a221517.conjecture

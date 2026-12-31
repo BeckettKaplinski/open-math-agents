@@ -1,4 +1,16 @@
 import OMAStatements.S_oeis_a101292
+
+open Nat renaming mod_lt → mLt, lt_or_ge → ltGe, mul_le_mul → mlm, sub_add_cancel → subA,
+  factorial_dvd_factorial → facD, exists_eq_add_of_le → exA, mul_factorial_pred → facP,
+  mod_modEq → modE, mod_eq_of_lt → modL, lt_two_pow_self → ltPw, le_of_dvd → leD,
+  factorial_succ → facS, even_or_odd → evO, dvd_factorial → dvF,
+  fib_add_two → f2, fib_le_fib_succ → fS, fib_mono → fM, fib_pos → fP
+open List renaming all_eq_true → allT, mem_range → memR, mem_cons_self → hereL,
+  mem_cons_of_mem → thereL
+open Bool renaming and_eq_true → andT
+open IsCoprime renaming pow_left → powL
+open _root_ renaming mul_le_mul_of_nonneg_left → mulL, pow_succ → powS,
+  mul_comm → mulC, IsCoprime → isCP
 open Nat
 /-
 # Reduction of OEIS A101292 (Fibonacci factoriangular numbers)
@@ -35,7 +47,7 @@ lemma two_mul_sum_Icc (n : ℕ) : 2 * ∑ i ∈ Finset.Icc 1 n, i = n * (n + 1) 
     ring
 
 /-- Closed form of the factoriangular numbers. -/
-lemma a_eq (n : ℕ) : OMA.S_oeis_a101292.a n = n.factorial + n * (n + 1) / 2 := by
+lemma a_eq (n : ℕ) : OMA.S_oeis_a101292.a n = (n)! + n * (n + 1) / 2 := by
   have h := two_mul_sum_Icc n
   unfold OMA.S_oeis_a101292.a
   omega
@@ -45,22 +57,22 @@ lemma not_fib_of_between {x k : ℕ} (h1 : fib k < x) (h2 : x < fib (k + 1)) (m 
     ¬ fib m = x := by
   intro hm
   subst hm
-  rcases Nat.lt_or_ge k m with h | h
-  · exact absurd (fib_mono (Nat.succ_le_of_lt h)) (not_le.mpr h2)
-  · exact absurd (fib_mono h) (not_le.mpr h1)
+  rcases ltGe k m with h | h
+  · exact absurd (fM (Nat.succ_le_of_lt h)) (not_le.mpr h2)
+  · exact absurd (fM h) (not_le.mpr h1)
 
 -- Every solution of `F m = n! + n (n + 1) / 2` has `n ∈ {0, 1, 2, 4}`.
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 lemma fib_eq_cases
-    (h1 : ∀ n m : ℕ, 101 ≤ n → fib m = n.factorial + n * (n + 1) / 2 → n < 140000000)
-    (h2 : ∀ n m : ℕ, 101 ≤ n → n < 140000000 → ¬ fib m = n.factorial + n * (n + 1) / 2)
+    (h1 : ∀ n m : ℕ, 101 ≤ n → fib m = (n)! + n * (n + 1) / 2 → n < 140000000)
+    (h2 : ∀ n m : ℕ, 101 ≤ n → n < 140000000 → ¬ fib m = (n)! + n * (n + 1) / 2)
     (n m : ℕ)
-    (hm : fib m = n.factorial + n * (n + 1) / 2) : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 4 := by
+    (hm : fib m = (n)! + n * (n + 1) / 2) : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 4 := by
   by_cases hn : n ≤ 100
   · let k (i : ℕ) := [0, 0, 0, 6, 0, 11, 15, 19, 23, 28, 33, 38, 43, 48, 54, 59, 65, 71, 77, 83, 89, 95, 102, 108, 115, 122, 128, 135, 142, 149, 156, 163, 171, 178, 185, 193, 200, 208, 215, 223, 230, 238, 246, 254, 262, 270, 277, 285, 294, 302, 310, 318, 326, 334, 343, 351, 359, 368, 376, 385, 393, 402, 410, 419, 428, 436, 445, 454, 462, 471, 480, 489, 498, 507, 516, 525, 534, 543, 552, 561, 570, 579, 588, 597, 607, 616, 625, 634, 644, 653, 662, 672, 681, 691, 700, 709, 719, 728, 738, 747, 757][i]!
     have small : ∀ i < 101, i=0 ∨ i=1 ∨ i=2 ∨ i=4 ∨
-        fib (k i) < i.factorial + i*(i+1)/2 ∧ i.factorial + i*(i+1)/2 < fib (k i + 1) := by
+        fib (k i) < (i)! + i*(i+1)/2 ∧ (i)! + i*(i+1)/2 < fib (k i + 1) := by
       unfold k
       decide +kernel
     rcases small n (by omega) with e|e|e|e|⟨x,y⟩
@@ -74,11 +86,11 @@ lemma fib_eq_cases
 /-- Analytic step (Gómez Ruiz–Luca, Lemma 1, via p-adic linear forms in two logarithms):
 a solution with `n ≥ 101` has `n < 1.4 · 10^8`. -/
 def H1 : Prop :=
-  ∀ n m : ℕ, 101 ≤ n → fib m = n.factorial + n * (n + 1) / 2 → n < 140000000
+  ∀ n m : ℕ, 101 ≤ n → fib m = (n)! + n * (n + 1) / 2 → n < 140000000
 
 /-- Computational step (Gómez Ruiz–Luca, Section 5): no solution with `101 ≤ n < 1.4 · 10^8`. -/
 def H2 : Prop :=
-  ∀ n m : ℕ, 101 ≤ n → n < 140000000 → ¬ fib m = n.factorial + n * (n + 1) / 2
+  ∀ n m : ℕ, 101 ≤ n → n < 140000000 → ¬ fib m = (n)! + n * (n + 1) / 2
 
 lemma main : H1 → H2 → type_of% @OMA.S_oeis_a101292.main := by
   intro h1 h2
@@ -119,8 +131,8 @@ lemma cas (k : ℕ) :
   | zero => simp
   | succ k ih =>
     have h : (fib (k + 1 + 1) : ℤ) = fib k + fib (k + 1) := by
-      exact_mod_cast fib_add_two
-    have h2 : (-1 : ℤ) ^ (k + 1) = -(-1) ^ k := by rw [pow_succ]; ring
+      exact_mod_cast f2
+    have h2 : (-1 : ℤ) ^ (k + 1) = -(-1) ^ k := by rw [powS]; ring
     rw [h, h2, ← ih]; ring
 
 lemma fadd (m k : ℕ) :
@@ -131,8 +143,8 @@ lemma fadd (m k : ℕ) :
     have h1 := ih (m + 1)
     have e : m + (k + 1) = m + 1 + k := by ring
     rw [e, h1]
-    have h2 : (fib (k + 1 + 1) : ℤ) = fib k + fib (k + 1) := by exact_mod_cast fib_add_two
-    have h3 : (fib (m + 1 + 1) : ℤ) = fib m + fib (m + 1) := by exact_mod_cast fib_add_two
+    have h2 : (fib (k + 1 + 1) : ℤ) = fib k + fib (k + 1) := by exact_mod_cast f2
+    have h3 : (fib (m + 1 + 1) : ℤ) = fib m + fib (m + 1) := by exact_mod_cast f2
     rw [h2, h3]; ring
 
 /-- `F_{w+2s} = L_s F_{w+s} - (-1)^s F_w`. -/
@@ -143,7 +155,7 @@ lemma refl_id (w s : ℕ) :
   have h3 := fadd (w + 1) s
   have e : w + s + 1 = w + 1 + s := by ring
   rw [e, h3] at h1
-  have h4 : (fib (w + 1 + 1) : ℤ) = fib w + fib (w + 1) := by exact_mod_cast fib_add_two
+  have h4 : (fib (w + 1 + 1) : ℤ) = fib w + fib (w + 1) := by exact_mod_cast f2
   rw [h4] at h1
   rw [h1, h2, ← cas s, L]; ring
 
@@ -154,7 +166,7 @@ lemma even_id (w s : ℕ) (hs : Even s) :
   have h2 := fadd w s
   have h3 := fadd (w + 1) s
   have e : w + s + 1 = w + 1 + s := by ring
-  have h4 : (fib (w + 1 + 1) : ℤ) = fib w + fib (w + 1) := by exact_mod_cast fib_add_two
+  have h4 : (fib (w + 1 + 1) : ℤ) = fib w + fib (w + 1) := by exact_mod_cast f2
   have hc := cas s
   rw [hs.neg_one_pow] at hc
   rw [L, e]
@@ -174,11 +186,11 @@ lemma fib_mod8 (x : ℕ) : fib (x + 12) % 8 = fib x % 8 := by
 lemma fib_mod8' (x : ℕ) : fib x % 8 = fib (x % 12) % 8 := by
   induction x using Nat.strong_induction_on with
   | _ x ih =>
-    rcases Nat.lt_or_ge x 12 with h | h
-    · rw [Nat.mod_eq_of_lt h]
+    rcases ltGe x 12 with h | h
+    · rw [modL h]
     · have h1 := ih (x - 12) (by omega)
       have h2 := fib_mod8 (x - 12)
-      rw [Nat.sub_add_cancel h] at h2
+      rw [subA h] at h2
       rw [h2, h1]
       congr 2
       omega
@@ -190,7 +202,7 @@ lemma L_mod8 (y : ℕ) : L y % 8 = (2 * (fib ((y + 1) % 12) : ℤ) - fib (y % 12
 
 lemma L_table (y : ℕ) :
     ∃ r < 12, y % 12 = r ∧ L y % 8 = (2 * (fib ((r + 1) % 12) : ℤ) - fib r) % 8 := by
-  refine ⟨y % 12, Nat.mod_lt _ (by norm_num), rfl, ?_⟩
+  refine ⟨y % 12, mLt _ (by norm_num), rfl, ?_⟩
   rw [L_mod8]
   have : (y + 1) % 12 = (y % 12 + 1) % 12 := by omega
   rw [this]
@@ -229,7 +241,7 @@ lemma pow_dvd_fib (J : ℕ) : ∀ x : ℕ, 2 ^ (J + 3) ∣ fib x → 6 * 2 ^ J �
     intro x hx
     have h0 : fib x % 8 = 0 := Nat.mod_eq_zero_of_dvd (by simpa using hx)
     rw [fib_mod8'] at h0
-    have hr : x % 12 < 12 := Nat.mod_lt _ (by norm_num)
+    have hr : x % 12 < 12 := mLt _ (by norm_num)
     have : x % 12 = 0 ∨ x % 12 = 6 := by
       generalize x % 12 = r at h0 hr
       revert h0; interval_cases r <;> decide
@@ -260,7 +272,7 @@ lemma pow_dvd_fib (J : ℕ) : ∀ x : ℕ, 2 ^ (J + 3) ∣ fib x → 6 * 2 ^ J �
       have : (2 : ℤ) ^ (J + 4) = 2 * 2 ^ (J + 3) := by ring
       rw [this] at hd
       linarith
-    have hcop : IsCoprime ((2 : ℤ) ^ (J + 3)) (2 * c + 1) := IsCoprime.pow_left ⟨-c, 1, by ring⟩
+    have hcop : isCP ((2 : ℤ) ^ (J + 3)) (2 * c + 1) := powL ⟨-c, 1, by ring⟩
     have hF : ((2 : ℤ) ^ (J + 3)) ∣ fib z := hcop.dvd_of_dvd_mul_right hdz2
     have hF' : 2 ^ (J + 3) ∣ fib z := by exact_mod_cast hF
     obtain ⟨t, ht⟩ := ih z hF'
@@ -281,30 +293,30 @@ lemma key2 {x y J : ℕ} (h : ((2 : ℤ) ^ (J + 5)) ∣ fib x * L y) : 6 * 2 ^ J
             rw [hc, hd, he] at hq
             have : (2 : ℤ) ^ (J + 5) = 4 * 2 ^ (J + 3) := by ring
             rw [this] at hq; linarith
-          exact (IsCoprime.pow_left (⟨-e, 1, by ring⟩ : IsCoprime (2 : ℤ) (2 * e + 1))).dvd_of_dvd_mul_right h1
+          exact (powL (⟨-e, 1, by ring⟩ : isCP (2 : ℤ) (2 * e + 1))).dvd_of_dvd_mul_right h1
       · obtain ⟨q, hq⟩ := h
         have h1 : ((2 : ℤ) ^ (J + 3)) ∣ fib x * (2 * d + 1) := by
           refine ⟨2 * q, ?_⟩
           rw [hc, hd] at hq
           have : (2 : ℤ) ^ (J + 5) = 4 * 2 ^ (J + 3) := by ring
           rw [this] at hq; linarith
-        exact (IsCoprime.pow_left (⟨-d, 1, by ring⟩ : IsCoprime (2 : ℤ) (2 * d + 1))).dvd_of_dvd_mul_right h1
+        exact (powL (⟨-d, 1, by ring⟩ : isCP (2 : ℤ) (2 * d + 1))).dvd_of_dvd_mul_right h1
     · rw [hc] at h
-      have h1 := (IsCoprime.pow_left (⟨-c, 1, by ring⟩ : IsCoprime (2 : ℤ) (2 * c + 1))).dvd_of_dvd_mul_right h
+      have h1 := (powL (⟨-c, 1, by ring⟩ : isCP (2 : ℤ) (2 * c + 1))).dvd_of_dvd_mul_right h
       exact (pow_dvd_pow 2 (by omega)).trans h1
   exact_mod_cast hF
 
 lemma three_fac {a b c n : ℕ} (hab : a < b) (hbc : b < c) (hc : c ≤ n) (ha : 0 < a) :
-    a * b * c ∣ n.factorial := by
-  have h1 : a ∣ (b - 1).factorial := Nat.dvd_factorial ha (by omega)
-  have h2 : b * (b - 1).factorial = b.factorial := Nat.mul_factorial_pred (by omega)
-  have h3 : c * (c - 1).factorial = c.factorial := Nat.mul_factorial_pred (by omega)
-  have h4 : b.factorial ∣ (c - 1).factorial := Nat.factorial_dvd_factorial (by omega)
-  have h5 : a * b ∣ b.factorial := by
-    rw [← h2, mul_comm a b]; exact mul_dvd_mul_left b h1
-  have h6 : a * b * c ∣ c.factorial := by
-    rw [← h3, mul_comm c]; exact mul_dvd_mul (h5.trans h4) dvd_rfl
-  exact h6.trans (Nat.factorial_dvd_factorial hc)
+    a * b * c ∣ (n)! := by
+  have h1 : a ∣ (b - 1)! := dvF ha (by omega)
+  have h2 : b * (b - 1)! = (b)! := facP (by omega)
+  have h3 : c * (c - 1)! = (c)! := facP (by omega)
+  have h4 : (b)! ∣ (c - 1)! := facD (by omega)
+  have h5 : a * b ∣ (b)! := by
+    rw [← h2, mulC a b]; exact mul_dvd_mul_left b h1
+  have h6 : a * b * c ∣ (c)! := by
+    rw [← h3, mulC c]; exact mul_dvd_mul (h5.trans h4) dvd_rfl
+  exact h6.trans (facD hc)
 
 /-- `L_{2i+2}` as a natural number. -/
 def g (i : ℕ) : ℕ := 2 * fib (2 * i + 1) + fib (2 * i + 2)
@@ -312,14 +324,14 @@ def g (i : ℕ) : ℕ := 2 * fib (2 * i + 1) + fib (2 * i + 2)
 lemma g_succ (i : ℕ) : g (i + 1) ≤ 3 * g i ∧ g i < g (i + 1) := by
   have h1 : fib (2 * (i + 1) + 1) = fib (2 * i + 1) + fib (2 * i + 2) := by
     have : 2 * (i + 1) + 1 = 2 * i + 1 + 2 := by ring
-    rw [this, fib_add_two]
+    rw [this, f2]
   have h2 : fib (2 * (i + 1) + 2) = fib (2 * i + 2) + fib (2 * (i + 1) + 1) := by
     have : 2 * (i + 1) + 2 = 2 * i + 2 + 2 := by ring
-    rw [this, fib_add_two]; rfl
-  have h3 : 0 < fib (2 * i + 1) := fib_pos.2 (by omega)
-  have h4 : fib (2 * i + 1) ≤ fib (2 * i + 2) := fib_le_fib_succ
-  have h5 : fib (2 * i + 2) = fib (2 * i) + fib (2 * i + 1) := fib_add_two
-  have h6 : fib (2 * i) ≤ fib (2 * i + 1) := fib_le_fib_succ
+    rw [this, f2]; rfl
+  have h3 : 0 < fib (2 * i + 1) := fP.2 (by omega)
+  have h4 : fib (2 * i + 1) ≤ fib (2 * i + 2) := fS
+  have h5 : fib (2 * i + 2) = fib (2 * i) + fib (2 * i + 1) := f2
+  have h6 : fib (2 * i) ≤ fib (2 * i + 1) := fS
   unfold g
   omega
 
@@ -329,7 +341,7 @@ lemma fib_six (i : ℕ) :
   have hodd : Odd (2 * i + 1) := ⟨i, rfl⟩
   rw [hodd.neg_one_pow] at hc
   have hg : 1 ≤ g i := by
-    have : 0 < fib (2 * i + 1) := fib_pos.2 (by omega)
+    have : 0 < fib (2 * i + 1) := fP.2 (by omega)
     unfold g; omega
   have h0 := fadd (2 * i + 2 + (2 * i + 2)) (2 * i + 2)
   have h1 := fadd (2 * i + 2) (2 * i + 2)
@@ -337,9 +349,9 @@ lemma fib_six (i : ℕ) :
   have e1 : 2 * i + 2 + (2 * i + 2) + 1 = 2 * i + 2 + 1 + (2 * i + 2) := by ring
   rw [e1, h1, h2] at h0
   have h3 : (fib (2 * i + 2 + 1) : ℤ) = fib (2 * i + 1) + fib (2 * i + 2) := by
-    exact_mod_cast (fib_add_two (n := 2 * i + 1))
+    exact_mod_cast (f2 (n := 2 * i + 1))
   have h4 : (fib (2 * i + 2 + 1 + 1) : ℤ) = fib (2 * i + 2) + fib (2 * i + 2 + 1) := by
-    exact_mod_cast (fib_add_two (n := 2 * i + 2))
+    exact_mod_cast (f2 (n := 2 * i + 2))
   rw [h4, h3] at h0
   have e3 : 2 * i + 1 + 1 = 2 * i + 2 := rfl
   rw [e3] at hc
@@ -361,12 +373,12 @@ lemma reduce {k : ℕ} (hk : Even k) (hk3 : 3 ≤ k) {T : ℕ} (hT : 0 < T) (hTk
   induction m using Nat.strong_induction_on with
   | _ m ih =>
     intro h
-    have hFpos : 0 < fib k := fib_pos.2 (by omega)
-    rcases Nat.lt_or_ge m k with h1 | h1
+    have hFpos : 0 < fib k := fP.2 (by omega)
+    rcases ltGe m k with h1 | h1
     · have hlt : fib m < fib k := by
-        have h2 : fib m ≤ fib (k - 1) := fib_mono (by omega)
+        have h2 : fib m ≤ fib (k - 1) := fM (by omega)
         have h3 : fib (k - 1) < fib (k - 1 + 1) := fib_lt_fib_succ (by omega)
-        rw [Nat.sub_add_cancel (by omega)] at h3
+        rw [subA (by omega)] at h3
         omega
       refine ⟨m, h1, ?_, by omega⟩
       obtain ⟨c, hc⟩ := h
@@ -374,31 +386,31 @@ lemma reduce {k : ℕ} (hk : Even k) (hk3 : 3 ≤ k) {T : ℕ} (hT : 0 < T) (hTk
         rcases lt_trichotomy c 0 with h2 | h2 | h2
         · exfalso
           have : (fib k : ℤ) * c ≤ (fib k : ℤ) * (-1) := by
-            apply mul_le_mul_of_nonneg_left _ (by positivity); omega
+            apply mulL _ (by positivity); omega
           omega
         · exact h2
         · exfalso
           have : (fib k : ℤ) * 1 ≤ (fib k : ℤ) * c := by
-            apply mul_le_mul_of_nonneg_left _ (by positivity); omega
+            apply mulL _ (by positivity); omega
           omega
       rw [hc0, mul_zero] at hc
       omega
-    · rcases Nat.lt_or_ge m (2 * k) with h2 | h2
+    · rcases ltGe m (2 * k) with h2 | h2
       · -- m = k + s
-        obtain ⟨s, hs⟩ := Nat.exists_eq_add_of_le h1
+        obtain ⟨s, hs⟩ := exA h1
         have hsk : s < k := by omega
-        obtain ⟨w, hw⟩ := Nat.exists_eq_add_of_le hsk.le
+        obtain ⟨w, hw⟩ := exA hsk.le
         have hid := refl_id w s
         have e1 : w + s + s = m := by omega
         have e2 : w + s = k := by omega
         rw [e1, e2] at hid
-        rcases Nat.even_or_odd s with hse | hso
+        rcases evO s with hse | hso
         · exfalso
           rw [hse.neg_one_pow] at hid
           obtain ⟨c, hc⟩ := h
           have hd : (fib k : ℤ) * (L s - c) = fib w + T := by
             rw [mul_sub, ← hc, hid]; ring
-          have hwle : fib w ≤ fib k := fib_mono (by omega)
+          have hwle : fib w ≤ fib k := fM (by omega)
           rcases Nat.eq_zero_or_pos s with hs0 | hs0
           · have hwk : w = k := by omega
             rw [hwk] at hd
@@ -407,26 +419,26 @@ lemma reduce {k : ℕ} (hk : Even k) (hk3 : 3 ≤ k) {T : ℕ} (hT : 0 < T) (hTk
             rcases this with rfl | hq | hq
             · omega
             · have : (fib k : ℤ) * q ≤ (fib k : ℤ) * 0 := by
-                apply mul_le_mul_of_nonneg_left hq (by positivity)
+                apply mulL hq (by positivity)
               omega
             · have : (fib k : ℤ) * 2 ≤ (fib k : ℤ) * q := by
-                apply mul_le_mul_of_nonneg_left hq (by positivity)
+                apply mulL hq (by positivity)
               omega
           · have hs2 : 2 ≤ s := by
               rcases hse with ⟨r, hr⟩; omega
-            have hw2 : fib w ≤ fib (k - 2) := fib_mono (by omega)
-            have hf : fib (k - 2 + 2) = fib (k - 2) + fib (k - 2 + 1) := fib_add_two
+            have hw2 : fib w ≤ fib (k - 2) := fM (by omega)
+            have hf : fib (k - 2 + 2) = fib (k - 2) + fib (k - 2 + 1) := f2
             have hk2 : k - 2 + 2 = k := by omega
             rw [hk2] at hf
-            have hm : fib (k - 2) ≤ fib (k - 2 + 1) := fib_le_fib_succ
+            have hm : fib (k - 2) ≤ fib (k - 2 + 1) := fS
             generalize L s - c = q at hd
             have : q ≤ 0 ∨ 1 ≤ q := by omega
             rcases this with hq | hq
             · have : (fib k : ℤ) * q ≤ (fib k : ℤ) * 0 := by
-                apply mul_le_mul_of_nonneg_left hq (by positivity)
+                apply mulL hq (by positivity)
               omega
             · have : (fib k : ℤ) * 1 ≤ (fib k : ℤ) * q := by
-                apply mul_le_mul_of_nonneg_left hq (by positivity)
+                apply mulL hq (by positivity)
               omega
         · rw [hso.neg_one_pow] at hid
           have hwk : w < k := by rcases hso with ⟨r, hr⟩; omega
@@ -440,7 +452,7 @@ lemma reduce {k : ℕ} (hk : Even k) (hk3 : 3 ≤ k) {T : ℕ} (hT : 0 < T) (hTk
           rcases hso with ⟨r', hr'⟩
           omega
       · -- m = w + 2 k
-        obtain ⟨w, hw⟩ := Nat.exists_eq_add_of_le h2
+        obtain ⟨w, hw⟩ := exA h2
         have hid := even_id w k hk
         have e1 : w + k + k = m := by omega
         rw [e1] at hid
@@ -450,12 +462,12 @@ lemma reduce {k : ℕ} (hk : Even k) (hk3 : 3 ≤ k) {T : ℕ} (hT : 0 < T) (hTk
         obtain ⟨i, hi, hTi, hpar⟩ := ih w (by omega) hd
         exact ⟨i, hi, hTi, by omega⟩
 
-lemma pow_dvd_fac (h : ℕ) : 2 ^ h ∣ (2 * h).factorial := by
+lemma pow_dvd_fac (h : ℕ) : 2 ^ h ∣ (2 * h)! := by
   induction h with
   | zero => simp
   | succ h ih =>
     have e : 2 * (h + 1) = 2 * h + 1 + 1 := by ring
-    rw [e, Nat.factorial_succ, Nat.factorial_succ, pow_succ, mul_comm (2 ^ h)]
+    rw [e, facS, facS, powS, mulC (2 ^ h)]
     apply mul_dvd_mul
     · exact ⟨h + 1, by ring⟩
     · exact ih.mul_left _
@@ -465,8 +477,8 @@ lemma two_pow_le_fib (a : ℕ) : 2 ^ a ≤ fib (2 * a + 2) := by
   | zero => simp
   | succ a ih =>
     have e : 2 * (a + 1) + 2 = 2 * a + 2 + 2 := by ring
-    rw [e, fib_add_two, pow_succ]
-    have : fib (2 * a + 2) ≤ fib (2 * a + 2 + 1) := fib_le_fib_succ
+    rw [e, f2, powS]
+    have : fib (2 * a + 2) ≤ fib (2 * a + 2 + 1) := fS
     omega
 
 lemma sq_lt_two_pow (j : ℕ) (hj : 30 ≤ j) : (2 * j + 20) ^ 2 + 10 < 2 ^ j := by
@@ -476,12 +488,12 @@ lemma sq_lt_two_pow (j : ℕ) (hj : 30 ≤ j) : (2 * j + 20) ^ 2 + 10 < 2 ^ j :=
     have h1 : (2 * (j + 1) + 20) ^ 2 = (2 * j + 20) ^ 2 + 4 * (2 * j + 20) + 4 := by ring
     have h2 : 80 * (2 * j + 20) ≤ (2 * j + 20) ^ 2 := by
       rw [sq]; exact Nat.mul_le_mul_right _ (by omega)
-    rw [pow_succ 2 j, h1]
+    rw [powS 2 j, h1]
     generalize (2 * j + 20) ^ 2 = u at *
     omega
 
 /-- There is no solution with `n` large. -/
-lemma no_large (n m : ℕ) (hn : 140000000 ≤ n) (h : fib m = n.factorial + n * (n + 1) / 2) : False := by
+lemma no_large (n m : ℕ) (hn : 140000000 ≤ n) (h : fib m = (n)! + n * (n + 1) / 2) : False := by
   -- the modulus
   have hex : ∃ i, n < g i + 1 := by
     have hmono : ∀ i, i ≤ g i := by
@@ -504,11 +516,11 @@ lemma no_large (n m : ℕ) (hn : 140000000 ≤ n) (h : fib m = n.factorial + n *
         have := (g_succ j).1
         omega
   obtain ⟨hi1, hi2⟩ := hi
-  have hx : 0 < fib (2 * i + 1) := fib_pos.2 (by omega)
-  have hy : 0 < fib (2 * i + 2) := fib_pos.2 (by omega)
-  have hxy : fib (2 * i + 1) ≤ fib (2 * i + 2) := fib_le_fib_succ
+  have hx : 0 < fib (2 * i + 1) := fP.2 (by omega)
+  have hy : 0 < fib (2 * i + 2) := fP.2 (by omega)
+  have hxy : fib (2 * i + 1) ≤ fib (2 * i + 2) := fS
   have hgdef : g i = 2 * fib (2 * i + 1) + fib (2 * i + 2) := rfl
-  have hkdvd : fib (6 * i + 6) ∣ n.factorial := by
+  have hkdvd : fib (6 * i + 6) ∣ (n)! := by
     rw [fib_six]
     exact three_fac (by omega) (by omega) hi1 hy
   -- T
@@ -526,66 +538,66 @@ lemma no_large (n m : ℕ) (hn : 140000000 ≤ n) (h : fib m = n.factorial + n *
     obtain ⟨q, hq⟩ : ∃ q, g i = q + 1 := ⟨g i - 1, by omega⟩
     rw [hq] at h3 hi2 hg1 ⊢
     rw [Nat.add_sub_cancel]
-    have h4 : n * (n + 1) ≤ (3 * (q + 1)) * (3 * (q + 1) + 1) := Nat.mul_le_mul hi2 (by omega)
+    have h4 : n * (n + 1) ≤ (3 * (q + 1)) * (3 * (q + 1) + 1) := mlm hi2 (by omega)
     have h5 : (q + 1) * q * (q + 1 + 1) ≤ 3 * (fib (2 * i + 2) * q * (q + 1 + 1)) := by
       calc (q + 1) * q * (q + 1 + 1) ≤ (3 * fib (2 * i + 2)) * q * (q + 1 + 1) := by gcongr
         _ = _ := by ring
     have h6 : 9 * ((3 * (q + 1)) * (3 * (q + 1) + 1)) < 2 * ((q + 1) * q * (q + 1 + 1)) := by
       have : 39999999 ≤ q := by omega
-      nlinarith [mul_nonneg (Nat.zero_le q) (Nat.zero_le q), Nat.mul_le_mul this (Nat.mul_le_mul (le_refl q) (le_refl q))]
+      nlinarith [mul_nonneg (Nat.zero_le q) (Nat.zero_le q), mlm this (mlm (le_refl q) (le_refl q))]
     omega
   have hdvd : ((fib (6 * i + 6) : ℕ) : ℤ) ∣ fib m - T := by
     rw [h]; push_cast
-    have : ((fib (6 * i + 6) : ℕ) : ℤ) ∣ (n.factorial : ℤ) := by exact_mod_cast hkdvd
+    have : ((fib (6 * i + 6) : ℕ) : ℤ) ∣ ((n)! : ℤ) := by exact_mod_cast hkdvd
     simpa using this
   obtain ⟨r, -, hTr, hpar⟩ := reduce ⟨3 * i + 3, by ring⟩ (by omega) hTpos hTk m hdvd
   -- now `F_m - F_r = n!`
-  have hfac : 0 < n.factorial := Nat.factorial_pos n
+  have hfac : 0 < (n)! := Nat.factorial_pos n
   have hrm : r < m := by
     by_contra hge
-    have : fib m ≤ fib r := fib_mono (by omega)
+    have : fib m ≤ fib r := fM (by omega)
     omega
   obtain ⟨d, hd⟩ : ∃ d, m = r + d + d := ⟨(m - r) / 2, by omega⟩
   have hdpos : 0 < d := by omega
   obtain ⟨J, hJ⟩ : ∃ J, n / 2 = J + 5 := ⟨n / 2 - 5, by omega⟩
-  have hpow : ((2 : ℤ) ^ (J + 5)) ∣ (n.factorial : ℤ) := by
-    have h1 : 2 ^ (J + 5) ∣ n.factorial :=
-      (pow_dvd_fac (J + 5)).trans (Nat.factorial_dvd_factorial (by omega))
+  have hpow : ((2 : ℤ) ^ (J + 5)) ∣ ((n)! : ℤ) := by
+    have h1 : 2 ^ (J + 5) ∣ (n)! :=
+      (pow_dvd_fac (J + 5)).trans (facD (by omega))
     exact_mod_cast h1
-  have hnf : (n.factorial : ℤ) = fib m - fib r := by
-    have : fib m = n.factorial + fib r := by rw [h, ← hTr]
+  have hnf : ((n)! : ℤ) = fib m - fib r := by
+    have : fib m = (n)! + fib r := by rw [h, ← hTr]
     rw [this]; push_cast; ring
   have hle : 6 * 2 ^ J ≤ m := by
-    rcases Nat.even_or_odd d with he | ho
+    rcases evO d with he | ho
     · have hid := even_id r d he
       rw [← hd] at hid
       have : ((2 : ℤ) ^ (J + 5)) ∣ fib d * L (r + d) := by
         rw [hnf, hid] at hpow; simpa using hpow
-      exact (Nat.le_of_dvd hdpos (key2 this)).trans (by omega)
+      exact (leD hdpos (key2 this)).trans (by omega)
     · have hid := refl_id r d
       rw [← hd, ho.neg_one_pow] at hid
       have : ((2 : ℤ) ^ (J + 5)) ∣ fib (r + d) * L d := by
         rw [hnf, hid] at hpow
         have e : L d * (fib (r + d) : ℤ) - -1 * (fib r : ℤ) - fib r = fib (r + d) * L d := by ring
         rwa [e] at hpow
-      exact (Nat.le_of_dvd (by omega) (key2 this)).trans (by omega)
+      exact (leD (by omega) (key2 this)).trans (by omega)
   -- size
   have hup : fib m < 2 ^ (n * n + 1) := by
-    have h1 : n.factorial ≤ n ^ n := Nat.factorial_le_pow n
-    have h2 : n ^ n ≤ (2 ^ n) ^ n := Nat.pow_le_pow_left (Nat.lt_two_pow_self).le n
+    have h1 : (n)! ≤ n ^ n := Nat.factorial_le_pow n
+    have h2 : n ^ n ≤ (2 ^ n) ^ n := Nat.pow_le_pow_left (ltPw).le n
     have h3 : T < 2 ^ (n * n) := by
       have h4 : T ≤ n * n := by nlinarith
-      exact lt_of_le_of_lt h4 Nat.lt_two_pow_self
+      exact lt_of_le_of_lt h4 ltPw
     rw [← pow_mul] at h2
-    rw [h, pow_succ]; omega
+    rw [h, powS]; omega
   have hlow : 2 ^ (2 ^ J) ≤ fib m :=
-    (two_pow_le_fib (2 ^ J)).trans (fib_mono (by
+    (two_pow_le_fib (2 ^ J)).trans (fM (by
       have : 1 ≤ 2 ^ J := Nat.one_le_two_pow
       omega))
   have hexp : 2 ^ J < n * n + 1 := (Nat.pow_lt_pow_iff_right (by norm_num)).1 (lt_of_le_of_lt hlow hup)
   have hsq := sq_lt_two_pow J (by omega)
   have hnJ : n ≤ 2 * J + 20 := by omega
-  have : n * n ≤ (2 * J + 20) ^ 2 := by rw [sq]; exact Nat.mul_le_mul hnJ hnJ
+  have : n * n ≤ (2 * J + 20) ^ 2 := by rw [sq]; exact mlm hnJ hnJ
   omega
 
 end OMA.FacTri
@@ -612,22 +624,22 @@ cover the rest of [151, 140000000) and can use all listed moduli.
 
 namespace OMA.FactoriangularSieve
 
-def leftOffset (positive : Bool) : ℕ := if positive then 0 else 16
+def leftOffset (posT : Bool) : ℕ := if posT then 0 else 16
 
-def rightOffset (positive : Bool) : ℕ := if positive then 16 else 0
+def rightOffset (posT : Bool) : ℕ := if posT then 16 else 0
 
-private lemma cassini (m : ℕ) :
+lemma cassini (m : ℕ) :
     (2 * (fib (m + 1) : ℤ) - fib m)^2 - 5 * (fib m : ℤ)^2 =
       4 * (-1)^m := by
   induction m with
   | zero => norm_num [fib]
   | succ m ih =>
-    rw [show m.succ + 1 = m + 2 by omega, fib_add_two, Nat.cast_add, pow_succ (-1 : ℤ) m]
+    rw [show m.succ + 1 = m + 2 by omega, f2, Nat.cast_add, powS (-1 : ℤ) m]
     linarith only [ih]
 
-private lemma fibonacci_square (m : ℕ) :
-    ∃ (positive : Bool) (z : ℕ),
-      z^2 + leftOffset positive = 5 * (2 * fib m)^2 + rightOffset positive := by
+lemma fibonacci_square (m : ℕ) :
+    ∃ (posT : Bool) (z : ℕ),
+      z^2 + leftOffset posT = 5 * (2 * fib m)^2 + rightOffset posT := by
   let t : ℤ := 2 * (fib (m+1) : ℤ) - fib m
   have h : t^2 - 5 * (fib m : ℤ)^2 = 4 * (-1)^m := cassini m
   have habs := sq_abs t
@@ -646,46 +658,46 @@ private lemma fibonacci_square (m : ℕ) :
 /-- Each row stores two masks of shifted square residues, two masks of admissible
 input residues, and enough repetitions of the period to cover a block. -/
 structure Row where
-  modulus : ℕ
-  depth : ℕ
-  squaresPlus : ℕ
-  squaresMinus : ℕ
-  allowedPlus : ℕ
-  allowedMinus : ℕ
+  md : ℕ
+  dep : ℕ
+  sP : ℕ
+  sM : ℕ
+  aP : ℕ
+  aM : ℕ
 
-def squares (t : Row) (s : Bool) := if s then t.squaresPlus else t.squaresMinus
+def squares (t : Row) (s : Bool) := if s then t.sP else t.sM
 
-def allowed (t : Row) (s : Bool) := if s then t.allowedPlus else t.allowedMinus
+def allowed (t : Row) (s : Bool) := if s then t.aP else t.aM
 
 /-- Check that every square has its bit set and each matching input residue is retained. -/
 def valid (t : Row) (s : Bool) : Bool :=
-  (List.range t.modulus).all fun r =>
-    (squares t s).testBit ((r^2 + leftOffset s) % t.modulus) &&
-    (!(squares t s).testBit ((5 * (r * (r+1))^2 + rightOffset s) % t.modulus) ||
+  (List.range t.md).all fun r =>
+    (squares t s).testBit ((r^2 + leftOffset s) % t.md) &&
+    (!(squares t s).testBit ((5 * (r * (r+1))^2 + rightOffset s) % t.md) ||
       (allowed t s).testBit r)
 
-private lemma allowed_of_solution {n m : ℕ} (he : fib m = n.factorial + n*(n+1)/2)
+lemma allowed_of_solution {n m : ℕ} (he : fib m = (n)! + n*(n+1)/2)
     {s : Bool} {z : ℕ} (hz : z^2 + leftOffset s = 5*(2*fib m)^2 + rightOffset s)
-    {t : Row} (hv : valid t s = true) (hp : 0 < t.modulus) (hle : t.modulus ≤ n) :
-    (allowed t s).testBit (n % t.modulus) = true := by
-  let p := t.modulus
-  have hf : 2*fib m = 2*n.factorial + n*(n+1) := by
+    {t : Row} (hv : valid t s = true) (hp : 0 < t.md) (hle : t.md ≤ n) :
+    (allowed t s).testBit (n % t.md) = true := by
+  let p := t.md
+  have hf : 2*fib m = 2*(n)! + n*(n+1) := by
     rw [he, Nat.mul_add, Nat.mul_div_cancel' (Nat.two_dvd_mul_add_one n)]
-  have fact : n.factorial ≡ 0 [MOD p] :=
-    Nat.modEq_zero_iff_dvd.mpr (Nat.dvd_factorial hp hle)
-  have rn : n ≡ n%p [MOD p] := (Nat.mod_modEq _ _).symm
+  have fact : (n)! ≡ 0 [MOD p] :=
+    Nat.modEq_zero_iff_dvd.mpr (dvF hp hle)
+  have rn : n ≡ n%p [MOD p] := (modE _ _).symm
   have tri : 2*fib m ≡ (n%p)*(n%p+1) [MOD p] := by
     rw [hf]
     simpa using (fact.mul_left 2).add (rn.mul (rn.add_right 1))
   have e : (z%p)^2 + leftOffset s ≡ 5*((n%p)*(n%p+1))^2 + rightOffset s [MOD p] :=
     calc
-      _ ≡ z^2 + leftOffset s [MOD p] := ((Nat.mod_modEq _ _).pow 2).add_right _
+      _ ≡ z^2 + leftOffset s [MOD p] := ((modE _ _).pow 2).add_right _
       _ = _ := hz
       _ ≡ _ [MOD p] := ((tri.pow 2).mul_left 5).add_right _
-  have hchecks := List.all_eq_true.mp hv
-  have hzmem := hchecks (z%p) (List.mem_range.mpr (Nat.mod_lt _ hp))
-  have hnmem := hchecks (n%p) (List.mem_range.mpr (Nat.mod_lt _ hp))
-  simp only [Bool.and_eq_true] at hzmem hnmem
+  have hchecks := allT.mp hv
+  have hzmem := hchecks (z%p) (memR.mpr (mLt _ hp))
+  have hnmem := hchecks (n%p) (memR.mpr (mLt _ hp))
+  simp only [andT] at hzmem hnmem
   have hsq := hzmem.1
   change ((z%p)^2 + leftOffset s)%p = _ at e
   change (squares t s).testBit (((z%p)^2 + leftOffset s)%p) = true at hsq
@@ -699,23 +711,23 @@ def tiles (p mask : ℕ) : ℕ → ℕ
   | 0 => mask
   | h+1 => let prev := tiles p mask h; prev ||| (prev <<< (p * 2^h))
 
-private lemma tile_keeps {p mask h i : ℕ} (hi : i < p*2^h)
+lemma tile_keeps {p mask h i : ℕ} (hi : i < p*2^h)
     (hb : mask.testBit (i%p) = true) : (tiles p mask h).testBit i = true := by
   induction h generalizing i with
   | zero =>
     have hi' : i < p := by simpa using hi
-    simpa [tiles, Nat.mod_eq_of_lt hi'] using hb
+    simpa [tiles, modL hi'] using hb
   | succ h ih =>
     rw [tiles, Nat.testBit_or, Bool.or_eq_true]
     by_cases hsmall : i < p * 2^h
     · exact Or.inl (ih hsmall hb)
     · right
       have hle : p * 2^h ≤ i := by omega
-      rw [Nat.testBit_shiftLeft, Bool.and_eq_true]
+      rw [Nat.testBit_shiftLeft, andT]
       refine ⟨decide_eq_true hle, ih ?_ ?_⟩
-      · rw [pow_succ, ← Nat.mul_assoc] at hi
+      · rw [powS, ← Nat.mul_assoc] at hi
         omega
-      · have hid := Nat.sub_add_cancel hle
+      · have hid := subA hle
         have he : (i - p*2^h)%p = i%p := by
           calc
             _ = ((i - p*2^h) + p*2^h)%p := by simp
@@ -725,30 +737,30 @@ private lemma tile_keeps {p mask h i : ℕ} (hi : i < p*2^h)
 
 def blockWidth : ℕ := 1048576
 
-def screen (s : Bool) (base span : ℕ) : List Row → ℕ
-  | [] => (1 <<< span) - 1
+def screen (s : Bool) (lo sz : ℕ) : List Row → ℕ
+  | [] => (1 <<< sz) - 1
   | t :: ts =>
-    if t.modulus ≤ base then
-      ((tiles t.modulus (allowed t s) t.depth) >>> (base % t.modulus)) &&& screen s base span ts
-    else screen s base span ts
+    if t.md ≤ lo then
+      ((tiles t.md (allowed t s) t.dep) >>> (lo % t.md)) &&& screen s lo sz ts
+    else screen s lo sz ts
 
-private lemma screen_keeps {s : Bool} {base span i : ℕ} (hi : i < span)
-    (hs : span ≤ blockWidth) (ts : List Row)
-    (hw : ∀ t ∈ ts, 0 < t.modulus ∧ blockWidth + t.modulus ≤ t.modulus * 2^t.depth)
-    (hb : ∀ t ∈ ts, t.modulus ≤ base → (allowed t s).testBit ((base+i)%t.modulus) = true) :
-    (screen s base span ts).testBit i = true := by
+lemma screen_keeps {s : Bool} {lo sz i : ℕ} (hi : i < sz)
+    (hs : sz ≤ blockWidth) (ts : List Row)
+    (hw : ∀ t ∈ ts, 0 < t.md ∧ blockWidth + t.md ≤ t.md * 2^t.dep)
+    (hb : ∀ t ∈ ts, t.md ≤ lo → (allowed t s).testBit ((lo+i)%t.md) = true) :
+    (screen s lo sz ts).testBit i = true := by
   induction ts with
   | nil => simp [screen, Nat.shiftLeft_eq, hi]
   | cons t ts ih =>
-    have hrest := ih (fun u hu => hw u (List.mem_cons_of_mem _ hu))
-      (fun u hu => hb u (List.mem_cons_of_mem _ hu))
-    by_cases hle : t.modulus ≤ base
-    · simp only [screen, if_pos hle, Nat.testBit_and, Nat.testBit_shiftRight, Bool.and_eq_true]
+    have hrest := ih (fun u hu => hw u (thereL _ hu))
+      (fun u hu => hb u (thereL _ hu))
+    by_cases hle : t.md ≤ lo
+    · simp only [screen, if_pos hle, Nat.testBit_and, Nat.testBit_shiftRight, andT]
       refine ⟨tile_keeps ?_ ?_, hrest⟩
-      · obtain ⟨hp, hl⟩ := hw t List.mem_cons_self
-        have := Nat.mod_lt base hp
+      · obtain ⟨hp, hl⟩ := hw t hereL
+        have := mLt lo hp
         omega
-      · simpa only [Nat.mod_add_mod] using hb t List.mem_cons_self hle
+      · simpa only [Nat.mod_add_mod] using hb t hereL hle
     · simpa only [screen, if_neg hle] using hrest
 
 /-- The shifts of the squares and the inputs are scaled by four to keep all
@@ -770,51 +782,48 @@ def rows : List Row :=
   [3,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,
    83,89,97,101,103,107,109,113,127,131,137,139,149,151].map buildRow
 
-private lemma row_checks :
+lemma row_checks :
     (rows.all fun t =>
-      decide (0 < t.modulus ∧ blockWidth + t.modulus ≤ t.modulus * 2^t.depth) &&
+      decide (0 < t.md ∧ blockWidth + t.md ≤ t.md * 2^t.dep) &&
       valid t true && valid t false) = true := by decide +kernel
 
 /-- Both signs have empty intersections in the initial interval and in all 134 blocks. -/
-private lemma range_checks :
+lemma range_checks :
     (screen false 101 50 rows == 0 && screen true 101 50 rows == 0 &&
       (List.range 134).all fun j =>
-        let base := 151 + j * blockWidth
-        screen false base blockWidth rows == 0 && screen true base blockWidth rows == 0) = true := by
+        let lo := 151 + j * blockWidth
+        screen false lo blockWidth rows == 0 && screen true lo blockWidth rows == 0) = true := by
   decide +kernel
 
-private lemma excluded {n m : ℕ} (hn : 101 ≤ n) (hbound : n < 140000000)
-    (he : fib m = n.factorial + n*(n+1)/2) : False := by
+lemma excluded {n m : ℕ} (hn : 101 ≤ n) (hbound : n < 140000000)
+    (he : fib m = (n)! + n*(n+1)/2) : False := by
   obtain ⟨s, z, hz⟩ := fibonacci_square m
   have checks := range_checks
-  simp only [Bool.and_eq_true, beq_iff_eq] at checks
-  have keep {base span i : ℕ} (hrep : n = base+i) (hi : i < span) (hs : span ≤ blockWidth) :
-      (screen s base span rows).testBit i = true := by
-    have perRow := List.all_eq_true.mp row_checks
+  simp only [andT, beq_iff_eq] at checks
+  have keep {lo sz i : ℕ} (hrep : n = lo+i) (hi : i < sz) (hs : sz ≤ blockWidth) :
+      (screen s lo sz rows).testBit i = true := by
+    have perRow := allT.mp row_checks
+    simp only [andT, decide_eq_true_eq] at perRow
     apply screen_keeps hi hs
-    · intro t ht
-      have hc := perRow t ht
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-      exact hc.1.1
+    · exact fun t ht => (perRow t ht).1.1
     · intro t ht hle
       have hc := perRow t ht
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
       rw [← hrep]
       apply allowed_of_solution he hz _ hc.1.1.1 (by omega)
       cases s
       · exact hc.2
       · exact hc.1.2
   by_cases small : n < 151
-  · have bit := keep (base := 101) (span := 50) (i := n-101) (by omega) (by omega) (by decide)
+  · have bit := keep (lo := 101) (sz := 50) (i := n-101) (by omega) (by omega) (by decide)
     cases s <;> simp_all
   · let j := (n-151) / blockWidth
     let i := (n-151) % blockWidth
     have hj : j < 134 := by dsimp [j, blockWidth]; omega
     have hr : n = (151 + j*blockWidth) + i := by dsimp [j,i,blockWidth]; omega
-    have hi : i < blockWidth := Nat.mod_lt _ (by decide)
+    have hi : i < blockWidth := mLt _ (by decide)
     have bit := keep hr hi (le_refl _)
-    have hc := List.all_eq_true.mp checks.2 j (List.mem_range.mpr hj)
-    simp only [Bool.and_eq_true, beq_iff_eq] at hc
+    have hc := allT.mp checks.2 j (memR.mpr hj)
+    simp only [andT, beq_iff_eq] at hc
     cases s <;> simp_all
 
 end OMA.FactoriangularSieve

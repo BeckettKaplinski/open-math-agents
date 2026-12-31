@@ -34,11 +34,10 @@ lemma sumA (m : ℕ) : ∑ k ∈ range (m + 1), (m - k).choose k = Nat.fib (m + 
 lemma sum1 (n : ℕ) :
     ∑ k ∈ range (n + 1), (if k = 0 then 0 else (n - k).choose (k - 1)) = Nat.fib n := by
   rw [sum_range_succ']
-  simp only [Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, if_true, add_zero]
+  simp
   rcases n with _ | m
   · simp
-  · have := sumA m
-    simpa [Nat.add_sub_add_right] using this
+  · simpa using sumA m
 
 lemma sum2 (n : ℕ) :
     ∑ k ∈ range (n + 1), (n - k).choose (k + 1) + 1 = Nat.fib (n + 2) := by
@@ -59,28 +58,20 @@ lemma sumP (n : ℕ) :
 lemma diag (n : ℕ) :
     ∑ k ∈ range (n + 1), T (n - k) k + (if n % 2 = 1 then 1 else 0) + 1 =
       Nat.fib n + Nat.fib (n + 2) := by
-  have h1 : ∑ k ∈ range (n + 1), (T (n - k) k + (if k = n - k + 1 then 1 else 0)) =
-      ∑ k ∈ range (n + 1), g (n - k) k := sum_congr rfl (fun k _ => T_add (n - k) k)
-  rw [sum_add_distrib, sumP] at h1
-  simp only [g, sum_add_distrib, sum1] at h1
-  rw [h1, ← sum2 n]
-  ring
+  rw [← sumP,← sum_add_distrib]
+  simp only [T_add,g,sum_add_distrib,sum1]
+  rw [add_assoc,sum2]
 
 noncomputable def c (n : ℕ) : ℚ :=
   Nat.fib n + Nat.fib (n + 2) - 1 - if n % 2 = 1 then 1 else 0
 
 lemma mk_c_mul :
     mk c * ((1 - X) * (1 + X) * (1 - X - X ^ 2)) = (X * (1 + 2 * X) : ℚ⟦X⟧) := by
-  ext n
-  rw [show ((1 - X) * (1 + X) * (1 - X - X ^ 2) : ℚ⟦X⟧) =
-      1 - X ^ 1 - (X ^ 2 + X ^ 2) + X ^ 3 + X ^ 4 by ring,
-    show (X * (1 + 2 * X) : ℚ⟦X⟧) = X ^ 1 + X ^ 2 + X ^ 2 by ring]
-  simp only [mul_sub, mul_add, mul_one, mul_comm (mk c) (X ^ _), map_sub, map_add,
-    coeff_X_pow_mul', coeff_mk, coeff_X_pow]
-  rcases n with _ | _ | _ | _ | n <;> simp [c, Nat.fib_add_two] <;> norm_num
-  have : (n + 4) % 2 = n % 2 ∧ (n + 3) % 2 = (n + 1) % 2 := by omega
-  simp only [show n + 1 + 1 + 1 + 1 = n + 4 by ring, this.1, this.2]
-  ring
+  rw [show ((1-X)*(1+X)*(1-X-X^2) : ℚ⟦X⟧) = 1-X-2*X^2+X^3+X^4 by ring]
+  ext (_|_|_|_|n) <;>
+    simp [mul_sub,mul_add,← mul_assoc,pow_succ,coeff_succ_mul_X,coeff_X,
+      coeff_mul_C,← map_ofNat C,c,Nat.fib_add_two] <;> norm_num
+  grind
 
 end P
 
@@ -88,8 +79,7 @@ open P PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a301653.main := by
   intro n
   have h := congrArg (Nat.cast : ℕ → ℚ) (diag n)
-  have hD : constantCoeff ((1 - X) * (1 + X) * (1 - X - X ^ 2) : ℚ⟦X⟧) ≠ 0 := by simp
   unfold OMA.S_oeis_a301653.a
-  rw [← mk_c_mul, mul_assoc, PowerSeries.mul_inv_cancel _ hD, mul_one, coeff_mk, c]
+  rw [← mk_c_mul, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp), mul_one, coeff_mk, c]
   push_cast at h
   split_ifs at h ⊢ <;> linarith

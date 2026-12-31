@@ -81,26 +81,13 @@ theorem closed_form (n : ℕ) :
     norm_num [pow_add, pow_mul]
     linarith
 
-theorem coefficients (n : ℕ) [n.AtLeastTwo] :
-    (OfNat.ofNat n : PowerSeries ℚ) = C (OfNat.ofNat n : ℚ) := (map_ofNat C n).symm
-
 theorem generating :
     A = (1 + 11 * X - 100 * X^2) * ((1-X)*(1+X)*(1-10*X)*(1+10*X))⁻¹ := by
   apply (PowerSeries.eq_mul_inv_iff_mul_eq (by simp)).2
-  rw [show A*((1-X)*(1+X)*(1-10*X)*(1+10*X)) =
-    A - 101*(X*(X*A)) + 100*(X*(X*(X*(X*A)))) by ring]
-  ext n
-  have coeff_A (i : ℕ) : coeff i A = (a i : ℚ) := coeff_mk _ _
-  rcases n with _ | _ | _ | _ | m
-  all_goals simp only [map_add, map_sub, coefficients, coeff_C_mul, coeff_succ_X_mul,
-    coeff_zero_X_mul, coeff_A, pow_succ, pow_zero, one_mul, mul_assoc, coeff_X, coeff_one]
-  · norm_num [closed_form]
-  · norm_num [closed_form]
-  · norm_num [closed_form]
-  · norm_num [closed_form]
-  · have h : (a (m+4) : ℚ) = 101*a (m+2)-100*a m := by exact_mod_cast recurrence m
-    simp at *
-    linarith
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [←map_ofNat C,A,coeff_X,coeff_X_pow,coeff_mul_X_pow',closed_form,pow_add] <;>
+    norm_num <;> ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a285473.main := by
   refine ⟨generating, closed_form, ?_⟩
