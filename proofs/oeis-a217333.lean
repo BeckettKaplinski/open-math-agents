@@ -9,16 +9,15 @@ open PowerSeries OMA.S_oeis_a217333
 theorem OMA.solution : type_of% @OMA.S_oeis_a217333.main := by
   have u : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
   have s : S ^ 2 = R := by
-    rw [S, ← subst_pow u, pow_two, ← binomialSeries_add, show (1 / 2 : ℚ) + 1 / 2 = (1 : ℕ) by norm_num,
-      binomialSeries_nat, pow_one, subst_add u, subst_X u, ← coe_substAlgHom u, map_one]
-    ring
+    rw [S, sq, ← subst_mul u, ← binomialSeries_add, add_halves, ← Nat.cast_one (R := ℚ), binomialSeries_nat]
+    simp [← coe_substAlgHom u, substAlgHom_X]
   have h : 2 * (R * d⁄dX ℚ S) = d⁄dX ℚ R * S := by
     rw [← s]
     simp
     ring
   intro n hn
   obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
-  have c := congrArg (coeff (k + 6)) h
-  simp (disch := omega) [R, a, coeff_X, ← map_ofNat (C : ℚ →+* ℚ⟦X⟧), C_inv, add_mul, sub_mul, pow_succ,
-    mul_assoc, coeff_succ_X_mul, coeff_derivative] at c ⊢
+  have c := congr(coeff (k + 6) $h)
+  simp (disch := omega) [R, a, coeff_X, ← map_ofNat C, C_inv, add_mul, sub_mul, pow_succ,
+    mul_assoc, coeff_derivative] at c ⊢
   linear_combination -1/4 * c

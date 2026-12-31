@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a266614
 import Mathlib
 
-open OMA.S_oeis_a266614 PowerSeries
+open OMA.S_oeis_a266614 PowerSeries Finset
 
 set_option maxHeartbeats 4000000 in
 lemma cell_iff : ∀ (t : ℕ) (i : ℤ), cell 41 t i = true ↔
@@ -19,20 +19,20 @@ lemma cell_iff : ∀ (t : ℕ) (i : ℤ), cell 41 t i = true ↔
     cases h1 : cell 41 t (i - 1) <;> cases h2 : cell 41 t i <;> cases h3 : cell 41 t (i + 1) <;>
       simp [ruleOut, Nat.testBit, h1, h2, h3] at a1 a2 a3 ⊢ <;> push_cast <;> omega
 
-lemma outer (f : ℕ → ℕ) (c n : ℕ) (h : ∀ j < n, f j = c) : ∑ j ∈ Finset.range n, f j = n * c := by
-  rw [Finset.sum_congr rfl fun j hj => h j (Finset.mem_range.1 hj)]
+lemma outer (f : ℕ → ℕ) (c n : ℕ) (h : ∀ j < n, f j = c) : ∑ j ∈ range n, f j = n * c := by
+  rw [sum_congr rfl fun j hj => h j (mem_range.1 hj)]
   simp
 
 set_option maxHeartbeats 4000000 in
 lemma oc (m : ℕ) : onCount 41 (m + 2) = if m % 2 = 0 then (if m % 4 = 0 then 2 else 1) else
     (if m % 4 = 1 then 2 * m + 1 else 2 * m + 2) := by
   unfold onCount
-  rw [show 2 * (m + 2) + 1 = 2 * m + 5 from by omega, Finset.sum_range_add,
+  rw [show 2 * (m + 2) + 1 = 2 * m + 5 from by omega, sum_range_add,
     outer _ (if m % 2 = 0 then 0 else 1) (2 * m) fun j hj => by
       simp only [cell_iff]
       push_cast
       split_ifs <;> omega]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cell_iff]
+  simp only [sum_range_succ, sum_range_zero, cell_iff]
   push_cast
   split_ifs <;> omega
 
@@ -56,8 +56,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266614.main := by
     · exact_mod_cast rec' m
   refine ⟨fun n hn => ?_, ?_⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    simp only [show m + 6 - 2 = m + 4 by omega, show m + 6 - 4 = m + 2 by omega,
-      show m + 6 - 6 = m by omega, hr]
+    simp only [Nat.reduceSubDiff, hr]
   · have e : ((1 - X) ^ 2 * (1 + X) ^ 2 * (1 + X ^ 2) : ℚ⟦X⟧) = 1 - X ^ 2 - X ^ 4 + X ^ 6 := by ring
     have f : (1 + X ^ 2 + 3 * X ^ 3 - 2 * X ^ 4 + 5 * X ^ 5 : ℚ⟦X⟧) =
         1 + X ^ 2 + C 3 * X ^ 3 - C 2 * X ^ 4 + C 5 * X ^ 5 := by
@@ -69,6 +68,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266614.main := by
     rcases n.lt_or_ge 6 with h | h
     · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5] <;> norm_num
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-      simp (disch := omega) [show m + 6 - 2 = m + 4 by omega, show m + 6 - 4 = m + 2 by omega,
-        show m + 6 - 6 = m by omega, hr]
+      simp (disch := omega) [Nat.reduceSubDiff, hr]
       ring

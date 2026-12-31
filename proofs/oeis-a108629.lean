@@ -12,10 +12,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a108629.main := by
       simp [substAlgHom_X, radicandTail]
       ring,
     show rootSeries = 1 + X - 2*((1+X+X^2)*series) by
-      rw [series]
-      linear_combination (1+X-rootSeries)*PowerSeries.mul_inv_cancel (2*(1+X+X^2) : ℚ⟦X⟧) (by simp [← map_ofNat C])] at c
+      linear_combination (eq_mul_inv_iff_mul_eq (by simp [← map_ofNat C])).mp (show series = _ from rfl)] at c
   intro
   | m+6, _ =>
     apply_fun coeff (m+5) at c
-    simp [← map_ofNat C, a, Derivation.leibniz, mul_add, mul_sub, add_mul, sub_mul, mul_assoc, pow_succ, coeff_derivative, coeff_X] at c ⊢
+    simp [← map_ofNat C, a, mul_add, mul_sub, add_mul, sub_mul, mul_assoc, pow_succ, coeff_derivative, coeff_X] at c ⊢
     linear_combination -c/4

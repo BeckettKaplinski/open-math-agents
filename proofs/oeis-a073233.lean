@@ -10,10 +10,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a073233.main := by
   let b : Fin 3 → ℂ := ![(log π : ℝ), (π : ℝ), (π ^ π : ℝ)]
   have he0 : Complex.exp (z 0) = -1 := Complex.exp_pi_mul_I
   have he1 : Complex.exp (z 1) = b 1 := by
-    change Complex.exp ((log π : ℝ) : ℂ) = (π : ℂ)
+    dsimp [z,b]
     rw [← Complex.ofReal_exp, exp_log pi_pos]
   have he2 : Complex.exp (z 2) = b 2 := by
-    change Complex.exp ((log π * π : ℝ) : ℂ) = ((π ^ π : ℝ) : ℂ)
+    dsimp [z,b]
     rw [← Complex.ofReal_exp, rpow_def_of_pos pi_pos]
   have lin : LinearIndependent ℚ z := by
     apply Fintype.linearIndependent_iff.mpr
@@ -21,8 +21,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a073233.main := by
     simp only [Fin.sum_univ_three, Rat.smul_def] at h
     have him := congrArg Complex.im h
     have hre := congrArg Complex.re h
-    simp [z, Complex.add_im, Complex.mul_im, Complex.mul_re, Complex.add_re] at him hre
-    have q0 : q 0 = 0 := him
+    simp [z, Complex.mul_im, Complex.mul_re] at him hre
     have rel : (q 1 : ℝ) + (q 2 : ℝ) * π = 0 :=
       (mul_eq_zero.mp (by linarith only [hre] : ((q 1 : ℝ) + (q 2 : ℝ) * π) * log π = 0)).resolve_right hlog.ne'
     have q2 : q 2 = 0 := by
@@ -31,16 +30,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a073233.main := by
       apply irrational_pi.ne_rat (-q 1 / q 2)
       push_cast
       exact (eq_div_iff hn').2 (by linarith only [rel])
-    have q1 : q 1 = 0 := by simpa [q2] using rel
+    simp [q2] at rel
     fin_cases i <;> assumption
-  have lt01 : log π < π := by linarith [log_lt_sub_one_of_pos pi_pos hp.ne']
+  have lt01 : log π < π := by linarith [log_le_sub_one_of_pos pi_pos]
   have lt12 : π < π ^ π := self_lt_rpow_of_one_lt hp hp
   have binj : Function.Injective b := by
     intro i j hij
-    have h := congrArg Complex.re hij
-    fin_cases i <;> fin_cases j <;> first
-      | rfl
-      | (exfalso; simp [b] at h; linarith only [h, lt01, lt12])
+    fin_cases i <;> fin_cases j <;> simp [b] at hij ⊢ <;> linarith
   have bsub : Set.range b ⊆ Set.range z ∪ Set.range (Complex.exp ∘ z) := by
     rintro _ ⟨i, rfl⟩
     fin_cases i
@@ -58,7 +54,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a073233.main := by
         rw [Complex.ofReal_mul]
         exact K.mul_mem (bm 0) (bm 1)
     · fin_cases i
-      exacts [(he0 ▸ K.neg_mem K.one_mem : Complex.exp (z 0) ∈ K), (he1 ▸ bm 1 : Complex.exp (z 1) ∈ K),
-        (he2 ▸ bm 2 : Complex.exp (z 2) ∈ K)]
+      exacts [(he0 ▸ K.neg_mem K.one_mem : Complex.exp (z 0) ∈ K),
+        (he1 ▸ bm 1 : Complex.exp (z 1) ∈ K), (he2 ▸ bm 2 : Complex.exp (z 2) ∈ K)]
   have ind := hSSC 3 z b lin binj bsub zsub
   exact fun halg => ind.transcendental 2 (IsAlgebraic.algebraMap (A := ℂ) halg)

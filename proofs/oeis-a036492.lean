@@ -10,10 +10,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a036492.main) := by
   intro h
   have h4 := h 1 0 0 4 (by norm_num) (by norm_num)
   have hle : Fintype.card (Nat.Partition 4) ≤ 8 := by
-    have := Fintype.card_le_of_surjective _ (Nat.Partition.ofComposition_surj (n := 4))
-    rw [composition_card] at this
-    simpa using this
-  have hpos : 0 < Fintype.card (Nat.Partition 4) := Fintype.card_pos
+    simpa [composition_card] using
+      Fintype.card_le_of_surjective _ (Nat.Partition.ofComposition_surj (n := 4))
   norm_num at h4
-  have := Nat.le_of_dvd hpos h4
+  have := Nat.le_of_dvd Fintype.card_pos h4
   omega
