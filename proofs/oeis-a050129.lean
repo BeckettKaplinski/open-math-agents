@@ -180,7 +180,7 @@ private def tag (t d : ℕ) : Bool := decide (value t = form t d)
 
 private lemma tagged {t d} : tag t d ↔ value t = form t d := by simp [tag]
 
-private lemma optionsAt {t : ℕ} (ht : 6 ≤ t) : tag t 0 ∨ tag t 1 ∨ tag t 2 ∨ tag t 3 := by
+private lemma optionsAt (t : ℕ) (ht : 6 ≤ t := by omega) : tag t 0 ∨ tag t 1 ∨ tag t 2 ∨ tag t 3 := by
   have pos := positive (t := t) (by omega)
   have gt : 1 < value t := by
     by_contra! h
@@ -190,16 +190,17 @@ private lemma optionsAt {t : ℕ} (ht : 6 ≤ t) : tag t 0 ∨ tag t 1 ∨ tag t
   simp only [tagged, form, six] at *
   norm_num at *; omega
 
-private lemma distinctForms {t d e : ℕ} (h : form t d ≠ form t e) : ¬ tag t d ∨ ¬ tag t e := by
+private lemma distinctForms (t d e : ℕ) (h : form t d ≠ form t e := by norm_num [form] <;> omega) : ¬ tag t d ∨ ¬ tag t e := by
   simp only [tagged]; omega
 
-private lemma differentTimes {t i d e : ℕ} (hne : t ≠ i) (same : form t d = form i e) :
+private lemma differentTimes (t i d e : ℕ) (hne : t ≠ i := by omega) (same : form t d = form i e := by norm_num [form]; omega) :
     ¬ tag t d ∨ ¬ tag i e := by
   by_cases h : tag t d
   · exact .inr (fun hh => hne (uniqueIndex ((tagged.mp h).trans (same.trans (tagged.mp hh).symm))))
   · exact .inl h
 
-private lemma shortRun {t d : ℕ} (ht : 0 < t) (hs : form t d / 2 = form (t+1) (d+1)) :
+private lemma shortRun (t d : ℕ) (ht : 0 < t := by omega)
+    (hs : form t d / 2 = form (t+1) (d+1) := by norm_num [form] <;> omega) :
     ¬ tag t d ∨ tag (t+1) 0 ∨ tag (t+1) (d+1) := by
   simp only [tagged]
   by_cases h : value t = form t d
@@ -208,18 +209,19 @@ private lemma shortRun {t d : ℕ} (ht : 0 < t) (hs : form t d / 2 = form (t+1) 
     · exact .inr (by rw [h, hs])
   · exact .inl h
 
-private lemma mustReset {t : ℕ} (ht : 16 ≤ t) : ¬ tag t 3 ∨ tag (t+1) 0 := by
+private lemma mustReset (t : ℕ) (ht : 16 ≤ t := by omega) : ¬ tag t 3 ∨ tag (t+1) 0 := by
   by_cases cur : tag t 3
   · right
-    have h := shortRun (t := t) (d := 3) (by omega) (by unfold form; norm_num; omega)
+    have h := shortRun t 3 (by omega) (by unfold form; norm_num; omega)
     rcases h with h | h | h
     · contradiction
     · exact h
-    · have disj := optionsAt (t := t+1) (by omega)
+    · have disj := optionsAt (t+1)
       simp only [tagged, form] at cur h disj; norm_num at *; omega
   · exact .inl cur
 
-private lemma alreadySeen {t i d e : ℕ} (ht : 0 < t) (hle : i ≤ t) (hs : form t d/2 = form i e) :
+private lemma alreadySeen (t i d e : ℕ) (ht : 0 < t := by omega) (hle : i ≤ t := by omega)
+    (hs : form t d/2 = form i e := by norm_num [form] <;> omega) :
     ¬ tag t d ∨ ¬ tag i e ∨ tag (t+1) 0 := by
   by_cases hx : tag t d <;> [skip; exact .inl hx]
   by_cases hy : tag i e <;> [skip; exact .inr (.inl hy)]
@@ -251,9 +253,9 @@ private lemma beforeReset {t d : ℕ} (ht : 0 < t) (h : tag t d) (r : tag (t+1) 
     exact ⟨i, hi, hv.trans (by rw [tagged.mp h])⟩
   · omega
 
-private lemma ruledOut {n t : ℕ} (ht : 16 ≤ t)
+private lemma ruledOut {n : ℕ} (t : ℕ)
     (ih : ∀ x i, 1 < x → x < n → value i = x → six x i)
-    (cut : (t % 4 = 2) ∨ (t % 2 = 0 ∧ t < 4*n+4)) : ¬ tag t 3 := by
+    (ht : 16 ≤ t := by omega) (cut : (t % 4 = 2) ∨ (t % 2 = 0 ∧ t < 4*n+4) := by omega) : ¬ tag t 3 := by
   intro h
   have hv := tagged.mp h
   simp only [form] at hv; norm_num at hv
@@ -264,8 +266,12 @@ private lemma ruledOut {n t : ℕ} (ht : 16 ≤ t)
   · have hs := ih (value t) t hx (by omega) rfl
     unfold six at hs; omega
 
-private lemma earlier {T : Prop} {t d x : ℕ} (ht : 0 < t) (eq : form t d / 2 = x)
-    (found : ∀ i ≤ t, value i = x → T) : ¬ tag t d ∨ ¬ tag (t+1) 0 ∨ T := by
+private lemma earlier {T : Prop} (t d x : ℕ) (ht : 0 < t := by omega)
+    (eq : form t d / 2 = x := by norm_num [form] <;> omega)
+    (found : ∀ i ≤ t, value i = x → T := by
+      intro i hi hit
+      rcases positionOf (by omega) hit with ⟨h,a⟩ | ⟨h,a⟩ | ⟨h,a⟩ | ⟨h,a⟩ |
+        ⟨h,a⟩ | ⟨h,a⟩ | ⟨h,a⟩ <;> first | omega | grind) : ¬ tag t d ∨ ¬ tag (t+1) 0 ∨ T := by
   by_cases a : tag t d
   · by_cases b : tag (t+1) 0
     · obtain ⟨i, hi, hv⟩ := beforeReset ht a b
@@ -285,124 +291,110 @@ set_option maxHeartbeats 3500000 in
 private lemma exclude4_0 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+128 → value i = x → six x i) :
     ¬ tag (q*16+516) 3 := by
   intro bad
-  have c0 := optionsAt (t := (q*2+63)) (by omega)
-  have c1 := optionsAt (t := (q*2+64)) (by omega)
-  have c2 := ruledOut (t := (q*2+64)) (by omega) ih (by omega)
-  have c3 := optionsAt (t := (q*4+127)) (by omega)
-  have c4 := optionsAt (t := (q*4+128)) (by omega)
-  have c5 := distinctForms (t := (q*4+128)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c6 := ruledOut (t := (q*4+128)) (by omega) ih (by omega)
-  have c7 := optionsAt (t := (q*4+129)) (by omega)
-  have c8 := distinctForms (t := (q*4+129)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c9 := differentTimes (t := (q*2+64)) (i := (q*4+129)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c10 := optionsAt (t := (q*4+126)) (by omega)
-  have c11 := ruledOut (t := (q*4+126)) (by omega) ih (by omega)
-  have c12 := optionsAt (t := (q*8+253)) (by omega)
-  have c13 := differentTimes (t := (q*2+63)) (i := (q*8+253)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c14 := shortRun (t := (q*2+63)) (d := 0) (by omega) (by norm_num [form])
-  have c15 := optionsAt (t := (q*8+255)) (by omega)
-  have c16 := optionsAt (t := (q*8+256)) (by omega)
-  have c17 := ruledOut (t := (q*8+256)) (by omega) ih (by omega)
-  have c18 := optionsAt (t := (q*8+257)) (by omega)
-  have c19 := differentTimes (t := (q*2+64)) (i := (q*4+128)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c20 := differentTimes (t := (q*4+129)) (i := (q*8+257)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c21 := shortRun (t := (q*2+63)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c22 := mustReset (t := (q*2+63)) (by omega)
-  have c23 := optionsAt (t := (q*8+254)) (by omega)
-  have c24 := ruledOut (t := (q*8+254)) (by omega) ih (by omega)
-  have c25 := optionsAt (t := (q*16+507)) (by omega)
-  have c26 := optionsAt (t := (q*16+508)) (by omega)
-  have c27 := ruledOut (t := (q*16+508)) (by omega) ih (by omega)
-  have c28 := differentTimes (t := (q*4+127)) (i := (q*8+254)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c29 := differentTimes (t := (q*4+127)) (i := (q*16+507)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c30 := shortRun (t := (q*4+126)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c31 := shortRun (t := (q*4+126)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c32 := shortRun (t := (q*4+127)) (d := 0) (by omega) (by norm_num [form])
-  have c33 := optionsAt (t := (q*16+511)) (by omega)
-  have c34 := ruledOut (t := (q*16+512)) (by omega) ih (by omega)
-  have c35 := optionsAt (t := (q*16+513)) (by omega)
-  have c36 := differentTimes (t := (q*4+128)) (i := (q*8+256)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c37 := differentTimes (t := (q*4+128)) (i := (q*8+257)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c38 := shortRun (t := (q*4+127)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c39 := mustReset (t := (q*4+127)) (by omega)
-  have c40 := optionsAt (t := (q*8+258)) (by omega)
-  have c41 := ruledOut (t := (q*8+258)) (by omega) ih (by omega)
-  have c42 := optionsAt (t := (q*16+515)) (by omega)
-  have c43 := distinctForms (t := (q*16+516)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c44 := distinctForms (t := (q*16+516)) (d := 1) (e := 3) (by norm_num [form]; omega)
-  have c45 := distinctForms (t := (q*16+516)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c46 := differentTimes (t := (q*2+64)) (i := (q*16+516)) (d := 0) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c47 := differentTimes (t := (q*4+129)) (i := (q*16+516)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c48 := differentTimes (t := (q*8+258)) (i := (q*16+516)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c49 := differentTimes (t := (q*8+259)) (i := (q*16+516)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c50 := differentTimes (t := (q*16+515)) (i := (q*16+516)) (d := 3) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c51 := shortRun (t := (q*4+128)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c52 := shortRun (t := (q*4+128)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c53 := differentTimes (t := (q*4+126)) (i := (q*8+253)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
-  have c54 := differentTimes (t := (q*4+126)) (i := (q*16+507)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c55 := differentTimes (t := (q*8+254)) (i := (q*16+508)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c56 := differentTimes (t := (q*8+254)) (i := (q*16+509)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c57 := shortRun (t := (q*8+253)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c58 := distinctForms (t := (q*16+510)) (d := 1) (e := 2) (by norm_num [form]; omega)
+  have := optionsAt (q*2+63)
+  have := optionsAt (q*2+64)
+  have := ruledOut (q*2+64) ih
+  have := optionsAt (q*4+127)
+  have := optionsAt (q*4+128)
+  have := distinctForms (q*4+128) 1 2
+  have := ruledOut (q*4+128) ih
+  have := optionsAt (q*4+129)
+  have := distinctForms (q*4+129) 2 3
+  have := differentTimes (q*2+64) (q*4+129) 2 3
+  have := optionsAt (q*4+126)
+  have := ruledOut (q*4+126) ih
+  have := optionsAt (q*8+253)
+  have := differentTimes (q*2+63) (q*8+253) 1 3
+  have := shortRun (q*2+63) 0
+  have := optionsAt (q*8+255)
+  have := optionsAt (q*8+256)
+  have := ruledOut (q*8+256) ih
+  have := optionsAt (q*8+257)
+  have := differentTimes (q*2+64) (q*4+128) 1 2
+  have := differentTimes (q*4+129) (q*8+257) 2 3
+  have := shortRun (q*2+63) 2
+  have := mustReset (q*2+63)
+  have := optionsAt (q*8+254)
+  have := ruledOut (q*8+254) ih
+  have := optionsAt (q*16+507)
+  have := optionsAt (q*16+508)
+  have := ruledOut (q*16+508) ih
+  have := differentTimes (q*4+127) (q*8+254) 1 2
+  have := differentTimes (q*4+127) (q*16+507) 1 3
+  have := shortRun (q*4+126) 1
+  have := shortRun (q*4+126) 2
+  have := shortRun (q*4+127) 0
+  have := optionsAt (q*16+511)
+  have := ruledOut (q*16+512) ih
+  have := optionsAt (q*16+513)
+  have := differentTimes (q*4+128) (q*8+256) 1 2
+  have := differentTimes (q*4+128) (q*8+257) 1 2
+  have := shortRun (q*4+127) 2
+  have := mustReset (q*4+127)
+  have := optionsAt (q*8+258)
+  have := ruledOut (q*8+258) ih
+  have := optionsAt (q*16+515)
+  have := distinctForms (q*16+516) 0 3
+  have := distinctForms (q*16+516) 1 3
+  have := distinctForms (q*16+516) 2 3
+  have := differentTimes (q*2+64) (q*16+516) 0 3
+  have := differentTimes (q*4+129) (q*16+516) 1 3
+  have := differentTimes (q*8+258) (q*16+516) 2 3
+  have := differentTimes (q*8+259) (q*16+516) 2 3
+  have := differentTimes (q*16+515) (q*16+516) 3 3
+  have := shortRun (q*4+128) 1
+  have := shortRun (q*4+128) 2
+  have := differentTimes (q*4+126) (q*8+253) 0 1
+  have := differentTimes (q*4+126) (q*16+507) 0 2
+  have := differentTimes (q*8+254) (q*16+508) 1 2
+  have := differentTimes (q*8+254) (q*16+509) 1 2
+  have := shortRun (q*8+253) 2
+  have := distinctForms (q*16+510) 1 2
   have c59 : ¬ tag (q*8+254) 0 ∨ ¬ tag (q*8+255) 0 ∨ tag (q*4+127) 0 := by
     clear * - q
-    apply earlier (t := (q*8+254)) (d := 0) (x := (q*8+254)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c60 := shortRun (t := (q*8+255)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c61 := shortRun (t := (q*8+255)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c62 := mustReset (t := (q*8+255)) (by omega)
-  have c63 := shortRun (t := (q*8+256)) (d := 0) (by omega) (by norm_num [form])
-  have c64 := ruledOut (t := (q*16+514)) (by omega) ih (by omega)
-  have c65 := differentTimes (t := (q*4+128)) (i := (q*16+515)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c66 := differentTimes (t := (q*8+257)) (i := (q*16+515)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c67 := alreadySeen (t := (q*8+256)) (i := (q*4+128)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c68 := alreadySeen (t := (q*8+256)) (i := (q*4+128)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+254) 0 (q*8+254)
+  have := shortRun (q*8+255) 1
+  have := shortRun (q*8+255) 2
+  have := mustReset (q*8+255)
+  have := shortRun (q*8+256) 0
+  have := ruledOut (q*16+514) ih
+  have := differentTimes (q*4+128) (q*16+515) 0 2
+  have := differentTimes (q*8+257) (q*16+515) 1 2
+  have := alreadySeen (q*8+256) (q*4+128) 1 1
+  have := alreadySeen (q*8+256) (q*4+128) 2 2
   have c69 : ¬ tag (q*8+257) 0 ∨ ¬ tag (q*8+258) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*8+257)) (d := 0) (x := (q*8+257)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c70 := alreadySeen (t := (q*8+258)) (i := (q*4+129)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c71 := shortRun (t := (q*8+258)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+257) 0 (q*8+257)
+  have := alreadySeen (q*8+258) (q*4+129) 0 0
+  have := shortRun (q*8+258) 1
   have c72 : ¬ tag (q*8+258) 1 ∨ ¬ tag (q*8+259) 0 ∨ tag (q*2+64) 0 ∨ tag (q*4+129) 1 ∨ tag (q*8+258) 2 := by
     clear * - q
-    apply earlier (t := (q*8+258)) (d := 1) (x := (q*4+128)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c73 := differentTimes (t := (q*8+253)) (i := (q*16+507)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+258) 1 (q*4+128)
+  have := differentTimes (q*8+253) (q*16+507) 0 1
   have c74 : ¬ tag (q*16+507) 0 ∨ ¬ tag (q*16+508) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+507)) (d := 0) (x := (q*16+507)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c75 := shortRun (t := (q*16+508)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c76 := shortRun (t := (q*16+509)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*16+507) 0 (q*16+507)
+  have := shortRun (q*16+508) 1
+  have := shortRun (q*16+509) 0
   have c77 : ¬ tag (q*16+509) 0 ∨ ¬ tag (q*16+510) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+509)) (d := 0) (x := (q*16+509)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
+    exact earlier (q*16+509) 0 (q*16+509)
   have c78 : ¬ tag (q*16+510) 1 ∨ ¬ tag (q*16+511) 0 ∨ tag (q*4+127) 0 ∨ tag (q*8+255) 1 ∨ tag (q*16+510) 2 := by
     clear * - q
-    apply earlier (t := (q*16+510)) (d := 1) (x := (q*8+254)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c79 := alreadySeen (t := (q*16+511)) (i := (q*8+256)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c80 := shortRun (t := (q*16+511)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c81 := mustReset (t := (q*16+511)) (by omega)
+    exact earlier (q*16+510) 1 (q*8+254)
+  have := alreadySeen (q*16+511) (q*8+256) 1 1
+  have := shortRun (q*16+511) 2
+  have := mustReset (q*16+511)
   have c82 : ¬ tag (q*16+512) 0 ∨ ¬ tag (q*16+513) 0 ∨ tag (q*8+256) 0 := by
     clear * - q
-    apply earlier (t := (q*16+512)) (d := 0) (x := (q*16+512)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c83 := shortRun (t := (q*16+513)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c84 := shortRun (t := (q*16+513)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c85 := mustReset (t := (q*16+513)) (by omega)
-  have c86 := shortRun (t := (q*16+514)) (d := 0) (by omega) (by norm_num [form])
-  have c87 := shortRun (t := (q*16+514)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c88 := shortRun (t := (q*16+515)) (d := 0) (by omega) (by norm_num [form])
-  have c89 := shortRun (t := (q*16+515)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+512) 0 (q*16+512)
+  have := shortRun (q*16+513) 1
+  have := shortRun (q*16+513) 2
+  have := mustReset (q*16+513)
+  have := shortRun (q*16+514) 0
+  have := shortRun (q*16+514) 2
+  have := shortRun (q*16+515) 0
+  have := shortRun (q*16+515) 1
   grind (splits := 256) only
 
 
@@ -412,233 +404,201 @@ set_option maxHeartbeats 3500000 in
 private lemma exclude4_1 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+129 → value i = x → six x i) :
     ¬ tag (q*16+520) 3 := by
   intro bad
-  have c0 := optionsAt (t := (q*2+62)) (by omega)
-  have c1 := ruledOut (t := (q*2+62)) (by omega) ih (by omega)
-  have c2 := optionsAt (t := (q*2+63)) (by omega)
-  have c3 := optionsAt (t := (q*4+125)) (by omega)
-  have c4 := optionsAt (t := (q*2+64)) (by omega)
-  have c5 := ruledOut (t := (q*2+64)) (by omega) ih (by omega)
-  have c6 := optionsAt (t := (q*4+127)) (by omega)
-  have c7 := optionsAt (t := (q*4+128)) (by omega)
-  have c8 := ruledOut (t := (q*4+128)) (by omega) ih (by omega)
-  have c9 := optionsAt (t := (q*4+129)) (by omega)
-  have c10 := optionsAt (t := (q*4+126)) (by omega)
-  have c11 := ruledOut (t := (q*4+126)) (by omega) ih (by omega)
-  have c12 := optionsAt (t := (q*8+251)) (by omega)
-  have c13 := optionsAt (t := (q*8+252)) (by omega)
-  have c14 := ruledOut (t := (q*8+252)) (by omega) ih (by omega)
-  have c15 := optionsAt (t := (q*8+253)) (by omega)
-  have c16 := differentTimes (t := (q*2+63)) (i := (q*4+126)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c17 := differentTimes (t := (q*2+63)) (i := (q*8+251)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c18 := shortRun (t := (q*2+62)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c19 := shortRun (t := (q*2+62)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c20 := shortRun (t := (q*2+63)) (d := 0) (by omega) (by norm_num [form])
-  have c21 := optionsAt (t := (q*8+255)) (by omega)
-  have c22 := optionsAt (t := (q*8+256)) (by omega)
-  have c23 := ruledOut (t := (q*8+256)) (by omega) ih (by omega)
-  have c24 := optionsAt (t := (q*8+257)) (by omega)
-  have c25 := differentTimes (t := (q*2+64)) (i := (q*4+128)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c26 := differentTimes (t := (q*4+129)) (i := (q*8+255)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c27 := shortRun (t := (q*2+63)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c28 := mustReset (t := (q*2+63)) (by omega)
-  have c29 := optionsAt (t := (q*4+130)) (by omega)
-  have c30 := ruledOut (t := (q*4+130)) (by omega) ih (by omega)
-  have c31 := optionsAt (t := (q*8+259)) (by omega)
-  have c32 := optionsAt (t := (q*8+260)) (by omega)
-  have c33 := ruledOut (t := (q*8+260)) (by omega) ih (by omega)
-  have c34 := differentTimes (t := (q*4+130)) (i := (q*8+259)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c35 := differentTimes (t := (q*2+62)) (i := (q*8+251)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c36 := optionsAt (t := (q*16+503)) (by omega)
-  have c37 := optionsAt (t := (q*16+504)) (by omega)
-  have c38 := ruledOut (t := (q*16+504)) (by omega) ih (by omega)
-  have c39 := differentTimes (t := (q*4+126)) (i := (q*8+252)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c40 := differentTimes (t := (q*4+126)) (i := (q*16+503)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c41 := alreadySeen (t := (q*4+125)) (i := (q*2+63)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c42 := shortRun (t := (q*4+125)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c43 := mustReset (t := (q*4+125)) (by omega)
-  have c44 := ruledOut (t := (q*8+254)) (by omega) ih (by omega)
-  have c45 := optionsAt (t := (q*16+507)) (by omega)
-  have c46 := ruledOut (t := (q*16+508)) (by omega) ih (by omega)
-  have c47 := optionsAt (t := (q*16+509)) (by omega)
-  have c48 := differentTimes (t := (q*8+255)) (i := (q*16+507)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c49 := differentTimes (t := (q*8+255)) (i := (q*16+509)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
+  have := optionsAt (q*2+62)
+  have := ruledOut (q*2+62) ih
+  have := optionsAt (q*2+63)
+  have := optionsAt (q*4+125)
+  have := optionsAt (q*2+64)
+  have := ruledOut (q*2+64) ih
+  have := optionsAt (q*4+127)
+  have := optionsAt (q*4+128)
+  have := ruledOut (q*4+128) ih
+  have := optionsAt (q*4+129)
+  have := optionsAt (q*4+126)
+  have := ruledOut (q*4+126) ih
+  have := optionsAt (q*8+251)
+  have := optionsAt (q*8+252)
+  have := ruledOut (q*8+252) ih
+  have := optionsAt (q*8+253)
+  have := differentTimes (q*2+63) (q*4+126) 1 2
+  have := differentTimes (q*2+63) (q*8+251) 1 3
+  have := shortRun (q*2+62) 1
+  have := shortRun (q*2+62) 2
+  have := shortRun (q*2+63) 0
+  have := optionsAt (q*8+255)
+  have := optionsAt (q*8+256)
+  have := ruledOut (q*8+256) ih
+  have := optionsAt (q*8+257)
+  have := differentTimes (q*2+64) (q*4+128) 1 2
+  have := differentTimes (q*4+129) (q*8+255) 2 3
+  have := shortRun (q*2+63) 2
+  have := mustReset (q*2+63)
+  have := optionsAt (q*4+130)
+  have := ruledOut (q*4+130) ih
+  have := optionsAt (q*8+259)
+  have := optionsAt (q*8+260)
+  have := ruledOut (q*8+260) ih
+  have := differentTimes (q*4+130) (q*8+259) 2 3
+  have := differentTimes (q*2+62) (q*8+251) 0 2
+  have := optionsAt (q*16+503)
+  have := optionsAt (q*16+504)
+  have := ruledOut (q*16+504) ih
+  have := differentTimes (q*4+126) (q*8+252) 1 2
+  have := differentTimes (q*4+126) (q*16+503) 1 3
+  have := alreadySeen (q*4+125) (q*2+63) 1 1
+  have := shortRun (q*4+125) 2
+  have := mustReset (q*4+125)
+  have := ruledOut (q*8+254) ih
+  have := optionsAt (q*16+507)
+  have := ruledOut (q*16+508) ih
+  have := optionsAt (q*16+509)
+  have := differentTimes (q*8+255) (q*16+507) 2 3
+  have := differentTimes (q*8+255) (q*16+509) 2 3
   have c50 : ¬ tag (q*4+126) 0 ∨ ¬ tag (q*4+127) 0 ∨ tag (q*2+63) 0 := by
     clear * - q
-    apply earlier (t := (q*4+126)) (d := 0) (x := (q*4+126)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c51 := optionsAt (t := (q*16+511)) (by omega)
-  have c52 := optionsAt (t := (q*16+512)) (by omega)
-  have c53 := ruledOut (t := (q*16+512)) (by omega) ih (by omega)
-  have c54 := differentTimes (t := (q*4+128)) (i := (q*8+256)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c55 := differentTimes (t := (q*4+128)) (i := (q*16+511)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c56 := shortRun (t := (q*4+127)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c57 := shortRun (t := (q*4+127)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c58 := mustReset (t := (q*4+127)) (by omega)
-  have c59 := shortRun (t := (q*4+128)) (d := 0) (by omega) (by norm_num [form])
-  have c60 := optionsAt (t := (q*8+258)) (by omega)
-  have c61 := distinctForms (t := (q*8+258)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c62 := ruledOut (t := (q*8+258)) (by omega) ih (by omega)
-  have c63 := optionsAt (t := (q*16+515)) (by omega)
-  have c64 := optionsAt (t := (q*16+516)) (by omega)
-  have c65 := distinctForms (t := (q*16+516)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c66 := ruledOut (t := (q*16+516)) (by omega) ih (by omega)
-  have c67 := optionsAt (t := (q*16+517)) (by omega)
-  have c68 := differentTimes (t := (q*2+64)) (i := (q*8+258)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c69 := differentTimes (t := (q*4+129)) (i := (q*8+258)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c70 := differentTimes (t := (q*4+129)) (i := (q*8+259)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c71 := shortRun (t := (q*4+128)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c72 := alreadySeen (t := (q*4+128)) (i := (q*2+64)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c73 := alreadySeen (t := (q*4+128)) (i := (q*2+64)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
-  have c74 := optionsAt (t := (q*16+519)) (by omega)
-  have c75 := distinctForms (t := (q*16+520)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c76 := distinctForms (t := (q*16+520)) (d := 1) (e := 3) (by norm_num [form]; omega)
-  have c77 := distinctForms (t := (q*16+520)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c78 := differentTimes (t := (q*4+130)) (i := (q*16+520)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c79 := differentTimes (t := (q*8+260)) (i := (q*16+520)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c80 := differentTimes (t := (q*8+261)) (i := (q*16+520)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c81 := differentTimes (t := (q*16+519)) (i := (q*16+520)) (d := 3) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c82 := shortRun (t := (q*4+129)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c83 := mustReset (t := (q*4+129)) (by omega)
-  have c84 := differentTimes (t := (q*4+125)) (i := (q*16+503)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c85 := differentTimes (t := (q*8+252)) (i := (q*16+504)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c86 := differentTimes (t := (q*8+252)) (i := (q*16+505)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c87 := alreadySeen (t := (q*8+251)) (i := (q*4+126)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c88 := distinctForms (t := (q*16+506)) (d := 1) (e := 2) (by norm_num [form]; omega)
+    exact earlier (q*4+126) 0 (q*4+126)
+  have := optionsAt (q*16+511)
+  have := optionsAt (q*16+512)
+  have := ruledOut (q*16+512) ih
+  have := differentTimes (q*4+128) (q*8+256) 1 2
+  have := differentTimes (q*4+128) (q*16+511) 1 3
+  have := shortRun (q*4+127) 1
+  have := shortRun (q*4+127) 2
+  have := mustReset (q*4+127)
+  have := shortRun (q*4+128) 0
+  have := optionsAt (q*8+258)
+  have := distinctForms (q*8+258) 1 2
+  have := ruledOut (q*8+258) ih
+  have := optionsAt (q*16+515)
+  have := optionsAt (q*16+516)
+  have := distinctForms (q*16+516) 1 2
+  have := ruledOut (q*16+516) ih
+  have := optionsAt (q*16+517)
+  have := differentTimes (q*2+64) (q*8+258) 0 2
+  have := differentTimes (q*4+129) (q*8+258) 1 2
+  have := differentTimes (q*4+129) (q*8+259) 1 2
+  have := shortRun (q*4+128) 1
+  have := alreadySeen (q*4+128) (q*2+64) 1 1
+  have := alreadySeen (q*4+128) (q*2+64) 2 2
+  have := optionsAt (q*16+519)
+  have := distinctForms (q*16+520) 0 3
+  have := distinctForms (q*16+520) 1 3
+  have := distinctForms (q*16+520) 2 3
+  have := differentTimes (q*4+130) (q*16+520) 1 3
+  have := differentTimes (q*8+260) (q*16+520) 2 3
+  have := differentTimes (q*8+261) (q*16+520) 2 3
+  have := differentTimes (q*16+519) (q*16+520) 3 3
+  have := shortRun (q*4+129) 2
+  have := mustReset (q*4+129)
+  have := differentTimes (q*4+125) (q*16+503) 0 2
+  have := differentTimes (q*8+252) (q*16+504) 1 2
+  have := differentTimes (q*8+252) (q*16+505) 1 2
+  have := alreadySeen (q*8+251) (q*4+126) 1 1
+  have := distinctForms (q*16+506) 1 2
   have c89 : ¬ tag (q*8+252) 0 ∨ ¬ tag (q*8+253) 0 ∨ tag (q*4+126) 0 := by
     clear * - q
-    apply earlier (t := (q*8+252)) (d := 0) (x := (q*8+252)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c90 := shortRun (t := (q*8+253)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c91 := shortRun (t := (q*8+253)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c92 := alreadySeen (t := (q*8+253)) (i := (q*2+64)) (d := 3) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
-  have c93 := differentTimes (t := (q*4+127)) (i := (q*8+255)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
-  have c94 := differentTimes (t := (q*4+127)) (i := (q*16+510)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c95 := differentTimes (t := (q*4+127)) (i := (q*16+511)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c96 := alreadySeen (t := (q*8+254)) (i := (q*4+127)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c97 := alreadySeen (t := (q*8+254)) (i := (q*4+129)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
-  have c98 := differentTimes (t := (q*8+256)) (i := (q*16+512)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c99 := differentTimes (t := (q*8+256)) (i := (q*16+513)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+252) 0 (q*8+252)
+  have := shortRun (q*8+253) 1
+  have := shortRun (q*8+253) 2
+  have := alreadySeen (q*8+253) (q*2+64) 3 2
+  have := differentTimes (q*4+127) (q*8+255) 0 1
+  have := differentTimes (q*4+127) (q*16+510) 0 2
+  have := differentTimes (q*4+127) (q*16+511) 0 2
+  have := alreadySeen (q*8+254) (q*4+127) 0 0
+  have := alreadySeen (q*8+254) (q*4+129) 2 2
+  have := differentTimes (q*8+256) (q*16+512) 1 2
+  have := differentTimes (q*8+256) (q*16+513) 1 2
   have c100 : ¬ tag (q*8+255) 0 ∨ ¬ tag (q*8+256) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*8+255)) (d := 0) (x := (q*8+255)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c101 := alreadySeen (t := (q*8+255)) (i := (q*4+128)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c102 := shortRun (t := (q*8+255)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c103 := mustReset (t := (q*8+255)) (by omega)
-  have c104 := optionsAt (t := (q*16+514)) (by omega)
-  have c105 := distinctForms (t := (q*16+514)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c106 := ruledOut (t := (q*16+514)) (by omega) ih (by omega)
+    exact earlier (q*8+255) 0 (q*8+255)
+  have := alreadySeen (q*8+255) (q*4+128) 1 1
+  have := shortRun (q*8+255) 2
+  have := mustReset (q*8+255)
+  have := optionsAt (q*16+514)
+  have := distinctForms (q*16+514) 1 2
+  have := ruledOut (q*16+514) ih
   have c107 : ¬ tag (q*8+256) 0 ∨ ¬ tag (q*8+257) 0 ∨ tag (q*4+128) 0 := by
     clear * - q
-    apply earlier (t := (q*8+256)) (d := 0) (x := (q*8+256)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c108 := shortRun (t := (q*8+256)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c109 := shortRun (t := (q*8+256)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c110 := shortRun (t := (q*8+257)) (d := 0) (by omega) (by norm_num [form])
-  have c111 := differentTimes (t := (q*8+258)) (i := (q*16+516)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c112 := shortRun (t := (q*8+257)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c113 := shortRun (t := (q*8+257)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c114 := mustReset (t := (q*8+257)) (by omega)
-  have c115 := shortRun (t := (q*8+258)) (d := 0) (by omega) (by norm_num [form])
-  have c116 := ruledOut (t := (q*16+518)) (by omega) ih (by omega)
-  have c117 := differentTimes (t := (q*4+129)) (i := (q*16+519)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c118 := differentTimes (t := (q*8+259)) (i := (q*16+519)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c119 := alreadySeen (t := (q*8+258)) (i := (q*2+64)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c120 := alreadySeen (t := (q*8+258)) (i := (q*4+129)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+256) 0 (q*8+256)
+  have := shortRun (q*8+256) 1
+  have := shortRun (q*8+256) 2
+  have := shortRun (q*8+257) 0
+  have := differentTimes (q*8+258) (q*16+516) 1 2
+  have := shortRun (q*8+257) 1
+  have := shortRun (q*8+257) 2
+  have := mustReset (q*8+257)
+  have := shortRun (q*8+258) 0
+  have := ruledOut (q*16+518) ih
+  have := differentTimes (q*4+129) (q*16+519) 0 2
+  have := differentTimes (q*8+259) (q*16+519) 1 2
+  have := alreadySeen (q*8+258) (q*2+64) 1 0
+  have := alreadySeen (q*8+258) (q*4+129) 1 1
   have c121 : ¬ tag (q*8+259) 0 ∨ ¬ tag (q*8+260) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*8+259)) (d := 0) (x := (q*8+259)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c122 := alreadySeen (t := (q*8+260)) (i := (q*4+130)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c123 := shortRun (t := (q*8+260)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+259) 0 (q*8+259)
+  have := alreadySeen (q*8+260) (q*4+130) 0 0
+  have := shortRun (q*8+260) 1
   have c124 : ¬ tag (q*8+260) 1 ∨ ¬ tag (q*8+261) 0 ∨ tag (q*4+130) 1 ∨ tag (q*8+260) 2 := by
     clear * - q
-    apply earlier (t := (q*8+260)) (d := 1) (x := (q*4+129)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c125 := differentTimes (t := (q*8+251)) (i := (q*16+503)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+260) 1 (q*4+129)
+  have := differentTimes (q*8+251) (q*16+503) 0 1
   have c126 : ¬ tag (q*16+503) 0 ∨ ¬ tag (q*16+504) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+503)) (d := 0) (x := (q*16+503)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c127 := shortRun (t := (q*16+504)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c128 := shortRun (t := (q*16+505)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*16+503) 0 (q*16+503)
+  have := shortRun (q*16+504) 1
+  have := shortRun (q*16+505) 0
   have c129 : ¬ tag (q*16+505) 0 ∨ ¬ tag (q*16+506) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+505)) (d := 0) (x := (q*16+505)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c130 := differentTimes (t := (q*8+253)) (i := (q*16+507)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+505) 0 (q*16+505)
+  have := differentTimes (q*8+253) (q*16+507) 0 1
   have c131 : ¬ tag (q*16+506) 1 ∨ ¬ tag (q*16+507) 0 ∨ tag (q*4+126) 0 ∨ tag (q*8+253) 1 ∨ tag (q*16+506) 2 := by
     clear * - q
-    apply earlier (t := (q*16+506)) (d := 1) (x := (q*8+252)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c132 := shortRun (t := (q*16+507)) (d := 2) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+506) 1 (q*8+252)
+  have := shortRun (q*16+507) 2
   have c133 : ¬ tag (q*16+508) 0 ∨ ¬ tag (q*16+509) 0 ∨ tag (q*8+254) 0 := by
     clear * - q
-    apply earlier (t := (q*16+508)) (d := 0) (x := (q*16+508)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c134 := shortRun (t := (q*16+509)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c135 := alreadySeen (t := (q*16+509)) (i := (q*8+255)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
-  have c136 := differentTimes (t := (q*8+255)) (i := (q*16+511)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+508) 0 (q*16+508)
+  have := shortRun (q*16+509) 1
+  have := alreadySeen (q*16+509) (q*8+255) 2 2
+  have := differentTimes (q*8+255) (q*16+511) 0 1
   have c137 : ¬ tag (q*16+510) 0 ∨ ¬ tag (q*16+511) 0 ∨ tag (q*8+255) 0 := by
     clear * - q
-    apply earlier (t := (q*16+510)) (d := 0) (x := (q*16+510)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
+    exact earlier (q*16+510) 0 (q*16+510)
   have c138 : ¬ tag (q*16+511) 0 ∨ ¬ tag (q*16+512) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+511)) (d := 0) (x := (q*16+511)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c139 := shortRun (t := (q*16+511)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c140 := shortRun (t := (q*16+511)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c141 := mustReset (t := (q*16+511)) (by omega)
-  have c142 := alreadySeen (t := (q*16+512)) (i := (q*8+256)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c143 := shortRun (t := (q*16+512)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c144 := alreadySeen (t := (q*16+512)) (i := (q*4+128)) (d := 2) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c145 := shortRun (t := (q*16+513)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*16+511) 0 (q*16+511)
+  have := shortRun (q*16+511) 1
+  have := shortRun (q*16+511) 2
+  have := mustReset (q*16+511)
+  have := alreadySeen (q*16+512) (q*8+256) 0 0
+  have := shortRun (q*16+512) 1
+  have := alreadySeen (q*16+512) (q*4+128) 2 1
+  have := shortRun (q*16+513) 0
   have c146 : ¬ tag (q*16+513) 0 ∨ ¬ tag (q*16+514) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+513)) (d := 0) (x := (q*16+513)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c147 := shortRun (t := (q*16+514)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+513) 0 (q*16+513)
+  have := shortRun (q*16+514) 1
   have c148 : ¬ tag (q*16+514) 1 ∨ ¬ tag (q*16+515) 0 ∨ tag (q*4+128) 0 ∨ tag (q*8+257) 1 ∨ tag (q*16+514) 2 := by
     clear * - q
-    apply earlier (t := (q*16+514)) (d := 1) (x := (q*8+256)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c149 := shortRun (t := (q*16+514)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c150 := shortRun (t := (q*16+515)) (d := 0) (by omega) (by norm_num [form])
-  have c151 := shortRun (t := (q*16+515)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c152 := shortRun (t := (q*16+515)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c153 := mustReset (t := (q*16+515)) (by omega)
+    exact earlier (q*16+514) 1 (q*8+256)
+  have := shortRun (q*16+514) 2
+  have := shortRun (q*16+515) 0
+  have := shortRun (q*16+515) 1
+  have := shortRun (q*16+515) 2
+  have := mustReset (q*16+515)
   have c154 : ¬ tag (q*16+516) 0 ∨ ¬ tag (q*16+517) 0 ∨ tag (q*8+258) 0 := by
     clear * - q
-    apply earlier (t := (q*16+516)) (d := 0) (x := (q*16+516)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
+    exact earlier (q*16+516) 0 (q*16+516)
   have c155 : ¬ tag (q*16+516) 1 ∨ ¬ tag (q*16+517) 0 ∨ tag (q*8+258) 1 ∨ tag (q*16+516) 2 := by
     clear * - q
-    apply earlier (t := (q*16+516)) (d := 1) (x := (q*8+257)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c156 := shortRun (t := (q*16+517)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c157 := shortRun (t := (q*16+517)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c158 := mustReset (t := (q*16+517)) (by omega)
-  have c159 := shortRun (t := (q*16+518)) (d := 0) (by omega) (by norm_num [form])
-  have c160 := shortRun (t := (q*16+518)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c161 := shortRun (t := (q*16+519)) (d := 0) (by omega) (by norm_num [form])
-  have c162 := shortRun (t := (q*16+519)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+516) 1 (q*8+257)
+  have := shortRun (q*16+517) 1
+  have := shortRun (q*16+517) 2
+  have := mustReset (q*16+517)
+  have := shortRun (q*16+518) 0
+  have := shortRun (q*16+518) 2
+  have := shortRun (q*16+519) 0
+  have := shortRun (q*16+519) 1
   grind (splits := 256) only
 
 
@@ -648,146 +608,126 @@ set_option maxHeartbeats 3500000 in
 private lemma exclude4_2 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+130 → value i = x → six x i) :
     ¬ tag (q*16+524) 3 := by
   intro bad
-  have c0 := optionsAt (t := (q*4+128)) (by omega)
-  have c1 := ruledOut (t := (q*4+128)) (by omega) ih (by omega)
-  have c2 := optionsAt (t := (q*4+129)) (by omega)
-  have c3 := optionsAt (t := (q*4+131)) (by omega)
-  have c4 := distinctForms (t := (q*4+131)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c5 := distinctForms (t := (q*4+132)) (d := 0) (e := 1) (by norm_num [form]; omega)
-  have c6 := ruledOut (t := (q*4+132)) (by omega) ih (by omega)
-  have c7 := optionsAt (t := (q*8+257)) (by omega)
-  have c8 := optionsAt (t := (q*4+130)) (by omega)
-  have c9 := ruledOut (t := (q*4+130)) (by omega) ih (by omega)
-  have c10 := optionsAt (t := (q*8+259)) (by omega)
-  have c11 := distinctForms (t := (q*8+259)) (d := 0) (e := 1) (by norm_num [form]; omega)
-  have c12 := optionsAt (t := (q*8+260)) (by omega)
-  have c13 := ruledOut (t := (q*8+260)) (by omega) ih (by omega)
-  have c14 := optionsAt (t := (q*8+261)) (by omega)
-  have c15 := differentTimes (t := (q*4+131)) (i := (q*8+261)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c16 := optionsAt (t := (q*8+263)) (by omega)
-  have c17 := optionsAt (t := (q*8+258)) (by omega)
-  have c18 := ruledOut (t := (q*8+258)) (by omega) ih (by omega)
-  have c19 := optionsAt (t := (q*16+515)) (by omega)
-  have c20 := optionsAt (t := (q*16+516)) (by omega)
-  have c21 := ruledOut (t := (q*16+516)) (by omega) ih (by omega)
-  have c22 := optionsAt (t := (q*16+517)) (by omega)
-  have c23 := differentTimes (t := (q*4+129)) (i := (q*8+258)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c24 := differentTimes (t := (q*4+129)) (i := (q*16+515)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c25 := differentTimes (t := (q*4+129)) (i := (q*16+517)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c26 := shortRun (t := (q*4+128)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c27 := shortRun (t := (q*4+128)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c28 := shortRun (t := (q*4+129)) (d := 0) (by omega) (by norm_num [form])
-  have c29 := optionsAt (t := (q*16+519)) (by omega)
-  have c30 := ruledOut (t := (q*16+520)) (by omega) ih (by omega)
-  have c31 := optionsAt (t := (q*16+521)) (by omega)
-  have c32 := differentTimes (t := (q*4+130)) (i := (q*8+261)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c33 := shortRun (t := (q*4+129)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c34 := mustReset (t := (q*4+129)) (by omega)
-  have c35 := optionsAt (t := (q*8+262)) (by omega)
-  have c36 := ruledOut (t := (q*8+262)) (by omega) ih (by omega)
-  have c37 := optionsAt (t := (q*16+523)) (by omega)
-  have c38 := distinctForms (t := (q*16+524)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c39 := distinctForms (t := (q*16+524)) (d := 1) (e := 3) (by norm_num [form]; omega)
-  have c40 := distinctForms (t := (q*16+524)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c41 := differentTimes (t := (q*2+65)) (i := (q*16+524)) (d := 0) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c42 := differentTimes (t := (q*4+131)) (i := (q*16+524)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c43 := differentTimes (t := (q*8+262)) (i := (q*16+524)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c44 := differentTimes (t := (q*8+263)) (i := (q*16+524)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c45 := differentTimes (t := (q*16+523)) (i := (q*16+524)) (d := 3) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c46 := shortRun (t := (q*4+130)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c47 := shortRun (t := (q*4+130)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c48 := shortRun (t := (q*4+131)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c49 := mustReset (t := (q*4+131)) (by omega)
-  have c50 := differentTimes (t := (q*4+128)) (i := (q*16+515)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c51 := differentTimes (t := (q*8+258)) (i := (q*16+516)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c52 := differentTimes (t := (q*8+258)) (i := (q*16+517)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c53 := shortRun (t := (q*8+257)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c54 := shortRun (t := (q*8+257)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c55 := mustReset (t := (q*8+257)) (by omega)
-  have c56 := optionsAt (t := (q*16+518)) (by omega)
-  have c57 := distinctForms (t := (q*16+518)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c58 := ruledOut (t := (q*16+518)) (by omega) ih (by omega)
+  have := optionsAt (q*4+128)
+  have := ruledOut (q*4+128) ih
+  have := optionsAt (q*4+129)
+  have := optionsAt (q*4+131)
+  have := distinctForms (q*4+131) 2 3
+  have := distinctForms (q*4+132) 0 1
+  have := ruledOut (q*4+132) ih
+  have := optionsAt (q*8+257)
+  have := optionsAt (q*4+130)
+  have := ruledOut (q*4+130) ih
+  have := optionsAt (q*8+259)
+  have := distinctForms (q*8+259) 0 1
+  have := optionsAt (q*8+260)
+  have := ruledOut (q*8+260) ih
+  have := optionsAt (q*8+261)
+  have := differentTimes (q*4+131) (q*8+261) 2 3
+  have := optionsAt (q*8+263)
+  have := optionsAt (q*8+258)
+  have := ruledOut (q*8+258) ih
+  have := optionsAt (q*16+515)
+  have := optionsAt (q*16+516)
+  have := ruledOut (q*16+516) ih
+  have := optionsAt (q*16+517)
+  have := differentTimes (q*4+129) (q*8+258) 1 2
+  have := differentTimes (q*4+129) (q*16+515) 1 3
+  have := differentTimes (q*4+129) (q*16+517) 1 3
+  have := shortRun (q*4+128) 1
+  have := shortRun (q*4+128) 2
+  have := shortRun (q*4+129) 0
+  have := optionsAt (q*16+519)
+  have := ruledOut (q*16+520) ih
+  have := optionsAt (q*16+521)
+  have := differentTimes (q*4+130) (q*8+261) 1 2
+  have := shortRun (q*4+129) 2
+  have := mustReset (q*4+129)
+  have := optionsAt (q*8+262)
+  have := ruledOut (q*8+262) ih
+  have := optionsAt (q*16+523)
+  have := distinctForms (q*16+524) 0 3
+  have := distinctForms (q*16+524) 1 3
+  have := distinctForms (q*16+524) 2 3
+  have := differentTimes (q*2+65) (q*16+524) 0 3
+  have := differentTimes (q*4+131) (q*16+524) 1 3
+  have := differentTimes (q*8+262) (q*16+524) 2 3
+  have := differentTimes (q*8+263) (q*16+524) 2 3
+  have := differentTimes (q*16+523) (q*16+524) 3 3
+  have := shortRun (q*4+130) 1
+  have := shortRun (q*4+130) 2
+  have := shortRun (q*4+131) 2
+  have := mustReset (q*4+131)
+  have := differentTimes (q*4+128) (q*16+515) 0 2
+  have := differentTimes (q*8+258) (q*16+516) 1 2
+  have := differentTimes (q*8+258) (q*16+517) 1 2
+  have := shortRun (q*8+257) 1
+  have := shortRun (q*8+257) 2
+  have := mustReset (q*8+257)
+  have := optionsAt (q*16+518)
+  have := distinctForms (q*16+518) 1 2
+  have := ruledOut (q*16+518) ih
   have c59 : ¬ tag (q*8+258) 0 ∨ ¬ tag (q*8+259) 0 ∨ tag (q*4+129) 0 := by
     clear * - q
-    apply earlier (t := (q*8+258)) (d := 0) (x := (q*8+258)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c60 := shortRun (t := (q*8+259)) (d := 0) (by omega) (by norm_num [form])
-  have c61 := shortRun (t := (q*8+259)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c62 := alreadySeen (t := (q*8+259)) (i := (q*4+130)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c63 := shortRun (t := (q*8+259)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c64 := mustReset (t := (q*8+259)) (by omega)
-  have c65 := shortRun (t := (q*8+260)) (d := 0) (by omega) (by norm_num [form])
-  have c66 := ruledOut (t := (q*16+522)) (by omega) ih (by omega)
-  have c67 := differentTimes (t := (q*4+130)) (i := (q*16+523)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c68 := differentTimes (t := (q*8+261)) (i := (q*16+523)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c69 := alreadySeen (t := (q*8+260)) (i := (q*4+130)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c70 := alreadySeen (t := (q*8+260)) (i := (q*4+130)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+258) 0 (q*8+258)
+  have := shortRun (q*8+259) 0
+  have := shortRun (q*8+259) 1
+  have := alreadySeen (q*8+259) (q*4+130) 1 1
+  have := shortRun (q*8+259) 2
+  have := mustReset (q*8+259)
+  have := shortRun (q*8+260) 0
+  have := ruledOut (q*16+522) ih
+  have := differentTimes (q*4+130) (q*16+523) 0 2
+  have := differentTimes (q*8+261) (q*16+523) 1 2
+  have := alreadySeen (q*8+260) (q*4+130) 1 1
+  have := alreadySeen (q*8+260) (q*4+130) 2 2
   have c71 : ¬ tag (q*8+261) 0 ∨ ¬ tag (q*8+262) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*8+261)) (d := 0) (x := (q*8+261)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c72 := shortRun (t := (q*8+262)) (d := 0) (by omega) (by norm_num [form])
-  have c73 := differentTimes (t := (q*4+131)) (i := (q*8+263)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
-  have c74 := alreadySeen (t := (q*8+262)) (i := (q*4+131)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c75 := shortRun (t := (q*8+262)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+261) 0 (q*8+261)
+  have := shortRun (q*8+262) 0
+  have := differentTimes (q*4+131) (q*8+263) 0 1
+  have := alreadySeen (q*8+262) (q*4+131) 0 0
+  have := shortRun (q*8+262) 1
   have c76 : ¬ tag (q*8+262) 1 ∨ ¬ tag (q*8+263) 0 ∨ tag (q*2+65) 0 ∨ tag (q*4+131) 1 ∨ tag (q*8+262) 2 := by
     clear * - q
-    apply earlier (t := (q*8+262)) (d := 1) (x := (q*4+130)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
+    exact earlier (q*8+262) 1 (q*4+130)
   have c77 : ¬ tag (q*8+263) 0 ∨ ¬ tag (q*8+264) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*8+263)) (d := 0) (x := (q*8+263)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
+    exact earlier (q*8+263) 0 (q*8+263)
   have c78 : ¬ tag (q*8+263) 1 ∨ ¬ tag (q*8+264) 0 ∨ tag (q*4+132) 1 := by
     clear * - q
-    apply earlier (t := (q*8+263)) (d := 1) (x := (q*4+131)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c79 := mustReset (t := (q*8+263)) (by omega)
-  have c80 := differentTimes (t := (q*8+257)) (i := (q*16+515)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+263) 1 (q*4+131)
+  have := mustReset (q*8+263)
+  have := differentTimes (q*8+257) (q*16+515) 0 1
   have c81 : ¬ tag (q*16+515) 0 ∨ ¬ tag (q*16+516) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+515)) (d := 0) (x := (q*16+515)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c82 := shortRun (t := (q*16+516)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c83 := alreadySeen (t := (q*16+516)) (i := (q*8+258)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c84 := shortRun (t := (q*16+517)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*16+515) 0 (q*16+515)
+  have := shortRun (q*16+516) 1
+  have := alreadySeen (q*16+516) (q*8+258) 1 1
+  have := shortRun (q*16+517) 0
   have c85 : ¬ tag (q*16+517) 0 ∨ ¬ tag (q*16+518) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+517)) (d := 0) (x := (q*16+517)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
+    exact earlier (q*16+517) 0 (q*16+517)
   have c86 : ¬ tag (q*16+517) 1 ∨ ¬ tag (q*16+518) 0 ∨ tag (q*4+129) 0 ∨ tag (q*8+259) 1 := by
     clear * - q
-    apply earlier (t := (q*16+517)) (d := 1) (x := (q*8+258)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c87 := differentTimes (t := (q*8+259)) (i := (q*16+519)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+517) 1 (q*8+258)
+  have := differentTimes (q*8+259) (q*16+519) 0 1
   have c88 : ¬ tag (q*16+518) 1 ∨ ¬ tag (q*16+519) 0 ∨ tag (q*4+129) 0 ∨ tag (q*8+259) 1 ∨ tag (q*16+518) 2 := by
     clear * - q
-    apply earlier (t := (q*16+518)) (d := 1) (x := (q*8+258)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c89 := alreadySeen (t := (q*16+519)) (i := (q*8+260)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c90 := shortRun (t := (q*16+519)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c91 := mustReset (t := (q*16+519)) (by omega)
+    exact earlier (q*16+518) 1 (q*8+258)
+  have := alreadySeen (q*16+519) (q*8+260) 1 1
+  have := shortRun (q*16+519) 2
+  have := mustReset (q*16+519)
   have c92 : ¬ tag (q*16+520) 0 ∨ ¬ tag (q*16+521) 0 ∨ tag (q*8+260) 0 := by
     clear * - q
-    apply earlier (t := (q*16+520)) (d := 0) (x := (q*16+520)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c93 := shortRun (t := (q*16+521)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c94 := shortRun (t := (q*16+521)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c95 := mustReset (t := (q*16+521)) (by omega)
-  have c96 := shortRun (t := (q*16+522)) (d := 0) (by omega) (by norm_num [form])
-  have c97 := shortRun (t := (q*16+522)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c98 := shortRun (t := (q*16+523)) (d := 0) (by omega) (by norm_num [form])
-  have c99 := shortRun (t := (q*16+523)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+520) 0 (q*16+520)
+  have := shortRun (q*16+521) 1
+  have := shortRun (q*16+521) 2
+  have := mustReset (q*16+521)
+  have := shortRun (q*16+522) 0
+  have := shortRun (q*16+522) 2
+  have := shortRun (q*16+523) 0
+  have := shortRun (q*16+523) 1
   grind (splits := 256) only
 
 
@@ -797,248 +737,210 @@ set_option maxHeartbeats 3500000 in
 private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → value i = x → six x i) :
     ¬ tag (q*32+528) 3 := by
   intro bad
-  have c0 := optionsAt (t := (q*2+30)) (by omega)
-  have c1 := ruledOut (t := (q*2+30)) (by omega) ih (by omega)
-  have c2 := optionsAt (t := (q*4+61)) (by omega)
-  have c3 := optionsAt (t := (q*2+31)) (by omega)
-  have c4 := optionsAt (t := (q*4+62)) (by omega)
-  have c5 := ruledOut (t := (q*4+62)) (by omega) ih (by omega)
-  have c6 := optionsAt (t := (q*4+63)) (by omega)
-  have c7 := optionsAt (t := (q*8+123)) (by omega)
-  have c8 := optionsAt (t := (q*8+124)) (by omega)
-  have c9 := ruledOut (t := (q*8+124)) (by omega) ih (by omega)
-  have c10 := differentTimes (t := (q*2+31)) (i := (q*4+62)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c11 := differentTimes (t := (q*2+31)) (i := (q*8+123)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c12 := shortRun (t := (q*2+30)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c13 := shortRun (t := (q*2+30)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c14 := optionsAt (t := (q*2+32)) (by omega)
-  have c15 := ruledOut (t := (q*2+32)) (by omega) ih (by omega)
-  have c16 := shortRun (t := (q*2+31)) (d := 0) (by omega) (by norm_num [form])
-  have c17 := optionsAt (t := (q*4+64)) (by omega)
-  have c18 := ruledOut (t := (q*4+64)) (by omega) ih (by omega)
-  have c19 := optionsAt (t := (q*4+65)) (by omega)
-  have c20 := optionsAt (t := (q*8+127)) (by omega)
-  have c21 := ruledOut (t := (q*8+128)) (by omega) ih (by omega)
-  have c22 := optionsAt (t := (q*8+129)) (by omega)
-  have c23 := differentTimes (t := (q*2+32)) (i := (q*4+64)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c24 := shortRun (t := (q*2+31)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c25 := mustReset (t := (q*2+31)) (by omega)
-  have c26 := distinctForms (t := (q*4+66)) (d := 0) (e := 1) (by norm_num [form]; omega)
-  have c27 := distinctForms (t := (q*4+66)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c28 := ruledOut (t := (q*4+66)) (by omega) ih (by omega)
-  have c29 := optionsAt (t := (q*8+131)) (by omega)
-  have c30 := distinctForms (t := (q*8+131)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c31 := optionsAt (t := (q*8+132)) (by omega)
-  have c32 := distinctForms (t := (q*8+132)) (d := 0) (e := 2) (by norm_num [form]; omega)
-  have c33 := ruledOut (t := (q*8+132)) (by omega) ih (by omega)
-  have c34 := differentTimes (t := (q*4+66)) (i := (q*8+131)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c35 := differentTimes (t := (q*2+30)) (i := (q*8+123)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c36 := differentTimes (t := (q*4+62)) (i := (q*8+124)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c37 := differentTimes (t := (q*4+62)) (i := (q*8+125)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c38 := alreadySeen (t := (q*4+61)) (i := (q*2+31)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c39 := shortRun (t := (q*4+61)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c40 := mustReset (t := (q*4+61)) (by omega)
-  have c41 := distinctForms (t := (q*8+126)) (d := 1) (e := 2) (by norm_num [form]; omega)
+  have := optionsAt (q*2+30)
+  have := ruledOut (q*2+30) ih
+  have := optionsAt (q*4+61)
+  have := optionsAt (q*2+31)
+  have := optionsAt (q*4+62)
+  have := ruledOut (q*4+62) ih
+  have := optionsAt (q*4+63)
+  have := optionsAt (q*8+123)
+  have := optionsAt (q*8+124)
+  have := ruledOut (q*8+124) ih
+  have := differentTimes (q*2+31) (q*4+62) 1 2
+  have := differentTimes (q*2+31) (q*8+123) 1 3
+  have := shortRun (q*2+30) 1
+  have := shortRun (q*2+30) 2
+  have := optionsAt (q*2+32)
+  have := ruledOut (q*2+32) ih
+  have := shortRun (q*2+31) 0
+  have := optionsAt (q*4+64)
+  have := ruledOut (q*4+64) ih
+  have := optionsAt (q*4+65)
+  have := optionsAt (q*8+127)
+  have := ruledOut (q*8+128) ih
+  have := optionsAt (q*8+129)
+  have := differentTimes (q*2+32) (q*4+64) 1 2
+  have := shortRun (q*2+31) 2
+  have := mustReset (q*2+31)
+  have := distinctForms (q*4+66) 0 1
+  have := distinctForms (q*4+66) 1 2
+  have := ruledOut (q*4+66) ih
+  have := optionsAt (q*8+131)
+  have := distinctForms (q*8+131) 2 3
+  have := optionsAt (q*8+132)
+  have := distinctForms (q*8+132) 0 2
+  have := ruledOut (q*8+132) ih
+  have := differentTimes (q*4+66) (q*8+131) 2 3
+  have := differentTimes (q*2+30) (q*8+123) 0 2
+  have := differentTimes (q*4+62) (q*8+124) 1 2
+  have := differentTimes (q*4+62) (q*8+125) 1 2
+  have := alreadySeen (q*4+61) (q*2+31) 1 1
+  have := shortRun (q*4+61) 2
+  have := mustReset (q*4+61)
+  have := distinctForms (q*8+126) 1 2
   have c42 : ¬ tag (q*4+62) 0 ∨ ¬ tag (q*4+63) 0 ∨ tag (q*2+31) 0 := by
     clear * - q
-    apply earlier (t := (q*4+62)) (d := 0) (x := (q*4+62)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c43 := shortRun (t := (q*4+63)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c44 := shortRun (t := (q*4+63)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c45 := mustReset (t := (q*4+63)) (by omega)
-  have c46 := shortRun (t := (q*4+64)) (d := 0) (by omega) (by norm_num [form])
-  have c47 := optionsAt (t := (q*8+130)) (by omega)
-  have c48 := ruledOut (t := (q*8+130)) (by omega) ih (by omega)
-  have c49 := optionsAt (t := (q*16+259)) (by omega)
-  have c50 := optionsAt (t := (q*16+260)) (by omega)
-  have c51 := ruledOut (t := (q*16+260)) (by omega) ih (by omega)
-  have c52 := differentTimes (t := (q*2+32)) (i := (q*8+131)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c53 := differentTimes (t := (q*4+65)) (i := (q*8+131)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c54 := differentTimes (t := (q*8+130)) (i := (q*16+259)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c55 := alreadySeen (t := (q*4+64)) (i := (q*2+32)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c56 := alreadySeen (t := (q*4+64)) (i := (q*2+32)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
-  have c57 := optionsAt (t := (q*16+263)) (by omega)
-  have c58 := distinctForms (t := (q*16+263)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c59 := optionsAt (t := (q*16+264)) (by omega)
-  have c60 := ruledOut (t := (q*16+264)) (by omega) ih (by omega)
-  have c61 := optionsAt (t := (q*16+265)) (by omega)
-  have c62 := distinctForms (t := (q*16+265)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c63 := distinctForms (t := (q*16+265)) (d := 1) (e := 3) (by norm_num [form]; omega)
+    exact earlier (q*4+62) 0 (q*4+62)
+  have := shortRun (q*4+63) 1
+  have := shortRun (q*4+63) 2
+  have := mustReset (q*4+63)
+  have := shortRun (q*4+64) 0
+  have := optionsAt (q*8+130)
+  have := ruledOut (q*8+130) ih
+  have := optionsAt (q*16+259)
+  have := optionsAt (q*16+260)
+  have := ruledOut (q*16+260) ih
+  have := differentTimes (q*2+32) (q*8+131) 0 2
+  have := differentTimes (q*4+65) (q*8+131) 1 2
+  have := differentTimes (q*8+130) (q*16+259) 2 3
+  have := alreadySeen (q*4+64) (q*2+32) 1 1
+  have := alreadySeen (q*4+64) (q*2+32) 2 2
+  have := optionsAt (q*16+263)
+  have := distinctForms (q*16+263) 2 3
+  have := optionsAt (q*16+264)
+  have := ruledOut (q*16+264) ih
+  have := optionsAt (q*16+265)
+  have := distinctForms (q*16+265) 0 3
+  have := distinctForms (q*16+265) 1 3
   have c64 : tag (q*4+66) 1 ∨ tag (q*8+132) 2 ∨ tag (q*8+133) 2 ∨ tag (q*16+263) 3 ∨ tag (q*16+264) 3 ∨ tag (q*16+265) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*4+65))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c65 := differentTimes (t := (q*8+132)) (i := (q*16+263)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
+  have := differentTimes (q*8+132) (q*16+263) 2 3
   have c66 : ¬ tag (q*4+65) 0 ∨ ¬ tag (q*4+66) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*4+65)) (d := 0) (x := (q*4+65)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c67 := shortRun (t := (q*4+65)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c68 := shortRun (t := (q*4+65)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c69 := mustReset (t := (q*4+65)) (by omega)
-  have c70 := distinctForms (t := (q*8+134)) (d := 0) (e := 1) (by norm_num [form]; omega)
-  have c71 := distinctForms (t := (q*8+134)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c72 := ruledOut (t := (q*8+134)) (by omega) ih (by omega)
-  have c73 := optionsAt (t := (q*16+268)) (by omega)
-  have c74 := distinctForms (t := (q*16+268)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c75 := ruledOut (t := (q*16+268)) (by omega) ih (by omega)
-  have c76 := differentTimes (t := (q*4+61)) (i := (q*8+123)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*4+65) 0 (q*4+65)
+  have := shortRun (q*4+65) 1
+  have := shortRun (q*4+65) 2
+  have := mustReset (q*4+65)
+  have := distinctForms (q*8+134) 0 1
+  have := distinctForms (q*8+134) 1 2
+  have := ruledOut (q*8+134) ih
+  have := optionsAt (q*16+268)
+  have := distinctForms (q*16+268) 1 2
+  have := ruledOut (q*16+268) ih
+  have := differentTimes (q*4+61) (q*8+123) 0 1
   have c77 : ¬ tag (q*8+123) 0 ∨ ¬ tag (q*8+124) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*8+123)) (d := 0) (x := (q*8+123)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c78 := shortRun (t := (q*8+124)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c79 := shortRun (t := (q*8+125)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*8+123) 0 (q*8+123)
+  have := shortRun (q*8+124) 1
+  have := shortRun (q*8+125) 0
   have c80 : ¬ tag (q*8+125) 0 ∨ ¬ tag (q*8+126) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*8+125)) (d := 0) (x := (q*8+125)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
+    exact earlier (q*8+125) 0 (q*8+125)
   have c81 : ¬ tag (q*8+126) 1 ∨ ¬ tag (q*8+127) 0 ∨ tag (q*2+31) 0 ∨ tag (q*4+63) 1 ∨ tag (q*8+126) 2 := by
     clear * - q
-    apply earlier (t := (q*8+126)) (d := 1) (x := (q*4+62)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c82 := alreadySeen (t := (q*8+127)) (i := (q*4+64)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c83 := shortRun (t := (q*8+127)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c84 := mustReset (t := (q*8+127)) (by omega)
-  have c85 := differentTimes (t := (q*8+129)) (i := (q*16+259)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+126) 1 (q*4+62)
+  have := alreadySeen (q*8+127) (q*4+64) 1 1
+  have := shortRun (q*8+127) 2
+  have := mustReset (q*8+127)
+  have := differentTimes (q*8+129) (q*16+259) 1 2
   have c86 : ¬ tag (q*8+128) 0 ∨ ¬ tag (q*8+129) 0 ∨ tag (q*4+64) 0 := by
     clear * - q
-    apply earlier (t := (q*8+128)) (d := 0) (x := (q*8+128)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c87 := shortRun (t := (q*8+129)) (d := 0) (by omega) (by norm_num [form])
-  have c88 := shortRun (t := (q*8+129)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c89 := shortRun (t := (q*8+129)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c90 := mustReset (t := (q*8+129)) (by omega)
-  have c91 := shortRun (t := (q*8+130)) (d := 0) (by omega) (by norm_num [form])
-  have c92 := optionsAt (t := (q*16+262)) (by omega)
-  have c93 := ruledOut (t := (q*16+262)) (by omega) ih (by omega)
-  have c94 := differentTimes (t := (q*4+65)) (i := (q*16+262)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c95 := differentTimes (t := (q*8+131)) (i := (q*16+263)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c96 := shortRun (t := (q*8+130)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c97 := shortRun (t := (q*8+130)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c98 := optionsAt (t := (q*32+527)) (by omega)
-  have c99 := distinctForms (t := (q*32+528)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c100 := distinctForms (t := (q*32+528)) (d := 1) (e := 3) (by norm_num [form]; omega)
-  have c101 := distinctForms (t := (q*32+528)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c102 := differentTimes (t := (q*8+132)) (i := (q*32+528)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c103 := differentTimes (t := (q*16+264)) (i := (q*32+528)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c104 := differentTimes (t := (q*16+265)) (i := (q*32+528)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c105 := differentTimes (t := (q*32+527)) (i := (q*32+528)) (d := 3) (e := 3) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+128) 0 (q*8+128)
+  have := shortRun (q*8+129) 0
+  have := shortRun (q*8+129) 1
+  have := shortRun (q*8+129) 2
+  have := mustReset (q*8+129)
+  have := shortRun (q*8+130) 0
+  have := optionsAt (q*16+262)
+  have := ruledOut (q*16+262) ih
+  have := differentTimes (q*4+65) (q*16+262) 0 2
+  have := differentTimes (q*8+131) (q*16+263) 1 2
+  have := shortRun (q*8+130) 1
+  have := shortRun (q*8+130) 2
+  have := optionsAt (q*32+527)
+  have := distinctForms (q*32+528) 0 3
+  have := distinctForms (q*32+528) 1 3
+  have := distinctForms (q*32+528) 2 3
+  have := differentTimes (q*8+132) (q*32+528) 1 3
+  have := differentTimes (q*16+264) (q*32+528) 2 3
+  have := differentTimes (q*16+265) (q*32+528) 2 3
+  have := differentTimes (q*32+527) (q*32+528) 3 3
   have c106 : ¬ tag (q*8+131) 1 ∨ ¬ tag (q*8+132) 0 ∨ tag (q*4+66) 1 := by
     clear * - q
-    apply earlier (t := (q*8+131)) (d := 1) (x := (q*4+65)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c107 := shortRun (t := (q*8+131)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c108 := mustReset (t := (q*8+131)) (by omega)
-  have c109 := shortRun (t := (q*8+132)) (d := 0) (by omega) (by norm_num [form])
-  have c110 := distinctForms (t := (q*16+266)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c111 := distinctForms (t := (q*32+531)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c112 := distinctForms (t := (q*32+532)) (d := 1) (e := 3) (by norm_num [form]; omega)
-  have c113 := distinctForms (t := (q*32+533)) (d := 0) (e := 3) (by norm_num [form]; omega)
+    exact earlier (q*8+131) 1 (q*4+65)
+  have := shortRun (q*8+131) 2
+  have := mustReset (q*8+131)
+  have := shortRun (q*8+132) 0
+  have := distinctForms (q*16+266) 1 2
+  have := distinctForms (q*32+531) 0 3
+  have := distinctForms (q*32+532) 1 3
+  have := distinctForms (q*32+533) 0 3
   have c114 : tag (q*4+66) 0 ∨ tag (q*8+133) 1 ∨ tag (q*16+266) 2 ∨ tag (q*16+267) 2 ∨ tag (q*32+531) 3 ∨ tag (q*32+532) 3 ∨ tag (q*32+533) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*8+132))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c115 := alreadySeen (t := (q*8+132)) (i := (q*4+66)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c116 := shortRun (t := (q*8+133)) (d := 0) (by omega) (by norm_num [form])
-  have c117 := differentTimes (t := (q*8+134)) (i := (q*16+268)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
+  have := alreadySeen (q*8+132) (q*4+66) 0 0
+  have := shortRun (q*8+133) 0
+  have := differentTimes (q*8+134) (q*16+268) 1 2
   have c118 : ¬ tag (q*8+133) 0 ∨ ¬ tag (q*8+134) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*8+133)) (d := 0) (x := (q*8+133)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c119 := shortRun (t := (q*8+133)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c120 := shortRun (t := (q*8+133)) (d := 2) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+133) 0 (q*8+133)
+  have := shortRun (q*8+133) 1
+  have := shortRun (q*8+133) 2
   have c121 : ¬ tag (q*16+259) 0 ∨ ¬ tag (q*16+260) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+259)) (d := 0) (x := (q*16+259)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
+    exact earlier (q*16+259) 0 (q*16+259)
   have c122 : ¬ tag (q*16+259) 1 ∨ ¬ tag (q*16+260) 0 ∨ tag (q*8+130) 1 := by
     clear * - q
-    apply earlier (t := (q*16+259)) (d := 1) (x := (q*8+129)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c123 := shortRun (t := (q*16+260)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c124 := shortRun (t := (q*16+260)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c125 := shortRun (t := (q*16+261)) (d := 0) (by omega) (by norm_num [form])
-  have c126 := shortRun (t := (q*16+261)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c127 := mustReset (t := (q*16+261)) (by omega)
-  have c128 := shortRun (t := (q*16+262)) (d := 0) (by omega) (by norm_num [form])
-  have c129 := differentTimes (t := (q*8+131)) (i := (q*32+527)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c130 := differentTimes (t := (q*16+263)) (i := (q*32+527)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c131 := shortRun (t := (q*16+262)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c132 := alreadySeen (t := (q*16+262)) (i := (q*4+65)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+259) 1 (q*8+129)
+  have := shortRun (q*16+260) 1
+  have := shortRun (q*16+260) 2
+  have := shortRun (q*16+261) 0
+  have := shortRun (q*16+261) 2
+  have := mustReset (q*16+261)
+  have := shortRun (q*16+262) 0
+  have := differentTimes (q*8+131) (q*32+527) 0 2
+  have := differentTimes (q*16+263) (q*32+527) 1 2
+  have := shortRun (q*16+262) 1
+  have := alreadySeen (q*16+262) (q*4+65) 1 0
   have c133 : ¬ tag (q*16+263) 0 ∨ ¬ tag (q*16+264) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+263)) (d := 0) (x := (q*16+263)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c134 := shortRun (t := (q*16+264)) (d := 0) (by omega) (by norm_num [form])
-  have c135 := differentTimes (t := (q*8+132)) (i := (q*16+265)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+263) 0 (q*16+263)
+  have := shortRun (q*16+264) 0
+  have := differentTimes (q*8+132) (q*16+265) 0 1
   have c136 : ¬ tag (q*16+264) 0 ∨ ¬ tag (q*16+265) 0 ∨ tag (q*8+132) 0 := by
     clear * - q
-    apply earlier (t := (q*16+264)) (d := 0) (x := (q*16+264)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c137 := shortRun (t := (q*16+264)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+264) 0 (q*16+264)
+  have := shortRun (q*16+264) 1
   have c138 : ¬ tag (q*16+264) 1 ∨ ¬ tag (q*16+265) 0 ∨ tag (q*8+132) 1 ∨ tag (q*16+264) 2 := by
     clear * - q
-    apply earlier (t := (q*16+264)) (d := 1) (x := (q*8+131)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c139 := shortRun (t := (q*16+265)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*16+264) 1 (q*8+131)
+  have := shortRun (q*16+265) 0
   have c140 : ¬ tag (q*16+265) 0 ∨ ¬ tag (q*16+266) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+265)) (d := 0) (x := (q*16+265)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c141 := shortRun (t := (q*16+266)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c142 := alreadySeen (t := (q*16+266)) (i := (q*4+66)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c143 := alreadySeen (t := (q*16+266)) (i := (q*8+133)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c144 := shortRun (t := (q*16+267)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*16+265) 0 (q*16+265)
+  have := shortRun (q*16+266) 1
+  have := alreadySeen (q*16+266) (q*4+66) 1 0
+  have := alreadySeen (q*16+266) (q*8+133) 1 1
+  have := shortRun (q*16+267) 0
   have c145 : ¬ tag (q*16+267) 0 ∨ ¬ tag (q*16+268) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+267)) (d := 0) (x := (q*16+267)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c146 := shortRun (t := (q*16+267)) (d := 2) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+267) 0 (q*16+267)
+  have := shortRun (q*16+267) 2
   have c147 : ¬ tag (q*16+268) 0 ∨ ¬ tag (q*16+269) 0 ∨ tag (q*8+134) 0 := by
     clear * - q
-    apply earlier (t := (q*16+268)) (d := 0) (x := (q*16+268)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
+    exact earlier (q*16+268) 0 (q*16+268)
   have c148 : ¬ tag (q*16+268) 1 ∨ ¬ tag (q*16+269) 0 ∨ tag (q*8+134) 1 ∨ tag (q*16+268) 2 := by
     clear * - q
-    apply earlier (t := (q*16+268)) (d := 1) (x := (q*8+133)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c149 := alreadySeen (t := (q*16+268)) (i := (q*8+134)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c150 := shortRun (t := (q*32+527)) (d := 0) (by omega) (by norm_num [form])
-  have c151 := shortRun (t := (q*32+527)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c152 := mustReset (t := (q*32+528)) (by omega)
-  have c153 := shortRun (t := (q*32+529)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*16+268) 1 (q*8+133)
+  have := alreadySeen (q*16+268) (q*8+134) 1 1
+  have := shortRun (q*32+527) 0
+  have := shortRun (q*32+527) 1
+  have := mustReset (q*32+528)
+  have := shortRun (q*32+529) 0
   have c154 : ¬ tag (q*32+529) 0 ∨ ¬ tag (q*32+530) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*32+529)) (d := 0) (x := (q*32+529)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c155 := alreadySeen (t := (q*32+530)) (i := (q*8+132)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c156 := alreadySeen (t := (q*32+530)) (i := (q*16+265)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c157 := shortRun (t := (q*32+531)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*32+529) 0 (q*32+529)
+  have := alreadySeen (q*32+530) (q*8+132) 1 0
+  have := alreadySeen (q*32+530) (q*16+265) 1 1
+  have := shortRun (q*32+531) 0
   have c158 : ¬ tag (q*32+531) 0 ∨ ¬ tag (q*32+532) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*32+531)) (d := 0) (x := (q*32+531)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c159 := alreadySeen (t := (q*32+532)) (i := (q*16+266)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*32+531) 0 (q*32+531)
+  have := alreadySeen (q*32+532) (q*16+266) 1 1
   grind (splits := 256) only
 
 
@@ -1048,332 +950,280 @@ set_option maxHeartbeats 3500000 in
 private lemma exclude16_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+135 → value i = x → six x i) :
     ¬ tag (q*64+544) 3 := by
   intro bad
-  have c0 := optionsAt (t := (q*8+65)) (by omega)
-  have c1 := optionsAt (t := (q*8+66)) (by omega)
-  have c2 := ruledOut (t := (q*8+66)) (by omega) ih (by omega)
-  have c3 := optionsAt (t := (q*8+67)) (by omega)
-  have c4 := optionsAt (t := (q*16+131)) (by omega)
-  have c5 := optionsAt (t := (q*16+132)) (by omega)
-  have c6 := ruledOut (t := (q*16+132)) (by omega) ih (by omega)
-  have c7 := optionsAt (t := (q*16+133)) (by omega)
-  have c8 := optionsAt (t := (q*4+34)) (by omega)
-  have c9 := ruledOut (t := (q*4+34)) (by omega) ih (by omega)
-  have c10 := optionsAt (t := (q*8+68)) (by omega)
-  have c11 := distinctForms (t := (q*8+68)) (d := 0) (e := 1) (by norm_num [form]; omega)
-  have c12 := distinctForms (t := (q*8+68)) (d := 0) (e := 2) (by norm_num [form]; omega)
-  have c13 := distinctForms (t := (q*8+68)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c14 := ruledOut (t := (q*8+68)) (by omega) ih (by omega)
-  have c15 := distinctForms (t := (q*8+69)) (d := 0) (e := 2) (by norm_num [form]; omega)
-  have c16 := optionsAt (t := (q*16+135)) (by omega)
-  have c17 := distinctForms (t := (q*16+135)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c18 := optionsAt (t := (q*16+136)) (by omega)
-  have c19 := distinctForms (t := (q*16+136)) (d := 0) (e := 2) (by norm_num [form]; omega)
-  have c20 := ruledOut (t := (q*16+136)) (by omega) ih (by omega)
+  have := optionsAt (q*8+65)
+  have := optionsAt (q*8+66)
+  have := ruledOut (q*8+66) ih
+  have := optionsAt (q*8+67)
+  have := optionsAt (q*16+131)
+  have := optionsAt (q*16+132)
+  have := ruledOut (q*16+132) ih
+  have := optionsAt (q*16+133)
+  have := optionsAt (q*4+34)
+  have := ruledOut (q*4+34) ih
+  have := optionsAt (q*8+68)
+  have := distinctForms (q*8+68) 0 1
+  have := distinctForms (q*8+68) 0 2
+  have := distinctForms (q*8+68) 1 2
+  have := ruledOut (q*8+68) ih
+  have := distinctForms (q*8+69) 0 2
+  have := optionsAt (q*16+135)
+  have := distinctForms (q*16+135) 2 3
+  have := optionsAt (q*16+136)
+  have := distinctForms (q*16+136) 0 2
+  have := ruledOut (q*16+136) ih
   have c21 : tag (q*4+34) 1 ∨ tag (q*8+68) 2 ∨ tag (q*8+69) 2 ∨ tag (q*16+135) 3 ∨ tag (q*16+136) 3 ∨ tag (q*16+137) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*4+33))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c22 := differentTimes (t := (q*4+34)) (i := (q*16+135)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c23 := differentTimes (t := (q*8+68)) (i := (q*16+135)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c24 := differentTimes (t := (q*8+69)) (i := (q*16+135)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c25 := shortRun (t := (q*4+34)) (d := 1) (by omega) (by norm_num [form]; omega)
+  have := differentTimes (q*4+34) (q*16+135) 1 3
+  have := differentTimes (q*8+68) (q*16+135) 2 3
+  have := differentTimes (q*8+69) (q*16+135) 2 3
+  have := shortRun (q*4+34) 1
   have c26 : ¬ tag (q*4+34) 1 ∨ ¬ tag (q*4+35) 0 ∨ tag (q+8) 0 ∨ tag (q*2+17) 1 ∨ tag (q*4+34) 2 := by
     clear * - q
-    apply earlier (t := (q*4+34)) (d := 1) (x := (q*2+16)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c27 := optionsAt (t := (q*32+263)) (by omega)
-  have c28 := optionsAt (t := (q*32+264)) (by omega)
-  have c29 := ruledOut (t := (q*32+264)) (by omega) ih (by omega)
-  have c30 := optionsAt (t := (q*32+265)) (by omega)
-  have c31 := differentTimes (t := (q*8+66)) (i := (q*16+132)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c32 := differentTimes (t := (q*8+66)) (i := (q*32+263)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c33 := shortRun (t := (q*8+65)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c34 := shortRun (t := (q*8+65)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c35 := mustReset (t := (q*8+65)) (by omega)
-  have c36 := shortRun (t := (q*8+66)) (d := 0) (by omega) (by norm_num [form])
-  have c37 := optionsAt (t := (q*16+134)) (by omega)
-  have c38 := ruledOut (t := (q*16+134)) (by omega) ih (by omega)
-  have c39 := optionsAt (t := (q*32+267)) (by omega)
-  have c40 := optionsAt (t := (q*32+268)) (by omega)
-  have c41 := ruledOut (t := (q*32+268)) (by omega) ih (by omega)
-  have c42 := optionsAt (t := (q*32+269)) (by omega)
-  have c43 := differentTimes (t := (q*8+67)) (i := (q*16+135)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c44 := differentTimes (t := (q*16+134)) (i := (q*32+267)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c45 := differentTimes (t := (q*16+135)) (i := (q*32+267)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c46 := alreadySeen (t := (q*8+66)) (i := (q+8)) (d := 2) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c47 := alreadySeen (t := (q*8+66)) (i := (q*2+17)) (d := 2) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c48 := alreadySeen (t := (q*8+66)) (i := (q*4+34)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
-  have c49 := alreadySeen (t := (q*8+66)) (i := (q*4+35)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
-  have c50 := shortRun (t := (q*8+67)) (d := 0) (by omega) (by norm_num [form])
-  have c51 := optionsAt (t := (q*32+271)) (by omega)
-  have c52 := distinctForms (t := (q*32+271)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c53 := optionsAt (t := (q*32+272)) (by omega)
-  have c54 := ruledOut (t := (q*32+272)) (by omega) ih (by omega)
-  have c55 := optionsAt (t := (q*32+273)) (by omega)
-  have c56 := distinctForms (t := (q*32+273)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c57 := distinctForms (t := (q*32+273)) (d := 1) (e := 3) (by norm_num [form]; omega)
+    exact earlier (q*4+34) 1 (q*2+16)
+  have := optionsAt (q*32+263)
+  have := optionsAt (q*32+264)
+  have := ruledOut (q*32+264) ih
+  have := optionsAt (q*32+265)
+  have := differentTimes (q*8+66) (q*16+132) 1 2
+  have := differentTimes (q*8+66) (q*32+263) 1 3
+  have := shortRun (q*8+65) 1
+  have := shortRun (q*8+65) 2
+  have := mustReset (q*8+65)
+  have := shortRun (q*8+66) 0
+  have := optionsAt (q*16+134)
+  have := ruledOut (q*16+134) ih
+  have := optionsAt (q*32+267)
+  have := optionsAt (q*32+268)
+  have := ruledOut (q*32+268) ih
+  have := optionsAt (q*32+269)
+  have := differentTimes (q*8+67) (q*16+135) 1 2
+  have := differentTimes (q*16+134) (q*32+267) 2 3
+  have := differentTimes (q*16+135) (q*32+267) 2 3
+  have := alreadySeen (q*8+66) (q+8) 2 0
+  have := alreadySeen (q*8+66) (q*2+17) 2 1
+  have := alreadySeen (q*8+66) (q*4+34) 2 2
+  have := alreadySeen (q*8+66) (q*4+35) 2 2
+  have := shortRun (q*8+67) 0
+  have := optionsAt (q*32+271)
+  have := distinctForms (q*32+271) 2 3
+  have := optionsAt (q*32+272)
+  have := ruledOut (q*32+272) ih
+  have := optionsAt (q*32+273)
+  have := distinctForms (q*32+273) 0 3
+  have := distinctForms (q*32+273) 1 3
   have c58 : tag (q*8+68) 1 ∨ tag (q*16+136) 2 ∨ tag (q*16+137) 2 ∨ tag (q*32+271) 3 ∨ tag (q*32+272) 3 ∨ tag (q*32+273) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*8+67))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c59 := differentTimes (t := (q*8+68)) (i := (q*32+271)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c60 := differentTimes (t := (q*16+136)) (i := (q*32+271)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
+  have := differentTimes (q*8+68) (q*32+271) 1 3
+  have := differentTimes (q*16+136) (q*32+271) 2 3
   have c61 : ¬ tag (q*8+67) 0 ∨ ¬ tag (q*8+68) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*8+67)) (d := 0) (x := (q*8+67)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c62 := shortRun (t := (q*8+67)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c63 := shortRun (t := (q*8+67)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c64 := mustReset (t := (q*8+67)) (by omega)
-  have c65 := distinctForms (t := (q*16+138)) (d := 0) (e := 1) (by norm_num [form]; omega)
-  have c66 := distinctForms (t := (q*16+138)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c67 := ruledOut (t := (q*16+138)) (by omega) ih (by omega)
-  have c68 := optionsAt (t := (q*32+276)) (by omega)
-  have c69 := distinctForms (t := (q*32+276)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c70 := ruledOut (t := (q*32+276)) (by omega) ih (by omega)
-  have c71 := alreadySeen (t := (q*8+68)) (i := (q*4+34)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c72 := shortRun (t := (q*8+68)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+67) 0 (q*8+67)
+  have := shortRun (q*8+67) 1
+  have := shortRun (q*8+67) 2
+  have := mustReset (q*8+67)
+  have := distinctForms (q*16+138) 0 1
+  have := distinctForms (q*16+138) 1 2
+  have := ruledOut (q*16+138) ih
+  have := optionsAt (q*32+276)
+  have := distinctForms (q*32+276) 1 2
+  have := ruledOut (q*32+276) ih
+  have := alreadySeen (q*8+68) (q*4+34) 0 0
+  have := shortRun (q*8+68) 1
   have c73 : ¬ tag (q*8+68) 1 ∨ ¬ tag (q*8+69) 0 ∨ tag (q*4+34) 1 ∨ tag (q*8+68) 2 := by
     clear * - q
-    apply earlier (t := (q*8+68)) (d := 1) (x := (q*4+33)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c74 := differentTimes (t := (q*8+65)) (i := (q*32+263)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c75 := optionsAt (t := (q*64+527)) (by omega)
-  have c76 := differentTimes (t := (q*16+132)) (i := (q*32+264)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c77 := differentTimes (t := (q*16+132)) (i := (q*64+527)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c78 := alreadySeen (t := (q*16+131)) (i := (q*8+66)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c79 := shortRun (t := (q*16+131)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c80 := mustReset (t := (q*16+131)) (by omega)
-  have c81 := optionsAt (t := (q*32+266)) (by omega)
-  have c82 := ruledOut (t := (q*32+266)) (by omega) ih (by omega)
-  have c83 := optionsAt (t := (q*64+531)) (by omega)
-  have c84 := ruledOut (t := (q*64+532)) (by omega) ih (by omega)
-  have c85 := optionsAt (t := (q*64+533)) (by omega)
-  have c86 := differentTimes (t := (q*16+133)) (i := (q*32+267)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c87 := differentTimes (t := (q*32+267)) (i := (q*64+531)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c88 := differentTimes (t := (q*32+267)) (i := (q*64+533)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+68) 1 (q*4+33)
+  have := differentTimes (q*8+65) (q*32+263) 0 2
+  have := optionsAt (q*64+527)
+  have := differentTimes (q*16+132) (q*32+264) 1 2
+  have := differentTimes (q*16+132) (q*64+527) 1 3
+  have := alreadySeen (q*16+131) (q*8+66) 1 1
+  have := shortRun (q*16+131) 2
+  have := mustReset (q*16+131)
+  have := optionsAt (q*32+266)
+  have := ruledOut (q*32+266) ih
+  have := optionsAt (q*64+531)
+  have := ruledOut (q*64+532) ih
+  have := optionsAt (q*64+533)
+  have := differentTimes (q*16+133) (q*32+267) 1 2
+  have := differentTimes (q*32+267) (q*64+531) 2 3
+  have := differentTimes (q*32+267) (q*64+533) 2 3
   have c89 : ¬ tag (q*16+132) 0 ∨ ¬ tag (q*16+133) 0 ∨ tag (q*8+66) 0 := by
     clear * - q
-    apply earlier (t := (q*16+132)) (d := 0) (x := (q*16+132)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c90 := shortRun (t := (q*16+133)) (d := 0) (by omega) (by norm_num [form])
-  have c91 := optionsAt (t := (q*64+535)) (by omega)
-  have c92 := ruledOut (t := (q*64+536)) (by omega) ih (by omega)
-  have c93 := shortRun (t := (q*16+133)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c94 := shortRun (t := (q*16+133)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c95 := mustReset (t := (q*16+133)) (by omega)
-  have c96 := shortRun (t := (q*16+134)) (d := 0) (by omega) (by norm_num [form])
-  have c97 := ruledOut (t := (q*32+270)) (by omega) ih (by omega)
-  have c98 := distinctForms (t := (q*64+540)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c99 := ruledOut (t := (q*64+540)) (by omega) ih (by omega)
-  have c100 := optionsAt (t := (q*64+541)) (by omega)
-  have c101 := differentTimes (t := (q*8+67)) (i := (q*32+271)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c102 := differentTimes (t := (q*16+135)) (i := (q*32+271)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c103 := shortRun (t := (q*16+134)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c104 := shortRun (t := (q*16+134)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c105 := optionsAt (t := (q*64+543)) (by omega)
-  have c106 := distinctForms (t := (q*64+544)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c107 := distinctForms (t := (q*64+544)) (d := 1) (e := 3) (by norm_num [form]; omega)
-  have c108 := distinctForms (t := (q*64+544)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c109 := differentTimes (t := (q*16+136)) (i := (q*64+544)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c110 := differentTimes (t := (q*32+272)) (i := (q*64+544)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c111 := differentTimes (t := (q*32+273)) (i := (q*64+544)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c112 := differentTimes (t := (q*64+543)) (i := (q*64+544)) (d := 3) (e := 3) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+132) 0 (q*16+132)
+  have := shortRun (q*16+133) 0
+  have := optionsAt (q*64+535)
+  have := ruledOut (q*64+536) ih
+  have := shortRun (q*16+133) 1
+  have := shortRun (q*16+133) 2
+  have := mustReset (q*16+133)
+  have := shortRun (q*16+134) 0
+  have := ruledOut (q*32+270) ih
+  have := distinctForms (q*64+540) 1 2
+  have := ruledOut (q*64+540) ih
+  have := optionsAt (q*64+541)
+  have := differentTimes (q*8+67) (q*32+271) 0 2
+  have := differentTimes (q*16+135) (q*32+271) 1 2
+  have := shortRun (q*16+134) 1
+  have := shortRun (q*16+134) 2
+  have := optionsAt (q*64+543)
+  have := distinctForms (q*64+544) 0 3
+  have := distinctForms (q*64+544) 1 3
+  have := distinctForms (q*64+544) 2 3
+  have := differentTimes (q*16+136) (q*64+544) 1 3
+  have := differentTimes (q*32+272) (q*64+544) 2 3
+  have := differentTimes (q*32+273) (q*64+544) 2 3
+  have := differentTimes (q*64+543) (q*64+544) 3 3
   have c113 : ¬ tag (q*16+135) 1 ∨ ¬ tag (q*16+136) 0 ∨ tag (q*8+68) 1 := by
     clear * - q
-    apply earlier (t := (q*16+135)) (d := 1) (x := (q*8+67)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c114 := shortRun (t := (q*16+135)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c115 := mustReset (t := (q*16+135)) (by omega)
-  have c116 := shortRun (t := (q*16+136)) (d := 0) (by omega) (by norm_num [form])
-  have c117 := distinctForms (t := (q*32+274)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c118 := distinctForms (t := (q*64+547)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c119 := distinctForms (t := (q*64+548)) (d := 1) (e := 3) (by norm_num [form]; omega)
-  have c120 := distinctForms (t := (q*64+549)) (d := 0) (e := 3) (by norm_num [form]; omega)
+    exact earlier (q*16+135) 1 (q*8+67)
+  have := shortRun (q*16+135) 2
+  have := mustReset (q*16+135)
+  have := shortRun (q*16+136) 0
+  have := distinctForms (q*32+274) 1 2
+  have := distinctForms (q*64+547) 0 3
+  have := distinctForms (q*64+548) 1 3
+  have := distinctForms (q*64+549) 0 3
   have c121 : tag (q*8+68) 0 ∨ tag (q*16+137) 1 ∨ tag (q*32+274) 2 ∨ tag (q*32+275) 2 ∨ tag (q*64+547) 3 ∨ tag (q*64+548) 3 ∨ tag (q*64+549) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*16+136))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c122 := alreadySeen (t := (q*16+136)) (i := (q*8+68)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c123 := shortRun (t := (q*16+137)) (d := 0) (by omega) (by norm_num [form])
-  have c124 := differentTimes (t := (q*16+138)) (i := (q*32+276)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
+  have := alreadySeen (q*16+136) (q*8+68) 0 0
+  have := shortRun (q*16+137) 0
+  have := differentTimes (q*16+138) (q*32+276) 1 2
   have c125 : ¬ tag (q*16+137) 0 ∨ ¬ tag (q*16+138) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+137)) (d := 0) (x := (q*16+137)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c126 := shortRun (t := (q*16+137)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c127 := shortRun (t := (q*16+137)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c128 := mustReset (t := (q*16+137)) (by omega)
-  have c129 := differentTimes (t := (q*16+131)) (i := (q*64+527)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c130 := differentTimes (t := (q*32+264)) (i := (q*64+529)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c131 := alreadySeen (t := (q*32+263)) (i := (q*16+132)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c132 := distinctForms (t := (q*64+530)) (d := 1) (e := 2) (by norm_num [form]; omega)
+    exact earlier (q*16+137) 0 (q*16+137)
+  have := shortRun (q*16+137) 1
+  have := shortRun (q*16+137) 2
+  have := mustReset (q*16+137)
+  have := differentTimes (q*16+131) (q*64+527) 0 2
+  have := differentTimes (q*32+264) (q*64+529) 1 2
+  have := alreadySeen (q*32+263) (q*16+132) 1 1
+  have := distinctForms (q*64+530) 1 2
   have c133 : ¬ tag (q*32+264) 0 ∨ ¬ tag (q*32+265) 0 ∨ tag (q*16+132) 0 := by
     clear * - q
-    apply earlier (t := (q*32+264)) (d := 0) (x := (q*32+264)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c134 := differentTimes (t := (q*32+266)) (i := (q*64+533)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c135 := shortRun (t := (q*32+265)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c136 := shortRun (t := (q*32+265)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c137 := mustReset (t := (q*32+265)) (by omega)
-  have c138 := differentTimes (t := (q*16+133)) (i := (q*32+267)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
-  have c139 := differentTimes (t := (q*16+133)) (i := (q*64+534)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c140 := alreadySeen (t := (q*32+266)) (i := (q*16+133)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c141 := alreadySeen (t := (q*32+266)) (i := (q*16+135)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*32+264) 0 (q*32+264)
+  have := differentTimes (q*32+266) (q*64+533) 1 2
+  have := shortRun (q*32+265) 1
+  have := shortRun (q*32+265) 2
+  have := mustReset (q*32+265)
+  have := differentTimes (q*16+133) (q*32+267) 0 1
+  have := differentTimes (q*16+133) (q*64+534) 0 2
+  have := alreadySeen (q*32+266) (q*16+133) 0 0
+  have := alreadySeen (q*32+266) (q*16+135) 2 2
   have c142 : ¬ tag (q*32+267) 0 ∨ ¬ tag (q*32+268) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*32+267)) (d := 0) (x := (q*32+267)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
+    exact earlier (q*32+267) 0 (q*32+267)
   have c143 : ¬ tag (q*32+267) 1 ∨ ¬ tag (q*32+268) 0 ∨ tag (q*16+134) 1 := by
     clear * - q
-    apply earlier (t := (q*32+267)) (d := 1) (x := (q*16+133)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c144 := optionsAt (t := (q*64+538)) (by omega)
-  have c145 := ruledOut (t := (q*64+538)) (by omega) ih (by omega)
-  have c146 := differentTimes (t := (q*32+269)) (i := (q*64+538)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c147 := shortRun (t := (q*32+268)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c148 := shortRun (t := (q*32+268)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c149 := shortRun (t := (q*32+269)) (d := 0) (by omega) (by norm_num [form])
-  have c150 := shortRun (t := (q*32+269)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c151 := mustReset (t := (q*32+269)) (by omega)
-  have c152 := shortRun (t := (q*32+270)) (d := 0) (by omega) (by norm_num [form])
-  have c153 := ruledOut (t := (q*64+542)) (by omega) ih (by omega)
-  have c154 := differentTimes (t := (q*16+135)) (i := (q*64+543)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c155 := differentTimes (t := (q*32+271)) (i := (q*64+543)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c156 := shortRun (t := (q*32+270)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*32+267) 1 (q*16+133)
+  have := optionsAt (q*64+538)
+  have := ruledOut (q*64+538) ih
+  have := differentTimes (q*32+269) (q*64+538) 1 2
+  have := shortRun (q*32+268) 1
+  have := shortRun (q*32+268) 2
+  have := shortRun (q*32+269) 0
+  have := shortRun (q*32+269) 2
+  have := mustReset (q*32+269)
+  have := shortRun (q*32+270) 0
+  have := ruledOut (q*64+542) ih
+  have := differentTimes (q*16+135) (q*64+543) 0 2
+  have := differentTimes (q*32+271) (q*64+543) 1 2
+  have := shortRun (q*32+270) 1
   have c157 : ¬ tag (q*32+271) 0 ∨ ¬ tag (q*32+272) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*32+271)) (d := 0) (x := (q*32+271)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c158 := shortRun (t := (q*32+272)) (d := 0) (by omega) (by norm_num [form])
-  have c159 := differentTimes (t := (q*16+136)) (i := (q*32+273)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*32+271) 0 (q*32+271)
+  have := shortRun (q*32+272) 0
+  have := differentTimes (q*16+136) (q*32+273) 0 1
   have c160 : ¬ tag (q*32+272) 0 ∨ ¬ tag (q*32+273) 0 ∨ tag (q*16+136) 0 := by
     clear * - q
-    apply earlier (t := (q*32+272)) (d := 0) (x := (q*32+272)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c161 := shortRun (t := (q*32+272)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*32+272) 0 (q*32+272)
+  have := shortRun (q*32+272) 1
   have c162 : ¬ tag (q*32+272) 1 ∨ ¬ tag (q*32+273) 0 ∨ tag (q*16+136) 1 ∨ tag (q*32+272) 2 := by
     clear * - q
-    apply earlier (t := (q*32+272)) (d := 1) (x := (q*16+135)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c163 := shortRun (t := (q*32+273)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*32+272) 1 (q*16+135)
+  have := shortRun (q*32+273) 0
   have c164 : ¬ tag (q*32+273) 0 ∨ ¬ tag (q*32+274) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*32+273)) (d := 0) (x := (q*32+273)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c165 := shortRun (t := (q*32+274)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c166 := alreadySeen (t := (q*32+274)) (i := (q*8+68)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c167 := alreadySeen (t := (q*32+274)) (i := (q*16+137)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c168 := shortRun (t := (q*32+275)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*32+273) 0 (q*32+273)
+  have := shortRun (q*32+274) 1
+  have := alreadySeen (q*32+274) (q*8+68) 1 0
+  have := alreadySeen (q*32+274) (q*16+137) 1 1
+  have := shortRun (q*32+275) 0
   have c169 : ¬ tag (q*32+275) 0 ∨ ¬ tag (q*32+276) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*32+275)) (d := 0) (x := (q*32+275)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c170 := shortRun (t := (q*32+275)) (d := 2) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*32+275) 0 (q*32+275)
+  have := shortRun (q*32+275) 2
   have c171 : ¬ tag (q*32+276) 0 ∨ ¬ tag (q*32+277) 0 ∨ tag (q*16+138) 0 := by
     clear * - q
-    apply earlier (t := (q*32+276)) (d := 0) (x := (q*32+276)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
+    exact earlier (q*32+276) 0 (q*32+276)
   have c172 : ¬ tag (q*32+276) 1 ∨ ¬ tag (q*32+277) 0 ∨ tag (q*16+138) 1 ∨ tag (q*32+276) 2 := by
     clear * - q
-    apply earlier (t := (q*32+276)) (d := 1) (x := (q*16+137)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c173 := alreadySeen (t := (q*32+276)) (i := (q*16+138)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c174 := differentTimes (t := (q*32+263)) (i := (q*64+527)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
-  have c175 := shortRun (t := (q*64+527)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*32+276) 1 (q*16+137)
+  have := alreadySeen (q*32+276) (q*16+138) 1 1
+  have := differentTimes (q*32+263) (q*64+527) 0 1
+  have := shortRun (q*64+527) 0
   have c176 : ¬ tag (q*64+527) 0 ∨ ¬ tag (q*64+528) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*64+527)) (d := 0) (x := (q*64+527)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c177 := shortRun (t := (q*64+528)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c178 := shortRun (t := (q*64+529)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*64+527) 0 (q*64+527)
+  have := shortRun (q*64+528) 1
+  have := shortRun (q*64+529) 0
   have c179 : ¬ tag (q*64+529) 0 ∨ ¬ tag (q*64+530) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*64+529)) (d := 0) (x := (q*64+529)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c180 := differentTimes (t := (q*32+265)) (i := (q*64+531)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+529) 0 (q*64+529)
+  have := differentTimes (q*32+265) (q*64+531) 0 1
   have c181 : ¬ tag (q*64+530) 1 ∨ ¬ tag (q*64+531) 0 ∨ tag (q*16+132) 0 ∨ tag (q*32+265) 1 ∨ tag (q*64+530) 2 := by
     clear * - q
-    apply earlier (t := (q*64+530)) (d := 1) (x := (q*32+264)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c182 := shortRun (t := (q*64+531)) (d := 2) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+530) 1 (q*32+264)
+  have := shortRun (q*64+531) 2
   have c183 : ¬ tag (q*64+532) 0 ∨ ¬ tag (q*64+533) 0 ∨ tag (q*32+266) 0 := by
     clear * - q
-    apply earlier (t := (q*64+532)) (d := 0) (x := (q*64+532)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c184 := shortRun (t := (q*64+533)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+532) 0 (q*64+532)
+  have := shortRun (q*64+533) 1
   have c185 : ¬ tag (q*64+534) 0 ∨ ¬ tag (q*64+535) 0 ∨ tag (q*32+267) 0 := by
     clear * - q
-    apply earlier (t := (q*64+534)) (d := 0) (x := (q*64+534)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c186 := shortRun (t := (q*64+535)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c187 := shortRun (t := (q*64+535)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c188 := mustReset (t := (q*64+535)) (by omega)
-  have c189 := shortRun (t := (q*64+536)) (d := 0) (by omega) (by norm_num [form])
-  have c190 := differentTimes (t := (q*32+268)) (i := (q*64+537)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
-  have c191 := alreadySeen (t := (q*64+536)) (i := (q*16+134)) (d := 2) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+534) 0 (q*64+534)
+  have := shortRun (q*64+535) 1
+  have := shortRun (q*64+535) 2
+  have := mustReset (q*64+535)
+  have := shortRun (q*64+536) 0
+  have := differentTimes (q*32+268) (q*64+537) 0 1
+  have := alreadySeen (q*64+536) (q*16+134) 2 1
   have c192 : ¬ tag (q*64+537) 0 ∨ ¬ tag (q*64+538) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*64+537)) (d := 0) (x := (q*64+537)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c193 := shortRun (t := (q*64+538)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c194 := shortRun (t := (q*64+539)) (d := 0) (by omega) (by norm_num [form])
-  have c195 := shortRun (t := (q*64+539)) (d := 2) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+537) 0 (q*64+537)
+  have := shortRun (q*64+538) 1
+  have := shortRun (q*64+539) 0
+  have := shortRun (q*64+539) 2
   have c196 : ¬ tag (q*64+540) 0 ∨ ¬ tag (q*64+541) 0 ∨ tag (q*32+270) 0 := by
     clear * - q
-    apply earlier (t := (q*64+540)) (d := 0) (x := (q*64+540)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
+    exact earlier (q*64+540) 0 (q*64+540)
   have c197 : ¬ tag (q*64+540) 1 ∨ ¬ tag (q*64+541) 0 ∨ tag (q*32+270) 1 ∨ tag (q*64+540) 2 := by
     clear * - q
-    apply earlier (t := (q*64+540)) (d := 1) (x := (q*32+269)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c198 := shortRun (t := (q*64+541)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c199 := shortRun (t := (q*64+541)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c200 := mustReset (t := (q*64+541)) (by omega)
-  have c201 := shortRun (t := (q*64+542)) (d := 0) (by omega) (by norm_num [form])
-  have c202 := shortRun (t := (q*64+542)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c203 := shortRun (t := (q*64+543)) (d := 0) (by omega) (by norm_num [form])
-  have c204 := shortRun (t := (q*64+543)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c205 := mustReset (t := (q*64+544)) (by omega)
-  have c206 := shortRun (t := (q*64+545)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*64+540) 1 (q*32+269)
+  have := shortRun (q*64+541) 1
+  have := shortRun (q*64+541) 2
+  have := mustReset (q*64+541)
+  have := shortRun (q*64+542) 0
+  have := shortRun (q*64+542) 2
+  have := shortRun (q*64+543) 0
+  have := shortRun (q*64+543) 1
+  have := mustReset (q*64+544)
+  have := shortRun (q*64+545) 0
   have c207 : ¬ tag (q*64+545) 0 ∨ ¬ tag (q*64+546) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*64+545)) (d := 0) (x := (q*64+545)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c208 := alreadySeen (t := (q*64+546)) (i := (q*16+136)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c209 := alreadySeen (t := (q*64+546)) (i := (q*32+273)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c210 := shortRun (t := (q*64+547)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*64+545) 0 (q*64+545)
+  have := alreadySeen (q*64+546) (q*16+136) 1 0
+  have := alreadySeen (q*64+546) (q*32+273) 1 1
+  have := shortRun (q*64+547) 0
   have c211 : ¬ tag (q*64+547) 0 ∨ ¬ tag (q*64+548) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*64+547)) (d := 0) (x := (q*64+547)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c212 := alreadySeen (t := (q*64+548)) (i := (q*32+274)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+547) 0 (q*64+547)
+  have := alreadySeen (q*64+548) (q*32+274) 1 1
   grind (splits := 256) only
 
 
@@ -1383,331 +1233,279 @@ set_option maxHeartbeats 3500000 in
 private lemma exclude16_15 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*16+143 → value i = x → six x i) :
     ¬ tag (q*64+576) 3 := by
   intro bad
-  have c0 := optionsAt (t := (q*8+69)) (by omega)
-  have c1 := optionsAt (t := (q*8+70)) (by omega)
-  have c2 := ruledOut (t := (q*8+70)) (by omega) ih (by omega)
-  have c3 := optionsAt (t := (q*8+71)) (by omega)
-  have c4 := optionsAt (t := (q*16+139)) (by omega)
-  have c5 := optionsAt (t := (q*16+140)) (by omega)
-  have c6 := ruledOut (t := (q*16+140)) (by omega) ih (by omega)
-  have c7 := optionsAt (t := (q*16+141)) (by omega)
-  have c8 := optionsAt (t := (q*4+36)) (by omega)
-  have c9 := ruledOut (t := (q*4+36)) (by omega) ih (by omega)
-  have c10 := optionsAt (t := (q*8+72)) (by omega)
-  have c11 := distinctForms (t := (q*8+72)) (d := 0) (e := 1) (by norm_num [form]; omega)
-  have c12 := distinctForms (t := (q*8+72)) (d := 0) (e := 2) (by norm_num [form]; omega)
-  have c13 := distinctForms (t := (q*8+72)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c14 := ruledOut (t := (q*8+72)) (by omega) ih (by omega)
-  have c15 := distinctForms (t := (q*8+73)) (d := 0) (e := 2) (by norm_num [form]; omega)
-  have c16 := optionsAt (t := (q*16+143)) (by omega)
-  have c17 := distinctForms (t := (q*16+143)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c18 := optionsAt (t := (q*16+144)) (by omega)
-  have c19 := distinctForms (t := (q*16+144)) (d := 0) (e := 2) (by norm_num [form]; omega)
-  have c20 := ruledOut (t := (q*16+144)) (by omega) ih (by omega)
+  have := optionsAt (q*8+69)
+  have := optionsAt (q*8+70)
+  have := ruledOut (q*8+70) ih
+  have := optionsAt (q*8+71)
+  have := optionsAt (q*16+139)
+  have := optionsAt (q*16+140)
+  have := ruledOut (q*16+140) ih
+  have := optionsAt (q*16+141)
+  have := optionsAt (q*4+36)
+  have := ruledOut (q*4+36) ih
+  have := optionsAt (q*8+72)
+  have := distinctForms (q*8+72) 0 1
+  have := distinctForms (q*8+72) 0 2
+  have := distinctForms (q*8+72) 1 2
+  have := ruledOut (q*8+72) ih
+  have := distinctForms (q*8+73) 0 2
+  have := optionsAt (q*16+143)
+  have := distinctForms (q*16+143) 2 3
+  have := optionsAt (q*16+144)
+  have := distinctForms (q*16+144) 0 2
+  have := ruledOut (q*16+144) ih
   have c21 : tag (q*4+36) 1 ∨ tag (q*8+72) 2 ∨ tag (q*8+73) 2 ∨ tag (q*16+143) 3 ∨ tag (q*16+144) 3 ∨ tag (q*16+145) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*4+35))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c22 := differentTimes (t := (q*4+36)) (i := (q*16+143)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c23 := differentTimes (t := (q*8+72)) (i := (q*16+143)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c24 := differentTimes (t := (q*8+73)) (i := (q*16+143)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c25 := shortRun (t := (q*4+36)) (d := 1) (by omega) (by norm_num [form]; omega)
+  have := differentTimes (q*4+36) (q*16+143) 1 3
+  have := differentTimes (q*8+72) (q*16+143) 2 3
+  have := differentTimes (q*8+73) (q*16+143) 2 3
+  have := shortRun (q*4+36) 1
   have c26 : ¬ tag (q*4+36) 1 ∨ ¬ tag (q*4+37) 0 ∨ tag (q*2+18) 1 ∨ tag (q*4+36) 2 := by
     clear * - q
-    apply earlier (t := (q*4+36)) (d := 1) (x := (q*2+17)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c27 := optionsAt (t := (q*32+279)) (by omega)
-  have c28 := optionsAt (t := (q*32+280)) (by omega)
-  have c29 := ruledOut (t := (q*32+280)) (by omega) ih (by omega)
-  have c30 := optionsAt (t := (q*32+281)) (by omega)
-  have c31 := differentTimes (t := (q*8+70)) (i := (q*16+140)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c32 := differentTimes (t := (q*8+70)) (i := (q*32+279)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c33 := shortRun (t := (q*8+69)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c34 := shortRun (t := (q*8+69)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c35 := mustReset (t := (q*8+69)) (by omega)
-  have c36 := shortRun (t := (q*8+70)) (d := 0) (by omega) (by norm_num [form])
-  have c37 := optionsAt (t := (q*16+142)) (by omega)
-  have c38 := ruledOut (t := (q*16+142)) (by omega) ih (by omega)
-  have c39 := optionsAt (t := (q*32+283)) (by omega)
-  have c40 := optionsAt (t := (q*32+284)) (by omega)
-  have c41 := ruledOut (t := (q*32+284)) (by omega) ih (by omega)
-  have c42 := optionsAt (t := (q*32+285)) (by omega)
-  have c43 := differentTimes (t := (q*8+71)) (i := (q*16+143)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c44 := differentTimes (t := (q*16+142)) (i := (q*32+283)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c45 := differentTimes (t := (q*16+143)) (i := (q*32+283)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c46 := alreadySeen (t := (q*8+70)) (i := (q*2+18)) (d := 2) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c47 := alreadySeen (t := (q*8+70)) (i := (q*4+36)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
-  have c48 := alreadySeen (t := (q*8+70)) (i := (q*4+37)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
-  have c49 := shortRun (t := (q*8+71)) (d := 0) (by omega) (by norm_num [form])
-  have c50 := optionsAt (t := (q*32+287)) (by omega)
-  have c51 := distinctForms (t := (q*32+287)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c52 := optionsAt (t := (q*32+288)) (by omega)
-  have c53 := ruledOut (t := (q*32+288)) (by omega) ih (by omega)
-  have c54 := optionsAt (t := (q*32+289)) (by omega)
-  have c55 := distinctForms (t := (q*32+289)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c56 := distinctForms (t := (q*32+289)) (d := 1) (e := 3) (by norm_num [form]; omega)
+    exact earlier (q*4+36) 1 (q*2+17)
+  have := optionsAt (q*32+279)
+  have := optionsAt (q*32+280)
+  have := ruledOut (q*32+280) ih
+  have := optionsAt (q*32+281)
+  have := differentTimes (q*8+70) (q*16+140) 1 2
+  have := differentTimes (q*8+70) (q*32+279) 1 3
+  have := shortRun (q*8+69) 1
+  have := shortRun (q*8+69) 2
+  have := mustReset (q*8+69)
+  have := shortRun (q*8+70) 0
+  have := optionsAt (q*16+142)
+  have := ruledOut (q*16+142) ih
+  have := optionsAt (q*32+283)
+  have := optionsAt (q*32+284)
+  have := ruledOut (q*32+284) ih
+  have := optionsAt (q*32+285)
+  have := differentTimes (q*8+71) (q*16+143) 1 2
+  have := differentTimes (q*16+142) (q*32+283) 2 3
+  have := differentTimes (q*16+143) (q*32+283) 2 3
+  have := alreadySeen (q*8+70) (q*2+18) 2 1
+  have := alreadySeen (q*8+70) (q*4+36) 2 2
+  have := alreadySeen (q*8+70) (q*4+37) 2 2
+  have := shortRun (q*8+71) 0
+  have := optionsAt (q*32+287)
+  have := distinctForms (q*32+287) 2 3
+  have := optionsAt (q*32+288)
+  have := ruledOut (q*32+288) ih
+  have := optionsAt (q*32+289)
+  have := distinctForms (q*32+289) 0 3
+  have := distinctForms (q*32+289) 1 3
   have c57 : tag (q*8+72) 1 ∨ tag (q*16+144) 2 ∨ tag (q*16+145) 2 ∨ tag (q*32+287) 3 ∨ tag (q*32+288) 3 ∨ tag (q*32+289) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*8+71))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c58 := differentTimes (t := (q*8+72)) (i := (q*32+287)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c59 := differentTimes (t := (q*16+144)) (i := (q*32+287)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
+  have := differentTimes (q*8+72) (q*32+287) 1 3
+  have := differentTimes (q*16+144) (q*32+287) 2 3
   have c60 : ¬ tag (q*8+71) 0 ∨ ¬ tag (q*8+72) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*8+71)) (d := 0) (x := (q*8+71)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c61 := shortRun (t := (q*8+71)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c62 := shortRun (t := (q*8+71)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c63 := mustReset (t := (q*8+71)) (by omega)
-  have c64 := distinctForms (t := (q*16+146)) (d := 0) (e := 1) (by norm_num [form]; omega)
-  have c65 := distinctForms (t := (q*16+146)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c66 := ruledOut (t := (q*16+146)) (by omega) ih (by omega)
-  have c67 := optionsAt (t := (q*32+292)) (by omega)
-  have c68 := distinctForms (t := (q*32+292)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c69 := ruledOut (t := (q*32+292)) (by omega) ih (by omega)
-  have c70 := alreadySeen (t := (q*8+72)) (i := (q*4+36)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c71 := shortRun (t := (q*8+72)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+71) 0 (q*8+71)
+  have := shortRun (q*8+71) 1
+  have := shortRun (q*8+71) 2
+  have := mustReset (q*8+71)
+  have := distinctForms (q*16+146) 0 1
+  have := distinctForms (q*16+146) 1 2
+  have := ruledOut (q*16+146) ih
+  have := optionsAt (q*32+292)
+  have := distinctForms (q*32+292) 1 2
+  have := ruledOut (q*32+292) ih
+  have := alreadySeen (q*8+72) (q*4+36) 0 0
+  have := shortRun (q*8+72) 1
   have c72 : ¬ tag (q*8+72) 1 ∨ ¬ tag (q*8+73) 0 ∨ tag (q*4+36) 1 ∨ tag (q*8+72) 2 := by
     clear * - q
-    apply earlier (t := (q*8+72)) (d := 1) (x := (q*4+35)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c73 := differentTimes (t := (q*8+69)) (i := (q*32+279)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c74 := optionsAt (t := (q*64+559)) (by omega)
-  have c75 := differentTimes (t := (q*16+140)) (i := (q*32+280)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c76 := differentTimes (t := (q*16+140)) (i := (q*64+559)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c77 := alreadySeen (t := (q*16+139)) (i := (q*8+70)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c78 := shortRun (t := (q*16+139)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c79 := mustReset (t := (q*16+139)) (by omega)
-  have c80 := optionsAt (t := (q*32+282)) (by omega)
-  have c81 := ruledOut (t := (q*32+282)) (by omega) ih (by omega)
-  have c82 := optionsAt (t := (q*64+563)) (by omega)
-  have c83 := ruledOut (t := (q*64+564)) (by omega) ih (by omega)
-  have c84 := optionsAt (t := (q*64+565)) (by omega)
-  have c85 := differentTimes (t := (q*16+141)) (i := (q*32+283)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c86 := differentTimes (t := (q*32+283)) (i := (q*64+563)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c87 := differentTimes (t := (q*32+283)) (i := (q*64+565)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*8+72) 1 (q*4+35)
+  have := differentTimes (q*8+69) (q*32+279) 0 2
+  have := optionsAt (q*64+559)
+  have := differentTimes (q*16+140) (q*32+280) 1 2
+  have := differentTimes (q*16+140) (q*64+559) 1 3
+  have := alreadySeen (q*16+139) (q*8+70) 1 1
+  have := shortRun (q*16+139) 2
+  have := mustReset (q*16+139)
+  have := optionsAt (q*32+282)
+  have := ruledOut (q*32+282) ih
+  have := optionsAt (q*64+563)
+  have := ruledOut (q*64+564) ih
+  have := optionsAt (q*64+565)
+  have := differentTimes (q*16+141) (q*32+283) 1 2
+  have := differentTimes (q*32+283) (q*64+563) 2 3
+  have := differentTimes (q*32+283) (q*64+565) 2 3
   have c88 : ¬ tag (q*16+140) 0 ∨ ¬ tag (q*16+141) 0 ∨ tag (q*8+70) 0 := by
     clear * - q
-    apply earlier (t := (q*16+140)) (d := 0) (x := (q*16+140)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c89 := shortRun (t := (q*16+141)) (d := 0) (by omega) (by norm_num [form])
-  have c90 := optionsAt (t := (q*64+567)) (by omega)
-  have c91 := ruledOut (t := (q*64+568)) (by omega) ih (by omega)
-  have c92 := shortRun (t := (q*16+141)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c93 := shortRun (t := (q*16+141)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c94 := mustReset (t := (q*16+141)) (by omega)
-  have c95 := shortRun (t := (q*16+142)) (d := 0) (by omega) (by norm_num [form])
-  have c96 := ruledOut (t := (q*32+286)) (by omega) ih (by omega)
-  have c97 := distinctForms (t := (q*64+572)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c98 := ruledOut (t := (q*64+572)) (by omega) ih (by omega)
-  have c99 := optionsAt (t := (q*64+573)) (by omega)
-  have c100 := differentTimes (t := (q*8+71)) (i := (q*32+287)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c101 := differentTimes (t := (q*16+143)) (i := (q*32+287)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c102 := shortRun (t := (q*16+142)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c103 := shortRun (t := (q*16+142)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c104 := optionsAt (t := (q*64+575)) (by omega)
-  have c105 := distinctForms (t := (q*64+576)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c106 := distinctForms (t := (q*64+576)) (d := 1) (e := 3) (by norm_num [form]; omega)
-  have c107 := distinctForms (t := (q*64+576)) (d := 2) (e := 3) (by norm_num [form]; omega)
-  have c108 := differentTimes (t := (q*16+144)) (i := (q*64+576)) (d := 1) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c109 := differentTimes (t := (q*32+288)) (i := (q*64+576)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c110 := differentTimes (t := (q*32+289)) (i := (q*64+576)) (d := 2) (e := 3) (by omega) (by norm_num [form]; omega)
-  have c111 := differentTimes (t := (q*64+575)) (i := (q*64+576)) (d := 3) (e := 3) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*16+140) 0 (q*16+140)
+  have := shortRun (q*16+141) 0
+  have := optionsAt (q*64+567)
+  have := ruledOut (q*64+568) ih
+  have := shortRun (q*16+141) 1
+  have := shortRun (q*16+141) 2
+  have := mustReset (q*16+141)
+  have := shortRun (q*16+142) 0
+  have := ruledOut (q*32+286) ih
+  have := distinctForms (q*64+572) 1 2
+  have := ruledOut (q*64+572) ih
+  have := optionsAt (q*64+573)
+  have := differentTimes (q*8+71) (q*32+287) 0 2
+  have := differentTimes (q*16+143) (q*32+287) 1 2
+  have := shortRun (q*16+142) 1
+  have := shortRun (q*16+142) 2
+  have := optionsAt (q*64+575)
+  have := distinctForms (q*64+576) 0 3
+  have := distinctForms (q*64+576) 1 3
+  have := distinctForms (q*64+576) 2 3
+  have := differentTimes (q*16+144) (q*64+576) 1 3
+  have := differentTimes (q*32+288) (q*64+576) 2 3
+  have := differentTimes (q*32+289) (q*64+576) 2 3
+  have := differentTimes (q*64+575) (q*64+576) 3 3
   have c112 : ¬ tag (q*16+143) 1 ∨ ¬ tag (q*16+144) 0 ∨ tag (q*8+72) 1 := by
     clear * - q
-    apply earlier (t := (q*16+143)) (d := 1) (x := (q*8+71)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c113 := shortRun (t := (q*16+143)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c114 := mustReset (t := (q*16+143)) (by omega)
-  have c115 := shortRun (t := (q*16+144)) (d := 0) (by omega) (by norm_num [form])
-  have c116 := distinctForms (t := (q*32+290)) (d := 1) (e := 2) (by norm_num [form]; omega)
-  have c117 := distinctForms (t := (q*64+579)) (d := 0) (e := 3) (by norm_num [form]; omega)
-  have c118 := distinctForms (t := (q*64+580)) (d := 1) (e := 3) (by norm_num [form]; omega)
-  have c119 := distinctForms (t := (q*64+581)) (d := 0) (e := 3) (by norm_num [form]; omega)
+    exact earlier (q*16+143) 1 (q*8+71)
+  have := shortRun (q*16+143) 2
+  have := mustReset (q*16+143)
+  have := shortRun (q*16+144) 0
+  have := distinctForms (q*32+290) 1 2
+  have := distinctForms (q*64+579) 0 3
+  have := distinctForms (q*64+580) 1 3
+  have := distinctForms (q*64+581) 0 3
   have c120 : tag (q*8+72) 0 ∨ tag (q*16+145) 1 ∨ tag (q*32+290) 2 ∨ tag (q*32+291) 2 ∨ tag (q*64+579) 3 ∨ tag (q*64+580) 3 ∨ tag (q*64+581) 3 := by
     clear * - q
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (q*16+144))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c121 := alreadySeen (t := (q*16+144)) (i := (q*8+72)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c122 := shortRun (t := (q*16+145)) (d := 0) (by omega) (by norm_num [form])
-  have c123 := differentTimes (t := (q*16+146)) (i := (q*32+292)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
+  have := alreadySeen (q*16+144) (q*8+72) 0 0
+  have := shortRun (q*16+145) 0
+  have := differentTimes (q*16+146) (q*32+292) 1 2
   have c124 : ¬ tag (q*16+145) 0 ∨ ¬ tag (q*16+146) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*16+145)) (d := 0) (x := (q*16+145)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c125 := shortRun (t := (q*16+145)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c126 := shortRun (t := (q*16+145)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c127 := mustReset (t := (q*16+145)) (by omega)
-  have c128 := differentTimes (t := (q*16+139)) (i := (q*64+559)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c129 := differentTimes (t := (q*32+280)) (i := (q*64+561)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c130 := alreadySeen (t := (q*32+279)) (i := (q*16+140)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c131 := distinctForms (t := (q*64+562)) (d := 1) (e := 2) (by norm_num [form]; omega)
+    exact earlier (q*16+145) 0 (q*16+145)
+  have := shortRun (q*16+145) 1
+  have := shortRun (q*16+145) 2
+  have := mustReset (q*16+145)
+  have := differentTimes (q*16+139) (q*64+559) 0 2
+  have := differentTimes (q*32+280) (q*64+561) 1 2
+  have := alreadySeen (q*32+279) (q*16+140) 1 1
+  have := distinctForms (q*64+562) 1 2
   have c132 : ¬ tag (q*32+280) 0 ∨ ¬ tag (q*32+281) 0 ∨ tag (q*16+140) 0 := by
     clear * - q
-    apply earlier (t := (q*32+280)) (d := 0) (x := (q*32+280)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c133 := differentTimes (t := (q*32+282)) (i := (q*64+565)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c134 := shortRun (t := (q*32+281)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c135 := shortRun (t := (q*32+281)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c136 := mustReset (t := (q*32+281)) (by omega)
-  have c137 := differentTimes (t := (q*16+141)) (i := (q*32+283)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
-  have c138 := differentTimes (t := (q*16+141)) (i := (q*64+566)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c139 := alreadySeen (t := (q*32+282)) (i := (q*16+141)) (d := 0) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c140 := alreadySeen (t := (q*32+282)) (i := (q*16+143)) (d := 2) (e := 2) (by omega) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*32+280) 0 (q*32+280)
+  have := differentTimes (q*32+282) (q*64+565) 1 2
+  have := shortRun (q*32+281) 1
+  have := shortRun (q*32+281) 2
+  have := mustReset (q*32+281)
+  have := differentTimes (q*16+141) (q*32+283) 0 1
+  have := differentTimes (q*16+141) (q*64+566) 0 2
+  have := alreadySeen (q*32+282) (q*16+141) 0 0
+  have := alreadySeen (q*32+282) (q*16+143) 2 2
   have c141 : ¬ tag (q*32+283) 0 ∨ ¬ tag (q*32+284) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*32+283)) (d := 0) (x := (q*32+283)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
+    exact earlier (q*32+283) 0 (q*32+283)
   have c142 : ¬ tag (q*32+283) 1 ∨ ¬ tag (q*32+284) 0 ∨ tag (q*16+142) 1 := by
     clear * - q
-    apply earlier (t := (q*32+283)) (d := 1) (x := (q*16+141)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c143 := optionsAt (t := (q*64+570)) (by omega)
-  have c144 := ruledOut (t := (q*64+570)) (by omega) ih (by omega)
-  have c145 := differentTimes (t := (q*32+285)) (i := (q*64+570)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c146 := shortRun (t := (q*32+284)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c147 := shortRun (t := (q*32+284)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c148 := shortRun (t := (q*32+285)) (d := 0) (by omega) (by norm_num [form])
-  have c149 := shortRun (t := (q*32+285)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c150 := mustReset (t := (q*32+285)) (by omega)
-  have c151 := shortRun (t := (q*32+286)) (d := 0) (by omega) (by norm_num [form])
-  have c152 := ruledOut (t := (q*64+574)) (by omega) ih (by omega)
-  have c153 := differentTimes (t := (q*16+143)) (i := (q*64+575)) (d := 0) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c154 := differentTimes (t := (q*32+287)) (i := (q*64+575)) (d := 1) (e := 2) (by omega) (by norm_num [form]; omega)
-  have c155 := shortRun (t := (q*32+286)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*32+283) 1 (q*16+141)
+  have := optionsAt (q*64+570)
+  have := ruledOut (q*64+570) ih
+  have := differentTimes (q*32+285) (q*64+570) 1 2
+  have := shortRun (q*32+284) 1
+  have := shortRun (q*32+284) 2
+  have := shortRun (q*32+285) 0
+  have := shortRun (q*32+285) 2
+  have := mustReset (q*32+285)
+  have := shortRun (q*32+286) 0
+  have := ruledOut (q*64+574) ih
+  have := differentTimes (q*16+143) (q*64+575) 0 2
+  have := differentTimes (q*32+287) (q*64+575) 1 2
+  have := shortRun (q*32+286) 1
   have c156 : ¬ tag (q*32+287) 0 ∨ ¬ tag (q*32+288) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*32+287)) (d := 0) (x := (q*32+287)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c157 := shortRun (t := (q*32+288)) (d := 0) (by omega) (by norm_num [form])
-  have c158 := differentTimes (t := (q*16+144)) (i := (q*32+289)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*32+287) 0 (q*32+287)
+  have := shortRun (q*32+288) 0
+  have := differentTimes (q*16+144) (q*32+289) 0 1
   have c159 : ¬ tag (q*32+288) 0 ∨ ¬ tag (q*32+289) 0 ∨ tag (q*16+144) 0 := by
     clear * - q
-    apply earlier (t := (q*32+288)) (d := 0) (x := (q*32+288)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c160 := shortRun (t := (q*32+288)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*32+288) 0 (q*32+288)
+  have := shortRun (q*32+288) 1
   have c161 : ¬ tag (q*32+288) 1 ∨ ¬ tag (q*32+289) 0 ∨ tag (q*16+144) 1 ∨ tag (q*32+288) 2 := by
     clear * - q
-    apply earlier (t := (q*32+288)) (d := 1) (x := (q*16+143)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c162 := shortRun (t := (q*32+289)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*32+288) 1 (q*16+143)
+  have := shortRun (q*32+289) 0
   have c163 : ¬ tag (q*32+289) 0 ∨ ¬ tag (q*32+290) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*32+289)) (d := 0) (x := (q*32+289)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c164 := shortRun (t := (q*32+290)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c165 := alreadySeen (t := (q*32+290)) (i := (q*8+72)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c166 := alreadySeen (t := (q*32+290)) (i := (q*16+145)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c167 := shortRun (t := (q*32+291)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*32+289) 0 (q*32+289)
+  have := shortRun (q*32+290) 1
+  have := alreadySeen (q*32+290) (q*8+72) 1 0
+  have := alreadySeen (q*32+290) (q*16+145) 1 1
+  have := shortRun (q*32+291) 0
   have c168 : ¬ tag (q*32+291) 0 ∨ ¬ tag (q*32+292) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*32+291)) (d := 0) (x := (q*32+291)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c169 := shortRun (t := (q*32+291)) (d := 2) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*32+291) 0 (q*32+291)
+  have := shortRun (q*32+291) 2
   have c170 : ¬ tag (q*32+292) 0 ∨ ¬ tag (q*32+293) 0 ∨ tag (q*16+146) 0 := by
     clear * - q
-    apply earlier (t := (q*32+292)) (d := 0) (x := (q*32+292)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
+    exact earlier (q*32+292) 0 (q*32+292)
   have c171 : ¬ tag (q*32+292) 1 ∨ ¬ tag (q*32+293) 0 ∨ tag (q*16+146) 1 ∨ tag (q*32+292) 2 := by
     clear * - q
-    apply earlier (t := (q*32+292)) (d := 1) (x := (q*16+145)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c172 := alreadySeen (t := (q*32+292)) (i := (q*16+146)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c173 := differentTimes (t := (q*32+279)) (i := (q*64+559)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
-  have c174 := shortRun (t := (q*64+559)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*32+292) 1 (q*16+145)
+  have := alreadySeen (q*32+292) (q*16+146) 1 1
+  have := differentTimes (q*32+279) (q*64+559) 0 1
+  have := shortRun (q*64+559) 0
   have c175 : ¬ tag (q*64+559) 0 ∨ ¬ tag (q*64+560) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*64+559)) (d := 0) (x := (q*64+559)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c176 := shortRun (t := (q*64+560)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c177 := shortRun (t := (q*64+561)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*64+559) 0 (q*64+559)
+  have := shortRun (q*64+560) 1
+  have := shortRun (q*64+561) 0
   have c178 : ¬ tag (q*64+561) 0 ∨ ¬ tag (q*64+562) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*64+561)) (d := 0) (x := (q*64+561)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c179 := differentTimes (t := (q*32+281)) (i := (q*64+563)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+561) 0 (q*64+561)
+  have := differentTimes (q*32+281) (q*64+563) 0 1
   have c180 : ¬ tag (q*64+562) 1 ∨ ¬ tag (q*64+563) 0 ∨ tag (q*16+140) 0 ∨ tag (q*32+281) 1 ∨ tag (q*64+562) 2 := by
     clear * - q
-    apply earlier (t := (q*64+562)) (d := 1) (x := (q*32+280)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c181 := shortRun (t := (q*64+563)) (d := 2) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+562) 1 (q*32+280)
+  have := shortRun (q*64+563) 2
   have c182 : ¬ tag (q*64+564) 0 ∨ ¬ tag (q*64+565) 0 ∨ tag (q*32+282) 0 := by
     clear * - q
-    apply earlier (t := (q*64+564)) (d := 0) (x := (q*64+564)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c183 := shortRun (t := (q*64+565)) (d := 1) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+564) 0 (q*64+564)
+  have := shortRun (q*64+565) 1
   have c184 : ¬ tag (q*64+566) 0 ∨ ¬ tag (q*64+567) 0 ∨ tag (q*32+283) 0 := by
     clear * - q
-    apply earlier (t := (q*64+566)) (d := 0) (x := (q*64+566)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c185 := shortRun (t := (q*64+567)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c186 := shortRun (t := (q*64+567)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c187 := mustReset (t := (q*64+567)) (by omega)
-  have c188 := shortRun (t := (q*64+568)) (d := 0) (by omega) (by norm_num [form])
-  have c189 := differentTimes (t := (q*32+284)) (i := (q*64+569)) (d := 0) (e := 1) (by omega) (by norm_num [form]; omega)
-  have c190 := alreadySeen (t := (q*64+568)) (i := (q*16+142)) (d := 2) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+566) 0 (q*64+566)
+  have := shortRun (q*64+567) 1
+  have := shortRun (q*64+567) 2
+  have := mustReset (q*64+567)
+  have := shortRun (q*64+568) 0
+  have := differentTimes (q*32+284) (q*64+569) 0 1
+  have := alreadySeen (q*64+568) (q*16+142) 2 1
   have c191 : ¬ tag (q*64+569) 0 ∨ ¬ tag (q*64+570) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*64+569)) (d := 0) (x := (q*64+569)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c192 := shortRun (t := (q*64+570)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c193 := shortRun (t := (q*64+571)) (d := 0) (by omega) (by norm_num [form])
-  have c194 := shortRun (t := (q*64+571)) (d := 2) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+569) 0 (q*64+569)
+  have := shortRun (q*64+570) 1
+  have := shortRun (q*64+571) 0
+  have := shortRun (q*64+571) 2
   have c195 : ¬ tag (q*64+572) 0 ∨ ¬ tag (q*64+573) 0 ∨ tag (q*32+286) 0 := by
     clear * - q
-    apply earlier (t := (q*64+572)) (d := 0) (x := (q*64+572)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
+    exact earlier (q*64+572) 0 (q*64+572)
   have c196 : ¬ tag (q*64+572) 1 ∨ ¬ tag (q*64+573) 0 ∨ tag (q*32+286) 1 ∨ tag (q*64+572) 2 := by
     clear * - q
-    apply earlier (t := (q*64+572)) (d := 1) (x := (q*32+285)) (by omega) (by norm_num [form]; omega)
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have c197 := shortRun (t := (q*64+573)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c198 := shortRun (t := (q*64+573)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c199 := mustReset (t := (q*64+573)) (by omega)
-  have c200 := shortRun (t := (q*64+574)) (d := 0) (by omega) (by norm_num [form])
-  have c201 := shortRun (t := (q*64+574)) (d := 2) (by omega) (by norm_num [form]; omega)
-  have c202 := shortRun (t := (q*64+575)) (d := 0) (by omega) (by norm_num [form])
-  have c203 := shortRun (t := (q*64+575)) (d := 1) (by omega) (by norm_num [form]; omega)
-  have c204 := mustReset (t := (q*64+576)) (by omega)
-  have c205 := shortRun (t := (q*64+577)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*64+572) 1 (q*32+285)
+  have := shortRun (q*64+573) 1
+  have := shortRun (q*64+573) 2
+  have := mustReset (q*64+573)
+  have := shortRun (q*64+574) 0
+  have := shortRun (q*64+574) 2
+  have := shortRun (q*64+575) 0
+  have := shortRun (q*64+575) 1
+  have := mustReset (q*64+576)
+  have := shortRun (q*64+577) 0
   have c206 : ¬ tag (q*64+577) 0 ∨ ¬ tag (q*64+578) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*64+577)) (d := 0) (x := (q*64+577)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c207 := alreadySeen (t := (q*64+578)) (i := (q*16+144)) (d := 1) (e := 0) (by omega) (by omega) (by norm_num [form]; omega)
-  have c208 := alreadySeen (t := (q*64+578)) (i := (q*32+289)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
-  have c209 := shortRun (t := (q*64+579)) (d := 0) (by omega) (by norm_num [form])
+    exact earlier (q*64+577) 0 (q*64+577)
+  have := alreadySeen (q*64+578) (q*16+144) 1 0
+  have := alreadySeen (q*64+578) (q*32+289) 1 1
+  have := shortRun (q*64+579) 0
   have c210 : ¬ tag (q*64+579) 0 ∨ ¬ tag (q*64+580) 0 ∨ False := by
     clear * - q
-    apply earlier (t := (q*64+579)) (d := 0) (x := (q*64+579)) (by omega) (by norm_num [form])
-    intro i hi hit
-    rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> omega
-  have c211 := alreadySeen (t := (q*64+580)) (i := (q*32+290)) (d := 1) (e := 1) (by omega) (by omega) (by norm_num [form]; omega)
+    exact earlier (q*64+579) 0 (q*64+579)
+  have := alreadySeen (q*64+580) (q*32+290) 1 1
   grind (splits := 256) only
 
 
