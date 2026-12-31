@@ -13,20 +13,16 @@ private lemma d24 {k : ℕ} [NeZero k] (hsq : ∀ u : (ZMod k)ˣ, u ^ 2 = 1) : k
     obtain ⟨v, rfl⟩ := ZMod.unitsMap_surjective hd u; rw [← map_pow, hsq, map_one]
   have sq {d a : ℕ} (hd : d ∣ k) (ha : Nat.Coprime a d) : (a : ZMod d) ^ 2 = 1 := by
     simpa using congrArg (fun u : (ZMod d)ˣ => (u : ZMod d)) (ds hd (ZMod.unitOfCoprime a ha))
-  have h16 : ¬16 ∣ k := fun hd => (by decide : (3 : ZMod 16) ^ 2 ≠ 1) (sq hd (by decide))
-  have h9 : ¬9 ∣ k := fun hd => (by decide : (2 : ZMod 9) ^ 2 ≠ 1) (sq hd (by decide))
   refine (Nat.dvd_iff_prime_pow_dvd_dvd 24 k).mpr fun p e hp he => ?_
-  cases e with
-  | zero => simp
-  | succ e =>
-    have hpk := (dvd_pow_self p (Nat.succ_ne_zero e)).trans he
-    by_cases hp2 : p = 2
-    · subst p; have hb : e + 1 ≤ 3 := by by_contra! hg; exact h16 ((pow_dvd_pow 2 (by omega : 4 ≤ e + 1)).trans he)
-      exact (pow_dvd_pow 2 hb).trans (by decide : 2 ^ 3 ∣ 24)
-    · have hz : (3 : ZMod p) = 0 := by linear_combination sq hpk ((Nat.coprime_primes Nat.prime_two hp).mpr (Ne.symm hp2))
-      obtain rfl := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp ((ZMod.natCast_eq_zero_iff 3 p).mp hz)
-      have hb : e + 1 ≤ 1 := by by_contra! hg; exact h9 ((pow_dvd_pow 3 (by omega : 2 ≤ e + 1)).trans he)
-      exact (pow_dvd_pow 3 hb).trans (by decide : 3 ^ 1 ∣ 24)
+  haveI : NeZero (p ^ e) := ⟨pow_ne_zero e hp.ne_zero⟩
+  by_cases hp2 : p = 2
+  · subst p
+    have hz : (8 : ZMod (2 ^ e)) = 0 := by
+      linear_combination sq he (((Nat.coprime_primes Nat.prime_three Nat.prime_two).mpr (by decide)).pow_right e)
+    exact ((ZMod.natCast_eq_zero_iff 8 (2 ^ e)).mp hz).trans (by decide : 8 ∣ 24)
+  · have hz : (3 : ZMod (p ^ e)) = 0 := by
+      linear_combination sq he (((Nat.coprime_primes Nat.prime_two hp).mpr (Ne.symm hp2)).pow_right e)
+    exact ((ZMod.natCast_eq_zero_iff 3 (p ^ e)).mp hz).trans (by decide : 3 ∣ 24)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a280098.main := fun k hk => ⟨fun h => by
   have : NeZero k := ⟨hk.ne'⟩

@@ -10,11 +10,15 @@
 #   pause  the wait for this run's time (two hours after the last)
 #   goal   main's tip as GitHub's REST API gives it, asked before the fetch (output tip)
 #   steps  main brought nearer when a whole fetch is refused: a few hours of main at a time, each kept
+#   nearer what the steps reached, when that is not main's tip but at least an hour nearer than FROM (main as taken): fit
+#          to be given out, and the next run goes on from there. Outputs tip=<that commit>, stale=0, ok=1
 #   check  the clone, before it is given to anyone: main holds TIP, whole, no credential, few packs
 #   tar    $WS/.git into $OUT
 #   drop   this workflow's artifacts beyond this run's and the last usable one, once this run's is listed
 #   day    the caches' save of the day (oma-ws-v1-*), what a job starts from without an artifact: is a new one due, and is
 #          there room (output key)
+#   alarm  after a run that failed (JOB): an error line, and one message on ALERT_WEBHOOK (a Discord webhook) when the
+#          run before it failed too, or the newest artifact of a successful run is over ALARM_HOURS (3) old. Exit 0
 set -uo pipefail
 WS=${WS:-/mnt/oma/ws}; NAME=oma-ws-clone; REF=refs/remotes/origin/main; P=$WS/.git/objects/pack
 out() { [[ -n ${GITHUB_OUTPUT:-} ]] && echo "$1" >> "$GITHUB_OUTPUT"; return 0; }
@@ -102,7 +106,9 @@ take_() {
     # (a second one only with the time for it: not after a download of over 12 minutes)
     (( ++took == 1 || END - SECONDS >= 1000 )) || { say "artifact $id not tried: $(( END - SECONDS ))s left"; return 0; }
     t0=$(date +%s); WS=$to.art; WHY="it could not be downloaded"; rm -rf "${to:?}.art"; mkdir -p "$to.art"
-    if timeout -k 10 "$(( $(cap 1200) > 300 ? $(cap 1200) - 300 : 1 ))" gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" && WHY="its digest is not GitHub's" && same "$id" "$z" && WHY="it could not be unpacked" &&
+    # (the download: 1,300 s, the rest of the budget for the digest and the unpacking. 900 s until 29 Dec: four downloads of
+    # 13 GB were cut there that day, three of them main-clone.yml's own, and every clone from GitHub made instead failed)
+    if timeout -k 10 "$(( $(cap 1600) > 300 ? $(cap 1600) - 300 : 1 ))" gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" && WHY="its digest is not GitHub's" && same "$id" "$z" && WHY="it could not be unpacked" &&
        timeout -k 10 "$(cap 240)" bash -o pipefail -c 'python3 -I -c "$UNZIP" "$1" | zstd -dq | tar --no-same-owner -xf - -C "$2"' _ "$z" "$to.art" &&
        intact && WHY="its main is not an ancestor of main's tip, or GitHub did not say" && on_main "$(g rev-parse -q --verify "$REF^{commit}")" &&
        WHY="it could not be moved into place" && rm -rf "${to:?}" && mv -T "$to.art" "$to"; then
@@ -146,7 +152,7 @@ goal() {
 }
 
 steps() {
-  local at cur sha step=21600 misses=0 end=$(( SECONDS + 1500 )) tips
+  local at cur sha step=21600 misses=0 end=$(( SECONDS + 2700 )) tips
   at=$(g log -1 --format=%ct "$REF") || return 0
   # (GitHub's list of the last day's pushes to main: every "after" is a commit main was at)
   tips=$(timeout 180 gh api --paginate "repos/$REPO/activity?ref=refs/heads/main&time_period=day&per_page=100" --jq \
@@ -161,13 +167,28 @@ steps() {
       misses=$(( misses + 1 )); step=$(( step > 3600 ? step / 2 : 3600 )); say "a step refused ($misses): the next one is $(( step / 60 )) min of main"; sleep $(( 45 + RANDOM % 30 ))
     fi
   done
+  # (each step adds a pack: 20 and 11 steps' were 31 on 28 Dec, ws_cache_fetch.sh refused them, and 11 h of main were lost)
+  (( $(npacks) <= ${FOLD_OVER:-12} )) || fold || { find "$P" -maxdepth 1 -name 'tmp_*' -delete 2> /dev/null; say "the packs could not be folded"; }
 }
 
-# the packs of the refreshes in one (each adds a pack; ws_cache_fetch.sh refuses a clone of more than 30): the biggest stays
+nearer() {
+  local r t0 t1; r=$(g rev-parse -q --verify "$REF^{commit}") && [[ ${FROM:-} =~ ^[0-9a-f]{40}$ ]] || return 0
+  t0=$(g log -1 --format=%ct "$FROM") && t1=$(g log -1 --format=%ct "$r") && (( t1 - t0 >= 3600 )) || { say "not an hour nearer to main"; return 0; }
+  g merge-base --is-ancestor "$FROM" "$r" 2> /dev/null && intact && on_main "$r" || { say "what the steps reached is not kept"; return 0; }
+  g update-ref refs/heads/main "$r" || return 0
+  out "tip=$r"; out stale=0; out ok=1; say "$(( (t1 - t0) / 3600 )) h of main nearer, at $r, main of $(date -u -d "@$t1" +%FT%TZ), $(( ($(date +%s) - t1) / 60 )) min old: given out, the next run goes on from there"
+}
+
+# the packs of the refreshes in one (each adds a pack; ws_cache_fetch.sh refuses a clone of more than 30). The FOLD_KEEP
+# biggest stay, and are named to Git with a "^": it leaves their objects out of the new pack, and reads no tree of their
+# commits. Without that --stdin-packs reads every tree of main's whole history, however few packs it folds: over 900 s at
+# 214,000 commits, so no run gave a clone out from 27 Dec 18:51Z. A clone whose fold failed is still given out up to 26
+# packs: a lane adds its own and refuses over 30. One small pack alone is not folded: there would be as many packs after it
 fold() {
-  local small n f
-  small=$(find "$P" -maxdepth 1 -name '*.pack' -printf '%s %f\n' | sort -nr | sed 1d | cut -d' ' -f2)
-  n=$(GT=900 g pack-objects -q --stdin-packs --window-memory=256m "$P/pack" <<< "$small") && [[ $n =~ ^[0-9a-f]{40}$ && -s $P/pack-$n.idx ]] || return 1
+  local small n f all
+  all=$(find "$P" -maxdepth 1 -name '*.pack' -printf '%s %f\n' | sort -nr | cut -d' ' -f2)
+  small=$(sed "1,${FOLD_KEEP:-14}d" <<< "$all"); (( $(grep -c . <<< "$small") > 1 )) || { say "nothing to fold"; return 0; }
+  n=$({ echo "$small"; sed "${FOLD_KEEP:-14}q" <<< "$all" | sed 's/^/^/'; } | GT=900 g pack-objects -q --stdin-packs --window-memory=256m "$P/pack") && [[ $n =~ ^[0-9a-f]{40}$ && -s $P/pack-$n.idx ]] || return 1
   : > "$P/pack-$n.promisor"   # (what a blob-less clone's pack lacks is GitHub's to give)
   while read -r f; do
     f=${f%.pack}; [[ $f =~ ^pack-[0-9a-f]{40}$ && $f != "pack-$n" ]] || continue
@@ -180,12 +201,12 @@ check() {
   local n r; WHY=""
   [[ ${TIP:-} =~ ^[0-9a-f]{40}$ ]] || { echo "::error title=main-clone::no tip to check against"; return 1; }
   find "$P" -maxdepth 1 -name 'tmp_*' -delete 2> /dev/null   # (what a fetch cut off leaves: up to a whole pack)
-  n=$(npacks); (( n <= ${FOLD_OVER:-12} )) || fold || say "the packs could not be folded"
+  n=$(npacks); (( n <= ${FOLD_OVER:-12} )) || fold || { find "$P" -maxdepth 1 -name 'tmp_*' -delete 2> /dev/null; say "the packs could not be folded"; }
   intact || { echo "::error title=main-clone::not given out: $WHY"; return 1; }
   for r in refs/heads/main "$REF"; do
     GT=120 g merge-base --is-ancestor "$TIP" "$r" 2> /dev/null || { echo "::error title=main-clone::not given out: $r does not hold $TIP, where main was before the fetch"; return 1; }
   done
-  n=$(npacks); (( n <= 20 )) || { echo "::error title=main-clone::not given out: $n packs"; return 1; }
+  n=$(npacks); (( n <= 26 )) || { echo "::error title=main-clone::not given out: $n packs"; return 1; }
   say "whole, main at $(g rev-parse refs/heads/main), $n packs, $(du -sb "$WS/.git" | cut -f1) bytes"; out ok=1
 }
 
@@ -244,4 +265,44 @@ day() {
   out "key=oma-ws-v1-$today"; say "a save of the day is due: $size bytes at most, caches dropped for it: $n"
 }
 
-case ${1:-} in take|pause|goal|steps|check|drop|day) "$1" ;; clean) left; rm -rf -- "${WS:?}" ;; tar) tar_ ;; *) echo "usage: main_clone.sh take|clean|pause|goal|steps|check|tar|drop|day" >&2; exit 2 ;; esac
+# alarm_post <message>: one message on ALERT_WEBHOOK, read from the environment only (never on a command line, never
+# printed: only the answer's status or the error's kind is)
+alarm_post() {
+  [[ -n ${ALERT_WEBHOOK:-} ]] || return 0
+  timeout -k 5 25 python3 -I -c '
+import json, os, sys, urllib.request
+body = json.dumps({"content": "Left to Solve: " + sys.argv[1] + " (" + sys.argv[2] + ")", "allowed_mentions": {"parse": []}}).encode()
+try:
+    request = urllib.request.Request(os.environ["ALERT_WEBHOOK"].strip(), data=body, method="POST",
+                                     headers={"Content-Type": "application/json", "User-Agent": "main-clone-alarm"})
+    with urllib.request.urlopen(request, timeout=15) as answer:
+        print("main'"'"'s clone: alert webhook: HTTP %d" % answer.status)
+except Exception as error:
+    print("main'"'"'s clone: alert webhook: not sent (%s)" % type(error).__name__)
+' "$1" "${GITHUB_SERVER_URL:-https://github.com}/$REPO/actions/runs/${RUN_ID:-}" || say "alert webhook: not sent"
+}
+# (25 Dec 10:06Z to 26 Dec 04:14Z: 32 runs failed in a row, unseen, and the batch jobs started from a main 15-19 h old)
+alarm() {
+  local why=() prev line run made age
+  [[ ${JOB:-} != success ]] || return 0
+  prev=$(timeout -k 10 "$(cap 60)" gh api "repos/$REPO/actions/workflows/main-clone.yml/runs?branch=main&status=completed&per_page=100" --jq \
+    '[.workflow_runs[] | select(.id != ('"${RUN_ID:-0}"' | tonumber) and .conclusion != "cancelled" and .conclusion != "skipped")][0].conclusion // ""') || prev=""
+  [[ $prev == success || -z $prev ]] || why+=("this run and the one before it failed")
+  made=""
+  while read -r line; do
+    run=${line##* }
+    if ours "$run" done; then made=$(cut -d' ' -f3 <<< "$line"); break; fi
+  done < <(list | head -n 5)
+  if [[ $made =~ ^[0-9]+$ ]]; then
+    age=$(( ($(date +%s) - made) / 60 )); (( age <= ${ALARM_HOURS:-3} * 60 )) || why+=("the newest clone given out is $(( age / 60 )) h $(( age % 60 )) min old")
+  else
+    why+=("no clone given out by a successful run is listed")
+  fi
+  (( ${#why[@]} )) || { say "this run failed; the run before it did not, and the newest clone is recent: no alarm"; return 0; }
+  local msg="main-clone: $(IFS=';'; echo "${why[*]}" | sed 's/;/; /g'); the batch jobs start from an old main until it is given out again"
+  echo "::error title=main-clone alarm::$msg"
+  [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+  alarm_post "$msg"
+  return 0
+}
+case ${1:-} in take|pause|goal|steps|nearer|check|drop|day|alarm) "$1" ;; clean) left; rm -rf -- "${WS:?}" ;; tar) tar_ ;; *) echo "usage: main_clone.sh take|clean|pause|goal|steps|nearer|check|tar|drop|day|alarm" >&2; exit 2 ;; esac
