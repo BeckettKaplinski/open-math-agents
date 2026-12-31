@@ -1,13 +1,9 @@
 import OMAStatements.S_mo_381382
-
-open OMA.S_mo_381382
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_381382.main := by
   intro t s ht
-  dsimp only
-  have ha : (1 + t ^ 2) ≠ 0 := by positivity
-  have hb : (1 + t) ≠ 0 := by positivity
-  refine ⟨?_, ?_, ?_⟩
-  · field_simp [ha]
-  · field_simp [hb] <;> ring
-  · field_simp [ha, hb] <;> ring
+  simp only
+  have h1 : (1+t^2) ≠ 0 := by positivity
+  have h2 : (1+t)^2 ≠ 0 := by positivity
+  refine ⟨by field_simp, by field_simp; ring, by ring⟩
