@@ -1,373 +1,387 @@
 import OMAStatements.S_oeis_a357314_c2
+import Mathlib
 
-/-!
-# A357314 的位数与逐位拼接
+namespace OMA_Helpers
+open OMA.S_oeis_a357314_c2
 
-周期与位数部分沿用 Left to Solve 的 proofs/oeis-a357314.lean
-（Apache-2.0，Copyright 2026 Guillaume Baud and the Left to Solve contributors）。
-本版增加对回文扩张的前缀分析，证明完整的数字串等于 A305393。
--/
+abbrev B (n : ℕ) : List ℕ := a305393Block n
 
-namespace OMA.S_oeis_a357314_c2.Proof
-open List
+def Q : ℕ → List ℕ
+  | 0 => []
+  | n + 1 => a305393Block n ++ Q n
 
-private def Period (w : List ℕ) (h : ℕ) := w.drop h=w.take (w.length-h)
+lemma B_rec (n : ℕ) : B (n+3) = B (n+2) ++ (B (n+1) ++ B n) := by
+  simp [B, a305393Block, triWord]
 
-private theorem period_iff {w : List ℕ} {h : ℕ} : Period w h ↔ w.HasPeriod h := by
-  constructor
-  · intro he
-    have hd : w.drop h <+: w := (List.prefix_iff_eq_take).2 (by simpa [Period] using he)
-    unfold List.HasPeriod
-    have := (List.prefix_append_right_inj (w.take h)).2 hd
-    simpa using this
-  · intro hp
-    simpa [Period] using (List.prefix_iff_eq_take.1 (hp.drop_prefix h))
+lemma Q_succ (n : ℕ) : Q (n+1) = B n ++ Q n := rfl
 
-/-- The digits appended to a word by a palindromic extension of length at
-most that of the word are forced by its prefix. -/
-private theorem extension {w v : List ℕ} (hw : w.reverse=w) (hl : v.length ≤ w.length) :
-    (w++v).reverse=w++v ↔ v=(w.take v.length).reverse ∧ Period w v.length := by
-  have hvlen : (w.take v.length).length=v.length := by simp [hl]
-  have hrev : (w.take v.length).reverse=w.drop (w.length-v.length) := by rw [List.reverse_take,hw]
-  have hmid : (w.drop v.length).reverse=w.take (w.length-v.length) := by rw [List.reverse_drop,hw]
-  constructor
-  · intro hh
-    have hh' : v.reverse++w=w++v := by simpa [hw] using hh
-    have htake := congrArg (List.take v.length) hh'
-    have hv : v.reverse=w.take v.length := by
-      simpa [List.take_append_of_le_length,hl] using htake
-    have hrest := congrArg (List.drop v.length) hh'
-    have hper : w.drop v.length <+: w := by
-      refine ⟨v,?_⟩
-      simpa [List.drop_append_of_le_length,hl] using hrest.symm
-    exact ⟨by rw [← hv,List.reverse_reverse],by simpa [Period] using List.prefix_iff_eq_take.1 hper⟩
-  · rintro ⟨hv,hp⟩
-    have hm : (w.drop v.length).reverse=w.drop v.length := hmid.trans hp.symm
-    have hw' : w++v = w.take v.length ++ w.drop v.length ++ (w.take v.length).reverse := by
-      rw [List.take_append_drop,← hv]
-    rw [hw']
-    simp only [List.reverse_append,List.reverse_reverse,hm,List.append_assoc]
+lemma Q3 (n : ℕ) : Q (n+3) = B (n+3) ++ Q n := by
+  rw [B_rec, Q_succ, Q_succ, Q_succ]; simp
 
-private def cont (w : List ℕ) (h : ℕ) := Nat.ofDigits 10 (w.take h)
-
-private theorem digits_cont {w : List ℕ} (hw : ∀ x ∈ w, 0 < x ∧ x < 10) (h : ℕ) :
-    dstr (cont w h)=(w.take h).reverse := by
-  unfold dstr cont
-  rw [Nat.digits_ofDigits 10 (by decide) _ (fun x hx => (hw x (List.mem_of_mem_take hx)).2)]
-  intro hne
-  exact (hw _ (List.mem_of_mem_take (List.getLast_mem hne))).1.ne'
-
-private theorem len_cont {w : List ℕ} (hw : ∀ x ∈ w, 0 < x ∧ x < 10) {h : ℕ} (hle : h ≤ w.length) :
-    (dstr (cont w h)).length=h := by rw [digits_cont hw,List.length_reverse,List.length_take,min_eq_left hle]
-
-private theorem dstr_inj {x y : ℕ} (h : dstr x=dstr y) : x=y := by
-  have hh := congrArg List.reverse h
-  simp [dstr] at hh
-  exact hh
-
-private theorem len_mono {x y : ℕ} (h : x ≤ y) : (dstr x).length ≤ (dstr y).length := by
-  simpa [dstr] using Nat.le_length_digits_le 10 x y h
-
-private theorem lt_of_len {x y : ℕ} (h : (dstr x).length < (dstr y).length) : x < y :=
-  lt_of_not_ge (fun hh => h.not_ge (len_mono hh))
-
-/-- The three smallest strictly positive periods of the current cumulative palindrome. -/
-private structure Front (l : List ℕ) (d e f : ℕ) : Prop where
-  pal : (concat l).reverse=concat l
-  valid : ∀ x ∈ concat l, 0 < x ∧ x < 10
-  last : dstr (l.getLastD 0)=((concat l).take d).reverse
-  ld : 0 < d
-  de : d < e
-  ef : e < f
-  fs : f ≤ (concat l).length
-  short : f < 2*d
-  periods : ∀ p, 0 < p → p ≤ f → (Period (concat l) p ↔ p=d ∨ p=e ∨ p=f)
-
-private theorem concat_snoc (l : List ℕ) (v : ℕ) : concat (l++[v])=concat l++dstr v := by
-  simp [concat]
-
-private theorem admissible_cont {l : List ℕ} {d e f : ℕ} (st : Front l d e f)
-    {h : ℕ} (hd : d < h) (hf : h ≤ f) (hp : Period (concat l) h) :
-    Admissible l (cont (concat l) h) := by
-  let w := concat l
-  have hds : d ≤ w.length := st.de.le.trans (st.ef.le.trans st.fs)
-  have hhs : h ≤ w.length := hf.trans st.fs
-  have hl : (dstr (cont w h)).length=h := len_cont st.valid hhs
-  constructor
-  · apply lt_of_len
-    rw [st.last,hl]
-    rw [List.length_reverse,List.length_take,min_eq_left hds]; exact hd
-  · rw [concat_snoc]
-    apply (extension st.pal (v:=dstr (cont w h)) (hl.le.trans hhs)).2
-    rw [hl]
-    exact ⟨digits_cont st.valid h,hp⟩
-
-private theorem second_cont {l : List ℕ} {d e f : ℕ} (st : Front l d e f) :
-    Nat.nth (Admissible l) 1 = cont (concat l) f := by
-  classical
-  let w := concat l
-  let b := cont w e
-  let c := cont w f
-  have ld := st.ld
-  have de := st.de
-  have ef := st.ef
-  have hs := st.fs
-  have hd : d ≤ w.length := de.le.trans (ef.le.trans hs)
-  have he : e ≤ w.length := ef.le.trans hs
-  have hlen (h : ℕ) (hh : h ≤ w.length) : (dstr (cont w h)).length=h := len_cont st.valid hh
-  have hlast : (dstr (l.getLastD 0)).length=d := by rw [st.last,List.length_reverse,List.length_take,min_eq_left hd]
-  have hb : Admissible l b := admissible_cont st de ef.le ((st.periods _ (by omega) ef.le).2 (by simp))
-  have hc : Admissible l c := admissible_cont st (by omega) le_rfl ((st.periods _ (by omega) le_rfl).2 (by simp))
-  have hbc : b< c := lt_of_len (by change (dstr (cont w e)).length < (dstr (cont w f)).length; rwa [hlen e he,hlen f hs])
-  have hfilter : ((Finset.range c).filter (Admissible l))={b} := by
-    ext x
-    simp only [Finset.mem_filter,Finset.mem_range,Finset.mem_singleton]
-    constructor
-    · rintro ⟨hxc,hx⟩
-      let p := (dstr x).length
-      have hpL : d ≤ p := hlast ▸ len_mono hx.1.le
-      have hpU : p ≤ f := (len_mono hxc.le).trans_eq (hlen f hs)
-      have hh := hx.2
-      rw [concat_snoc] at hh
-      obtain ⟨hword,hper⟩ := (extension st.pal (hpU.trans hs)).1 hh
-      rcases (st.periods p (by omega) hpU).1 hper with h|h|h
-      · have hxlast : x=l.getLastD 0 := dstr_inj (hword.trans (by change (w.take p).reverse=_; rw [h,st.last]))
-        exact False.elim (hx.1.ne hxlast.symm)
-      · apply dstr_inj
-        exact hword.trans (by change (w.take p).reverse=_; rw [h]; exact (digits_cont st.valid e).symm)
-      · have hxc' : x=c := dstr_inj (hword.trans (by change (w.take p).reverse=_; rw [h]; exact (digits_cont st.valid f).symm))
-        exact False.elim (hxc.ne hxc')
-    · rintro rfl; exact ⟨hbc,hb⟩
-  have hcount : Nat.count (Admissible l) c=1 := by rw [Nat.count_eq_card_filter_range,hfilter]; simp
-  rw [← hcount]
-  exact Nat.nth_count hc
-
-/-- The new palindrome has period f. A shorter period p would force a
-period gcd(p,f) of the old word. This contradicts f < 2d, since that gcd
-is a proper divisor of f and d is the old word's least period. -/
-private theorem front_step {l : List ℕ} {d e f : ℕ} (st : Front l d e f) :
-    Front (l++[cont (concat l) f]) f (f+d) (f+e) := by
-  let w := concat l
-  let v := dstr (cont w f)
-  let w' := w++v
-  have hd := st.ld
-  have de := st.de
-  have ef := st.ef
-  have fs : f ≤ w.length := st.fs
-  have hshort := st.short
-  have hfpos : 0 < f := by omega
-  have hv : v=(w.take f).reverse := digits_cont st.valid f
-  have hlen : v.length=f := by simp [hv,fs]
-  have hnewlen : w'.length=w.length+f := by simp [w',hlen]
-  have hpal : w'.reverse=w' := by
-    apply (extension st.pal (hlen ▸ fs)).2
-    rw [hlen]
-    exact ⟨hv,(st.periods f hfpos le_rfl).2 (by simp)⟩
-  have hother : w'=w.take f++w := by
-    calc
-      _ = w'.reverse := hpal.symm
-      _ = _ := by simp [w',hv,show w.reverse=w from st.pal]
-  have hshift (h : ℕ) : Period w' (f+h) ↔ Period w h := by
-    have hle : w'.length-(f+h) ≤ w.length := by omega
-    unfold Period
-    rw [show w'.drop (f+h)=w.drop h by
-      rw [hother]
-      have hlen' : (w.take f).length=f := by simp [fs]
-      simpa only [hlen'] using List.drop_length_add_append (l₁:=w.take f) (l₂:=w) h]
-    rw [show w'.take (w'.length-(f+h))=w.take (w.length-h) by
-      change (w++v).take (w'.length-(f+h))=_
-      rw [List.take_append_of_le_length hle]
-      congr 1; omega]
-  have hper : Period w' f := by
-    simpa using (hshift 0).2 (by simp [Period])
-  have minper (p : ℕ) (hp : 0 < p) (hlt : p < f) (h : Period w' p) : False := by
-    let g := p.gcd f
-    have hgp : g ∣ p := Nat.gcd_dvd_left _ _
-    have hgf : g ∣ f := Nat.gcd_dvd_right _ _
-    have hgpos : 0 < g := Nat.gcd_pos_of_pos_left _ hp
-    have hgp' : g ≤ p := Nat.le_of_dvd hp hgp
-    have hg2 : 2*g ≤ f := by
-      obtain ⟨b,hb⟩ := hgf
-      have hh : 2 ≤ b := by
-        by_contra! hlt'
-        interval_cases b <;> simp only [Nat.mul_zero,Nat.mul_one] at hb <;> omega
-      nlinarith only [hb,Nat.mul_le_mul_left g hh]
-    have hgw' := (period_iff.1 h).gcd (period_iff.1 hper) (by omega)
-    have hwhole : (([]:List ℕ)++w++v).HasPeriod g := by simpa [w'] using hgw'
-    have hgw : Period w g := period_iff.2 hwhole.factor
-    rcases (st.periods g hgpos (by omega)).1 hgw with he|he|he <;> omega
-  have hconcat : concat (l++[cont w f])=w' := concat_snoc _ _
-  constructor
-  · rwa [hconcat]
-  · rw [hconcat]
-    intro x hx
-    rcases List.mem_append.1 hx with hx|hx
-    · exact st.valid x hx
-    · rw [hv,List.mem_reverse] at hx
-      exact st.valid x (List.mem_of_mem_take hx)
-  · rw [hconcat,List.getLastD_concat]
-    change v=((w++v).take f).reverse
-    rwa [List.take_append_of_le_length fs]
-  · omega
-  · omega
-  · omega
-  · rw [hconcat,hnewlen]; omega
-  · omega
-  · rw [hconcat]
-    intro p hp hle
-    by_cases hlt : p< f
-    · constructor
-      · exact fun h => (minper p hp hlt h).elim
-      · rintro (hh|hh|hh) <;> omega
-    · obtain ⟨h,rfl⟩ := Nat.exists_eq_add_of_le (by omega : f ≤ p)
-      rw [hshift]
-      by_cases hz : h=0
-      · simp [hz,Period]
-      · have hh := st.periods h (by omega) (by omega)
-        rw [hh]
-        omega
-
-private theorem initial_second : Nat.nth (Admissible [1]) 1=21 := by
-  let P (n : ℕ) := 1 < n ∧ (concat ([1]++[n])).reverse=concat ([1]++[n])
-  change Nat.nth P 1=21
-  have h : Nat.count P 21=1 := by decide +kernel
-  rw [← h]
-  exact Nat.nth_count (by decide +kernel : P 21)
-
-private theorem initial_third : Nat.nth (Admissible [1,21]) 1=1121 := by
-  let P (n : ℕ) := 21 < n ∧ (concat ([1,21]++[n])).reverse=concat ([1,21]++[n])
-  change Nat.nth P 1=1121
-  have h : Nat.count P 1121=1 := by decide +kernel
-  rw [← h]
-  exact Nat.nth_count (by decide +kernel : P 1121)
-
-private theorem terms_two : terms 2=[1,21,1121] := by simp [terms,initial_second,initial_third]
-
-private theorem base_front : Front (terms 2) 4 6 7 := by
-  rw [terms_two]
-  constructor
-  · decide
-  · change ∀ x ∈ [1,2,1,1,1,2,1], _
-    simp
-  · decide
-  · decide
-  · decide
-  · decide
-  · decide
-  · decide
-  · intro p hp hf
-    interval_cases p <;> unfold Period <;> decide
-
-private theorem all_front (m : ℕ) : Front (terms (m+2)) (trib (m+5))
-    (trib (m+5)+trib (m+4)) (trib (m+6)) := by
-  induction m with
-  | zero => exact base_front
-  | succ m ih =>
-    obtain he := second_cont ih
-    have hs := front_step ih
-    rw [← he] at hs
-    change Front _ _ _ (trib (m+7))
-    rw [show trib (m+7)=trib (m+6)+(trib (m+5)+trib (m+4)) by
-      exact (show trib (m+7)=trib (m+6)+trib (m+5)+trib (m+4) from rfl).trans (Nat.add_assoc ..)]
-    exact hs
-
-theorem tribonacci_lengths (n : ℕ) (hn : 1 ≤ n) :
-    (Nat.digits 10 (a n)).length=trib (n+2) := by
-  match n with
-  | 0 => omega
-  | 1 => decide +kernel
-  | 2 =>
-    simp only [a,terms,initial_second]
-    decide +kernel
-  | m+3 =>
-    have hs := all_front m
-    have h := congrArg List.length hs.last
-    simp only [dstr,List.length_reverse,List.length_take] at h
-    have hle := hs.de.le.trans (hs.ef.le.trans hs.fs)
-    simpa [a,Nat.add_sub_cancel,min_eq_left hle] using h
-
-/-- 对有限词作逐字母编码保留拼接。 -/
-private theorem block_step (n : ℕ) :
-    a305393Block (n + 3) =
-      a305393Block (n + 2) ++ a305393Block (n + 1) ++ a305393Block n := by
-  unfold a305393Block
-  rw [triWord, List.map_append, List.map_append]
-
-private theorem block_size : ∀ n : ℕ,
-    (a305393Block n).length = trib (n + 3) ∧ n < (a305393Block n).length
+lemma Q_pre : ∀ n, Q n <+: Q (n+1)
   | 0 => by decide
   | 1 => by decide
   | 2 => by decide
   | n + 3 => by
-    rw [block_step, List.length_append, List.length_append]
-    constructor
-    · rw [(block_size (n + 2)).1, (block_size (n + 1)).1, (block_size n).1]
-      rfl
-    · have h₂ := (block_size (n + 2)).2
-      have h₁ := (block_size (n + 1)).2
+    rw [Q_succ (n+3)]
+    conv_lhs => rw [Q3]
+    exact (List.prefix_append_right_inj _).2
+      ((Q_pre n).trans ((Q_pre (n+1)).trans (Q_pre (n+2))))
+
+lemma Q_mono {m n : ℕ} (h : m ≤ n) : Q m <+: Q n := by
+  induction h with
+  | refl => exact List.prefix_rfl
+  | step _ ih => exact ih.trans (Q_pre _)
+
+def q (n : ℕ) : ℕ := (Q n).length
+def s (n : ℕ) : ℕ := (B n).length
+def W (i : ℕ) : ℕ := (Q (i+1)).getD i 0
+
+lemma s_rec (n : ℕ) : s (n+3) = s (n+2) + s (n+1) + s n := by
+  unfold s; rw [B_rec]; simp; omega
+
+lemma s_ge : ∀ n, n + 1 ≤ s n
+  | 0 => by decide
+  | 1 => by decide
+  | 2 => by decide
+  | n + 3 => by
+    have := s_ge n
+    have := s_ge (n+1)
+    have := s_ge (n+2)
+    rw [s_rec]; omega
+
+lemma q_succ (n : ℕ) : q (n+1) = s n + q n := by
+  unfold q s; rw [Q_succ]; simp
+
+lemma q3 (n : ℕ) : q (n+3) = s (n+3) + q n := by
+  unfold q s; rw [Q3]; simp
+
+lemma q_ge (n : ℕ) : n ≤ q n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [q_succ]; have := s_ge n; omega
+
+lemma q_mono {m n : ℕ} (h : m ≤ n) : q m ≤ q n := (Q_mono h).length_le
+
+lemma pre_get {X Y : List ℕ} (h : X <+: Y) {i : ℕ} (hi : i < X.length) : X[i]? = Y[i]? := by
+  obtain ⟨t, rfl⟩ := h
+  rw [List.getElem?_append_left hi]
+
+lemma Qget {n i : ℕ} (hi : i < q n) : (Q n)[i]? = some (W i) := by
+  have h2 : i < q (i+1) := by have := q_ge (i+1); omega
+  have e : (Q (i+1))[i]? = some (W i) := by
+    unfold W q at *
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2]; rfl
+  rw [← e]
+  rcases le_total n (i+1) with h | h
+  · exact pre_get (Q_mono h) hi
+  · exact (pre_get (Q_mono h) h2).symm
+
+lemma per {n i : ℕ} (hi : i < q n) : W (i + s n) = W i := by
+  have h1 : i + s n < q (n+1) := by rw [q_succ]; omega
+  have e1 := Qget h1
+  have e2 := Qget hi
+  rw [Q_succ, List.getElem?_append_right (by unfold s; omega)] at e1
+  have : i + s n - (B n).length = i := by unfold s; omega
+  rw [this, e2] at e1
+  exact (Option.some.inj e1).symm
+
+def PP (L : ℕ) : Prop := ∀ i < L, W i = W (L - 1 - i)
+
+lemma PPq : ∀ n, PP (q n) := by
+  intro n
+  induction n with
+  | zero => unfold PP; decide
+  | succ n ih =>
+    match n, ih with
+    | 0, _ => unfold PP; decide
+    | 1, _ => unfold PP; decide
+    | 2, _ => unfold PP; decide
+    | k+3, ih =>
+      have h3 := q3 k
+      have hs := q_succ (k+3)
+      have key : ∀ i < q (k+3), W i = W (q (k+3+1) - 1 - i) := by
+        intro i hi
+        rw [ih i hi]
+        have : q (k+3+1) - 1 - i = (q (k+3) - 1 - i) + s (k+3) := by omega
+        rw [this, per (by omega)]
+      intro i hi
+      by_cases h : i < q (k+3)
+      · exact key i h
+      · have := key (q (k+3+1) - 1 - i) (by omega)
+        rw [this]; congr 1; omega
+
+lemma two : ∀ n, (n % 3 = 0 → W (q n) = 1 ∧ W (q n + 1) = 2) ∧
+    (n % 3 = 1 → W (q n) = 2 ∧ W (q n + 1) = 1) ∧
+    (n % 3 = 2 → W (q n) = 1 ∧ W (q n + 1) = 1)
+  | 0 => by decide
+  | 1 => by decide
+  | 2 => by decide
+  | n + 3 => by
+    have h := two n
+    have h3 := q3 n
+    have hs := s_ge (n+3)
+    have e1 : W (q (n+3)) = W (q n) := by
+      rw [← per (n := n+3) (i := q n) (by omega)]; congr 1; omega
+    have e2 : W (q (n+3) + 1) = W (q n + 1) := by
+      rw [← per (n := n+3) (i := q n + 1) (by omega)]; congr 1; omega
+    rw [e1, e2, Nat.add_mod_right]; exact h
+
+lemma cls_base : ∀ L ≤ 7, PP L → L = q 0 ∨ L = q 1 ∨ L = q 2 ∨ L = q 3 := by
+  unfold PP; decide
+
+lemma cls : ∀ n L, L ≤ q (n+3) → PP L → ∃ j ≤ n+3, L = q j := by
+  intro n
+  induction n with
+  | zero =>
+    intro L hL hP
+    rcases cls_base L hL hP with h | h | h | h
+    · exact ⟨0, by omega, h⟩
+    · exact ⟨1, by omega, h⟩
+    · exact ⟨2, by omega, h⟩
+    · exact ⟨3, by omega, h⟩
+  | succ k ih =>
+    intro L hL hP
+    by_cases h1 : L ≤ q (k+3)
+    · obtain ⟨j, hj, e⟩ := ih L h1 hP
+      exact ⟨j, by omega, e⟩
+    by_cases h2 : L = q (k+1+3)
+    · exact ⟨_, le_rfl, h2⟩
+    exfalso
+    have hq : q (k+1+3) = s (k+3) + q (k+3) := q_succ (k+3)
+    have h3 := q3 k
+    have hpq := PPq (k+3)
+    have hP' : PP (2 * q (k+3) - L) := by
+      intro i hi
+      rw [hpq i (by omega), hP _ (by omega), hpq _ (by omega)]
+      congr 1; omega
+    obtain ⟨j, hj, e⟩ := ih _ (by omega) hP'
+    have hjn : j ≠ k+3 := by rintro rfl; omega
+    by_cases h4 : L = q (k+3) + 1
+    · have := q_mono (show j ≤ k+2 by omega)
+      have h5 : q (k+3) = s (k+2) + q (k+2) := q_succ (k+2)
+      have := s_ge (k+2)
       omega
+    have e1 : W (q (k+3)) = W (q j) := by
+      rw [hP _ (by omega), hpq _ (by omega)]; congr 1; omega
+    have e2 : W (q (k+3) + 1) = W (q j + 1) := by
+      rw [hP _ (by omega), hpq _ (by omega)]; congr 1; omega
+    have t1 := two (k+3)
+    have t2 := two j
+    rw [e1, e2] at t1
+    have hm : j % 3 = (k+3) % 3 := by omega
+    have := q_mono (show j ≤ k by omega)
+    omega
 
-private theorem block_nested (i n : ℕ) (hin : i ≤ n) :
-    a305393Block i <+: a305393Block n := by
-  have step (k : ℕ) : a305393Block k <+: a305393Block (k + 1) := by
-    match k with
-    | 0 => exact ⟨[2], by decide⟩
-    | 1 => exact ⟨[1, 1], by decide⟩
-    | j + 2 =>
-      refine ⟨a305393Block (j + 1) ++ a305393Block j, ?_⟩
-      rw [block_step j, List.append_assoc]
-  induction hin with
-  | refl => exact ⟨[], by simp⟩
-  | step h ih => exact ih.trans (step _)
+lemma Qpal (n : ℕ) : (Q n).reverse = Q n := by
+  apply List.ext_getElem?
+  intro i
+  by_cases hi : i < q n
+  · rw [List.getElem?_reverse hi, Qget hi]
+    have := Qget (n := n) (i := q n - 1 - i) (by omega)
+    unfold q at this
+    rw [this, PPq n i hi]; rfl
+  · rw [List.getElem?_eq_none (by simp; unfold q at hi; omega),
+      List.getElem?_eq_none (by unfold q at hi; omega)]
 
-/-- 把新回文反转后，追加的数字串变到了左边，恰为旧回文的长 f 前缀。 -/
-private theorem expand (m : ℕ) :
-    concat (terms (m + 3)) =
-      (concat (terms (m + 2))).take (trib (m + 6)) ++ concat (terms (m + 2)) := by
-  have st := all_front m
-  rw [terms, second_cont st, ← (front_step st).pal, concat_snoc,
-    List.reverse_append, digits_cont st.valid, List.reverse_reverse, st.pal]
+lemma PP_of {n L : ℕ} (hL : L ≤ q n) (h : ((Q n).take L).reverse = (Q n).take L) : PP L := by
+  intro i hi
+  have hl : ((Q n).take L).length = L := by simp; exact hL
+  have g : ∀ j < L, ((Q n).take L)[j]? = some (W j) := by
+    intro j hj
+    rw [List.getElem?_take_of_lt hj, Qget (by omega)]
+  have h1 := g i hi
+  rw [← h, List.getElem?_reverse (by omega), hl, g _ (by omega)] at h1
+  exact (Option.some.inj h1).symm
 
-/-- 若旧回文以 B(m+3) 开头，新回文就以 B(m+3) B(m+2) B(m+1) 开头。
-这里 B 是 A305393 的有限词，后两块已经包含在旧回文的开头。 -/
-private theorem long_prefix (m : ℕ) :
-    a305393Block (m + 3) <+: concat (terms (m + 2)) := by
+lemma Bdig (n : ℕ) : ∀ x ∈ B n, x = 1 ∨ x = 2 := by
+  intro x hx
+  simp only [B, a305393Block, List.mem_map] at hx
+  obtain ⟨y, _, rfl⟩ := hx
+  split_ifs <;> simp
+
+lemma dK {X : List ℕ} (h : ∀ x ∈ X, x = 1 ∨ x = 2) : Nat.digits 10 (Nat.ofDigits 10 X) = X := by
+  apply Nat.digits_ofDigits 10 (by norm_num)
+  · intro l hl; rcases h l hl with h | h <;> omega
+  · intro hne; rcases h _ (List.getLast_mem hne) with h | h <;> omega
+
+lemma lt_of_len {x y : ℕ} (h : (Nat.digits 10 x).length < (Nat.digits 10 y).length) : x < y := by
+  by_contra hc
+  have := Nat.le_length_digits_le 10 y x (by omega)
+  omega
+
+lemma nth_one {p : ℕ → Prop} {y0 z : ℕ} (hz : p z) (hy : p y0) (hlt : y0 < z)
+    (hu : ∀ y < z, p y → y = y0) : Nat.nth p 1 = z := by
+  classical
+  have hc : Nat.count p z = 1 := by
+    rw [Nat.count_eq_card_filter_range, Finset.card_eq_one]
+    refine ⟨y0, ?_⟩
+    ext y
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+    constructor
+    · rintro ⟨h1, h2⟩; exact hu y h1 h2
+    · rintro rfl; exact ⟨hlt, hy⟩
+  rw [← hc]; exact Nat.nth_count hz
+
+def Ad (m k : ℕ) : Prop := Nat.ofDigits 10 (B m) < k ∧
+  (Q (m+1) ++ (Nat.digits 10 k).reverse).reverse = Q (m+1) ++ (Nat.digits 10 k).reverse
+
+lemma Ad_of {m j : ℕ} {X : List ℕ} (hX : ∀ x ∈ X, x = 1 ∨ x = 2)
+    (e : Q (m+1) = X ++ Q j) (hl : s m < X.length) : Ad m (Nat.ofDigits 10 X) := by
+  constructor
+  · apply lt_of_len
+    rw [dK hX, dK (Bdig m)]; exact hl
+  · rw [dK hX, e]; simp [Qpal]
+
+lemma Ad_char {m k : ℕ} (h : Ad m k) (hl : (Nat.digits 10 k).length ≤ q (m+1)) :
+    Nat.digits 10 k = (Q (m+1)).take (Nat.digits 10 k).length ∧
+    PP (q (m+1) - (Nat.digits 10 k).length) := by
+  obtain ⟨_, h⟩ := h
+  generalize Nat.digits 10 k = D at *
+  rw [List.reverse_append, List.reverse_reverse, Qpal] at h
+  have h1 : D = (Q (m+1)).take D.length := by
+    have := congrArg (List.take D.length) h
+    rw [List.take_left, List.take_append_of_le_length hl] at this
+    exact this
+  refine ⟨h1, ?_⟩
+  have h2 : Q (m+1) = D ++ (Q (m+1)).drop D.length := by
+    conv_lhs => rw [← List.take_append_drop D.length (Q (m+1)), ← h1]
+  generalize hR : (Q (m+1)).drop D.length = R at h2
+  have h3 : Q (m+1) = R ++ D.reverse := by
+    have h' := h
+    conv_rhs at h' => rw [h2, List.append_assoc]
+    exact List.append_cancel_left h'
+  have h4 : Q (m+1) = R.reverse ++ D.reverse := by
+    rw [← Qpal, h2]; simp
+  have h5 : R.reverse = R := List.append_cancel_right (h4.symm.trans h3)
+  have hRl : R.length = q (m+1) - D.length := by rw [← hR]; simp [q]
+  apply PP_of (n := m+1) (by omega)
+  rw [← hRl]
+  have : (Q (m+1)).take R.length = R := by rw [h3]; simp
+  rw [this, h5]
+
+lemma nthAd : ∀ m, Nat.nth (Ad m) 1 = Nat.ofDigits 10 (B (m+1))
+  | 0 => by
+    apply nth_one (y0 := 11)
+    · unfold Ad; decide +kernel
+    · unfold Ad; decide +kernel
+    · decide +kernel
+    · unfold Ad; decide +kernel
+  | 1 => by
+    apply nth_one (y0 := 121)
+    · unfold Ad; decide +kernel
+    · unfold Ad; decide +kernel
+    · decide +kernel
+    · unfold Ad; decide +kernel
+  | m + 2 => by
+    have e0 : Q (m+2+1) = B (m+2) ++ Q (m+2) := rfl
+    have e1 : Q (m+2+1) = (B (m+2) ++ B (m+1)) ++ Q (m+1) := by
+      rw [Q_succ, Q_succ]; simp
+    have e2 : Q (m+2+1) = B (m+3) ++ Q m := Q3 m
+    have d1 : ∀ x ∈ B (m+2) ++ B (m+1), x = 1 ∨ x = 2 := by
+      intro x hx
+      rcases List.mem_append.1 hx with h | h
+      · exact Bdig _ x h
+      · exact Bdig _ x h
+    have l1 : (B (m+2) ++ B (m+1)).length = s (m+2) + s (m+1) := by simp [s]
+    have s0 := s_ge m
+    have s1 := s_ge (m+1)
+    have sr := s_rec m
+    have q0 : q (m+2+1) = s (m+2) + q (m+2) := q_succ _
+    have q1 : q (m+2) = s (m+1) + q (m+1) := q_succ _
+    have q2 : q (m+1) = s m + q m := q_succ _
+    apply nth_one (y0 := Nat.ofDigits 10 (B (m+2) ++ B (m+1)))
+    · exact Ad_of (Bdig _) e2 (by change _ < s (m+3); omega)
+    · exact Ad_of d1 e1 (by omega)
+    · apply lt_of_len
+      rw [dK d1, dK (Bdig _), l1]; change _ < s (m+3); omega
+    · intro y hy hA
+      have u1 := Nat.le_length_digits_le 10 _ _ hy.le
+      have u2 := Nat.le_length_digits_le 10 _ _ hA.1.le
+      rw [dK (Bdig _)] at u1 u2
+      change _ ≤ s (m+3) at u1
+      change s (m+2) ≤ _ at u2
+      obtain ⟨c1, c2⟩ := Ad_char hA (by omega)
+      have cc : ∃ j ≤ m+3, q (m+2+1) - (Nat.digits 10 y).length = q j :=
+        cls m _ (Nat.sub_le _ _) c2
+      obtain ⟨j, hj, e⟩ := cc
+      have fin : ∀ X : List ℕ, ∀ i, Q (m+2+1) = X ++ Q i →
+          (Nat.digits 10 y).length = X.length → y = Nat.ofDigits 10 X := by
+        intro X i hX hlen
+        rw [hlen, hX, List.take_left] at c1
+        rw [← c1, Nat.ofDigits_digits]
+      have j1 : j < m + 3 := by
+        by_contra hc
+        have hj' : j = m + 2 + 1 := by omega
+        rw [hj'] at e
+        have := s_ge (m+2)
+        omega
+      have j2 : m ≤ j := by
+        by_contra hc
+        have a1 := q_mono (show j + 1 ≤ m by omega)
+        have a2 := q_succ j
+        have a3 := s_ge j
+        omega
+      have hjj : j = m ∨ j = m+1 ∨ j = m+2 := by omega
+      rcases hjj with h | h | h
+      · rw [h] at e
+        exact absurd (fin _ _ e2 (by change _ = s (m+3); omega)) hy.ne
+      · rw [h] at e
+        exact fin _ _ e1 (by omega)
+      · rw [h] at e
+        exact absurd (fin _ _ e0 (by change _ = s (m+2); omega)) hA.1.ne'
+
+lemma inv (m : ℕ) : concat (terms m) = Q (m+1) ∧
+    (terms m).getLastD 0 = Nat.ofDigits 10 (B m) := by
   induction m with
   | zero =>
-    rw [terms_two]
-    exact ⟨[], by decide⟩
+    constructor
+    · change concat [1] = _
+      decide +kernel
+    · change [1].getLastD 0 = _
+      decide +kernel
   | succ m ih =>
-    have ht := (List.prefix_iff_eq_take.mp ih).symm
-    rw [(block_size (m + 3)).1] at ht
-    have hp : a305393Block (m + 2) ++ a305393Block (m + 1) <+: a305393Block (m + 3) :=
-      ⟨a305393Block m, (block_step m).symm⟩
-    rw [expand m, ht, block_step (m + 1), List.append_assoc]
-    exact (List.prefix_append_right_inj _).2 (hp.trans ih)
+    have hp : Admissible (terms m) = Ad m := by
+      funext k
+      unfold Admissible Ad
+      rw [ih.2, ← ih.1]
+      simp [concat, dstr]
+    have ht : terms (m+1) = terms m ++ [Nat.ofDigits 10 (B (m+1))] := by
+      rw [← nthAd m, ← hp]; rfl
+    rw [ht]
+    constructor
+    · have : concat (terms m ++ [Nat.ofDigits 10 (B (m+1))]) =
+          concat (terms m) ++ (B (m+1)).reverse := by
+        simp only [concat, dstr, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
+          List.append_nil]
+        rw [dK (Bdig _)]
+      rw [this, ih.1, ← Qpal (m+1+1), Q_succ (m+1), List.reverse_append, Qpal]
+    · simp
 
-private theorem common_prefix (i m : ℕ) (him : i ≤ m) :
-    a305393Block i <+: concat (terms m) := by
-  apply (block_nested i m him).trans
-  match m with
-  | 0 => exact ⟨[], by decide⟩
-  | 1 =>
-    rw [show terms 1 = [1, 21] by simp [terms, initial_second]]
-    exact ⟨[1], by decide⟩
-  | k + 2 => exact (block_nested _ _ (Nat.le_succ (k + 2))).trans (long_prefix k)
+lemma s_trib : ∀ n, s n = trib (n+3)
+  | 0 => by decide
+  | 1 => by decide
+  | 2 => by decide
+  | n + 3 => by
+    rw [s_rec, s_trib n, s_trib (n+1), s_trib (n+2)]; rfl
 
-private theorem digit_of_prefix {i : ℕ} {u v : List ℕ} (h : i < u.length) (hp : u <+: v) :
-    v[i]? = some u[i] := by
-  obtain ⟨t, rfl⟩ := hp
-  rw [List.getElem?_append_left h, List.getElem?_eq_getElem h]
+end OMA_Helpers
 
-theorem digit_identity (i : ℕ) : ∃ d : ℕ,
-    (∀ n : ℕ, i ≤ n → (a305393Block n)[i]? = some d) ∧
-    (∀ m : ℕ, i ≤ m → (concat (terms m))[i]? = some d) := by
-  have hi := (block_size i).2
-  exact ⟨(a305393Block i)[i], fun n h => digit_of_prefix hi (block_nested i n h),
-    fun m h => digit_of_prefix hi (common_prefix i m h)⟩
-
-end OMA.S_oeis_a357314_c2.Proof
-
-open OMA.S_oeis_a357314_c2.Proof in
-theorem OMA.solution : type_of% @OMA.S_oeis_a357314_c2.main :=
-  ⟨tribonacci_lengths, digit_identity⟩
+open OMA_Helpers in
+theorem OMA.solution : type_of% @OMA.S_oeis_a357314_c2.main := by
+  refine ⟨?_, ?_⟩
+  · intro n hn
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    unfold OMA.S_oeis_a357314_c2.a
+    rw [Nat.add_sub_cancel, (inv m).2, dK (Bdig m)]
+    exact s_trib m
+  · intro i
+    refine ⟨W i, ?_, ?_⟩
+    · intro n hn
+      have h1 := s_ge n
+      have h2 : i < q (n+1) := by rw [q_succ]; omega
+      rw [← Qget h2]
+      exact pre_get (List.prefix_append _ _) (by change i < s n; omega)
+    · intro m hm
+      rw [(inv m).1]
+      exact Qget (by have := q_ge (m+1); omega)
