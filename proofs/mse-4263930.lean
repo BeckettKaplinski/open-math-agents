@@ -1,41 +1,32 @@
 import OMAStatements.S_mse_4263930
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mse_4263930.main := by
   intro m t r ht hm
-  let A : ℤ := (2 : ℤ) ^ r
-  have hApos : 0 < A := by
-    dsimp [A]
-    exact pow_pos (by norm_num) r
-  by_cases h : A ≤ t
-  · have hmin : min A t = A := min_eq_left h
-    have hmax : max A t = t := max_eq_right h
-    have hm' : A < m ∧ m < t := by
-      simpa [A, hmin, hmax] using hm
-    have hAm : A < m := hm'.1
-    have hmt : m < t := hm'.2
-    have habs : |A - t| = t - A := by
-      rw [abs_of_nonpos (by linarith : A - t ≤ 0)]
-      ring
-    change m ^ 2 - A * t ≤ m * |A - t| - (m + min A t)
-    rw [hmin, habs]
-    have h1 : 0 ≤ m + A := by linarith
-    have h2 : m - t + 1 ≤ 0 := by omega
-    have hprod : (m + A) * (m - t + 1) ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos h1 h2
-    nlinarith [hprod]
-  · have htA : t < A := lt_of_not_ge h
-    have hmin : min A t = t := min_eq_right (le_of_lt htA)
-    have hmax : max A t = A := max_eq_left (le_of_lt htA)
-    have hm' : t < m ∧ m < A := by
-      simpa [A, hmin, hmax] using hm
-    have htm : t < m := hm'.1
-    have hmA : m < A := hm'.2
-    have habs : |A - t| = A - t := by
-      rw [abs_of_nonneg (by linarith : 0 ≤ A - t)]
-    change m ^ 2 - A * t ≤ m * |A - t| - (m + min A t)
-    rw [hmin, habs]
-    have h1 : 0 ≤ m + t := by linarith
-    have h2 : m - A + 1 ≤ 0 := by omega
-    have hprod : (m + t) * (m - A + 1) ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos h1 h2
-    nlinarith [hprod]
+  let a : ℤ := 2 ^ r
+  have ha : 0 < a := by dsimp [a]; positivity
+  rcases le_total a t with h | h
+  · have hlo : a < m := by
+      have hh := hm.1
+      simpa [a, min_eq_left h] using hh
+    have hhi : m < t := by
+      have hh := hm.2
+      simpa [a, max_eq_right h] using hh
+    have hgap : 0 ≤ t - m - 1 := by omega
+    have hsum : 0 ≤ m + a := by omega
+    have hprod := mul_nonneg hsum hgap
+    have hle : m ^ 2 - a * t ≤ m * (t - a) - (m + a) := by
+      nlinarith
+    simpa [a, min_eq_left h, abs_of_nonpos (sub_nonpos.mpr h)] using hle
+  · have hlo : t < m := by
+      have hh := hm.1
+      simpa [a, min_eq_right h] using hh
+    have hhi : m < a := by
+      have hh := hm.2
+      simpa [a, max_eq_left h] using hh
+    have hgap : 0 ≤ a - m - 1 := by omega
+    have hsum : 0 ≤ m + t := by omega
+    have hprod := mul_nonneg hsum hgap
+    have hle : m ^ 2 - a * t ≤ m * (a - t) - (m + t) := by
+      nlinarith
+    simpa [a, min_eq_right h, abs_of_nonneg (sub_nonneg.mpr h)] using hle
