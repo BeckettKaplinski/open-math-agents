@@ -1,64 +1,54 @@
-import OMAReductions.R_oeis_a304174_R1_H1_R1_H2_R1
-
--- Step oeis-a304174.R1.H1.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a304174.R1.H1.R1.H2.R1
 -- Credit: @thatoneguy006
 -- Source: https://lefttosolve.com/r/156514
--- The halving identity below follows half_succ in the imported reduction:
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/oeis-a304174.R1.lean
+import OMAReductions.R_oeis_a304174_R1_H1_R1_H2_R1
+
+-- Credit: @vavo
+
 open OMA.S_oeis_a304174
 
-private def check (row h k : ℕ) : Bool :=
-  decide (2^(h+1) * (3^32 * 993) ≤ 2^61 * (3^(k-h+1) * (12*row+3)))
-
--- Inspect the first hit only. Exhaustion is never a successful test.
-private def walk (row : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
+private def test (row : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _ => false
-  | fuel+1, x, h, k =>
-    if x = 1 then check row h k
-    else walk row fuel (T x) (h + if x % 2 = 0 then 1 else 0) (k+1)
+  | fuel+1, x, k, h =>
+    if x = 1 then decide (2^(h+1) * (3^32*993) ≤ 2^61 * (3^(k-h+1)*(12*row+3)))
+    else test row fuel (T x) (k+1) (if x%2=0 then h+1 else h)
 
-private theorem sound (row fuel x h k t : ℕ)
-    (hit : T^[t] x = 1) (first : ∀ i < t, T^[i] x ≠ 1)
-    (ok : walk row fuel x h k = true) :
-    check row (h + halvings x t) (k+t) = true := by
-  induction fuel generalizing x h k t with
-  | zero => simp [walk] at ok
+private lemma sound (row n t : ℕ) (ht : T^[t] n = 1)
+    (first : ∀ j < t, T^[j] n ≠ 1) (fuel k : ℕ) (le : k ≤ t)
+    (ok : test row fuel (T^[k] n) k (halvings n k) = true) :
+    2^(halvings n t+1) * (3^32*993) ≤ 2^61 * (3^(t-halvings n t+1)*(12*row+3)) := by
+  induction fuel generalizing k with
+  | zero => simp [test] at ok
   | succ fuel ih =>
-    cases t with
-    | zero =>
-      change x = 1 at hit
-      subst x
-      simpa [walk, halvings] using ok
-    | succ t =>
-      have hx : x ≠ 1 := first 0 (by omega)
-      rw [walk, if_neg hx] at ok
-      rw [Function.iterate_succ_apply] at hit
-      have next : ∀ i < t, T^[i] (T x) ≠ 1 := by
-        intro i hi
-        simpa only [Function.iterate_succ_apply] using first (i+1) (by omega)
-      have step : halvings x (t+1) =
-          halvings (T x) t + if x % 2 = 0 then 1 else 0 := by
-        simp only [halvings, Finset.card_filter, Finset.sum_range_succ',
-          Function.iterate_succ_apply, Function.iterate_zero_apply]
-        rfl
-      have r := ih _ _ _ _ hit next ok
-      rw [step, Nat.add_comm (halvings (T x) t), ← Nat.add_assoc,
-        show k + (t+1) = k+1+t by omega]
-      exact r
+    rw [test] at ok
+    by_cases hit : T^[k] n = 1
+    · have E : k = t := le.eq_or_lt.resolve_right fun lt => first k lt hit
+      subst k
+      rw [if_pos hit] at ok
+      exact of_decide_eq_true ok
+    · rw [if_neg hit] at ok
+      have lt : k < t := le.lt_of_ne fun e => hit (e.symm ▸ ht)
+      apply ih (k+1) lt
+      have he : halvings n (k+1) =
+          if T^[k] n % 2 = 0 then halvings n k + 1 else halvings n k := by
+        unfold halvings
+        rw [Finset.range_add_one, Finset.filter_insert]
+        split <;> simp
+      rw [he, Function.iterate_succ_apply']
+      exact ok
 
-set_option maxRecDepth 4096 in
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 8000000 in
-private theorem rows : ∀ i : Fin 300,
-    walk (i.val+301) 260 (18*(i.val+301)+5) 0 0 = true := by
+private theorem table : ∀ i : Fin 300,
+    let r := i.val + 301
+    test r 260 (18*r+5) 0 0 = true := by
   decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a304174_R1_H1_R1_H2_R1.H1 := by
-  intro row tail lo hi hit first
-  have cert := rows ⟨row-301, by omega⟩
-  dsimp only at cert
-  rw [Nat.sub_add_cancel (by omega : 301 ≤ row)] at cert
-  have h := sound row 260 _ 0 0 tail hit first cert
-  rw [Nat.zero_add, Nat.zero_add, check] at h
-  have bound := of_decide_eq_true h
-  rw [div_le_div_iff₀ (by positivity) (by positivity)]
-  exact_mod_cast bound
+  intro row t lo hi ht first
+  have ok : test row 260 (18*row+5) 0 0 = true := by
+    have e : row - 301 + 301 = row := by omega
+    simpa only [e] using table ⟨row - 301, by omega⟩
+  have b := sound row _ t ht first 260 0 (Nat.zero_le _) (by simpa [halvings] using ok)
+  apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
+  exact_mod_cast b
