@@ -28,18 +28,6 @@ namespace OMA.R_Oppermann_oppermann_conjecture_R2
 
 open Finset ArithmeticFunction Real
 
-/-- Lower-half von Mangoldt lower bound for `x ≥ 18`. -/
-def H1 : Prop :=
-  ∀ x : ℕ, 18 ≤ x →
-    (∑ m ∈ Icc 3 (Nat.log 2 (x ^ 2)), Real.log (x ^ 2 : ℕ) / (m : ℝ)) <
-      ∑ k ∈ Ioo (x * (x - 1)) (x ^ 2), vonMangoldt k
-
-/-- Upper-half von Mangoldt lower bound for `x ≥ 18`. -/
-def H2 : Prop :=
-  ∀ x : ℕ, 18 ≤ x →
-    (∑ m ∈ Icc 3 (Nat.log 2 (x * (x + 1))), Real.log (x * (x + 1) : ℕ) / (m : ℝ)) <
-      ∑ k ∈ Ioo (x ^ 2) (x * (x + 1)), vonMangoldt k
-
 private lemma no_square_in_lower {x p : ℕ} (hx : 2 ≤ x)
     (hp : p ^ 2 ∈ Ioo (x * (x - 1)) (x ^ 2)) : False := by
   have ⟨hlo, hhi⟩ := mem_Ioo.mp hp
@@ -219,6 +207,18 @@ private lemma vonMangoldt_sum_le_of_no_prime {x a b : ℕ} (hx : 2 ≤ x)
         · intro m _ _
           have hb_ge1 : (1 : ℝ) ≤ (b : ℕ) := by exact_mod_cast hb
           exact div_nonneg (Real.log_nonneg hb_ge1) (Nat.cast_nonneg m)
+
+/-- Lower-half von Mangoldt lower bound for `x ≥ 18`. -/
+def H1 : Prop :=
+  ∀ x : ℕ, 18 ≤ x →
+    (∑ m ∈ Icc 3 (Nat.log 2 (x ^ 2)), Real.log (x ^ 2 : ℕ) / (m : ℝ)) <
+      ∑ k ∈ Ioo (x * (x - 1)) (x ^ 2), vonMangoldt k
+
+/-- Upper-half von Mangoldt lower bound for `x ≥ 18`. -/
+def H2 : Prop :=
+  ∀ x : ℕ, 18 ≤ x →
+    (∑ m ∈ Icc 3 (Nat.log 2 (x * (x + 1))), Real.log (x * (x + 1) : ℕ) / (m : ℝ)) <
+      ∑ k ∈ Ioo (x ^ 2) (x * (x + 1)), vonMangoldt k
 
 theorem main : H1 → H2 → type_of% @Oppermann.oppermann_conjecture := by
   intro h1 h2 x hx
