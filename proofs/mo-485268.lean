@@ -35,10 +35,6 @@ def pc : Perm (Fin 3) := swap 0 2
 def pr : Perm (Fin 3) := swap 0 1 * swap 1 2
 def pr2 : Perm (Fin 3) := swap 1 2 * swap 0 1
 
-lemma perm_cases (g : Perm (Fin 3)) :
-    g = 1 ∨ g = pa ∨ g = pb ∨ g = pc ∨ g = pr ∨ g = pr2 := by
-  revert g; decide
-
 lemma sg_mul (g h : Perm (Fin 3)) : sg g * sg h = sg (g * h) := by
   simp [sg, single_mul_single]
 
@@ -59,17 +55,17 @@ lemma identities : X * X = (3 : ℕ) • X ∧ Y * X = (3 : ℕ) • X ∧
     simp only [Y, X, Q, N, W, add_mul, mul_add, sub_mul, mul_sub, sg_mul, coeff_add,
       coeff_sub, coeff_smul, Finsupp.add_apply, Finsupp.sub_apply, Finsupp.smul_apply,
       sg_apply] <;>
-    rcases perm_cases g with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    revert g <;> decide +kernel
 
 lemma Y_sq : Y * Y = (3 : ℕ) • Y := by
   change Y * (X * Q) = (3 : ℕ) • (X * Q)
   rw [← mul_assoc, identities.2.1, smul_mul_assoc]
 
 lemma sg_N (h : Perm (Fin 3)) : sg h * N = N := by
-  rcases perm_cases h with rfl | rfl | rfl | rfl | rfl | rfl <;>
-  · ext g
-    simp only [N, add_mul, mul_add, sg_mul, coeff_add, Finsupp.add_apply, sg_apply]
-    rcases perm_cases g with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  ext g
+  simp only [N, mul_add, sg_mul, coeff_add, Finsupp.add_apply, sg_apply]
+  revert h g
+  decide +kernel
 
 lemma coeff_key : ((sg pa - 1) * X).coeff 1 = -1 := by
   simp only [one_eq, X, add_mul, mul_add, sub_mul, mul_sub, sg_mul, coeff_add, coeff_sub,
@@ -90,12 +86,8 @@ noncomputable def phi : Submodule.span R3 {X} →ₗ[R3] Submodule.span R3 {Y} w
     obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp v.2
     refine Submodule.mem_span_singleton.mpr ⟨a, ?_⟩
     rw [← ha, smul_eq_mul, smul_eq_mul, Y, mul_assoc]⟩
-  map_add' v w := by
-    ext1
-    simp [add_mul]
-  map_smul' r v := by
-    ext1
-    simp [smul_eq_mul, mul_assoc]
+  map_add' v w := Subtype.ext (add_mul _ _ _)
+  map_smul' r v := Subtype.ext (mul_assoc _ _ _)
 
 lemma phi_bijective : Function.Bijective phi := by
   have back (v : Submodule.span R3 {X}) : (phi v : R3) * X = (3 : ℕ) • (v : R3) := by

@@ -52,8 +52,7 @@ private theorem step (u v w : Fin s → ℝ) (a c : ℝ) (t : ℕ) :
   have h := calcDraw p hp u v t 0 0
   simp only [zero_add,zero_mul] at h
   have hw : draw p t (lin w) = t * avg p w := by
-    change draw p t (fun z => ∑ k, w k * z k) = _
-    simpa [lin,avg] using calcDraw p hp w 0 t 0 1
+    simpa [lin,avg] using! calcDraw p hp w 0 t 0 1
   rw [dl,h,hw]
   ring
 
@@ -68,9 +67,8 @@ private theorem moment (u v w : Fin s → ℝ) (a c : ℝ) (b n : ℕ) :
     have hw : avg p (wt * wt) = fac p + mu p := by
       unfold avg fac mu
       rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro k _
-      simp only [Pi.mul_apply, wt]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      simp [wt]
       ring
     simp only [gen,step p hp,lb,ih,hw,hm,F,pow_succ]
     ring
@@ -78,10 +76,6 @@ end
 
 theorem OMA.solution : type_of% @OMA.S_mo_441035.main := by
   intro s p _ hp r i j n
-  have h := moment p hp (Pi.single i 1) (Pi.single j 1) 0 1 0 (r.val+1) n
+  have h := moment p hp (Pi.single j 1) (Pi.single i 1) 0 1 0 (r.val+1) n
   simp [lin, avg, Pi.single_apply, ite_mul, mul_ite] at h
-  by_cases e : i=j
-  · subst j
-    simpa [mul_comm,mul_left_comm,mul_assoc] using h
-  · have ej : ¬j=i := Ne.symm e
-    simpa [e,ej,mul_comm,mul_left_comm,mul_assoc] using h
+  simpa [eq_comm, mul_comm, mul_left_comm, mul_assoc] using h

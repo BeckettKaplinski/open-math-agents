@@ -29,13 +29,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_446727.main := by
       ⟨⟨y, ⟨m, n⟩, fun z ⟨u, v⟩ ↦ (M g p).injOn u m (v.trans n.symm)⟩,
        fun k z i j ⟨u, v⟩ n ↦ (E k i).2
          ⟨j, by nlinarith [g ⟨le_rfl, ab⟩ ⟨u, v⟩ u], by nlinarith [g ⟨u, v⟩ ⟨ab, le_rfl⟩ v]⟩⟩⟩
-    · have e : h * max 1 (max (H * f a / (a - x)) (H * f b / (b - x))) = H := div_mul_cancel₀ _ (by positivity)
+    · have e : h * _ = H := div_mul_cancel₀ _ (by positivity)
       obtain t | t | t : h = H ∨ a - x = h * f a ∨ h * f b = b - x := by
         simp only [max_def] at e
         split_ifs at e <;> field_simp (disch := linarith) at e <;> grind
       · exact ⟨y, m, n, by simp [t]⟩
-      · exact ⟨a, ⟨le_rfl, ab⟩, by simp [t], by simp⟩
-      · exact ⟨b, ⟨ab, le_rfl⟩, by simp [t], by simp⟩
+      · use a
+        simp [ab,t]
+      · use b
+        simp [ab,t]
   · set w := x + H * f x with e
     have ⟨y, m⟩ := mem_range_of_exists_le_of_exists_ge (c := 0)
       (f := fun y ↦ y - x - H * f y) (by fun_prop)
