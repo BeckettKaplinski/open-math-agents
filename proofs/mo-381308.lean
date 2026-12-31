@@ -1,22 +1,21 @@
 import OMAStatements.S_mo_381308
 
-theorem OMA.solution : type_of% @OMA.S_mo_381308.main := by
-  intro a b hab
-  have hb_ge : (a : ℝ) + 1 ≤ (b : ℝ) := by
-    have h : a + 1 ≤ b := Nat.succ_le_iff.mpr hab
-    exact_mod_cast h
-  have hsqrtlt : Real.sqrt (a : ℝ) < Real.sqrt (b : ℝ) := by
-    apply Real.sqrt_lt_sqrt
-    · exact_mod_cast Nat.zero_le a
-    · exact_mod_cast hab
-  have hxnonneg : 0 ≤ (a : ℝ) + Real.sqrt a := by positivity
-  have hfloorx : (⌊(a : ℝ) + Real.sqrt a⌋₊ : ℝ) ≤ (a : ℝ) + Real.sqrt a :=
-    Nat.floor_le hxnonneg
-  have hkey : (a : ℝ) + Real.sqrt a + 1 < (b : ℝ) + Real.sqrt b := by linarith
-  have hstep : (⌊(a : ℝ) + Real.sqrt a⌋₊ : ℝ) + 1 ≤ (b : ℝ) + Real.sqrt b := by
-    linarith
-  have hle : ⌊(a : ℝ) + Real.sqrt a⌋₊ + 1 ≤ ⌊(b : ℝ) + Real.sqrt b⌋₊ := by
-    apply Nat.le_floor
-    push_cast
-    linarith
-  exact Nat.lt_of_succ_le hle
+namespace OMA.P_mo_381308
+
+private lemma proof : StrictMono (fun n : ℕ => ⌊(n : ℝ) + Real.sqrt n⌋₊) := by
+  intro m n hmn
+  have hm_nn : 0 ≤ (m : ℝ) + Real.sqrt m := by positivity
+  have hsq : Real.sqrt m ≤ Real.sqrt n := Real.sqrt_le_sqrt (by exact_mod_cast hmn.le)
+  have hmn_r : (m : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast hmn
+  have hle : (m : ℝ) + Real.sqrt m + 1 ≤ (n : ℝ) + Real.sqrt n := by linarith
+  have hfl : ⌊(m : ℝ) + Real.sqrt m⌋₊ + 1 = ⌊(m : ℝ) + Real.sqrt m + 1⌋₊ :=
+    (Nat.floor_add_one hm_nn).symm
+  have hmono : ⌊(m : ℝ) + Real.sqrt m + 1⌋₊ ≤ ⌊(n : ℝ) + Real.sqrt n⌋₊ :=
+    Nat.floor_mono hle
+  dsimp only
+  omega
+
+end OMA.P_mo_381308
+
+theorem OMA.solution : type_of% @OMA.S_mo_381308.main :=
+  OMA.P_mo_381308.proof
