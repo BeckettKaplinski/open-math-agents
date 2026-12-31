@@ -46,21 +46,11 @@ lemma three_dvd_b (n : ℕ) : 3 ∣ b n ↔ n % 6 ≠ 1 := by
   · rw [b_even]
     exact ⟨fun _ => by omega, fun _ => ⟨j * j * (2 * j + 1), by ring⟩⟩
   · rw [b_odd]
-    have p3 : Nat.Prime 3 := by norm_num
-    constructor
-    · intro hd
-      rcases (p3.dvd_mul.1 hd) with hd | hd
-      · rcases (p3.dvd_mul.1 hd) with hd | hd <;> omega
-      · omega
-    · intro hn
-      have hj : j % 3 = 2 ∨ j % 3 = 1 := by omega
-      have : 3 ∣ (j + 1) ∨ 3 ∣ (2 * j + 1) := by
-        rcases hj with hj | hj
-        · exact Or.inl (Nat.dvd_of_mod_eq_zero (by omega))
-        · exact Or.inr (Nat.dvd_of_mod_eq_zero (by omega))
-      rcases this with hd | hd
-      · exact Dvd.dvd.mul_right (Dvd.dvd.mul_right hd _) _
-      · exact Dvd.dvd.mul_right (Dvd.dvd.mul_left hd _) _
+    rw [← ZMod.natCast_eq_zero_iff]
+    push_cast
+    have hZ : ∀ x : ZMod 3, (x + 1) * (2 * x + 1) * (3 * x + 2) = 0 ↔ x ≠ 0 := by decide
+    simp only [ne_eq, hZ, ZMod.natCast_eq_zero_iff, Nat.dvd_iff_mod_eq_zero]
+    omega
 
 lemma h_succ_lt (m : ℕ) : h m < h (m + 1) := by
   unfold h H; split_ifs <;> omega
