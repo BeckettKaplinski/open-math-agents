@@ -50,25 +50,22 @@ theorem ru (z : R) (hz : IsUnit (φ z)) : IsUnit z := by
   exact ⟨algebraMap ℤ[X] R b, (IsLocalization.mk'_spec R a b).symm⟩
 
 theorem OMA.solution : type_of% @OMA.S_mse_3566033.main := by
-  have hM : M ≤ nonZeroDivisors ℤ[X] := by
-    intro a ha
-    rw [mem_nonZeroDivisors_iff_ne_zero]
-    intro ha0
-    change IsUnit (π a) at ha
-    simp [ha0] at ha
+  have hM : M ≤ nonZeroDivisors ℤ[X] := fun a ha =>
+    mem_nonZeroDivisors_iff_ne_zero.mpr fun h => (show IsUnit (π a) from ha).ne_zero (by simp [h])
   let _ : IsDomain R := IsLocalization.isDomain_localization hM
   refine ⟨R, S, inferInstance, inferInstance, φ, ?_, ?_, ?_⟩
   · intro X _
     by_cases hz : ∀ x ∈ X, x = 0
-    · refine ⟨1, by simp, Set.ext fun a => ?_⟩
-      change (∀ y ∈ X, y * a = 0) ↔ ∃ r : R, a = 1 * r
-      exact ⟨fun _ => ⟨a, by simp⟩, fun _ y hy => by rw [hz y hy, zero_mul]⟩
+    · refine ⟨1, by simp, ?_⟩
+      ext a
+      simp
+      grind
     · push Not at hz
       obtain ⟨x, hx, hne⟩ := hz
-      refine ⟨0, by simp, Set.ext fun a => ?_⟩
-      change (∀ y ∈ X, y * a = 0) ↔ ∃ r : R, a = 0 * r
-      simp only [zero_mul, exists_const]
-      exact ⟨fun h => (mul_eq_zero.mp (h x hx)).resolve_left hne, fun h => by simp [h]⟩
+      refine ⟨0, by simp, ?_⟩
+      ext a
+      simp [mul_eq_zero]
+      grind
   · constructor
     · intro y
       obtain ⟨p, hp⟩ := y.2
@@ -81,13 +78,12 @@ theorem OMA.solution : type_of% @OMA.S_mse_3566033.main := by
       · intro h
         have hu := (h 3).map φ
         rw [map_sub, map_one, map_mul, map_ofNat] at hu
-        let fst : S →+* ℤ := (RingHom.fst ℤ ℤ).comp ev.range.subtype
-        let snd : S →+* ℤ := (RingHom.snd ℤ ℤ).comp ev.range.subtype
-        have hl := (hu.map fst)
-        have hr := (hu.map snd)
-        rw [map_sub, map_one, map_mul, map_ofNat, Int.isUnit_iff] at hl hr
-        apply Subtype.ext
-        exact Prod.ext (show fst (φ x) = 0 by omega) (show snd (φ x) = 0 by omega)
+        have vanish (f : S →+* ℤ) : f (φ x) = 0 := by
+          have h := hu.map f
+          rw [map_sub, map_one, map_mul, map_ofNat, Int.isUnit_iff] at h
+          omega
+        exact Subtype.ext (Prod.ext (vanish ((RingHom.fst ℤ ℤ).comp ev.range.subtype))
+          (vanish ((RingHom.snd ℤ ℤ).comp ev.range.subtype)))
   · intro h
     let x := π X
     let y := π (X - C 2)
@@ -98,12 +94,9 @@ theorem OMA.solution : type_of% @OMA.S_mse_3566033.main := by
       apply Prod.ext <;> norm_num [x, y, π, ev]
     obtain ⟨e, he, hAnn⟩ := h {x} ⟨x, rfl⟩
     rcases qi e he with rfl | rfl
-    · have hyA : y ∈ {a : S | ∀ z ∈ ({x} : Set S), z * a = 0} := by simpa using hxy
-      rw [hAnn] at hyA
-      exact hy (by simpa using hyA)
-    · have h1' : (1 : S) ∈ {a : S | ∀ z ∈ ({x} : Set S), z * a = 0} := by
-        rw [hAnn]
-        exact ⟨1, by simp⟩
-      exact hx (by simpa using h1')
+    · have ha := Set.ext_iff.mp hAnn y
+      simp at ha
+      exact hy (ha.mp hxy)
+    · exact hx (by simpa using Set.ext_iff.mp hAnn 1)
 
 end

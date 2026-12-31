@@ -10,8 +10,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a290650.main := by
   have pos (i) : 0 < term i := by induction i <;> grind [term, Nat.mul_pos]
   refine not_strictAnti_of_wellFoundedLT (fun i => term (B + i))
     (strictAnti_nat_of_succ_lt fun i => ?_)
-  have := pos (B + i)
-  have hb := h (B + i + 1)
-  change term (B + i + 1) < _
-  rw [term] at hb ⊢
-  split at hb <;> first | grind | nlinarith
+  have := Nat.le_mul_of_pos_left (B + i + 2) (pos (B + i))
+  grind [term]

@@ -29,54 +29,37 @@ private lemma interval_abs_le {g : ℝ → ℝ} {a b : ℝ}
       intervalIntegral.integral_const, smul_eq_mul] at hy
     change (2 * I) * I ≤ (∫ x in a..b, (g x)^2) + (b - a) * I^2 at hy
     have hlen := mul_le_mul_of_nonneg_right (by linarith : b - a ≤ 1) (sq_nonneg I)
-    change |I| ≤ _
-    rw [← Real.sqrt_sq_eq_abs I]
-    exact Real.sqrt_le_sqrt (by nlinarith only [hy, henergy, hlen])
+    exact (Real.sqrt_sq_eq_abs I) ▸ Real.sqrt_le_sqrt (by nlinarith only [hy, henergy, hlen])
   · rw [intervalIntegral.integral_undef hi, abs_zero]
     exact Real.sqrt_nonneg _
 
-private lemma normalized_gap {f : ℝ → ℝ} {D : ℝ} (hD : 0 ≤ D)
+-- Normalization gives two witnesses bracketing the unit value.
+private lemma normalized_gap {f : ℝ → ℝ} {D : ℝ}
+    (hi : IntervalIntegrable (fun x => (f x)^2) volume 0 1)
     (hf : (∫ x in (0 : ℝ)..1, (f x)^2) = 1)
     (osc : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, |f x - f y| ≤ D)
     {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) : |(|f x|) - 1| ≤ D := by
-  have hfi := intervalIntegral.intervalIntegrable_of_integral_ne_zero (by simp [hf] :
-    (∫ y in (0 : ℝ)..1, (f y)^2) ≠ 0)
-  let l := max 0 (|f x| - D)
-  let r := |f x| + D
-  have hl : 0 ≤ l := le_max_left _ _
-  have hr : 0 ≤ r := add_nonneg (abs_nonneg _) hD
-  have hb (y : ℝ) (hy : y ∈ Icc (0 : ℝ) 1) : l^2 ≤ (f y)^2 ∧ (f y)^2 ≤ r^2 := by
-    have hd := abs_le.mp ((abs_abs_sub_abs_le_abs_sub (f x) (f y)).trans (osc x hx y hy))
-    have hlo : l ≤ |f y| := max_le (abs_nonneg _) (by linarith [hd.2])
-    have hhi : |f y| ≤ r := by dsimp [r]; linarith [hd.1]
-    simpa only [sq_abs] using And.intro (pow_le_pow_left₀ hl hlo 2)
-      (pow_le_pow_left₀ (abs_nonneg _) hhi 2)
-  have hlow := intervalIntegral.integral_mono_on zero_le_one intervalIntegrable_const hfi
-    (fun y hy => (hb y hy).1)
-  have hhigh := intervalIntegral.integral_mono_on zero_le_one hfi intervalIntegrable_const
-    (fun y hy => (hb y hy).2)
-  simp only [hf, intervalIntegral.integral_const, sub_zero, one_smul] at hlow hhigh
-  have h₁ := (le_max_right 0 (|f x| - D)).trans ((sq_le_sq₀ hl zero_le_one).mp (by simpa using hlow))
-  have h₂ : 1 ≤ r := (sq_le_sq₀ zero_le_one hr).mp (by simpa using hhigh)
-  dsimp [r] at h₂
-  exact abs_le.mpr ⟨by linarith, by linarith⟩
+  obtain ⟨y, hy, h⟩ := exists_le_setAverage (by simp) (by simp) hi.1
+  obtain ⟨z, hz, k⟩ := exists_setAverage_le (by simp) (by simp) hi.1
+  rw [intervalIntegral.integral_of_le zero_le_one] at hf
+  simp [setAverage_eq, hf, measureReal_def] at h k
+  have u := (abs_sub_abs_le_abs_sub _ _).trans (osc x hx y (Ioc_subset_Icc_self hy))
+  have v := (abs_sub_abs_le_abs_sub _ _).trans (osc z (Ioc_subset_Icc_self hz) x hx)
+  exact abs_le.mpr ⟨by nlinarith [sq_abs (f z), abs_nonneg (f z)], by nlinarith [sq_abs (f y)]⟩
 
 private lemma entropy_bound {x E : ℝ} (hE : 0 ≤ E) (hd : (|x| - 1)^2 ≤ E) :
     x^2 * Real.log (x^2) ≤ (1 + E) * x^2 + (2 * E - 1) := by
   rw [← sq_abs x]
   let u := |x|
-  have hu : 0 ≤ u := abs_nonneg _
-  have hlog : u^2 * Real.log (u^2) ≤ 2 * u^2 * (u - 1) := by
-    rcases eq_or_lt_of_le hu with h | h
-    · simp [← h]
-    · simp only [Real.log_pow, Nat.cast_ofNat]
-      nlinarith only [mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos h) (sq_nonneg u)]
-  calc
-    u^2 * Real.log (u^2) ≤ 2 * u^2 * (u - 1) := hlog
-    _ = u^2 - 1 + (u - 1)^2 * (2 * u + 1) := by ring
-    _ ≤ u^2 - 1 + E * (u^2 + 2) :=
-      add_le_add le_rfl (mul_le_mul hd (by nlinarith only [sq_nonneg (u - 1)]) (by positivity) hE)
-    _ = (1 + E) * u^2 + (2 * E - 1) := by ring
+  rcases (abs_nonneg x).eq_or_lt with h | h
+  · simp [← h] at hd ⊢
+    linarith
+  rw [Real.log_pow, Nat.cast_ofNat]
+  have hl := mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos h) (sq_nonneg u)
+  have hq := mul_le_mul hd (by nlinarith [sq_nonneg (u-1)] : 2*u+1 ≤ u^2+2)
+    (show 0 ≤ 2*u+1 by positivity) hE
+  change (u-1)^2 * _ ≤ _ at hq
+  nlinarith only [hl,hq]
 
 private theorem interval_log_sobolev (f g : ℝ → ℝ)
     (hg : IntervalIntegrable (fun x => (g x)^2) volume 0 1)
@@ -110,7 +93,7 @@ private theorem interval_log_sobolev (f g : ℝ → ℝ)
         refine intervalIntegral.integral_mono_on zero_le_one hi (hscaled.add intervalIntegrable_const) (fun x hx => ?_)
         refine entropy_bound hE ?_
         have h := (sq_le_sq₀ (abs_nonneg _) (Real.sqrt_nonneg E)).2
-          (normalized_gap (Real.sqrt_nonneg E) hf hosc hx)
+          (normalized_gap hfi hf hosc hx)
         simpa only [sq_abs, Real.sq_sqrt hE] using h
       _ = _ := by
         rw [intervalIntegral.integral_add hscaled intervalIntegrable_const,

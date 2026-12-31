@@ -96,13 +96,10 @@ lemma bound {p : List Node} (hn : p.Nodup) (hc : p.IsChain D.Adj) : p.length ≤
     simp only [List.length_cons]
     omega
 
-lemma pathList {α : Type*} {G : Digraph α} {n : ℕ} {p : Fin (n+1) → α} (h : IsDirectedPath G p) :
-    (List.ofFn p).Nodup ∧ List.IsChain G.Adj (List.ofFn p) := by
-  refine ⟨?_, List.isChain_ofFn.mpr ?_⟩
-  · rw [List.Nodup, List.pairwise_ofFn]
-    exact fun i j hij eq => (ne_of_lt hij) (h.1 eq)
-  · intro i hi
-    exact h.2 ⟨i, by omega⟩
+lemma pathList {α : Type*} {G : Digraph α} {n : ℕ} {p : Fin (n+1) → α} :
+    IsDirectedPath G p ↔ (List.ofFn p).Nodup ∧ List.IsChain G.Adj (List.ofFn p) := by
+  rw [IsDirectedPath, List.nodup_ofFn, List.isChain_ofFn]
+  exact and_congr_right fun _ => ⟨fun h i hi => h ⟨i, by omega⟩, fun h i => h i.val (by omega)⟩
 
 def root (i : I) : Node := ⟨i,12⟩
 def spine : List Node := (List.finRange 20).map root
@@ -135,31 +132,22 @@ lemma oriented (x y : Node.{u}) : D.Adj x y → ¬ D.Adj y x := by
     intro s t
     have hx : a x ≤ b x := h x.i x.j
     have hy : a y ≤ b y := h y.i y.j
-    have s' : b x < a y := s.resolve_left (fun m => e m.1)
-    have t' : b y < a x := t.resolve_left (fun m => e m.1.symm)
-    omega
+    exact (not_lt_of_ge (hx.trans ((s.resolve_left (fun m => e m.1)).le.trans hy)))
+      (t.resolve_left (fun m => e m.1.symm))
 lemma irr (x : Node.{u}) : ¬(D.{u}).Adj x x := fun e => oriented x x e e
 lemma isolated {S : Set Node} (hs : S.Pairwise (fun x y => ¬D.Adj x y)) {x y : Node} (hx : x ∈ S) (hy : y ∈ S) : ¬ near x y := by
   intro e
   by_cases hh : x=y
   · subst y; exact e.elim (irr x) (irr x)
-  · exact e.elim (hs hx hy hh) (hs hy hx (fun he => hh he.symm))
+  · exact e.elim (hs hx hy hh) (hs hy hx (Ne.symm hh))
 
 lemma goodPath {p : List Node} (hp : Good p) :
     ∃ f : Fin (19+1) → Node, IsDirectedPath D f ∧ List.ofFn f = p := by
   obtain ⟨hn,hc,hl⟩ := hp
-  let f : Fin (19+1) → Node := fun i => p.get (Fin.cast hl.symm i)
-  refine ⟨f, ?_, ?_⟩
-  · refine ⟨?_, ?_⟩
-    · intro i j eq
-      have he := List.nodup_iff_injective_get.mp hn eq
-      exact Fin.ext (congrArg (fun k : Fin p.length => k.val) he)
-    · intro i
-      exact List.isChain_iff_getElem.mp hc i.val (by have := i.isLt; omega)
-  · apply List.ext_getElem
-    · simpa only [List.length_ofFn] using hl.symm
-    · intro i hi hp'
-      simp only [List.getElem_ofFn, f, List.get_eq_getElem]; rfl
+  obtain ⟨f, hf⟩ : ∃ f : Fin 20 → Node, List.ofFn f = p := by
+    rw [← hl]
+    exact ⟨p.get, List.ofFn_get _⟩
+  exact ⟨f, pathList.mpr (hf.symm ▸ And.intro hn hc), hf⟩
 end LPX
 
 open LPX in
@@ -171,7 +159,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_stable_set_meeting_all_longest_di
     obtain ⟨f,hf,hp'⟩ := goodPath hp
     obtain ⟨i,hi⟩ := hit 19 f hf (by
       intro m q hq
-      obtain ⟨hn,hc⟩ := pathList hq
+      obtain ⟨hn,hc⟩ := pathList.mp hq
       have hb := bound hn hc
       simp only [List.length_ofFn] at hb
       omega)
@@ -182,7 +170,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_stable_set_meeting_all_longest_di
   have ht : ∃ t : Fin 3, ∀ s, tri i s ∈ S → s=t := by
     by_cases hex : ∃ t, tri i t ∈ S
     · obtain ⟨t,ht⟩ := hex
-      exact ⟨t,fun s hs' => by by_contra e; exact isolated hs hs' ht (triNear i s t e)⟩
+      exact ⟨t,fun s h => by_contra fun e => isolated hs h ht (triNear i s t e)⟩
     · exact ⟨0,fun s hs' => (hex ⟨s,hs'⟩).elim⟩
   obtain ⟨t,ht⟩ := ht
   obtain ⟨v,hv,hp⟩ := meet (avoid i t) (avoidGood i t)

@@ -61,12 +61,10 @@ private lemma rows_eq_F (n : ℕ) :
       refine choices_const
         (g := fun l => F n l (nextCard right.toFinset.card) (nextCard left.toFinset.card))
         hrj (fun e he => ?_) (fun _ => ?_)
-      · rw [ih j _ _ (remember_lt (Finset.mem_range.mp (Finset.mem_sdiff.mp he).1) hrj)
-          (remember_lt hcj hlj), remember_card (Finset.mem_sdiff.mp he).2, remember_card hcnm]
-      · rw [ih (j + 1) _ _
-          (remember_lt (Nat.lt_succ_self j) fun x hx => Nat.lt_succ_of_lt (hrj x hx))
-          (remember_lt (Nat.lt_succ_of_lt hcj) fun x hx => Nat.lt_succ_of_lt (hlj x hx)),
-          remember_card fun h => Nat.lt_irrefl j (hrj j (List.mem_toFinset.mp h)), remember_card hcnm]
+      all_goals
+        rw [ih, remember_card, remember_card]
+        all_goals simp only [Finset.mem_sdiff, Finset.mem_range, List.mem_toFinset] at *
+        all_goals first | (apply remember_lt <;> grind) | grind
     simp only [rows, F]
     refine choices_const
       (g := fun j => stepRight right.toFinset.card (nextCard left.toFinset.card) j (F n)) hl
@@ -86,7 +84,7 @@ private lemma F_all (n : ℕ) :
     obtain ⟨h7, h6, h5, h4, h3⟩ := ih
     simp only [F, stepRight, nextCard, pow_succ]
     norm_num
-    refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
+    split_ands <;> linarith
 
 private lemma four_mul_coeff (t : ℕ) :
     4 * coeff (t + 3) = 9 + 32 * 4 ^ t + 60 * 9 ^ t + 35 * 25 ^ t := by
@@ -103,26 +101,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a222777.main := by
   open OMA.S_oeis_a222777 OMA.P_oeis_a222777 in
   refine ⟨fun m => ?_, fun t => ?_⟩
   · by_cases hm : m ≤ 6
-    · have h1 : coeff 1 = 2 := by
-        have := rows_eq_F 1 0 [] [] (by simp) (by simp); simpa [coeff, F, stepRight, nextCard] using this
-      have h2 : coeff 2 = 7 := by
-        have := rows_eq_F 2 0 [] [] (by simp) (by simp); simpa [coeff, F, stepRight, nextCard] using this
-      have h3 := four_mul_coeff 0; have h4 := four_mul_coeff 1
-      have h5 := four_mul_coeff 2; have h6 := four_mul_coeff 3
-      interval_cases m <;> simp [shift, numerator, coeff] at * <;> omega
+    · have e (k) : coeff (k + 1) = F (k + 1) 0 0 0 := by
+        simpa [coeff] using rows_eq_F (k+1) 0 [] [] (by simp) (by simp)
+      interval_cases m <;> norm_num [shift, numerator, e, coeff.eq_1, F, stepRight, nextCard]
     · obtain ⟨t, rfl⟩ : ∃ t, m = t + 7 := ⟨m - 7, by omega⟩
       have hnum : numerator (t + 7) = 0 := by cases t <;> rfl
       have h0 := four_mul_coeff t; have h1 := four_mul_coeff (t + 1)
       have h2 := four_mul_coeff (t + 2); have h3 := four_mul_coeff (t + 3)
       have h4 := four_mul_coeff (t + 4)
-      simp only [hnum, shift, show 1 ≤ t + 7 by omega, show 2 ≤ t + 7 by omega,
-        show 3 ≤ t + 7 by omega, show 4 ≤ t + 7 by omega, ite_true,
-        show t + 7 - 1 = t + 6 by omega, show t + 7 - 2 = t + 5 by omega,
-        show t + 7 - 3 = t + 4 by omega, show t + 7 - 4 = t + 3 by omega]
+      simp [hnum, shift]
       simp only [pow_succ] at h1 h2 h3 h4
       linarith
   · rw [four_mul_coeff]
-    have : ∀ (a : ℤ) (k : ℕ), a ^ (2 * t + k) = a ^ k * (a ^ 2) ^ t := fun a k => by
-      rw [pow_add, pow_mul]; ring
-    rw [this 2 3, this 3 1, this 5 1]
-    norm_num; ring
+    norm_num [pow_add, pow_mul]
+    ring

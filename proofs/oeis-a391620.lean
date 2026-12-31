@@ -8,8 +8,7 @@ theorem B : ∀ l : List ℕ, l.Pairwise (· ≥ ·) → (∀ x ∈ l, 4 ≤ x) 
   | y :: l, hp, h4 => by
     simp at hp h4
     obtain ⟨h, t, h1, h2, h3⟩ := B l hp.2 h4.2
-    refine ⟨y - h, h :: t, ?_, by simp_all [firstSums]; cases l <;> simp_all <;> omega, by simp at h1 ⊢; omega⟩
-    cases l <;> simp_all <;> grind
+    refine ⟨y - h, h :: t, ?_, ?_, ?_⟩ <;> cases l <;> simp [firstSums] at * <;> grind
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a391620.main := by
   refine fun n _ y => ⟨fun h => ?_, fun ⟨x, hx, h4⟩ ⟨c, _, hc, hf⟩ => ?_⟩

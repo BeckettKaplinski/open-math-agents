@@ -80,19 +80,13 @@ private lemma center_expansion (t : ℝ) : centerLog t = t^2*second t := by
   ring
 
 private lemma fourth_tendsto : Tendsto fourth (𝓝 0) (𝓝 (41/12)) := by
-  have h₁ : Tendsto (fun t : ℝ => -3*t) (𝓝 0) (𝓝 0) := by
-    simpa using (tendsto_const_nhds (x := (-3:ℝ))).mul (tendsto_id (α := ℝ) (x := 𝓝 0))
-  have h₂ : Tendsto (fun t : ℝ => -t) (𝓝 0) (𝓝 0) := by simpa using continuous_neg.tendsto (0:ℝ)
-  have h₃ : Tendsto (fun t : ℝ => 3*t) (𝓝 0) (𝓝 0) := by
-    simpa using (tendsto_const_nhds (x := (3:ℝ))).mul (tendsto_id (α := ℝ) (x := 𝓝 0))
-  have he₁ := weighted_rem_tendsto.comp h₁
-  have he₂ := weighted_rem_tendsto.comp h₂
-  have he₃ := weighted_rem_tendsto.comp h₃
+  have h (c : ℝ) : Tendsto (fun t => weightedRem (c*t)) (𝓝 0) (𝓝 0) :=
+    weighted_rem_tendsto.comp (show Tendsto (fun t => c*t) (𝓝 0) (𝓝 0) by
+      simpa using (tendsto_id (α := ℝ) (x := 𝓝 0)).const_mul c)
   unfold fourth
-  convert! tendsto_const_nhds.add
-    (((((he₁.const_mul 81).add he₂).add weighted_rem_tendsto).add (he₃.const_mul 81)).div_const 4)
-    using 1
-  norm_num [Function.comp_def]
+  convert! (tendsto_const_nhds (x := (41:ℝ)/12)).add
+    ((((((h (-3)).const_mul 81).add (h (-1))).add weighted_rem_tendsto).add
+      ((h 3).const_mul 81)).div_const 4) using 1 <;> norm_num
 
 private lemma second_tendsto : Tendsto second (𝓝 0) (𝓝 (5/2)) := by
   unfold second
@@ -146,11 +140,9 @@ private lemma centered_gap_tendsto : Tendsto centeredGap (𝓝 0) (𝓝 (7/48)) 
 
 private lemma gamma_four (x : ℝ) (hx : 0 < x) :
     Real.Gamma (x+4) / Real.Gamma x = x*(x+1)*(x+2)*(x+3) := by
-  have h1 := Real.Gamma_add_one hx.ne'
-  have h2 := Real.Gamma_add_one (show x+1 ≠ 0 by linarith)
-  have h3 := Real.Gamma_add_one (show x+2 ≠ 0 by linarith)
-  have h4 := Real.Gamma_add_one (show x+3 ≠ 0 by linarith)
-  rw [show x+4=x+3+1 by ring,h4,show x+3=x+2+1 by ring,h3,show x+2=x+1+1 by ring,h2,h1]
+  rw [show x+4=x+3+1 by ring, Real.Gamma_add_one (by positivity),
+    show x+3=x+2+1 by ring, Real.Gamma_add_one (by positivity),
+    show x+2=x+1+1 by ring, Real.Gamma_add_one (by positivity), Real.Gamma_add_one hx.ne']
   field_simp [(Real.Gamma_pos_of_pos hx).ne']
 
 private lemma four_means (a b c d W : ℝ) (ha : 0<a) (hb : 0<b) (hc : 0<c) (hd : 0<d) :
@@ -207,24 +199,17 @@ private lemma normalizing (x : ℝ) (hx : 0 < x) :
       rw [e1,e2,e3,e0]
       ring
     _ = _ := by
-      apply (eq_div_iff (by positivity : 16*t^4 ≠ 0)).2
-      have hfac : c^4*(16*t^4) = 1 := by
-        calc
-          c^4*(16*t^4) = (2*c*t)^4 := by ring
-          _ = 1 := by rw [hct]; norm_num
-      linear_combination ((2-Real.exp (centerLog t))^4 - (1-9*t^2)*(1-t^2))*hfac
+      rw [show c = 1/(2*t) by field_simp; linarith]
+      ring
 
 /-- Vengy reported this constant in the source answer. Centering at x+3/2
 and retaining fourth-order terms gives a proof of the limit. -/
 theorem gap_four_tendsto : Tendsto
     (fun x : ℝ => upper 4 x - Real.Gamma (x+4)/Real.Gamma x) atTop (𝓝 (7/48)) := by
-  have htop : Tendsto (fun x : ℝ => 2*x+3) atTop atTop := by
-    apply tendsto_atTop_mono' _ _ tendsto_id
-    filter_upwards [eventually_ge_atTop (0:ℝ)] with x hx
-    change x ≤ 2*x+3
-    linarith
   have ht : Tendsto (fun x : ℝ => 1/(2*x+3)) atTop (𝓝 0) := by
-    simpa only [one_div, Function.comp_def] using tendsto_inv_atTop_zero.comp htop
+    simp only [one_div]
+    exact tendsto_inv_atTop_zero.comp
+      (tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop (by norm_num : (0 : ℝ)<2)))
   apply (centered_gap_tendsto.comp ht).congr'
   filter_upwards [eventually_gt_atTop (0:ℝ)] with x hx
   exact (normalizing x hx).symm
@@ -236,5 +221,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mse_3709724.main) := by
   intro h
   have hzero := h.2 4 (by decide)
   norm_num only [Nat.cast_ofNat] at hzero
-  have hcontra := tendsto_nhds_unique gap_four_tendsto hzero
-  norm_num at hcontra
+  exact (by norm_num : (7:ℝ)/48 ≠ 0) (tendsto_nhds_unique gap_four_tendsto hzero)
