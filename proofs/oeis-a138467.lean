@@ -9,24 +9,17 @@ namespace NestedFloor
 
 private lemma slope_properties (p : ℕ) (hp : 2 < p) :
     0 < slope p ∧ slope p < 1 ∧ (slope p)^2 + p * slope p = p ∧ Irrational (slope p) := by
-  have hpR : (2:ℝ) < p := by exact_mod_cast hp
   have hs := Real.sq_sqrt (show 0 ≤ (p:ℝ)*((p:ℝ)+4) by positivity)
-  have lo : (p:ℝ) < Real.sqrt ((p:ℝ)*((p:ℝ)+4)) :=
-    Real.lt_sqrt_of_sq_lt (by nlinarith)
-  have hi : Real.sqrt ((p:ℝ)*((p:ℝ)+4)) < (p:ℝ)+2 :=
-    (Real.sqrt_lt' (by positivity)).2 (by nlinarith)
+  have hs0 := Real.sqrt_nonneg ((p:ℝ)*(p+4))
   have ns : ¬ IsSquare (p*(p+4)) := by
     rintro ⟨k, he⟩
-    by_cases h : k ≤ p+1
-    · have := Nat.mul_le_mul h h
-      nlinarith
-    · have hk : p+2 ≤ k := by omega
-      have := Nat.mul_le_mul hk hk
-      nlinarith
+    rcases Nat.lt_or_ge k (p+2) with h | h
+    · nlinarith [Nat.mul_self_le_mul_self (Nat.le_of_lt_succ h)]
+    · nlinarith [Nat.mul_self_le_mul_self h]
   have irr : Irrational (Real.sqrt ((p:ℝ)*((p:ℝ)+4))) := by
     simpa using (irrational_sqrt_natCast_iff.mpr ns)
   refine ⟨?_, ?_, ?_, (irr.sub_natCast p).div_natCast (by decide : (2:ℕ) ≠ 0)⟩ <;>
-    unfold slope <;> nlinarith
+    unfold OMA.S_oeis_a138467.slope <;> nlinarith [show (2:ℝ) < p by exact_mod_cast hp]
 
 private noncomputable def F (c : ℝ) (n : ℕ) : ℕ := ⌊c*((n:ℝ)+1)⌋₊
 
@@ -38,15 +31,13 @@ private lemma complementary (p N : ℕ) (hp : 2 < p) (hN : 0 < N) (c : ℝ)
   let t := c*(N:ℝ) - (k:ℝ)
   let v := c*((k:ℝ)+1)/(p:ℝ)
   have hp2 : (2:ℝ) < p := by exact_mod_cast hp
-  have hp0 : (0:ℝ) < p := by linarith
-  have hn0 : (0:ℝ) < N := by exact_mod_cast hN
+  have hp0 : (0:ℝ) < p := by positivity
+  have hn0 : (0:ℝ) < N := by positivity
   have hv : 0 ≤ v := by dsimp [v]; positivity
   have hx : 0 ≤ c*((N:ℝ)+1) := by positivity
   have hk0 : (k:ℝ) ≤ c*N := Nat.floor_le (by positivity)
   have hk1 : c*N < (k:ℝ)+1 := Nat.lt_floor_add_one _
-  have hkN : k < N := by
-    have hsmall : c*N < (N:ℝ) := by nlinarith only [mul_pos (sub_pos.mpr hc1) hn0]
-    exact_mod_cast hk0.trans_lt hsmall
+  have hkN : k < N := by exact_mod_cast hk0.trans_lt (mul_lt_of_lt_one_left hn0 hc1)
   have ht0 : 0 ≤ t := sub_nonneg.mpr hk0
   have ht1 : t < 1 := by dsimp [t]; linarith
   have shift : v-((N:ℝ)-k) = (c*(1-t)-(p:ℝ)*t)/(p:ℝ) := by
@@ -56,40 +47,36 @@ private lemma complementary (p N : ℕ) (hp : 2 < p) (hN : 0 < N) (c : ℝ)
   have threshold : c*(1-t)-(p:ℝ)*t = ((p:ℝ)+c)*(1-c-t) := by
     nlinarith only [eqn]
   have lower : -1 < v-((N:ℝ)-k) := by
-    rw [shift]; apply (lt_div_iff₀ hp0).2
-    nlinarith only [mul_pos hp0 (sub_pos.mpr ht1), mul_nonneg hc.le (sub_nonneg.mpr ht1.le)]
+    rw [shift, lt_div_iff₀ hp0]
+    nlinarith [mul_pos hp0 (sub_pos.mpr ht1)]
   have upper : v-((N:ℝ)-k) < 1 := by
     rw [shift]; apply (div_lt_iff₀ hp0).2
     nlinarith only [hp2, hc1, mul_nonneg hc.le ht0, mul_nonneg hp0.le ht0]
   have cut : t+c ≠ 1 := by
     intro h
-    have hz := (irr.mul_natCast (Nat.succ_ne_zero N)).ne_nat (k+1)
-    simp only [Nat.cast_succ] at hz
-    apply hz
+    apply (irr.mul_natCast (Nat.succ_ne_zero N)).ne_nat (k+1)
+    push_cast
     dsimp [t] at h
     linarith
   change ⌊c*((N:ℝ)+1)⌋₊ + ⌊v⌋₊ = N
-  rcases lt_or_gt_of_ne cut with low | high
-  · have pos : 0 < v-((N:ℝ)-k) := by
+  let j := if t+c < 1 then k else k+1
+  have hj : j ≤ N := by unfold j; split <;> omega
+  suffices ⌊c*((N:ℝ)+1)⌋₊ = j ∧ ⌊v⌋₊ = N-j by omega
+  rw [Nat.floor_eq_iff hx, Nat.floor_eq_iff hv, Nat.cast_sub hj]
+  unfold j
+  split
+  · have hs : 0 < v-((N:ℝ)-k) := by
       rw [shift, threshold]; exact div_pos (mul_pos (by linarith) (by linarith)) hp0
-    have fy : ⌊c*((N:ℝ)+1)⌋₊ = k := (Nat.floor_eq_iff hx).2 (by
-      dsimp [t] at low
-      constructor <;> linarith)
-    have fv : ⌊v⌋₊ = N-k := (Nat.floor_eq_iff hv).2 (by
-      rw [Nat.cast_sub hkN.le]
-      constructor <;> linarith)
-    omega
-  · have neg : v-((N:ℝ)-k) < 0 := by
-      rw [shift, threshold]; exact div_neg_of_neg_of_pos
-        (mul_neg_of_pos_of_neg (by linarith) (by linarith)) hp0
-    have fy : ⌊c*((N:ℝ)+1)⌋₊ = k+1 := (Nat.floor_eq_iff hx).2 (by
-      dsimp [t] at high
-      push_cast
-      constructor <;> linarith)
-    have fv : ⌊v⌋₊ = N-k-1 := (Nat.floor_eq_iff hv).2 (by
-      rw [Nat.cast_sub (by omega : 1 ≤ N-k), Nat.cast_sub hkN.le, Nat.cast_one]
-      constructor <;> linarith)
-    omega
+    dsimp [t] at *
+    constructor <;> constructor <;> linarith
+  · rename_i h
+    have := lt_of_le_of_ne (le_of_not_gt h) cut.symm
+    have hs : v-((N:ℝ)-k) < 0 := by
+      rw [shift, threshold]
+      exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (by linarith) (by linarith)) hp0
+    dsimp [t] at *
+    push_cast
+    constructor <;> constructor <;> linarith
 
 private lemma rec_formula (p n : ℕ) (hp : 2 < p) :
     F (slope p) (n+1) = n+1 - F (slope p) (F (slope p) n)/p := by

@@ -4,30 +4,19 @@ import Mathlib
 open Filter Asymptotics
 
 theorem OMA.solution : OMA.R_mo_352195_R1.H1 := by
-  unfold OMA.R_mo_352195_R1.H1
   intro h
   rw [Metric.tendsto_atTop]
   intro ε hε
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
-  have gen : ∀ x y : ℝ, ((k : ℝ) + 1) * |2 * x - 1 * y| < 2 * y → |x / y - 1 / 2| < ε := by
-    intro x y hxy
-    have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-    have hy : 0 < y := by
-      have := mul_nonneg hk1.le (abs_nonneg (2 * x - 1 * y))
-      linarith
-    have e : x / y - 1 / 2 = (2 * x - 1 * y) / (2 * y) := by
-      first
-        | (field_simp; ring)
-        | field_simp
-    rw [e, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * y), div_lt_iff₀ (by positivity)]
-    have h3 : |2 * x - 1 * y| < 1 / ((k : ℝ) + 1) * (2 * y) := by
-      rw [one_div_mul_eq_div, lt_div_iff₀ hk1]
-      linarith [mul_comm ((k : ℝ) + 1) |2 * x - 1 * y|]
-    calc |2 * x - 1 * y| < 1 / ((k : ℝ) + 1) * (2 * y) := h3
-      _ < ε * (2 * y) := mul_lt_mul_of_pos_right hk (by positivity)
-  obtain ⟨N₀, hN⟩ := h k
-  refine ⟨N₀, fun N hN' => ?_⟩
-  rw [Real.dist_eq]
-  apply gen
-  have := hN N hN'
-  exact_mod_cast this
+  obtain ⟨N, hN⟩ := h k
+  refine ⟨N, fun N hn => ?_⟩
+  have h2 : ((k : ℝ) + 1) * |2 * ((((OMA.S_mo_352195.S ∩ Set.Icc 1 N).ncard : ℕ) : ℝ) : ℝ) - 1 * (N : ℝ)| < 2 * (N : ℝ) := by
+    exact_mod_cast hN N hn
+  show dist (((((OMA.S_mo_352195.S ∩ Set.Icc 1 N).ncard : ℕ) : ℝ) : ℝ) / (N : ℝ)) _ < ε
+  generalize ((((OMA.S_mo_352195.S ∩ Set.Icc 1 N).ncard : ℕ) : ℝ) : ℝ) = c at h2 ⊢
+  generalize (N : ℝ) = d at h2 ⊢
+  have hd : 0 < d := by nlinarith [abs_nonneg (2 * c - 1 * d)]
+  rw [Real.dist_eq, show c / d - 1 / 2 = (2 * c - 1 * d) / (2 * d) by field_simp, abs_div,
+    abs_of_pos (by linarith : (0 : ℝ) < 2 * d), div_lt_iff₀ (by linarith)]
+  rw [div_lt_iff₀ (by positivity)] at hk
+  nlinarith [mul_pos hd (sub_pos.2 hk), (by positivity : (0 : ℝ) < (k : ℝ) + 1)]

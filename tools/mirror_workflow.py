@@ -47,8 +47,10 @@ block = '''      - name: Prepare mirror bootstrap
         if: ${{ env.OMA_MIRROR_URL != '' }}
         env:
           NOLOCAL: ${{ steps.nolocal.outputs.nolocal }}
+          KIND: ${{ runner.environment }}
         run: |
-          if [[ $NOLOCAL == 1 ]]; then
+          # (no sudo on the rented runners; a GitHub-hosted one, a SITE_NO_LOCAL_LANES lane included, has it and needs it)
+          if [[ $NOLOCAL == 1 && $KIND != github-hosted ]]; then
             mkdir -p /mnt/oma
           else
             sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
@@ -61,7 +63,7 @@ def helper(name):
     if name != 'batch_lib.sh':
         return text
     # ws_cache_fetch.sh sources batch_lib.sh beside it: only the functions it uses, without their comments.
-    found = [re.search(rf'^{f}\(\) \{{.*?^\}}\n', text, re.M | re.S) for f in ('_map_throttled', 'git_told', 'git_wait')]
+    found = [re.search(rf'^{f}\(\) \{{.*?^\}}\n', text, re.M | re.S) for f in ('_map_throttled', 'git_read', '_git_read_as', 'git_told', 'git_wait')]
     if not all(found):
         sys.exit('batch_lib.sh: a function of ws_cache_fetch.sh was not found')
     return re.sub(r'^ *#.*\n|(?<=\) \{)  #.*|   # \(.*', '', ''.join(m[0] for m in found), flags=re.M)

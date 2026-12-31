@@ -1,24 +1,15 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R11_H2_R3_H2_R1
 
-/-! Count odd prime divisors by their contributions to the exponent of two. -/
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R11_H2_R3_H2_R1.H2 := by
-  intro n hn hprod
-  let s := n.primeFactors.erase 2
-  let f := fun p : ℕ => 1 + p ^ n.factorization p
-  have heven (p : ℕ) (hp : p ∈ s) : 2 ∣ f p := by
-    obtain ⟨hne, hmem⟩ := Finset.mem_erase.mp hp
-    obtain ⟨k, hk⟩ := ((Nat.prime_of_mem_primeFactors hmem).odd_of_ne_two hne).pow
-      (n := n.factorization p)
-    exact ⟨k + 1, by dsimp [f]; omega⟩
-  have hd : 2 ^ s.card ∣ ∏ p ∈ s, f p := by
-    simpa using Finset.prod_dvd_prod_of_dvd (fun _ => 2) f heven
-  have hfull := hd.trans (Finset.prod_dvd_prod_of_subset s n.primeFactors f (Finset.erase_subset ..))
-  change 2 ^ s.card ∣ ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) at hfull
-  rw [hprod] at hfull
-  have hc := (Nat.prime_two.pow_dvd_iff_le_factorization (by positivity : 2 * n ≠ 0)).mp hfull
-  rw [Nat.factorization_mul (by decide) (by omega), Finsupp.add_apply,
-    Nat.Prime.factorization_self Nat.prime_two] at hc
-  have hcard := Finset.pred_card_le_card_erase (s := n.primeFactors) (a := 2)
-  dsimp [s] at hc
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R11_H2_R3_H2_R1.H2 := fun n hn0 F => by
+  have hn := hn0.ne'
+  have d : 2 ^ (n.primeFactors.erase 2).card ∣ 2 * n := by
+    rw [← F, ← Finset.prod_const]
+    exact (Finset.prod_dvd_prod_of_dvd (s := n.primeFactors.erase 2) (fun _ => 2)
+      (fun p => 1 + p ^ n.factorization p) fun p hp => (odd_one.add_odd
+        ((Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hp)).odd_of_ne_two
+          (Finset.ne_of_mem_erase hp)).pow).two_dvd).trans
+      (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.erase_subset _ _))
+  have l := (Nat.prime_two.pow_dvd_iff_le_factorization (mul_ne_zero two_ne_zero hn)).1 d
+  rw [Nat.factorization_mul two_ne_zero hn, Finsupp.add_apply, Nat.prime_two.factorization_self] at l
+  have := Finset.pred_card_le_card_erase (s := n.primeFactors) (a := 2)
   omega
