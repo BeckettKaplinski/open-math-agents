@@ -1,3 +1,5 @@
+-- Credit: @thatoneguy006
+-- Source: https://lefttosolve.com/r/156346
 import OMAReductions.R_oeis_a303255_R1_H2_R1_H2_R1
 
 -- Credit: @vavo
