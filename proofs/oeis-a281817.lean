@@ -57,9 +57,8 @@ private lemma Vz (p : ℕ) (n k : ℕ) :
   push_cast [V] at this
   exact this.symm
 
-private lemma G (p : ℕ) [hp : Fact p.Prime] (k b q : ℕ) (hb : 1 ≤ b) :
-    (k.factorial : ZMod p) * (Nat.stirlingSecond (b + (p - 1) * q) k : ZMod p) =
-      (k.factorial : ZMod p) * (Nat.stirlingSecond b k : ZMod p) := by
+private lemma G (p : ℕ) [hp : Fact p.Prime] (k b q : ℕ) (hk : k < p) (hb : 1 ≤ b) :
+    (Nat.stirlingSecond (b + (p - 1) * q) k : ZMod p) = (Nat.stirlingSecond b k : ZMod p) := by
   have hj : ∀ x : ZMod p, x ^ (b + (p - 1) * q) = x ^ b := by
     intro x
     by_cases hx : x = 0
@@ -70,15 +69,11 @@ private lemma G (p : ℕ) [hp : Fact p.Prime] (k b q : ℕ) (hb : 1 ≤ b) :
   have h2 := Vz p b k
   simp only [hj] at h1
   rw [← h2] at h1
-  have hu : ((-1 : ZMod p) ^ k) * (-1 : ZMod p) ^ k = 1 := by rw [← mul_pow]; simp
-  calc _ = ((-1 : ZMod p) ^ k * (-1 : ZMod p) ^ k) *
-          ((k.factorial : ZMod p) * (Nat.stirlingSecond (b + (p - 1) * q) k : ZMod p)) := by
-          rw [hu, one_mul]
-    _ = (-1 : ZMod p) ^ k * ((-1 : ZMod p) ^ k * (k.factorial : ZMod p) *
-          (Nat.stirlingSecond (b + (p - 1) * q) k : ZMod p)) := by ring
-    _ = _ := by
-      rw [h1]
-      linear_combination ((k.factorial : ZMod p) * (Nat.stirlingSecond b k : ZMod p)) * hu
+  have hfac : ((-1 : ZMod p) ^ k * (k.factorial : ZMod p)) ≠ 0 :=
+    mul_ne_zero (pow_ne_zero k (neg_ne_zero.mpr one_ne_zero)) (by
+      rw [Ne, ZMod.natCast_eq_zero_iff]
+      exact (hp.out.dvd_factorial).not.mpr (by omega))
+  exact mul_left_cancel₀ hfac h1
 
 private lemma L (p : ℕ) [hp : Fact p.Prime] : ∀ r n : ℕ,
     (Nat.stirlingSecond (n + p) (p + r) : ZMod p) =
@@ -92,9 +87,6 @@ private lemma L (p : ℕ) [hp : Fact p.Prime] : ∀ r n : ℕ,
     rw [Nat.stirlingSecond_succ_succ]
     push_cast
     rw [hpz, zero_mul, zero_add]
-  have hfac : ((p'.factorial : ℕ) : ZMod (p' + 1)) ≠ 0 := by
-    rw [Ne, ZMod.natCast_eq_zero_iff]
-    exact (hp.out.dvd_factorial).not.mpr (by omega)
   intro r
   induction r with
   | zero =>
@@ -104,9 +96,8 @@ private lemma L (p : ℕ) [hp : Fact p.Prime] : ∀ r n : ℕ,
     | zero =>
       simp [Nat.stirlingSecond_self, Nat.stirlingSecond_eq_zero_of_lt (show 0 < p' by omega)]
     | succ m =>
-      have := G (p' + 1) p' (m + 1) 1 (by omega)
-      simp only [Nat.add_sub_cancel, mul_one] at this
-      have h := mul_left_cancel₀ hfac this
+      have h := G (p' + 1) p' (m + 1) 1 (by omega) (by omega)
+      simp only [Nat.add_sub_cancel, mul_one] at h
       rw [h]
       simp
   | succ r ih =>
@@ -129,19 +120,16 @@ private lemma L (p : ℕ) [hp : Fact p.Prime] : ∀ r n : ℕ,
 
 private lemma Kodd (p' : ℕ) [hp : Fact (p' + 1).Prime] (h2 : 2 ≤ p') (q : ℕ) :
     (Nat.stirlingSecond (2 + p' * q) (2 * p' + 1) : ZMod (p' + 1)) = 0 := by
-  have hfac : ((p'.factorial : ℕ) : ZMod (p' + 1)) ≠ 0 := by
-    rw [Ne, ZMod.natCast_eq_zero_iff]
-    exact (hp.out.dvd_factorial).not.mpr (by omega)
   rw [show 2 * p' + 1 = p' + 1 + p' by ring]
   induction q with
   | zero => rw [Nat.stirlingSecond_eq_zero_of_lt (by omega)]; simp
   | succ q ih =>
     rw [show 2 + p' * (q + 1) = 1 + p' * q + (p' + 1) by ring, L (p' + 1) p' (1 + p' * q),
       show 1 + p' * q + 1 = 2 + p' * q by ring, ih]
-    have hG := G (p' + 1) p' 1 q le_rfl
+    have hG := G (p' + 1) p' 1 q (by omega) le_rfl
     simp only [Nat.add_sub_cancel] at hG
-    rw [Nat.stirlingSecond_eq_zero_of_lt (show 1 < p' by omega), Nat.cast_zero, mul_zero] at hG
-    rw [(mul_eq_zero.mp hG).resolve_left hfac]
+    rw [Nat.stirlingSecond_eq_zero_of_lt (show 1 < p' by omega), Nat.cast_zero] at hG
+    rw [hG]
     simp
 
 private lemma s1 (n : ℕ) (hn : 1 ≤ n) : Nat.stirlingSecond n 1 = 1 := by
@@ -272,13 +260,10 @@ private lemma core (p' q : ℕ) [hp : Fact (p' + 1).Prime] (hev : Even (2 + p' *
     obtain ⟨hbm, hbo⟩ := hb
     have hb3 : 3 ≤ b := by obtain ⟨j, hj⟩ := hbo; omega
     rcases lt_or_ge b (p' + 1) with hlt | hge
-    · have hG := G (p' + 1) b 2 q (by norm_num)
+    · have hG := G (p' + 1) b 2 q hlt (by norm_num)
       simp only [Nat.add_sub_cancel] at hG
-      rw [Nat.stirlingSecond_eq_zero_of_lt (show 2 < b by omega), Nat.cast_zero, mul_zero] at hG
-      have hfac : ((b.factorial : ℕ) : ZMod (p' + 1)) ≠ 0 := by
-        rw [Ne, ZMod.natCast_eq_zero_iff]
-        exact (hp.out.dvd_factorial).not.mpr (by omega)
-      rw [(mul_eq_zero.mp hG).resolve_left hfac]
+      rw [Nat.stirlingSecond_eq_zero_of_lt (show 2 < b by omega), Nat.cast_zero] at hG
+      rw [hG]
       simp
     · by_cases hbe : b = 2 * (p' + 1) - 1
       · have hb' : b = 2 * p' + 1 := by omega
