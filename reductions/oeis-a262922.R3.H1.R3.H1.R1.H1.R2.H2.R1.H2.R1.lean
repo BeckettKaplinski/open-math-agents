@@ -1,6 +1,7 @@
 import OMAReductions.R_oeis_a262922_R3_H1_R3_H1_R1_H1_R2_H2_R1
 import Mathlib
 
+
 /-!
 # Reduction `oeis-a262922.R3.H1.R3.H1.R1.H1.R2.H2.R1.H2.R1`
 
@@ -36,7 +37,7 @@ is not part of the statements).
 
 -- Credit: @wla2211
 
-namespace OMA.R_oeis_a262922_R3_H1_R3_H1_R1_H1_R2_H2_R1_H2
+namespace OMA.R_oeis_a262922_R3_H1_R3_H1_R1_H1_R2_H2_R1_H2_R1
 
 /-! ## The step predicate and the projection
 
@@ -202,4 +203,4 @@ theorem main : H1 → H2 → OMA.R_oeis_a262922_R3_H1_R3_H1_R1_H1_R2_H2_R1.H2 :=
     exact hj'
   exact absurd (hB (k₀+j) (by omega)) (by rw [hfin]; omega)
 
-end OMA.R_oeis_a262922_R3_H1_R3_H1_R1_H1_R2_H2_R1_H2
+end OMA.R_oeis_a262922_R3_H1_R3_H1_R1_H1_R2_H2_R1_H2_R1
