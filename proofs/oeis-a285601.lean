@@ -19,23 +19,23 @@ noncomputable def E (u : List ℕ) : ℝ := (1 + √17) / 4 * u.countP (· ≠ 0
 lemma I (k) : iter (k + 1) = (iter k).flatMap T := by
   simp [iter, Function.iterate_succ_apply', List.flatMap_assoc]; rfl
 
-lemma S : 4.12 < √17 ∧ √17 < 4.13 := by constructor <;> norm_num [Real.lt_sqrt, Real.sqrt_lt']
+lemma S : 4.12 < √17 ∧ √17 < 4.33 := by constructor <;> norm_num [Real.lt_sqrt, Real.sqrt_lt']
 
 lemma F (w) : E (w.flatMap T) = (13 - 3 * √17) / 2 * E w ∧ 8 * w.length ≤ (w.flatMap T).length := by
   induction w with
   | nil => simp [E]
   | cons y w h => rcases y with _ | y <;> simp [E, T, sigma] at * <;> grind
 
-lemma B {u} (h : u.length ≤ 14) : E u ^ 2 ≤ 14 * u.length := by
+lemma R {u} (h : u.length ≤ 14) : |E u| ≤ 14 := by
   have : (u.countP (· ≠ 0) : ℝ) ≤ u.length := mod_cast u.countP_le_length
   have : (u.length : ℝ) ≤ 14 := mod_cast h
   have := S
-  have : E u ^ 2 ≤ u.length ^ 2 := sq_le_sq' (by rw [E]; nlinarith) (by rw [E]; nlinarith)
-  nlinarith
+  rw [abs_le, E]
+  constructor <;> nlinarith
 
-lemma Q (k) : ∀ u, u <+: iter k → E u ^ 2 ≤ 999 * u.length := by
+lemma Q (k) : ∀ u, u <+: iter k → |E u| ≤ 21 := by
   induction k with
-  | zero => exact fun u h => by linarith [B (h.length_le.trans (by decide))]
+  | zero => exact fun u h => by linarith [R (h.length_le.trans (by decide))]
   | succ k q =>
     rw [I]
     generalize iter k = w at *
@@ -46,14 +46,14 @@ lemma Q (k) : ∀ u, u <+: iter k → E u ^ 2 ≤ 999 * u.length := by
       rw [List.flatMap_append, List.flatMap_singleton] at h
       rcases List.prefix_or_prefix_of_prefix h (List.prefix_append ..) with h | ⟨t, rfl⟩
       · exact g (fun u h => q u (h.trans (List.prefix_append ..))) u h
-      have := q w (List.prefix_append ..)
-      obtain ⟨e, l⟩ := F w
-      have := B (((List.prefix_append_right_inj _).1 h).length_le.trans (by rcases y with _ | y <;> simp [T, sigma]))
-      have l : 8 * (w.length : ℝ) ≤ (w.flatMap T).length := mod_cast l
-      have := S
-      have : ((13 - 3 * √17) / 2) ^ 2 ≤ 7.2 := by nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 17 by simp)]
-      rw [show E (w.flatMap T ++ t) = E (w.flatMap T) + E t by simp [E]; ring, e, List.length_append, Nat.cast_add]
-      nlinarith [sq_nonneg ((13 - 3 * √17) / 2 * E w / 3 - 3 * E t)]
+      have h₀ := q w (List.prefix_append ..)
+      have e := (F w).1
+      have h₁ := R (((List.prefix_append_right_inj _).1 h).length_le.trans (by rcases y with _ | y <;> simp [T, sigma]))
+      have h₂ : 0 ≤ (13 - 3 * √17) / 2 ∧ (13 - 3 * √17) / 2 ≤ 1 / 3 := by
+        constructor <;> nlinarith [S.1, S.2]
+      rw [show E (w.flatMap T ++ t) = E (w.flatMap T) + E t by simp [E]; ring, e]
+      rw [abs_le] at h₀ h₁ ⊢
+      constructor <;> nlinarith [h₀.1, h₀.2, h₁.1, h₁.2, h₂.1, h₂.2]
 
 lemma L (k) : k < (iter k).length := by
   induction k with
@@ -90,21 +90,21 @@ lemma C {n k} (h : n ≤ k) : ((iter k).take n).countP (· ≠ 0) = Nat.count P 
     simp [P, *, List.countP_singleton]
     grind
 
-lemma D (n : ℕ) : ((1 + √17) / 4 * Nat.count P (n + 1) - n) ^ 2 ≤ 999 * n := by
+lemma D (n : ℕ) : |(1 + √17) / 4 * Nat.count P (n + 1) - n| ≤ 21 := by
   rw [← C le_rfl]
   simpa [E, (L n).le] using Q n _ (List.take_prefix n _)
 
 lemma N : (Set.ofPred P).Infinite := fun h => by
-  obtain ⟨n, l⟩ := exists_nat_gt (3 * h.toFinset.card + 4000 : ℝ)
+  obtain ⟨n, l⟩ := exists_nat_gt (3 * h.toFinset.card + 43 : ℝ)
   have : (Nat.count P (n + 1) : ℝ) ≤ h.toFinset.card := mod_cast Nat.count_le_card h _
-  have : (1 + √17) / 4 * Nat.count P (n + 1) ≤ n / 2 := by nlinarith [S.2]
-  nlinarith [D n]
+  nlinarith [(abs_le.1 (D n)).1, S.2]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a285601.main := by
   have t : Tendsto (fun n => (a n : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.comp ((Nat.nth_strictMono N).tendsto_atTop.comp (tendsto_sub_atTop_nat 1))
   have : (fun n : ℕ => (1 + √17) / 4 * n) ~[atTop] fun n => (a n : ℝ) := by
-    refine (IsBigO.trans_isLittleO (.of_bound 999 ?_) ((isLittleO_pow_pow_atTop_of_lt one_lt_two).comp_tendsto t)).of_pow two_ne_zero
+    refine IsBigO.trans_isLittleO (.of_bound 21 ?_)
+      ((isLittleO_const_id_atTop (c := (1 : ℝ))).comp_tendsto t)
     filter_upwards [eventually_ge_atTop 1] with n l
     have := D (a n)
     rw [Nat.count_succ, a, Nat.count_nth_of_infinite N, if_pos (Nat.nth_mem_of_infinite N _), Nat.sub_add_cancel l] at this
