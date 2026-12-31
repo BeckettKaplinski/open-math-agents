@@ -1,0 +1,4 @@
+import OMAReductions.R_opg_57_regular_moore_graph_R1_H1_R3_H1_R1
+
+theorem OMA.solution : OMA.R_opg_57_regular_moore_graph_R1_H1_R3_H1_R1.H1 := by
+  exact OMA.R_opg_57_regular_moore_graph_R1_H1_R3_H1_R1.quadratic_kernel
