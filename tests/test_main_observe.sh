@@ -125,10 +125,15 @@ runo
 (( $(calls) == n + 1 )) && [[ $(jq -r .commit "$MOCK_SITE/main.json") == "$main3c" ]] || fail "3c: the delta with room for it: $(grep 'main ' "$fx/err")"
 main3=$main3c
 
-# 4. no index: nothing sent (a full load is --main-sync's)
+# 4. no index: nothing sent (a full load is --main-sync's), and 3: the loop's observer begins --main-sync at once
+# (tools/batch_pr.sh; 31 Dec: an invalidated index waited for the loop's next one, up to SITE_MAIN_SYNC_MINUTES)
 record "" "$old"
 n=$(calls); runo
-(( $(calls) == n )) && grep -q "the site holds no index: left to --main-sync" "$fx/err" || fail "4: no index: $(( $(calls) - n )) calls: $(grep 'main ' "$fx/err")"
+(( $(calls) == n && RC == 3 )) && grep -q "the site holds no index: --main-sync asked for now" "$fx/err" || fail "4: no index: $(( $(calls) - n )) calls, exit $RC: $(grep 'main ' "$fx/err")"
+# (no index while a full load is in progress: left to it, 0)
+record "" "$old" "$main3" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+n=$(calls); runo
+(( $(calls) == n && RC == 0 )) && grep -q "a sync to ${main3:0:12} is in progress: left to it" "$fx/err" || fail "4: no index, a load in progress: $(( $(calls) - n )) calls, exit $RC: $(grep 'main ' "$fx/err")"
 
 # 5. another job's sync in progress (even to main's tip): left to it
 record "$main2" "$old" "$main3" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"

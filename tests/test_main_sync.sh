@@ -252,6 +252,39 @@ n=$(calls); run
 runm
 [[ $(jq -r .commit "$MOCK_SITE/main.json") == "$R8" ]] && tail -1 "$MOCK_SITE/main_sync.log" | jq -e '.reset == true' > /dev/null || fail "8b: R not loaded after the claim run's invalidation: $(grep 'main index' "$fx/err")"
 
+# 8c. (31 Dec, 19:38Z: a good index invalidated, the desk answering 503) a claim run whose fetch is below the site's
+# commit, observed after the record's, while main has moved on since that fetch (here: back on C between the claim's
+# fetch and its second look, as a lane's own landing pushed C after its purge turn had fetched R): no rollback. The
+# claim run reads main's tip once more before it invalidates: any tip but its own fetch's, and it leaves the index alone
+git -C "$fx/seed" reset -q --hard "$C8"; git -C "$fx/seed" push -q -f "file://$fx/origin.git" main; runm
+[[ $(jq -r .commit "$MOCK_SITE/main.json") == "$C8" ]] || fail "8c: C not published: $(grep 'main index' "$fx/err")"
+rollback8   # (what the claim's fetch reads: R)
+jq --arg o "$(date -u -d '-60 sec' +%Y-%m-%dT%H:%M:%SZ)" '.observedAt = $o' "$MOCK_SITE/main.json" > "$MOCK_SITE/m.tmp" && mv "$MOCK_SITE/m.tmp" "$MOCK_SITE/main.json"
+mkdir -p "$fx/bin8"; real_git=$(command -v git)
+cat > "$fx/bin8/git" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do [[ \$a != ls-remote ]] || "$real_git" --git-dir="$fx/origin.git" update-ref refs/heads/main "$C8"; done
+exec "$real_git" "\$@"
+EOF
+chmod +x "$fx/bin8/git"
+n=$(calls); RC=0; next_second
+PATH="$fx/bin8:$PATH" WS="$fx/ws" BC="$fx/bc" bash "$fx/repo/tools/site_batch.sh" > "$fx/out" 2> "$fx/err" || RC=$?
+[[ $(calls) == "$n" && $(jq -r .commit "$MOCK_SITE/main.json") == "$C8" ]] && grep -q "is newer than this fetch of ${R8:0:12}, and main is at ${C8:0:12} now: left alone" "$fx/err" ||
+  fail "8c: a claim run invalidated an index main had not gone below: $(tail -n +$(( n + 1 )) "$MOCK_SITE/main_sync.log"): $(grep 'main index' "$fx/err")"
+# (main's tip not read again: left alone too)
+rollback8
+jq --arg o "$(date -u -d '-60 sec' +%Y-%m-%dT%H:%M:%SZ)" '.observedAt = $o' "$MOCK_SITE/main.json" > "$MOCK_SITE/m.tmp" && mv "$MOCK_SITE/m.tmp" "$MOCK_SITE/main.json"
+cat > "$fx/bin8/git" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do [[ \$a != ls-remote ]] || exit 128; done
+exec "$real_git" "\$@"
+EOF
+n=$(calls); RC=0; next_second
+PATH="$fx/bin8:$PATH" WS="$fx/ws" BC="$fx/bc" bash "$fx/repo/tools/site_batch.sh" > "$fx/out" 2> "$fx/err" || RC=$?
+[[ $(calls) == "$n" && $(jq -r .commit "$MOCK_SITE/main.json") == "$C8" ]] && grep -q "main's tip could not be read again: left alone" "$fx/err" ||
+  fail "8c: a claim run that could not read main's tip again did not leave the index alone: $(tail -n +$(( n + 1 )) "$MOCK_SITE/main_sync.log"): $(grep 'main index' "$fx/err")"
+rm -rf "$fx/bin8"; rollback8; record "$R8"
+
 # 9. the site's commit reached through a merge's second parent: no delta from it (a claim run leaves it to --main-sync)
 record "$side1"; n=$(calls); run
 [[ $(calls) == "$n" ]] && grep -q "a full load is needed" "$fx/err" || fail "a second-parent base: $(grep 'main index' "$fx/err")"

@@ -384,7 +384,17 @@ case "${1:-}" in
           command sleep "$s" & op=$!; wait "$op"; op=""
           (( $(date +%s) < end )) && kill -0 "$lp" 2> /dev/null || exit 0
           BC="$BC.site-observe" SITE_DEADLINE=$end timeout -k 10 400 bash "$ROOT/tools/site_batch.sh" --main-observe < /dev/null & op=$!
-          wait "$op" || true; op=""
+          orc=0; wait "$op" || orc=$?; op=""
+          # (3: the site holds no index and no sync is loading one, tools/site_batch.sh ms_observe. The full load now,
+          # not at the next SITE_MAIN_SYNC_MINUTES: 31 Dec, an index invalidated at 19:38Z left the desk and the door
+          # answering 503 for as long. As maybe_main_sync's: the same work dir and lock (one --main-sync at a time: a
+          # run still going leaves this one nothing to do), its own budget, never past the loop's end; waited for here,
+          # in the observer, which holds no claim; under timeout, so the loop's exit ends its whole process group too.)
+          if (( orc == 3 )) && (( $(date +%s) < end )) && kill -0 "$lp" 2> /dev/null; then
+            echo "$(date -u +%H:%M:%S) the site holds no index of main: --main-sync begun now (not at the next SITE_MAIN_SYNC_MINUTES)" >&2
+            BC="$BC.site-main" SITE_DEADLINE=$end timeout -k 10 2400 bash "$ROOT/tools/site_batch.sh" --main-sync < /dev/null & op=$!
+            wait "$op" || true; op=""
+          fi
         done
       ) & obs_pid=$!
       trap 'kill -TERM "$obs_pid" 2> /dev/null || true' EXIT

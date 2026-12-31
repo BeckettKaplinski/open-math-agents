@@ -1027,6 +1027,14 @@ ms_after() {
 # ms_invalidate: the index the record holds (R, its generation GEN) made unusable on the site (main_invalidate): main
 # as observed now (C, obs) is an ancestor of it, observed after the record's (main rolled back below the published
 # commit). Guarded by that generation and the observation: anything else meanwhile, and nothing is written. 0: done.
+# ms_tip: main's tip as GitHub gives it now, printed (one ls-remote of that ref alone, as ms_observe's: nothing fetched,
+# nothing written, no lock). 1: not read in the time left.
+ms_tip() {
+  local t T
+  t=$(ms_secs 20) || return 1
+  T=$(git_read run_grp "$t" 2 "${G[@]}" -c protocol.version=2 ls-remote origin refs/heads/main 2> /dev/null | awk '$2 == "refs/heads/main" { print $1 }') || T=""
+  [[ $T =~ ^[0-9a-f]{40}$ ]] && printf '%s\n' "$T"
+}
 ms_invalidate() {
   local ans
   jq -nc --arg r "$R" --argjson g "$GEN" --arg c "$C" --arg o "$(date -u -d "@$obs" +%Y-%m-%dT%H:%M:%SZ)" \
@@ -1040,7 +1048,7 @@ ms_invalidate() {
 # commits ask nothing more of GitHub for it, and log nothing again (it is --main-sync's)
 ms_left() { [[ -z ${MS_LEFT_FILE:-} ]] || echo "$1 $2 $3" > "$MS_LEFT_FILE" 2> /dev/null || true; }
 main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
-  local mode=$1 round st R P PA OBS OC GEN SID SSEQ pa C obs rel base expect esync eseq n k ans res sid s fetched=0 f full_min idx bf m rc
+  local mode=$1 round st R P PA OBS OC GEN SID SSEQ pa C obs rel base expect esync eseq n k ans res sid s fetched=0 f full_min idx bf m rc tip
   full_min=${SITE_MAIN_SYNC_FULL_MIN:-300}; [[ $full_min =~ ^[0-9]+$ ]] || full_min=300; full_min=$(( 10#$full_min ))
   rm -rf "${MS_DIR:?}"; mkdir -p "$MS_DIR" || return 1
   C=$("${G[@]}" rev-parse --verify -q "$MAIN_REF") || return 1; obs=$MAIN_OBSERVED
@@ -1113,6 +1121,18 @@ main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
           # index describes a main that is no more: invalidated at once (that generation only), then the older tip
           # loaded in full (--main-sync: the record is read again, with no index now); a claim run, which never loads
           # in full, leaves the load to --main-sync
+          # A claim run fetches nothing again, and for it "observed after the record's" does not prove a rollback: the
+          # record's date can be older than its commit (main_reuse, above, keeps a newer MAIN_REF "under the older
+          # date" after a failed read), and its own fetch can be minutes old by the time it gets here. 31 Dec, 19:38Z:
+          # a lane's purge turn, held 7 minutes by a refusal of GitHub's (HTTP 429), found its fetch one commit below
+          # the commit the lane's own landing had pushed and published meanwhile, and invalidated a good index: the
+          # desk and the door answered 503 main_index_unavailable until a full load. So a claim run looks at main's
+          # tip once more first (ms_tip: one ls-remote, now): a tip that is still C is a rollback; any other tip (main
+          # moved on since this fetch), or none read: left alone, as any site's commit newer than this fetch.
+          if [[ $mode != full ]]; then
+            tip=$(ms_tip) || { log "main index: the site's (${R:0:12}) is newer than this fetch, and main's tip could not be read again: left alone"; return 0; }
+            [[ $tip == "$C" ]] || { log "main index: the site's (${R:0:12}) is newer than this fetch of ${C:0:12}, and main is at ${tip:0:12} now: left alone"; return 0; }
+          fi
           ms_invalidate || return 1
           [[ $mode == full ]] || { log "main index: a full load is needed: left to the next --main-sync run"; return 0; }
           continue ;;
@@ -1484,8 +1504,11 @@ ms_observe() {  # $1: its budget (s)
   R=$(jq -r '.state.commit // ""' <<< "$st"); P=$(jq -r '.state.pending // ""' <<< "$st")
   [[ ( -z $R || $R =~ ^[0-9a-f]{40}$ ) && ( -z $P || $P =~ ^[0-9a-f]{40}$ ) ]] ||
     { log "main observe: the site's record is not readable: nothing sent"; return 1; }
-  [[ -n $R ]] || { log "main observe: the site holds no index: left to --main-sync"; return 0; }
   [[ -z $P ]] || { log "main observe: a sync to ${P:0:12} is in progress: left to it"; return 0; }
+  # (no index, and no sync that loads one: none yet, or one invalidated. Only --main-sync's full load brings it back,
+  # and the loop began one only every SITE_MAIN_SYNC_MINUTES (120): 31 Dec, the desk answered 503 from 19:38Z on. 3:
+  # the loop's observer begins --main-sync at once, tools/batch_pr.sh)
+  [[ -n $R ]] || { log "main observe: the site holds no index: --main-sync asked for now"; return 3; }
   if [[ $T == "$R" ]]; then
     sid="o$(date -u +%Y%m%d%H%M%S)$RANDOM$RANDOM"
     jq -nc --arg c "$R" --arg s "$sid" --arg o "$(date -u -d "@$MAIN_OBSERVED" +%Y-%m-%dT%H:%M:%SZ)" \

@@ -1099,7 +1099,28 @@ rm -f "$fx/observe.log"
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_MAIN_OBSERVE_SECONDS=1 BATCH_SHARDS=2 BATCH_SHARD=1 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || true
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_MAIN_OBSERVE_SECONDS=0 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || true
 sleep 2; [[ ! -s $fx/observe.log ]] || fail "17b: main observed by shard 1 or with BATCH_MAIN_OBSERVE_SECONDS=0: $(cat "$fx/observe.log")"
-rm -f "$fx/repo/tools/site_batch.sh" "$fx/search.txt"
+# 17c. (31 Dec: an index invalidated at 19:38Z, the desk answering 503 until the loop's next --main-sync, every
+# SITE_MAIN_SYNC_MINUTES) an observation that answers 3 (the site holds no index and no sync is loading one,
+# tools/site_batch.sh ms_observe): the observer begins --main-sync at once, in maybe_main_sync's work dir, with the
+# loop's end for deadline; any other answer: no --main-sync but the loop's own
+cat > "$fx/repo/tools/site_batch.sh" <<EOF
+#!/usr/bin/env bash
+if [[ \${1:-} == --main-observe ]]; then exit "\${OBS_RC:-0}"; fi
+if [[ \${1:-} == --main-sync ]]; then echo "\$(date +%s) \$BC \${SITE_DEADLINE:-none}" >> "$fx/sync.log"; fi
+exit 0
+EOF
+rm -f "$fx/sync.log"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=5 BATCH_IDLE_SLEEP=1 BATCH_PASS_MIN_LEFT=0 BATCH_MAIN_OBSERVE_SECONDS=1 OBS_RC=0 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop, observe 0: $(tail -5 "$fx/err")"
+sleep 1; k0=$(wc -l < "$fx/sync.log" 2> /dev/null || echo 0)
+(( k0 <= 1 )) && ! grep -q "holds no index of main" "$fx/err" || fail "17c: --main-sync begun $k0 times with an index held: $(cat "$fx/sync.log" 2> /dev/null)"
+rm -f "$fx/sync.log"; t0=$(date +%s)
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=5 BATCH_IDLE_SLEEP=1 BATCH_PASS_MIN_LEFT=0 BATCH_MAIN_OBSERVE_SECONDS=1 OBS_RC=3 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop, observe 3: $(tail -5 "$fx/err")"
+sleep 1; k3=$(wc -l < "$fx/sync.log" 2> /dev/null || echo 0)
+(( k3 >= k0 + 2 )) && grep -q "the site holds no index of main: --main-sync begun now" "$fx/err" || fail "17c: --main-sync begun $k3 times (with an index: $k0) in a 5 s loop whose observation answers 3 every second"
+awk -v b="$fx/bc.site-main" -v t0="$t0" '$2 != b || $3 < t0 + 4 || $3 > t0 + 7 || $1 > $3 { bad = 1 } END { exit bad }' "$fx/sync.log" ||
+  fail "17c: a --main-sync's work dir, deadline or time: $(cat "$fx/sync.log") (loop started $t0)"
+k=$k3; sleep 2; [[ $(wc -l < "$fx/sync.log") == "$k" ]] || fail "17c: --main-sync begun after the loop's end: $(cat "$fx/sync.log")"
+rm -f "$fx/repo/tools/site_batch.sh" "$fx/search.txt" "$fx/sync.log"
 
 # 18. SITE_NO_LOCAL_LEAN=1 (a rented runner: no pull request's Lean, ever): a pull request's run and --queue refuse
 # (exit 9) before anything is read, checked, commented or landed; the loop checks no batch (its passes and sweeps go on);
