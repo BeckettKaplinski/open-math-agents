@@ -1,11 +1,19 @@
 import OMAReductions.R_OeisA219791_conjecture_1_R1_H1_R1
-import Mathlib
 
-theorem w {n} (x : ℕ) (h : 1 ≤ x ∧ x ≤ n / 2 ∧ Nat.Prime ((x * (n - x)) ^ 2 + 1)) :
-    0 < OeisA219791.a n :=
-  Finset.card_pos.mpr ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨h.1, h.2.1⟩, h.2.2⟩⟩
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9fcfdf1cd21faec4409e96c8e191c42b1012f1c5/reductions/oeis-a261625.R1.H2.R1.lean#L21-L27 (via LTS Wiki)
+-- A composite x > 1 has a prime factor at most √x, so cannot be coprime to ⌊√x⌋!.
+private def cert (x : ℕ) : Bool := 1 < x && Nat.Coprime x x.sqrt.factorial
 
-set_option maxRecDepth 200000 in
+private theorem cert_prime {x : ℕ} (h : cert x) : x.Prime := by
+  simp [cert] at h
+  rw [Nat.coprime_factorial_iff (by omega)] at h
+  by_contra hn
+  exact (Nat.sqrt_lt'.mp h.2).not_ge (Nat.minFac_sq_le_self (by omega) hn)
+
+set_option maxRecDepth 30000 in
 theorem OMA.solution : OMA.R_OeisA219791_conjecture_1_R1_H1_R1.H1 := by
-  intro n _ _ _ _ _ _
-  interval_cases n <;> first | omega | (apply w 1; norm_num; done) | (apply w 2; norm_num; done) | (apply w 4; norm_num; done) | (apply w 6; norm_num; done) | (apply w 7; norm_num; done) | (apply w 8; norm_num; done) | (apply w 10; norm_num; done) | (apply w 11; norm_num; done) | (apply w 14; norm_num; done) | (apply w 20; norm_num; done) | (apply w 22; norm_num; done) | (apply w 25; norm_num; done) | (apply w 30; norm_num; done) | (apply w 36; norm_num; done) | (apply w 39; norm_num; done) | (apply w 40; norm_num; done) | (apply w 50; norm_num; done) | (apply w 70; norm_num; done) | (apply w 100; norm_num; done)
+  have h : ∀ n ≤ 500, 0 < n ∧ n ≠ 1 ∧ n ≠ 6 ∧ n ≠ 16 ∧ n ≠ 24 →
+      ∃ x ≤ 50, 1 ≤ x ∧ x ≤ n / 2 ∧ cert ((x * (n - x)) ^ 2 + 1) := by decide +kernel
+  intro n a b c d e f
+  obtain ⟨_, _, u, v, p⟩ := h n f ⟨a, b, c, d, e⟩
+  exact Finset.card_pos.mpr ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨u, v⟩, cert_prime p⟩⟩
