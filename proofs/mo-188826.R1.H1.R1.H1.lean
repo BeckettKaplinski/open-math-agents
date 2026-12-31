@@ -1,3 +1,4 @@
+-- Credit: @pankajarm
 import OMAReductions.R_mo_188826_R1_H1_R1
 
 -- Credit: @vavo
