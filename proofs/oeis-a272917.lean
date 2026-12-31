@@ -12,13 +12,9 @@ open OMA.S_oeis_a272917 (L Mem FProduct Consecutive Both ConsecutiveBoth)
 private theorem ls (n : ℕ) : L (n+2) = L n + L (n+1) := rfl
 
 private theorem lpos (n : ℕ) : 0 < L n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases h : n < 2
-    · interval_cases n <;> decide
-    obtain ⟨k,rfl⟩ : ∃ k, n = k+2 := ⟨n-2, by omega⟩
-    rw [ls]
-    exact add_pos (ih k (by omega)) (ih (k+1) (by omega))
+  induction n using Nat.twoStepInduction with
+  | zero | one => decide
+  | more k h g => rw [ls]; exact add_pos h g
 
 private theorem lnext_lt (a : ℕ) (ha : 1 ≤ a) : L a < L (a+1) := by
   obtain ⟨k,rfl⟩ : ∃ k, a = k+1 := ⟨a-1, by omega⟩
@@ -36,47 +32,69 @@ private theorem lfar {a b : ℕ} (h : a+2 ≤ b) : L a < L b := by
   have h0 : L a < L (a+2) := by rw [ls]; have hp := lpos (a+1); omega
   exact h0.trans_le (lle (by omega) h)
 
-private theorem prod_formula (i j : ℕ) (hij : i ≤ j) :
-    L i * L j = L (i+j) + (-1 : ℤ)^i * L (j-i) := by
-  induction i using Nat.strong_induction_on generalizing j with
-  | h i ih =>
-    by_cases hi : i < 2
-    · interval_cases i
-      · simp [L, two_mul]
-      · have h : j-1+2=j+1 := by omega
-        have hs := ls (j-1)
-        rw [h, show j-1+1=j by omega] at hs
-        norm_num [L]
-        rw [Nat.add_comm 1 j]
-        omega
-    obtain ⟨k,rfl⟩ : ∃ k, i = k+2 := ⟨i-2, by omega⟩
-    have h1 := ih k (by omega) j (by omega)
-    have h2 := ih (k+1) (by omega) j (by omega)
+private abbrev F (n : ℕ) : ℤ := Nat.fib n
+
+private theorem fs (n : ℕ) : F (n+2) = F n + F (n+1) := by
+  exact_mod_cast (show Nat.fib (n+2)=Nat.fib n+Nat.fib (n+1) from Nat.fib_add_two)
+
+private theorem fp (i : ℕ) (hi : 1 ≤ i) : 0 < F i := by
+  exact_mod_cast Nat.fib_pos.mpr (by omega : 0 < i)
+
+private theorem l_fib (n : ℕ) : L (n+1) = F n + F (n+2) := by
+  induction n using Nat.twoStepInduction with
+  | zero | one => decide
+  | more k h1 h2 =>
+    have hL := ls (k+1)
+    have hF := fs (k+2)
+    have hF0 := fs k
+    simp only [Nat.add_assoc,Nat.reduceAdd] at h2 hL hF ⊢
+    linarith only [h1,h2,hL,hF,hF0]
+
+private theorem five_F (j : ℕ) (hj : 1 ≤ j) : L (j+1)+L (j-1)=5*F j := by
+  by_cases h : j=1
+  · subst j
+    decide
+  obtain ⟨k,rfl⟩ : ∃ k, j=k+2 := ⟨j-2,by omega⟩
+  change L (k+3)+L (k+2-1)=5*F (k+2)
+  rw [show k+2-1=k+1 by omega, show k+3=k+2+1 by omega, l_fib, l_fib]
+  have h1 := fs k
+  have h2 := fs (k+1)
+  have h3 := fs (k+2)
+  simp only [Nat.add_assoc,Nat.reduceAdd] at h2 h3
+  linarith
+
+-- The Lucas and Fibonacci products satisfy the same two-step recurrence.
+private theorem products (i j : ℕ) (hij : i ≤ j) :
+    L i * L j = L (i+j) + (-1 : ℤ)^i * L (j-i) ∧
+    5*(F i*F j) = L (i+j) - (-1 : ℤ)^i * L (j-i) := by
+  induction i using Nat.twoStepInduction with
+  | zero => simp [L,two_mul]
+  | one =>
+    have u := five_F j hij
+    have w := ls (j-1)
+    rw [show j-1+2=j+1 by omega,show j-1+1=j by omega] at w
+    rw [show F 1 = 1 by rfl,one_mul, Nat.add_comm 1 j]
+    norm_num [L]
+    omega
+  | more k h g =>
+    obtain ⟨h1,h2⟩ := h (by omega)
+    obtain ⟨g1,g2⟩ := g (by omega)
     have hsum := ls (k+j)
     rw [show k+j+2=k+2+j by omega, show k+j+1=k+1+j by omega] at hsum
     have hdiff := ls (j-(k+2))
     rw [show j-(k+2)+2=j-k by omega, show j-(k+2)+1=j-(k+1) by omega] at hdiff
-    rw [ls, add_mul, h1, h2, hsum]
-    rw [show (-1 : ℤ) ^ (k+2) = (-1)^k by rw [pow_add]; norm_num,
+    rw [ls,fs,add_mul,add_mul,mul_add,h1,h2,g1,g2,hsum,
+      show (-1 : ℤ) ^ (k+2) = (-1)^k by rw [pow_add]; norm_num,
       pow_succ (-1 : ℤ) k, hdiff]
-    ring
+    constructor <;> ring
 
 private theorem ldiff (d : ℕ) :
     L (d+4) - L d = 5 * (Nat.fib (d+2) : ℤ) := by
-  induction d using Nat.strong_induction_on with
-  | h d ih =>
-    by_cases hd : d < 2
-    · interval_cases d <;> decide
-    obtain ⟨k,rfl⟩ : ∃ k, d = k+2 := ⟨d-2, by omega⟩
-    have h1 := ih k (by omega)
-    have h2 := ih (k+1) (by omega)
-    have hL0 := ls k
-    have hL4 := ls (k+4)
-    have hF : Nat.fib (k+4) = Nat.fib (k+2) + Nat.fib (k+3) := Nat.fib_add_two
-    simp only [Nat.add_assoc, Nat.reduceAdd] at h2 hL4
-    change L (k+6) - L (k+2) = 5 * (Nat.fib (k+4) : ℤ)
-    rw [hL4, hL0, hF, Nat.cast_add]
-    linarith only [h1,h2]
+  have h := five_F (d+2) (by omega)
+  rw [show d+2-1=d+1 by omega] at h
+  rw [show d+4=d+2+2 by omega,ls,ls]
+  change _ = 5 * F (d+2)
+  omega
 
 private def entry (s i : ℕ) : ℤ := L i * L (s-i)
 
@@ -86,7 +104,7 @@ private def block (s : ℕ) (x : ℤ) : Prop :=
 private theorem entry_formula (s i : ℕ) (hi : 2*i ≤ s) :
     entry s i = if i % 2 = 0 then L s + L (s-2*i) else L s - L (s-2*i) := by
   unfold entry
-  rw [prod_formula i (s-i) (by omega), show i+(s-i)=s by omega,
+  rw [(products i (s-i) (by omega)).1, show i+(s-i)=s by omega,
     show s-i-i=s-2*i by omega]
   by_cases h : i % 2 = 0
   · have hi' : Even i := ⟨i/2, by omega⟩
@@ -268,66 +286,6 @@ private theorem same_block_gap {s : ℕ} {x y : ℤ} (hx : block s x) (hy : bloc
       · omega
       · exact Or.inr (neighbors hc hjs his p.symm l (Or.inr ⟨rfl,rfl⟩))
 
-private abbrev F (n : ℕ) : ℤ := Nat.fib n
-
-private theorem fs (n : ℕ) : F (n+2) = F n + F (n+1) := by
-  exact_mod_cast (show Nat.fib (n+2)=Nat.fib n+Nat.fib (n+1) from Nat.fib_add_two)
-
-private theorem fp (i : ℕ) (hi : 1 ≤ i) : 0 < F i := by
-  exact_mod_cast Nat.fib_pos.mpr (by omega : 0 < i)
-
-private theorem l_fib (n : ℕ) : L (n+1) = F n + F (n+2) := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases h : n < 2
-    · interval_cases n <;> decide
-    obtain ⟨k,rfl⟩ : ∃ k, n=k+2 := ⟨n-2,by omega⟩
-    have h1 := ih k (by omega)
-    have h2 := ih (k+1) (by omega)
-    have hL := ls (k+1)
-    have hF := fs (k+2)
-    have hF0 := fs k
-    simp only [Nat.add_assoc,Nat.reduceAdd] at h2 hL hF ⊢
-    linarith only [h1,h2,hL,hF,hF0]
-
-private theorem five_F (j : ℕ) (hj : 1 ≤ j) : L (j+1)+L (j-1)=5*F j := by
-  by_cases h : j=1
-  · subst j
-    decide
-  obtain ⟨k,rfl⟩ : ∃ k, j=k+2 := ⟨j-2,by omega⟩
-  change L (k+3)+L (k+2-1)=5*F (k+2)
-  rw [show k+2-1=k+1 by omega, show k+3=k+2+1 by omega, l_fib, l_fib]
-  have h1 := fs k
-  have h2 := fs (k+1)
-  have h3 := fs (k+2)
-  simp only [Nat.add_assoc,Nat.reduceAdd] at h2 h3
-  linarith
-
-private theorem fib_prod_formula (i j : ℕ) (hij : i ≤ j) :
-    5*(F i*F j) = L (i+j) - (-1 : ℤ)^i * L (j-i) := by
-  induction i using Nat.strong_induction_on generalizing j with
-  | h i ih =>
-    by_cases hi : i < 2
-    · interval_cases i
-      · simp
-      · have h := five_F j hij
-        have h0 : F 1=1 := rfl
-        rw [h0,one_mul]
-        norm_num
-        rw [Nat.add_comm 1 j]
-        omega
-    obtain ⟨k,rfl⟩ : ∃ k, i = k+2 := ⟨i-2, by omega⟩
-    have h1 := ih k (by omega) j (by omega)
-    have h2 := ih (k+1) (by omega) j (by omega)
-    have hsum := ls (k+j)
-    rw [show k+j+2=k+2+j by omega, show k+j+1=k+1+j by omega] at hsum
-    have hdiff := ls (j-(k+2))
-    rw [show j-(k+2)+2=j-k by omega, show j-(k+2)+1=j-(k+1) by omega] at hdiff
-    rw [fs,add_mul,mul_add,h1,h2,hsum]
-    rw [show (-1 : ℤ) ^ (k+2) = (-1)^k by rw [pow_add]; norm_num,
-      pow_succ (-1 : ℤ) k, hdiff]
-    ring
-
 private def fentry (s i : ℕ) : ℤ := F i * F (s-i)
 private def fblock (s : ℕ) (x : ℤ) : Prop :=
   4 ≤ s ∧ ∃ i : ℕ, 2 ≤ i ∧ 2*i ≤ s ∧ x = fentry s i
@@ -335,7 +293,7 @@ private def fblock (s : ℕ) (x : ℤ) : Prop :=
 private theorem fentry_formula (s i : ℕ) (hi : 2*i ≤ s) :
     5*fentry s i = if i%2=0 then L s - L (s-2*i) else L s + L (s-2*i) := by
   unfold fentry
-  rw [fib_prod_formula i (s-i) (by omega), show i+(s-i)=s by omega,
+  rw [(products i (s-i) (by omega)).2, show i+(s-i)=s by omega,
     show s-i-i=s-2*i by omega]
   by_cases h : i%2=0
   · have hi' : Even i := ⟨i/2, by omega⟩
