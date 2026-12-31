@@ -66,7 +66,8 @@ TIMES = 3           # rounds that may take a pull request without a verdict befo
 DAY = 86400
 WEEK = 7 * DAY      # how long one stays set aside after its last try
 LINES = 2000        # of the 111 files with more that reached Lean on a runner by 23 Dec, 110 ran out of memory
-RETRIES = 30        # then one place in so many of a round, and one at least, goes to those whose week is over
+RETRIES = 8         # then one place in so many of a round, and one at least, goes to those whose week is over (30 until
+                    # 31 Dec: 8 places of 240, when 1,765 large ones waited and a round had 96 to check; now one a job)
 OWN = 500           # merged files the checks of one pull request may read
 ALL = 3000          # and those of one round: above it, the pull request that asks for the most is left out
 ROUND_BYTES = 80_000_000   # and those of one round together: above it, the largest is left out
@@ -703,9 +704,15 @@ def read_round(out, count, first, hints, hold, now):
                   if number in refs["head"]}
         # Some open pulls advertise only a merge. Spend at most one query per round,
         # only for exact rechecks. A fresh listing must still show that same merge.
+        # Also for those .github/batch-check-first.tsv lists with their head and that no checker has answered: such a
+        # pull request was never listed (no head ref), so it was never checked and the census cannot list it for a
+        # recheck (31 Dec: about 1,400 open ones, 92% of 52 read had a merge ref and no head ref). The same
+        # verification decides: the live pull request, its fork and the merge commit's second parent must agree.
         if confirmed is None:
             confirmed = {}
-            missing = {n: refs["merge"][n] for n, _ in rechecks
+            answered = {*heads(out / "done.tsv"), *heads(out / "reviewed.tsv"), *heads(out / "rej.tsv")}
+            wanted = [*rechecks, *(key for key in first if key not in rechecks and key not in answered)]
+            missing = {n: refs["merge"][n] for n, _ in wanted
                        if n not in refs["head"] and n in refs["merge"] and len(n) <= 9}
             if missing:
                 from verify_writer_head import confirmed_heads
@@ -713,7 +720,7 @@ def read_round(out, count, first, hints, hold, now):
                     # A permanently unreadable prefix must not block later pulls.
                     batch = missing if len(missing) <= 64 else {n: missing[n] for n in random.sample(list(missing), 64)}
                     live = confirmed_heads(os.environ["GITHUB_REPOSITORY"], batch)
-                    confirmed = {(n, h): batch[n] for n, h in rechecks
+                    confirmed = {(n, h): batch[n] for n, h in wanted
                                  if n in batch and live.get(f"refs/pull/{n}/head") == h}
                 except (AttributeError, IndexError, KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
                     log("could not verify omitted pull heads; leaving them for a later round")

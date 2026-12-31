@@ -55,6 +55,8 @@ running_reviews() {
       WRITER_WAITING=$(( WRITER_WAITING + 1 ))
       (( ${HANDOFF_LIMIT:-0} > 0 )) && continue
     fi
+    # (parked, its copy already another slot's: tools/merger_park.sh)
+    if [[ -e "$ROOT/work_$slot/parked" && ! -d "$ROOT/base_$slot" ]]; then continue; fi
     RUNNING_REVIEWS=$(( RUNNING_REVIEWS + 1 ))
   done
 }
@@ -71,7 +73,7 @@ can_admit_review_slot() {
       return 0
     fi
   fi
-  (( slot <= TARGET_SLOTS )) || return 1
+  (( slot <= TARGET_SLOTS + ${PARK_SLOTS:-0} )) || return 1
   # Additional concurrency can change the first solver on competing files.
   # The same-path ordering trial must cover each additional admission.
   [[ ${OMA_ORDER_MODE:-off} = use ]] || return 1
@@ -486,6 +488,7 @@ start_slot_copy() {  # $1 an idle slot: true once its copy is started
   if [[ -n ${SPID[$slot]:-} ]] && kill -0 "${SPID[$slot]}" 2>/dev/null; then return 1; fi
   [[ -z ${SYNC_PIDS[$slot]:-} ]] || return 1
   (( NOW >= ${SYNC_RETRY[$slot]:-0} )) || return 1
+  ! declare -F park_copy_allowed >/dev/null || park_copy_allowed "$slot" || return 1
   # The dispatcher's refresh has found base.lock busy three times running: start no new copy until it gets the lock.
   (( ! ${REFRESH_YIELD:-0} )) || return 1
   (( ${#SYNC_PIDS[@]} == 0 )) || can_overlap_checkout "$slot" || can_overlap_first_copy "$slot" || return 1
@@ -514,7 +517,7 @@ REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv ba
   physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
   review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
   batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh lane_rest.sh api_commits.py accept_mirror.sh
-  proof_checkout.py pr_ledger.py pr_ingest.py merger_standby.sh merger_standby_prefetch.sh merger_hz1.py merger_hz1.sh
+  proof_checkout.py pr_ledger.py pr_ingest.py merger_standby.sh merger_standby_prefetch.sh merger_hz1.py merger_hz1.sh merger_second.py
   mirror_snapshot.sh mirror_artifact.py mirror_workflow.py mirror_publish_dir.sh mirror_manifest.py ws_mirror_fetch.sh"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
   local repo=$1 list
@@ -645,10 +648,11 @@ review_slot_budget() {  # $1 base checkout, $2 MB free now, $3 MB of a full copy
       shared=$(( (free + used - 3072 - 3 * linked_cost - linked_mib) / linked_cost ))
       # What the disk holds at its fullest, at the sizes measured now: the base's hourly full copy for the backlog, two
       # older packs that slots still share, the writer's checkout with the small rest (at a sparse copy's price, unless it
-      # is there already), and each slot's own files. 3 GB and the price of one slot copy (can_prepare_review_slot) must
-      # still be free then: below that no slot can renew its copy.
+      # is there already), and each slot at its price above: its own files and what they may grow by. 3 GB and the price
+      # of one slot copy (can_prepare_review_slot) must still be free then: below that no slot can renew its copy.
+      # (28 Dec, main's copy at 14 GB: this leaves the count as it is without the switch.)
       [[ ! -d ${base%/*}/writer-sparse ]] || others=0
-      lowest=$(( (free + used - 3072 - sparse - full - 2 * linked_mib - others) / (sparse - sparse / 5 - linked_mib) ))
+      lowest=$(( (free + used - 3072 - sparse - full - 2 * linked_mib - others) / linked_cost ))
       (( shared <= lowest )) || shared=$lowest
       (( shared <= linked_slots )) || linked_slots=$shared
     fi

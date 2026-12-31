@@ -1,140 +1,128 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_430763
-import Mathlib
 
-namespace OMA.P_mo_430763
+namespace OMA.Work
 
 open OMA.S_mo_430763
 
-private lemma mem_next {M : Type*} [Monoid M] {n : ℕ} {x y : MonoidAlgebra ℤ M}
-    (hx : x ∈ augIdeal M) (hy : y ∈ idealPow (augIdeal M) n) :
-    x * y ∈ idealPow (augIdeal M) (n + 1) :=
-  AddSubgroup.subset_closure ⟨x, hx, y, hy, rfl⟩
-
-private lemma mul_right {M : Type*} [Monoid M] (r : MonoidAlgebra ℤ M) (n : ℕ)
-    {x : MonoidAlgebra ℤ M} (hx : x ∈ idealPow (augIdeal M) n) :
-    x * r ∈ idealPow (augIdeal M) n := by
-  induction n generalizing x with
-  | zero => simp [idealPow]
-  | succ n ih =>
-    rw [idealPow] at hx
-    refine AddSubgroup.closure_induction
-      (p := fun z _ => z * r ∈ idealPow (augIdeal M) (n + 1)) ?_ ?_ ?_ ?_ hx
-    · rintro _ ⟨a, ha, b, hb, rfl⟩
-      rw [mul_assoc]
-      exact mem_next ha (ih hb)
-    · simp
-    · intro a b _ _ ha hb
-      rw [add_mul]
-      exact (idealPow (augIdeal M) (n + 1)).add_mem ha hb
-    · intro a _ ha
-      rw [neg_mul]
-      exact (idealPow (augIdeal M) (n + 1)).neg_mem ha
-
-private lemma mul_aug {M : Type*} [Monoid M] {r : MonoidAlgebra ℤ M} (hr : r ∈ augIdeal M)
-    (n : ℕ) {x : MonoidAlgebra ℤ M} (hx : x ∈ idealPow (augIdeal M) n) :
-    x * r ∈ idealPow (augIdeal M) (n + 1) := by
-  induction n generalizing x with
-  | zero =>
-    change MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) r = 0 at hr
-    have hxr : x * r ∈ augIdeal M := by
-      change MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) (x * r) = 0
-      simp [hr]
-    simpa only [mul_one] using mem_next hxr
-      (show (1 : MonoidAlgebra ℤ M) ∈ idealPow (augIdeal M) 0 from AddSubgroup.mem_top _)
-  | succ n ih =>
-    rw [idealPow] at hx
-    refine AddSubgroup.closure_induction
-      (p := fun z _ => z * r ∈ idealPow (augIdeal M) (n + 1 + 1)) ?_ ?_ ?_ ?_ hx
-    · rintro _ ⟨a, ha, b, hb, rfl⟩
-      rw [mul_assoc]
-      exact mem_next ha (ih hb)
-    · simp
-    · intro a b _ _ ha hb
-      rw [add_mul]
-      exact (idealPow (augIdeal M) (n + 1 + 1)).add_mem ha hb
-    · intro a _ ha
-      rw [neg_mul]
-      exact (idealPow (augIdeal M) (n + 1 + 1)).neg_mem ha
-
-private abbrev GradedPerm := Multiplicative ℕ × Equiv.Perm (Fin 3)
-
-/-- The identity is the only element of degree zero. -/
-private def positiveMonoid : Submonoid GradedPerm where
-  carrier := {x | x.1.toAdd = 0 → x.2 = 1}
-  one_mem' := fun _ => rfl
-  mul_mem' := by
-    intro a b ha hb hz
-    change a.1.toAdd = 0 → a.2 = 1 at ha
-    change b.1.toAdd = 0 → b.2 = 1 at hb
-    change a.1.toAdd + b.1.toAdd = 0 at hz
-    change a.2 * b.2 = 1
-    obtain ⟨hza, hzb⟩ := Nat.add_eq_zero_iff.mp hz
-    simp [ha hza, hb hzb]
-
-private def a : positiveMonoid :=
-  ⟨(Multiplicative.ofAdd 1, Equiv.swap 0 1), by
+def A : AddSubmonoid (ℕ × ZMod 6) where
+  carrier := {x | x.1 = 0 → x.2 = 0}
+  zero_mem' := by
     intro h
-    change (1 : ℕ) = 0 at h
-    omega⟩
+    rfl
+  add_mem' := by
+    intro a b ha hb hab
+    change a.1 + b.1 = 0 at hab
+    obtain ⟨ha0, hb0⟩ := Nat.add_eq_zero_iff.mp hab
+    change a.2 + b.2 = 0
+    rw [ha ha0, hb hb0, add_zero]
 
-private def b : positiveMonoid :=
-  ⟨(Multiplicative.ofAdd 1, Equiv.swap 1 2), by
-    intro h
-    change (1 : ℕ) = 0 at h
-    omega⟩
+abbrev M := Multiplicative A
 
-private lemma a_ne_b : a ≠ b := by
-  intro h
-  have he := congrArg (fun x : positiveMonoid => x.val.2 (0 : Fin 3)) h
-  exact (by decide : a.val.2 0 ≠ b.val.2 0) he
+def length (x : M) : ℕ :=
+  (Multiplicative.toAdd x).val.1
 
-private lemma braid : a * b * a = b * a * b := by
+theorem length_one : length (1 : M) = 0 := rfl
+
+theorem length_mul (x y : M) :
+    length (x * y) = length x + length y := rfl
+
+theorem length_zero (x : M) (hx : length x = 0) : x = 1 := by
+  change Multiplicative.toAdd x = (0 : A)
   apply Subtype.ext
   apply Prod.ext
-  · rfl
-  · ext i
-    fin_cases i <;> decide
+  · exact hx
+  · exact (Multiplicative.toAdd x).property hx
 
-private lemma all_powers_of_braid {M : Type*} [Monoid M] (A B : MonoidAlgebra ℤ M)
-    (hA : MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) A = 1)
-    (hB : MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) B = 1)
-    (hbraid : A * B * A = B * A * B) (n : ℕ) :
-    A - B ∈ idealPow (augIdeal M) n := by
-  let D := A - B
-  have hBA : 1 - B * A ∈ augIdeal M := by
-    change MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) (1 - B * A) = 0
-    simp [hA, hB]
-  have hB₁ : B - 1 ∈ augIdeal M := by
-    change MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) (B - 1) = 0
-    simp [hB]
-  have hD : D =
-      (1 - B * A) * D + ((B - 1) * D - D * (B - 1)) * A := by
-    calc
-      D = D - (A * B * A - B * A * B) := by rw [hbraid, sub_self, sub_zero]
-      _ = _ := by dsimp [D]; noncomm_ring
-  change D ∈ idealPow (augIdeal M) n
+def u : M :=
+  Multiplicative.ofAdd
+    (⟨(1, 1), by
+      change (1 : ℕ) = 0 → (1 : ZMod 6) = 0
+      simp⟩ : A)
+
+def v : M :=
+  Multiplicative.ofAdd
+    (⟨(1, 0), by
+      change (1 : ℕ) = 0 → (0 : ZMod 6) = 0
+      simp⟩ : A)
+
+theorem power_six : u ^ 6 = v ^ 6 := by
+  decide
+
+noncomputable def basis : M →* MonoidAlgebra ℤ M :=
+  MonoidAlgebra.of ℤ M
+
+noncomputable def p : MonoidAlgebra ℤ M :=
+  basis (u ^ 4) + basis (u ^ 3 * v) -
+    basis (u * v ^ 3) - basis (v ^ 4)
+
+noncomputable def q : MonoidAlgebra ℤ M :=
+  basis (u ^ 2) - basis (u * v) + basis (v ^ 2)
+
+theorem p_ne_zero : p ≠ 0 := by
+  intro hp
+  have h₁ : u ^ 3 * v ≠ u ^ 4 := by decide
+  have h₂ : u * v ^ 3 ≠ u ^ 4 := by decide
+  have h₃ : v ^ 4 ≠ u ^ 4 := by decide
+  let coefficient : MonoidAlgebra ℤ M → ℤ := fun r => by
+    first
+    | exact r.toFinsupp (u ^ 4)
+    | exact r.coeff (u ^ 4)
+    | rcases r with ⟨f⟩
+      exact f (u ^ 4)
+  have hc := congrArg coefficient hp
+  first
+  | change
+      (Finsupp.single (u ^ 4) (1 : ℤ) +
+        Finsupp.single (u ^ 3 * v) 1 -
+        Finsupp.single (u * v ^ 3) 1 -
+        Finsupp.single (v ^ 4) 1 : M →₀ ℤ) (u ^ 4) = 0 at hc
+    simpa [Finsupp.single_apply, h₁, h₂, h₃,
+      Ne.symm h₁, Ne.symm h₂, Ne.symm h₃] using hc
+  | simpa [coefficient, p, basis, MonoidAlgebra.of,
+      Finsupp.single_apply, h₁, h₂, h₃,
+      Ne.symm h₁, Ne.symm h₂, Ne.symm h₃] using hc
+
+theorem q_mul_p : q * p = 0 := by
+  calc
+    q * p = basis (u ^ 6) - basis (v ^ 6) := by
+      simp only [q, p, map_mul, map_pow]
+      ring
+    _ = 0 := by
+      rw [power_six, sub_self]
+
+theorem aug_q :
+    MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) q = 1 := by
+  simp [q, basis, MonoidAlgebra.of]
+
+theorem one_sub_q_mem : (1 - q) ∈ augIdeal M := by
+  change MonoidAlgebra.lift ℤ ℤ M (1 : M →* ℤ) (1 - q) = 0
+  rw [map_sub, map_one, aug_q, sub_self]
+
+theorem p_mem (n : ℕ) :
+    p ∈ idealPow (augIdeal M) n := by
   induction n with
-  | zero => simp [idealPow]
+  | zero =>
+      simp [idealPow]
   | succ n ih =>
-    rw [hD]
-    exact (idealPow (augIdeal M) (n + 1)).add_mem (mem_next hBA ih)
-      (mul_right A (n + 1) ((idealPow (augIdeal M) (n + 1)).sub_mem
-        (mem_next hB₁ ih) (mul_aug hB₁ n ih)))
+      change p ∈ AddSubgroup.closure
+        {z : MonoidAlgebra ℤ M |
+          ∃ x ∈ augIdeal M,
+            ∃ y ∈ idealPow (augIdeal M) n, z = x * y}
+      apply AddSubgroup.subset_closure
+      refine ⟨1 - q, one_sub_q_mem, p, ih, ?_⟩
+      rw [sub_mul, one_mul, q_mul_p, sub_zero]
 
-end OMA.P_mo_430763
+end OMA.Work
 
-open OMA.P_mo_430763 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_430763.main) := by
   intro h
-  let A := MonoidAlgebra.of ℤ positiveMonoid a
-  let B := MonoidAlgebra.of ℤ positiveMonoid b
-  have hbraid : A * B * A = B * A * B := by
-    simpa only [map_mul] using congrArg (MonoidAlgebra.of ℤ positiveMonoid) braid
-  have hA : MonoidAlgebra.lift ℤ ℤ positiveMonoid (1 : positiveMonoid →* ℤ) A = 1 := by
-    simp [A]
-  have hB : MonoidAlgebra.lift ℤ ℤ positiveMonoid (1 : positiveMonoid →* ℤ) B = 1 := by
-    simp [B]
-  have hzero := h positiveMonoid (fun x => x.val.1.toAdd) rfl (fun _ _ => rfl)
-    (fun x hx => Subtype.ext (Prod.ext hx (x.property hx)))
-    (A - B) (fun n _ => all_powers_of_braid A B hA hB hbraid n)
-  exact a_ne_b (MonoidAlgebra.of_injective (sub_eq_zero.mp hzero))
+  exact OMA.Work.p_ne_zero
+    (h OMA.Work.M OMA.Work.length
+      OMA.Work.length_one
+      OMA.Work.length_mul
+      OMA.Work.length_zero
+      OMA.Work.p
+      (by
+        intro n _
+        exact OMA.Work.p_mem n))
