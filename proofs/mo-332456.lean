@@ -27,13 +27,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_332456.main) := by
       apply hxy
       exact funext (Fin.forall_fin_two.2 (by
         constructor <;> nlinarith [sq_nonneg (x 0 - y 0), sq_nonneg (x 1 - y 1)]))
-    have key : a • g0 x + (1 - a) • g0 y - g0 (a • x + (1 - a) • y) =
-        a * (1 - a) * ((x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2) := by
-      simp only [g0, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      ring
     apply sub_pos.mp
-    rw [key]
-    exact mul_pos (mul_pos ha hb) hne
+    convert mul_pos (mul_pos ha hb) hne using 1
+    simp only [g0, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
   have rank (p : ℝ) : (A0 p).rank = 1 := by
     have hsurj : Function.Surjective (A0 p).mulVecLin := by
       intro v
@@ -72,10 +69,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_332456.main) := by
     ⟨strict, by unfold g0; fun_prop⟩ rank ⟨entries, fun _ => contDiff_const⟩
     (fun p => ⟨_, (sol p).1⟩) sol
   have h0 : Continuous fun p => s0 p 0 := (continuous_apply 0).comp hc
-  have h1 : Tendsto (fun p => s0 p 0) (𝓝[≠] (0 : ℝ)) (𝓝 (s0 0 0)) :=
-    (h0.tendsto 0).mono_left nhdsWithin_le_nhds
   have h2 : Tendsto (fun p => s0 p 0) (𝓝[≠] (0 : ℝ)) (𝓝 0) := by
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with p hp
     simp [s0, show p ≠ 0 from hp]
-  simpa [s0] using tendsto_nhds_unique h1 h2
+  simpa [s0] using tendsto_nhds_unique ((h0.tendsto 0).mono_left nhdsWithin_le_nhds) h2

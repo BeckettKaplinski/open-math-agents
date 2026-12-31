@@ -20,17 +20,18 @@ theorem key {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpa
     ∃ Ψ : E → E, ContDiff ℝ 1 Ψ ∧ HasFDerivAt Ψ (ContinuousLinearMap.id ℝ E) a ∧ Ψ a = 0 ∧
       ∀ x, (Ψ x ∈ LinearMap.ker (f' : E →ₗ[ℝ] F) ↔ f x = f a) := by
   obtain ⟨P, hP⟩ := hker
+  let K := LinearMap.ker (f' : E →ₗ[ℝ] F)
   have hrange : LinearMap.range (f' : E →ₗ[ℝ] F) = ⊤ := LinearMap.range_eq_top.2 hsurj
-  have hPr : LinearMap.range (P : E →ₗ[ℝ] LinearMap.ker (f' : E →ₗ[ℝ] F)) = ⊤ :=
+  have hPr : LinearMap.range (P : E →ₗ[ℝ] K) = ⊤ :=
     LinearMap.range_eq_of_proj hP
-  have hc : IsCompl (LinearMap.ker (f' : E →ₗ[ℝ] F))
-      (LinearMap.ker (P : E →ₗ[ℝ] LinearMap.ker (f' : E →ₗ[ℝ] F))) :=
+  have hc : IsCompl (K)
+      (LinearMap.ker (P : E →ₗ[ℝ] K)) :=
     LinearMap.isCompl_of_proj hP
-  let e : E ≃L[ℝ] F × LinearMap.ker (f' : E →ₗ[ℝ] F) :=
+  let e : E ≃L[ℝ] F × K :=
     ContinuousLinearMap.equivProdOfSurjectiveOfIsCompl f' P hrange hPr hc
   have he : ∀ x, e x = (f' x, P x) := fun x =>
     ContinuousLinearMap.equivProdOfSurjectiveOfIsCompl_apply hrange hPr hc x
-  have hy : ∀ y : F × LinearMap.ker (f' : E →ₗ[ℝ] F), f' (e.symm y) = y.1 := by
+  have hy : ∀ y : F × K, f' (e.symm y) = y.1 := by
     intro y
     have := congrArg Prod.fst (he (e.symm y))
     rw [ContinuousLinearEquiv.apply_symm_apply] at this
@@ -43,7 +44,7 @@ theorem key {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpa
       have h := (P.hasFDerivAt (x := a)).sub_const (P a)
       simpa [map_sub] using h
     have h4 := e.symm.hasFDerivAt.comp a (h2.prodMk h3)
-    have hder : (e.symm : F × LinearMap.ker (f' : E →ₗ[ℝ] F) →L[ℝ] E).comp (f'.prod P) =
+    have hder : (e.symm : F × K →L[ℝ] E).comp (f'.prod P) =
         ContinuousLinearMap.id ℝ E := by
       ext x
       have := e.symm_apply_apply x
@@ -71,25 +72,22 @@ theorem chart {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteS
   let φ₀ : OpenPartialHomeomorph E E :=
     (hΨ.contDiffAt (x := a)).toOpenPartialHomeomorph Ψ hΨ'' h1
   have ha0 : a ∈ φ₀.source := ContDiffAt.mem_toOpenPartialHomeomorph_source _ _ h1
-  have ha0' : φ₀ a ∈ φ₀.target := φ₀.map_source ha0
-  have hsymm_a : φ₀.symm (φ₀ a) = a := φ₀.left_inv ha0
-  have hΨφ : (φ₀ : E → E) = Ψ := rfl
+  have ha0' := φ₀.map_source ha0
+  have hsymm_a := φ₀.left_inv ha0
   have hd0 : HasFDerivAt φ₀ ((ContinuousLinearEquiv.refl ℝ E : E ≃L[ℝ] E) : E →L[ℝ] E)
       (φ₀.symm (φ₀ a)) := by rw [hsymm_a]; exact hΨ''
   have hsymm_cd : ContDiffAt ℝ 1 φ₀.symm (φ₀ a) :=
     φ₀.contDiffAt_symm ha0' hd0 (by rw [hsymm_a]; exact hΨ.contDiffAt)
-  refine ⟨φ₀.restrContDiff ℝ 1 h2, hΨφ, ?_, ?_, ?_, ?_⟩
-  · rw [OpenPartialHomeomorph.restrContDiff_source]
-    exact ⟨ha0, hΨ.contDiffAt, hsymm_cd⟩
-  · exact φ₀.contDiffOn_restrContDiff_source ℝ h2
-  · exact φ₀.contDiffOn_restrContDiff_target ℝ h2
-  · exact φ₀.hasFDerivAt_symm ha0' hd0
+  refine ⟨φ₀.restrContDiff ℝ 1 h2, rfl, ?_, φ₀.contDiffOn_restrContDiff_source ℝ h2,
+    φ₀.contDiffOn_restrContDiff_target ℝ h2, φ₀.hasFDerivAt_symm ha0' hd0⟩
+  rw [OpenPartialHomeomorph.restrContDiff_source]
+  exact ⟨ha0, hΨ.contDiffAt, hsymm_cd⟩
 
 end OMA.P_mo_434956
 
 theorem OMA.solution : type_of% @OMA.S_mo_434956.main := by
   intro E _ _ _ F _ _ _ f a hf hsurj hker
-  have hfa : HasFDerivAt f (fderiv ℝ f a) a := (hf.differentiable (by simp) a).hasFDerivAt
+  have hfa := (hf.differentiable (by simp) a).hasFDerivAt
   obtain ⟨Ψ, hΨ, hΨ', hΨa, hΨK⟩ :=
     OMA.P_mo_434956.key f hf a (fderiv ℝ f a) hfa hsurj hker
   obtain ⟨φ, hφΨ, haφ, hφ1, hφ2, hφ3⟩ := OMA.P_mo_434956.chart Ψ hΨ a hΨ'
@@ -98,8 +96,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_434956.main := by
     rw [hφΨ]
     exact (hΨK x).symm
   have hφa : φ a = 0 := by rw [hφΨ]; exact hΨa
-  refine ⟨⟨(hS a).2 (by rw [hφa]; exact Submodule.zero_mem _), φ,
-    LinearMap.ker (fderiv ℝ f a : E →ₗ[ℝ] F), haφ, hφ1, hφ2, hker, fun x _ => hS x, ?_⟩, ?_⟩
+  refine ⟨⟨rfl, φ, LinearMap.ker (fderiv ℝ f a : E →ₗ[ℝ] F),
+    haφ, hφ1, hφ2, hker, fun x _ => hS x, ?_⟩, ?_⟩
   · rw [hφΨ, hΨ'.fderiv]
     rfl
   · ext v
@@ -107,12 +105,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_434956.main := by
     · rintro ⟨ε, γ, hε, hγ, hγS, hγ0, hγd⟩
       have h1 : HasFDerivAt f (fderiv ℝ f a) (γ 0) := by rw [hγ0]; exact hfa
       have h2 : HasDerivAt (f ∘ γ) (fderiv ℝ f a v) 0 := h1.comp_hasDerivAt 0 hγd
-      have h3 : HasDerivAt (f ∘ γ) 0 0 := by
-        have hev : (f ∘ γ) =ᶠ[nhds 0] fun _ => f a := by
-          filter_upwards [Ioo_mem_nhds (neg_lt_zero.2 hε) hε] with t ht
-          exact hγS t ht
-        exact (hasDerivAt_const (0 : ℝ) (f a)).congr_of_eventuallyEq hev
-      exact LinearMap.mem_ker.2 (h2.unique h3)
+      refine LinearMap.mem_ker.2 (h2.unique ((hasDerivAt_const (0 : ℝ) (f a)).congr_of_eventuallyEq ?_))
+      filter_upwards [Ioo_mem_nhds (neg_lt_zero.2 hε) hε] with t ht
+      exact hγS t ht
     · intro hv
       -- The line starts at the chart origin. Its preimage of the target is open.
       let g : ℝ → E := fun t => t • v

@@ -71,12 +71,8 @@ theorem conj : Pm * (original first).map (Int.castRingHom ℚ) * Qm =
 theorem orig_charpoly : (original first).charpoly = (original second).charpoly := by
   let U : (Matrix V V ℚ)ˣ := ⟨Pm, Qm, PQ, QP⟩
   have h := Matrix.charpoly_units_conj U ((original first).map (Int.castRingHom ℚ))
-  have hinv : (Pm)⁻¹ = Qm := Matrix.inv_eq_right_inv PQ
-  have hU : (U : Matrix V V ℚ) * (original first).map (Int.castRingHom ℚ) * (U : Matrix V V ℚ)⁻¹ =
-      (original second).map (Int.castRingHom ℚ) := by
-    change Pm * _ * Pm⁻¹ = _
-    rw [hinv]; exact conj
-  rw [hU, Matrix.charpoly_map, Matrix.charpoly_map] at h
+  change (Pm * (original first).map (Int.castRingHom ℚ) * Pm⁻¹).charpoly = _ at h
+  rw [Matrix.inv_eq_right_inv PQ, conj, Matrix.charpoly_map, Matrix.charpoly_map] at h
   exact Polynomial.map_injective _ (Int.castRingHom ℚ).injective_int h.symm
 
 /-- Two steps from a center suffice, allowing either step to stay put. -/
@@ -91,12 +87,6 @@ theorem connected_of_center (es : Edges) (c : V)
   obtain ⟨u, hcu, huv⟩ := h v
   exact (reach hcu).trans (reach huv)
 
-theorem tr1 : (firstConstruction first * firstConstruction first).trace ≠
-    (firstConstruction second * firstConstruction second).trace := by decide +kernel
-
-theorem tr2 : (secondConstruction first * secondConstruction first).trace ≠
-    (secondConstruction second * secondConstruction second).trace := by decide +kernel
-
 end Spec147416
 
 open Spec147416
@@ -104,4 +94,4 @@ open Spec147416
 theorem OMA.solution : type_of% @OMA.S_mo_147416.main :=
   ⟨connected_of_center first 0 (by decide), connected_of_center second 2 (by decide),
     by decide, orig_charpoly,
-    fun h => tr1 (trace_sq_eq h), fun h => tr2 (trace_sq_eq h)⟩
+    mt trace_sq_eq (by decide +kernel), mt trace_sq_eq (by decide +kernel)⟩

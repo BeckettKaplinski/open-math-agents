@@ -47,14 +47,10 @@ lemma abs_le_of_mem_ball (k : ℕ) (hk : 1 ≤ k) :
     intro x hx
     rw [pow_succ, Set.mem_mul] at hx
     obtain ⟨a, ha, b, hb, rfl⟩ := hx
-    have h1 := ih a ha
-    have h2 := abs_le_of_mem_T k hk b hb
     rw [toAdd_mul]
     push_cast
-    calc |Multiplicative.toAdd a + Multiplicative.toAdd b|
-        ≤ |Multiplicative.toAdd a| + |Multiplicative.toAdd b| := abs_add_le _ _
-      _ ≤ (n : ℤ) * k + k := add_le_add h1 h2
-      _ = ((n : ℤ) + 1) * k := by ring
+    rw [add_mul, one_mul]
+    exact (abs_add_le _ _).trans (add_le_add (ih a ha) (abs_le_of_mem_T k hk b hb))
 
 /-- The same injection into the integer interval gives finiteness and the upper bound. -/
 lemma ball_bounds (k : ℕ) (hk : 1 ≤ k) (n : ℕ) :
@@ -105,23 +101,18 @@ lemma le_ncard_ball_n (k : ℕ) (hk : 1 ≤ k) (n : ℕ) : n + 1 ≤ (T k ^ n).n
 lemma le_ncard_ball_sq (k : ℕ) (hk : 1 ≤ k) : k * k ≤ (T k ^ (2 * k)).ncard := by
   apply le_ncard_ball k hk
   intro i hi
-  have hkpos : 0 < k := hk
   have h1 : i / k < k := Nat.div_lt_of_lt_mul hi
-  have h2 : i % k < k := Nat.mod_lt _ hkpos
+  have h2 : i % k < k := Nat.mod_lt _ hk
   have := mem_ball k (i / k) (i % k) (2 * k) (by omega)
-  have he : i / k * k + i % k = i := Nat.div_add_mod' i k
-  rw [he] at this
-  exact this
+  rwa [Nat.div_add_mod'] at this
 
 lemma ncard_T_le (k : ℕ) : (T k ^ 1).ncard ≤ 5 := by
   rw [pow_one]
-  calc (T k).ncard ≤ (((gens k : Finset Z) : Set Z) ∪ ((gens k : Finset Z) : Set Z)⁻¹).ncard + 1 :=
-        Set.ncard_insert_le _ _
-    _ ≤ (((gens k : Finset Z) : Set Z).ncard + (((gens k : Finset Z) : Set Z)⁻¹).ncard) + 1 := by
-        gcongr; exact Set.ncard_union_le _ _
-    _ = 2 * (gens k).card + 1 := by rw [Set.ncard_inv, Set.ncard_coe_finset]; ring
-    _ ≤ 2 * 2 + 1 := by gcongr; exact Finset.card_le_two
-    _ = 5 := by norm_num
+  refine (Set.ncard_insert_le _ _).trans ?_
+  apply (Nat.add_le_add_right (Set.ncard_union_le _ _) 1).trans
+  rw [Set.ncard_inv, Set.ncard_coe_finset]
+  have : (gens k).card ≤ 2 := Finset.card_le_two
+  omega
 
 lemma closure_gens (k : ℕ) : Subgroup.closure ((gens k : Finset Z) : Set Z) = ⊤ := by
   rw [eq_top_iff]
@@ -155,8 +146,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_165870.main) := by
   have hK1 : 1 ≤ K := by omega
   have hKpos : (0 : ℝ) < K := by positivity
   have hKgt : 10 / ε < (K : ℝ) := by
-    have : (k : ℝ) ≤ K := by rw [hK]; push_cast; linarith
-    linarith
+    rw [hK]; push_cast; linarith
   have hgrowth : GrowthBounds ((gens K : Finset Z) : Set Z) 1 1 (3 * K) := by
     intro n hn
     simp only [Real.rpow_one, one_mul]
@@ -182,8 +172,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_165870.main) := by
     linarith
   -- K ≤ 2 B
   have hBK : (K : ℝ) ≤ 2 * B := by
-    have hpos : 1 ≤ 2 * K := by omega
-    have := (hbd (2 * K) hpos).2
+    have := (hbd (2 * K) (by omega)).2
     simp only [Real.rpow_one] at this
     rw [ball_eq] at this
     have hl : ((K * K : ℕ) : ℝ) ≤ (T K ^ (2 * K)).ncard := by

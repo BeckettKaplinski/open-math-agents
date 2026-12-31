@@ -12,38 +12,34 @@ theorem OMA.solution : type_of% @OMA.S_mo_504689.main := by
   · intro hc
     let U := irrationalElements C(Circle, ℂ)
     have := isConnected_iff_connectedSpace.1 hc
-    have mem (f : C(Circle, ℂ)) : f ∈ irrationalElements _ ↔ ∀ (q : ℚ) z, f z ≠ q := by
-      simp [irrationalElements, ContinuousMap.spectrum_eq_range]
+    have mem (f : C(Circle, ℂ)) : f ∈ U ↔ ∀ (q : ℚ) z, f z ≠ q := by
+      simp [U, irrationalElements, ContinuousMap.spectrum_eq_range]
     have ne (f : U) (z) : f.1 z ≠ 0 := by
       simpa using (mem _).1 f.2 0 z
     have key (f h : U)
         (hw : ∀ z, 0 < (h.1 z / f.1 z).re) (hs : IsSquare f.1) : IsSquare h.1 := by
       let r : C(Circle, ℂ) := ⟨fun z ↦ (h.1 z / f.1 z) ^ (2⁻¹ : ℂ),
         ((map_continuous h.1).div (map_continuous f.1) (ne f)).cpow continuous_const
-          fun z ↦ mem_slitPlane_iff.2 (.inl (hw z))⟩
+          fun z ↦ Or.inl (hw z)⟩
       have : f.1 * (r * r) = h.1 := by
         ext z
-        have e := cpow_nat_inv_pow (h.1 z / f.1 z) two_ne_zero
-        rw [Nat.cast_ofNat, sq] at e
-        simp [r, e, mul_div_cancel₀ _ (ne f z)]
+        simp [r, ← sq, mul_div_cancel₀ _ (ne f z)]
       exact this ▸ hs.mul ⟨r, rfl⟩
     have lc : IsLocallyConstant fun f : U ↦ IsSquare f.1 := by
       refine (IsLocallyConstant.iff_eventually_eq _).2 fun f ↦ ?_
-      let g : C(Circle, ℂ) := ⟨fun z ↦ (f.1 z)⁻¹, (map_continuous f.1).inv₀ (ne f)⟩
+      let g : C(Circle, ℂ) := ⟨_, (map_continuous f.1).inv₀ (ne f)⟩
       have fg : f.1 * g = 1 := ContinuousMap.ext fun z ↦ mul_inv_cancel₀ (ne f z)
-      have : ∀ᶠ h in 𝓝 f, ‖h.1 * g - 1‖ < 1 :=
+      have : ∀ᶠ h in 𝓝 f, ‖1 - h.1 * g‖ < 1 :=
         (isOpen_lt (by fun_prop) continuous_const).mem_nhds (by simp [fg])
       filter_upwards [this] with h hh
-      have re (z) : 0 < (h.1 z / f.1 z).re := by
-        have : |(h.1 z / f.1 z).re - 1| < 1 :=
-          (abs_re_le_norm _).trans_lt (((h.1 * g - 1).norm_coe_le_norm z).trans_lt hh)
-        linarith [(abs_lt.1 this).1]
+      have re (z) : 0 < (h.1 z / f.1 z).re :=
+        (sub_lt_self_iff 1).1 ((re_le_norm _).trans_lt (((1 - h.1 * g).norm_coe_le_norm z).trans_lt hh))
       refine propext ⟨key h f fun z ↦ ?_, key f h re⟩
       rw [← inv_div, inv_re]
-      exact div_pos (re z) (normSq_pos.2 fun e ↦ by simpa [e] using re z)
+      exact div_pos (re z) (normSq_pos.2 (div_ne_zero (ne h z) (ne f z)))
     -- The constant (1+i)² is a square, while a root of √2 z would change sign on a full turn.
     let s₀ : C(Circle, ℂ) := .const _ (1 + I)
-    have h₀ : s₀ * s₀ ∈ irrationalElements _ :=
+    have h₀ : s₀ * s₀ ∈ U :=
       (mem _).2 fun q z h ↦ by simpa [s₀] using congrArg im h
     have h₁ : ⟨fun z : Circle ↦ √2 * (z : ℂ), by fun_prop⟩ ∈ U :=
       (mem _).2 fun q z h ↦ irrational_sqrt_two ⟨|q|, by

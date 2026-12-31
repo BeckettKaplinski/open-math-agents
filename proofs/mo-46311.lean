@@ -22,13 +22,11 @@ private theorem series {I:Type*} (f:I→ℂ) (hf:Summable f) (z:ℂ) :
   simp [Finset.prod_mul_distrib,s.property]
 
 private theorem zero_coeff {I:Type*} (k:ℕ) : coeff (fun _:I => 0) (k+1)=0 := by
-  have h (s : {s : Finset I // s.card = k+1}) : (∏ _ ∈ s.val, (0:ℂ)) = 0 := by
-    rw [Finset.prod_const, s.property, zero_pow (Nat.succ_ne_zero _)]
-  simp only [coeff, h, tsum_zero]
-
-private theorem first (a:ℕ→ℂ) (k:ℕ) : block a (0,k)=a k := by simp [block,portion]
-private theorem next (a:ℕ→ℂ) (b k:ℕ) : block a (b+1,k)=coeff (portion a b) (k+1) := by
-  simp [block,portion]
+  unfold coeff
+  apply HasSum.tsum_eq
+  apply hasSum_zero.congr_fun
+  intro s
+  simp [s.property]
 
 private theorem stable (a:ℕ→ℂ) (b:ℕ) (i:Ix) :
     portion a b i=if i.1≤b then block a i else 0 := by
@@ -86,7 +84,7 @@ private theorem vanish {a:ℕ→ℂ} (ha:Summable (block a)) (r:ℕ) :
   have ss : Summable (fun b:ℕ => block a (b+1,r)) := ha.comp_injective
     (fun _ _ h => Nat.succ.inj (congrArg Prod.fst h))
   apply tendsto_nhds_unique lim
-  simpa only [next] using ss.tendsto_atTop_zero
+  simpa [block,portion] using ss.tendsto_atTop_zero
 
 private theorem all_zero {a:ℕ→ℂ} (ha:Summable (block a)) (k:ℕ) : a k=0 := by
   by_contra hk
@@ -101,18 +99,16 @@ private theorem all_zero {a:ℕ→ℂ} (ha:Summable (block a)) (k:ℕ) : a k=0 :
   let z := -(a k)⁻¹
   have hz : (∏' i, (1 + block a i*z)) = 0 := by
     apply tprod_of_exists_eq_zero
-    exact ⟨(0,k), by simp [first,z,hk]⟩
-  have hp := (prod 0).trans (prod z).symm
-  rw [hz] at hp
-  simp at hp
+    exact ⟨(0,k), by simp [block,portion,z,hk]⟩
+  simpa [hz] using (prod 0).trans (prod z).symm
 
 end TransfiniteElementary
 
 open OMA.S_mo_46311 TransfiniteElementary in
 theorem OMA.solution : type_of% @OMA.S_mo_46311.main := by
-  refine ⟨fun _ f hf z => series f hf z,fun _ r => zero_coeff r,?_⟩
+  refine ⟨fun _ => series,fun _ => zero_coeff,?_⟩
   intro a
-  refine ⟨first a,stable a,next a,blocks_summable a,fun h k => all_zero h k,?_⟩
+  refine ⟨by simp [block,portion],stable a,by simp [block,portion],blocks_summable a,all_zero,?_⟩
   intro h
   have all (b:ℕ) : portion a b=0 := by
     induction b with

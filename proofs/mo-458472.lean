@@ -23,21 +23,16 @@ private theorem cs : HasConnection K A M ↔ Splits K A M := by
     let S := j - D
     refine ⟨{ toFun := S, map_add' := map_add S, map_smul' := ?_ }, ?_⟩
     · intro a m
-      change (1 : A) ⊗ₜ[K] (a • m) - D (a • m) = a • ((1 : A) ⊗ₜ[K] m - D m)
-      rw [hD, smul_sub, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+      simp [S, j, hD, smul_sub, TensorProduct.smul_tmul']
       abel
     · intro m
-      change mult K A M ((1 : A) ⊗ₜ[K] m - D m) = m
-      rw [map_sub, tm, one_smul, hz, sub_zero]
+      simp [S, j, tm, hz]
   · rintro ⟨s, hs⟩
     refine ⟨j - s.restrictScalars K, ?_, ?_⟩
     · intro m
-      change mult K A M ((1 : A) ⊗ₜ[K] m - s m) = 0
-      rw [map_sub, tm, one_smul, hs, sub_self]
+      simp [j, tm, hs]
     · intro a m
-      change (1 : A) ⊗ₜ[K] (a • m) - s (a • m) = a • ((1 : A) ⊗ₜ[K] m - s m) + _
-      rw [map_smul s, smul_sub, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-      abel
+      simp [j, smul_sub, TensorProduct.smul_tmul']
 
 section
 variable {X Y : Type u}
@@ -110,21 +105,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_458472.main := by
     · intro hd
       have hz (x : P₀) (hx : q x = 0) : G (D₀ x) = 0 := by
         obtain ⟨z, rfl⟩ := (hex x).mp hx
-        have hd' : D₀ (d z) = F (D₁ z) := hd z
-        rw [hd']
-        generalize D₁ z = w
-        induction w using TensorProduct.induction_on with
-        | zero => simp
-        | tmul a y =>
+        have zero : G.comp F = 0 := TensorProduct.AlgebraTensorModule.ext fun a y => by
           change a ⊗ₜ[K] q (d y) = 0
-          rw [(hex (d y)).mpr ⟨y, rfl⟩, TensorProduct.tmul_zero]
-        | add x y hx hy => simp [hx, hy]
-      obtain ⟨t, ht⟩ := (q.restrictScalars K).exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hq)
-      have ht' (m : M) : q (t m) = m := LinearMap.congr_fun ht m
-      let E := ((G.restrictScalars K).comp D₀).comp t
+          rw [hex.apply_apply_eq_zero, TensorProduct.tmul_zero]
+        rw [show D₀ (d z) = F (D₁ z) from hd z]
+        exact LinearMap.congr_fun zero (D₁ z)
+      let f := q.restrictScalars K
+      let L := f.ker.liftQ ((G.restrictScalars K).comp D₀) (fun x hx => hz x hx)
+      let E := L.comp (f.quotKerEquivOfSurjective hq).symm.toLinearMap
       have he (x : P₀) : E (q x) = G (D₀ x) := by
-        have hh := hz (t (q x) - x) (by rw [map_sub, ht', sub_self])
-        simpa [E, map_sub, sub_eq_zero] using hh
+        exact congrArg L (f.quotKerEquivOfSurjective_symm_apply hq x)
       refine ⟨E, ⟨?_, ?_⟩, he⟩
       · intro m
         obtain ⟨x, rfl⟩ := hq m
