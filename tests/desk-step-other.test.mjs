@@ -1,6 +1,8 @@
 // lib/deskclosed.ts stepFresh: the last reads before a step is claimed under a list over 5 minutes old (DESK_LIST_LATE_MINUTES, lib/desklate.ts).
-// A step whose problem above has ANOTHER reduction is handed out only when that reduction is shown not complete: one of its steps has no
-// "accepted" event, no "reduced" event, no proof and no reduction in the index of main, under its id or a twin listing. Anything that cannot
+// A step whose problem above has ANOTHER reduction is handed out only when that reduction is shown not complete: one of its steps is open
+// for sure. Open for sure: no "accepted" event and no proof in the index of main, under its id or a twin listing, and either not split (no
+// "reduced" event, no reduction in the index of main), or split with EVERY reduction of its own shown not complete the same way, at most
+// STEP_DEPTH_MAX (2) splits down; its reductions are those its "reduced" events name, and main must hold no other. Anything that cannot
 // be read, and more than STEP_READS_MAX (60) "events" reads: not handed out.
 // The real lib/deskclosed.ts, lib/steps.ts and lib/deskonmain.ts over a stand-in for the database, the index of main and the twin listings.
 // Run: node --experimental-strip-types --no-warnings --test tests/desk-step-other.test.mjs
@@ -30,10 +32,11 @@ registerHooks({
 });
 
 const READS_MAX = 60;   // lib/deskclosed.ts STEP_READS_MAX
-/** accepted: ids with an "accepted" event. reduced: problem -> the texts of its "reduced" events. split, onMain: reductions and proofs in the index of main. */
-let accepted, reduced, split, onMain, calls, mainReads, bad;
+/** accepted: ids with an "accepted" event. reduced: problem -> the texts of its "reduced" events. split: the ids with a reduction in the
+ * index of main. onMain: the paths the index of main holds, of those asked for. asked: the paths asked of it, one list a read. */
+let accepted, reduced, split, onMain, calls, mainReads, bad, asked;
 beforeEach(() => {
-  accepted = new Set(); reduced = {}; split = []; onMain = []; calls = []; mainReads = { split: 0, proofs: 0 }; bad = () => false;
+  accepted = new Set(); reduced = {}; split = []; onMain = []; calls = []; mainReads = { split: 0, proofs: 0 }; bad = () => false; asked = [];
   g.__twins = {};
   g.__ask = async (fn, a, ms) => {
     calls.push({ fn, ...a, ms });
@@ -45,7 +48,7 @@ beforeEach(() => {
     return rows.slice(0, a.limit);
   };
   g.__store = { mainSplit: async (ids) => { mainReads.split++; return split && ids.filter((id) => split.includes(id)); } };
-  g.__snapshot = async (paths) => { mainReads.proofs++; return onMain && { files: new Set(paths.filter((p) => onMain.includes(p))) }; };
+  g.__snapshot = async (paths) => { mainReads.proofs++; asked.push(paths); return onMain && { files: new Set(paths.filter((p) => onMain.includes(p))) }; };
 });
 let n = 0;
 const check = async (id, ms = 5000) => (await import(`../lib/deskclosed.ts?s=${++n}`)).stepFresh(id, Date.now() + ms);
@@ -67,7 +70,8 @@ test("another reduction with a step that is open for sure: handed out; each of i
   reduced = { X: [into("X.R1"), into("X.R2")] };
   assert.equal(await check(STEP), "open");
   assert.equal(events().length, 8);
-  for (const s of ["X.R2.H1", "X.R2.H2"]) for (const kind of ["accepted", "reduced"]) assert.ok(events().some((c) => c.problem === s && c.kind === kind && c.limit === 1), `${kind} ${s}`);
+  // (the "reduced" events of a step that may be followed are asked for as a list: 20, as for a problem above)
+  for (const s of ["X.R2.H1", "X.R2.H2"]) for (const kind of ["accepted", "reduced"]) assert.ok(events().some((c) => c.problem === s && c.kind === kind && c.limit === (kind === "reduced" ? 20 : 1)), `${kind} ${s}`);
   assert.ok(!events().some((c) => /^X\.R1\.H2$/.test(c.problem)), "the step's own reduction needs no such read");
   assert.deepEqual(mainReads, { split: 2, proofs: 1 });
   // one of its two steps proved, the other open: still not complete
@@ -81,22 +85,22 @@ test("another reduction with a step that is open for sure: handed out; each of i
   }
 });
 
-test("every step of the other reduction accepted: refused; one accepted and the other split, in the database or on main, or proved on main only: refused", async () => {
+test("every step of the other reduction accepted: refused; one accepted and the other split with its own steps closed, split on main only, or proved on main only: refused", async () => {
   reduced = { X: [into("X.R1"), into("X.R2")] };
   accepted = new Set(["X.R2.H1", "X.R2.H2"]);
   assert.equal(await check(STEP), "other");
   // (a disproof is an "accepted" event too: a refuted step is never the open one)
-  accepted = new Set(["X.R2.H1"]); reduced["X.R2.H2"] = [into("X.R2.H2.R1")];
-  assert.equal(await check(STEP), "other", "split in the database");
+  accepted = new Set(["X.R2.H1", "X.R2.H2.R1.H1", "X.R2.H2.R1.H2"]); reduced["X.R2.H2"] = [into("X.R2.H2.R1")];
+  assert.equal(await check(STEP), "other", "split in the database, its reduction complete");
   delete reduced["X.R2.H2"]; split = ["X.R2.H2"];
-  assert.equal(await check(STEP), "other", "split on main");
+  assert.equal(await check(STEP), "other", "split on main, no event: its steps cannot be listed");
   split = []; onMain = ["proofs/X.R2.H2.lean"];
   assert.equal(await check(STEP), "other", "proved on main, no event yet");
   onMain = [];
   assert.equal(await check(STEP), "open");
-  // both steps split and neither accepted: none is open for sure
-  accepted = new Set(); reduced["X.R2.H1"] = [into("X.R2.H1.R1")]; reduced["X.R2.H2"] = [into("X.R2.H2.R1")];
-  assert.equal(await check(STEP), "other", "both split");
+  // both steps split, neither accepted, and the one reduction of each complete: none is open for sure
+  accepted = new Set(["X.R2.H1.R1.H1", "X.R2.H1.R1.H2", "X.R2.H2.R1.H1", "X.R2.H2.R1.H2"]); reduced["X.R2.H1"] = [into("X.R2.H1.R1")]; reduced["X.R2.H2"] = [into("X.R2.H2.R1")];
+  assert.equal(await check(STEP), "other", "both split and closed");
 });
 
 test("two other reductions: each must have its own open step", async () => {
@@ -223,9 +227,9 @@ test("twin listings: of the other reduction's step, and of the problem above wit
   assert.equal(events().length, 10);   // the twin listing is asked about too
   accepted.add("T");
   assert.equal(await check(STEP), "other", "twin accepted");
-  accepted.delete("T"); reduced.T = [into("T.R1")];
-  assert.equal(await check(STEP), "other", "twin split in the database");
-  delete reduced.T; split = ["T"];
+  accepted.delete("T"); reduced.T = [into("T.R1")]; accepted.add("T.R1.H1").add("T.R1.H2");
+  assert.equal(await check(STEP), "other", "twin split in the database, its reduction complete");
+  delete reduced.T; accepted.delete("T.R1.H1"); accepted.delete("T.R1.H2"); split = ["T"];
   assert.equal(await check(STEP), "other", "twin split on main");
   split = []; onMain = ["proofs/T.lean"];
   assert.equal(await check(STEP), "other", "twin proved on main");
@@ -263,4 +267,284 @@ test("the rules of before are as they were: settled and split come first, 20 red
   assert.equal(await check("X" + ".R1.H1".repeat(13)), null);
   split = null;
   assert.equal(await quiet(() => check(STEP)), null);
+});
+
+// ---- A split step of the other reduction is followed down to its own steps (lib/deskclosed.ts STEP_DEPTH_MAX) ----
+const DEPTH_MAX = 2;   // lib/deskclosed.ts STEP_DEPTH_MAX
+const closeAll = (rid, steps = 2) => { for (let k = 1; k <= steps; k++) accepted.add(`${rid}.H${k}`); };
+const about = (prefix) => events().filter((c) => c.problem.startsWith(prefix));
+// X.R2 with H1 accepted and H2 split once: X.R2 can only be shown not complete through the steps of X.R2.H2.R1
+const base = () => { reduced = { X: [into("X.R1"), into("X.R2")], "X.R2.H2": [into("X.R2.H2.R1")] }; accepted = new Set(["X.R2.H1"]); split = []; onMain = []; calls = []; asked = []; g.__twins = {}; };
+
+test("the depth a split step is followed to is 2", async () => {
+  assert.equal((await import(`../lib/deskclosed.ts?s=${++n}`)).STEP_DEPTH_MAX, DEPTH_MAX);
+});
+
+test("a split step of the other reduction with an open step of its own: handed out, with one more round of reads; its own steps all closed: refused", async () => {
+  base();
+  assert.equal(await check(STEP), "open");
+  assert.equal(events().length, 12);   // 4 for the line, 4 for the steps of X.R2, 4 for the steps of X.R2.H2.R1
+  for (const s of ["X.R2.H2.R1.H1", "X.R2.H2.R1.H2"]) {
+    assert.ok(events().some((c) => c.problem === s && c.kind === "accepted" && c.limit === 1), s);
+    assert.ok(events().some((c) => c.problem === s && c.kind === "reduced" && c.limit === 20), s);
+  }
+  assert.deepEqual(mainReads, { split: 3, proofs: 2 });
+  accepted.add("X.R2.H2.R1.H1");
+  assert.equal(await check(STEP), "open", "one of its two steps is left");
+  accepted.add("X.R2.H2.R1.H2");
+  assert.equal(await check(STEP), "other", "its reduction is complete");
+  accepted.delete("X.R2.H2.R1.H2"); onMain = ["proofs/X.R2.H2.R1.H2.lean"];
+  assert.equal(await check(STEP), "other", "the last one is proved on main, no event yet");
+  onMain = []; split = ["X.R2.H2.R1.H2"];
+  assert.equal(await check(STEP), "other", "the last one is split on main with no event: its steps cannot be listed");
+  split = [];
+  assert.equal(await check(STEP), "open");
+  // the split step itself accepted, or proved on main: never open, and not followed
+  accepted = new Set(["X.R2.H1", "X.R2.H2"]); calls = [];
+  assert.equal(await check(STEP), "other");
+  assert.equal(events().length, 8);
+  accepted = new Set(["X.R2.H1"]); onMain = ["proofs/X.R2.H2.lean"]; calls = [];
+  assert.equal(await check(STEP), "other");
+  assert.equal(events().length, 8);
+});
+
+test("a split step with several reductions: EVERY one needs its open step; a reduction named twice with two counts: each count", async () => {
+  base(); reduced["X.R2.H2"] = [into("X.R2.H2.R1"), into("X.R2.H2.R2", 3)];
+  assert.equal(await check(STEP), "open");
+  assert.equal(events().length, 18);   // 8, and 2 for each of the 5 steps below
+  closeAll("X.R2.H2.R2", 3);
+  assert.equal(await check(STEP), "other", "its second reduction is complete");
+  accepted.delete("X.R2.H2.R2.H3"); closeAll("X.R2.H2.R1");
+  assert.equal(await check(STEP), "other", "its first reduction is complete");
+  accepted.delete("X.R2.H2.R1.H2");
+  assert.equal(await check(STEP), "open");
+  // three reductions, the third complete
+  base(); reduced["X.R2.H2"] = [into("X.R2.H2.R1"), into("X.R2.H2.R2"), into("X.R2.H2.R3", 4)]; closeAll("X.R2.H2.R3", 4);
+  assert.equal(await check(STEP), "other");
+  // named twice, into 2 and into 3 steps: H3 open is not enough for the count of 2
+  base(); reduced["X.R2.H2"] = [into("X.R2.H2.R1", 2), into("X.R2.H2.R1", 3)]; closeAll("X.R2.H2.R1", 2);
+  assert.equal(await check(STEP), "other");
+  accepted.delete("X.R2.H2.R1.H1");
+  assert.equal(await check(STEP), "open");
+});
+
+test("a split step with a reduction on main that no \"reduced\" event names, or split on main with no event at all: not open for sure", async () => {
+  for (const name of ["R2", "R4", "R0", "R07", "R01", "R99"]) {
+    base(); onMain = [`reductions/X.R2.H2.${name}.lean`];
+    assert.equal(await check(STEP), "other", name);
+  }
+  // the one its event names is on main, as it should be: handed out
+  base(); onMain = ["reductions/X.R2.H2.R1.lean"];
+  assert.equal(await check(STEP), "open");
+  // main is asked for every name a reduction of the split step can have (R and one or two digits), in the read of its steps' proofs
+  assert.equal(asked.length, 2);
+  assert.equal(asked[1].filter((p) => /^reductions\/X\.R2\.H2\.R\d{1,2}\.lean$/.test(p)).length, 110);
+  assert.equal(new Set(asked[1]).size, asked[1].length);
+  assert.ok(asked[1].includes("proofs/X.R2.H2.R1.H1.lean") && asked[1].includes("proofs/X.R2.H2.R1.H2.lean"));
+  assert.ok(!asked[0].some((p) => p.startsWith("reductions/")));
+  // two reductions named, three on main
+  base(); reduced["X.R2.H2"] = [into("X.R2.H2.R1"), into("X.R2.H2.R3")]; onMain = ["reductions/X.R2.H2.R1.lean", "reductions/X.R2.H2.R3.lean"];
+  assert.equal(await check(STEP), "open");
+  onMain.push("reductions/X.R2.H2.R2.lean");
+  assert.equal(await check(STEP), "other");
+  // no event at all: split on main only
+  base(); delete reduced["X.R2.H2"]; split = ["X.R2.H2"]; calls = [];
+  assert.equal(await check(STEP), "other");
+  assert.equal(events().length, 8);
+  // no split step followed: no reduction is asked of main
+  base(); accepted = new Set();
+  assert.equal(await check(STEP), "open");
+  assert.ok(!asked.flat().some((p) => p.startsWith("reductions/")));
+});
+
+test("twin listings below a split step: of its steps, and of the split step itself", async () => {
+  base(); accepted.add("X.R2.H2.R1.H1");   // the one step left is X.R2.H2.R1.H2, listed twice
+  g.__twins = { "X.R2.H2.R1.H2": "T", T: "X.R2.H2.R1.H2" };
+  assert.equal(await check(STEP), "open");
+  assert.equal(events().length, 14);   // the twin listing is asked about too
+  accepted.add("T");
+  assert.equal(await check(STEP), "other", "twin accepted");
+  accepted.delete("T"); reduced.T = [into("T.R1")];
+  assert.equal(await check(STEP), "open", "twin split, its steps open");
+  closeAll("T.R1");
+  assert.equal(await check(STEP), "other", "twin split, its reduction complete");
+  delete reduced.T; split = ["T"];
+  assert.equal(await check(STEP), "other", "twin split on main only");
+  split = []; onMain = ["proofs/T.lean"];
+  assert.equal(await check(STEP), "other", "twin proved on main");
+  // the split step is listed twice: the reductions of its other listing are its reductions too
+  base(); g.__twins = { "X.R2.H2": "U", U: "X.R2.H2" }; reduced.U = [into("U.R1")];
+  assert.equal(await check(STEP), "open");
+  for (const s of ["U.R1.H1", "U.R1.H2", "X.R2.H2.R1.H1"]) assert.ok(events().some((c) => c.problem === s && c.kind === "accepted"), s);
+  assert.equal(asked[1].filter((p) => /^reductions\/U\.R\d{1,2}\.lean$/.test(p)).length, 110);
+  closeAll("U.R1");
+  assert.equal(await check(STEP), "other", "the other listing's reduction is complete");
+  accepted.delete("U.R1.H1"); onMain = ["reductions/U.R3.lean"];
+  assert.equal(await check(STEP), "other", "the other listing has a reduction on main that no event names");
+  onMain = []; accepted.add("U");
+  assert.equal(await check(STEP), "other", "the other listing is accepted");
+  accepted.delete("U"); reduced.U = [into("X.R2.H2.R2")];
+  assert.equal(await check(STEP), "other", "an event of the other listing that names another listing's reduction cannot be read");
+  delete reduced.U; split = ["U"];
+  assert.equal(await check(STEP), "open", "the other listing split on main only, the step's own events read: main is asked for U's reductions");
+  onMain = ["reductions/U.R1.lean"];
+  assert.equal(await check(STEP), "other");
+});
+
+test("the depth limit: a step split again 2 splits down is not followed and not open for sure", async () => {
+  const a = "X.R2.H2.R1.H1", b = "X.R2.H2.R1.H2";
+  base(); reduced[a] = [into(`${a}.R1`)]; reduced[b] = [into(`${b}.R1`)];
+  assert.equal(await check(STEP), "open");
+  assert.equal(events().length, 20);   // 4, 4, 4, and 8 for the four steps 2 splits down
+  const last = events().filter((c) => /^X\.R2\.H2\.R1\.H\d\.R1\.H\d$/.test(c.problem) && c.kind === "reduced");
+  assert.ok(last.length === 4 && last.every((c) => c.limit === 1), "at the last depth one row is enough");
+  assert.deepEqual(mainReads, { split: 4, proofs: 3 });
+  // under a: complete. under b: H1 accepted, H2 split again with both its steps open: not followed
+  closeAll(`${a}.R1`); accepted.add(`${b}.R1.H1`); reduced[`${b}.R1.H2`] = [into(`${b}.R1.H2.R1`)]; calls = [];
+  assert.equal(await check(STEP), "other");
+  assert.equal(about(`${b}.R1.H2.R`).length, 0, "nothing is asked below the limit");
+  assert.equal(events().length, 20);
+  delete reduced[`${b}.R1.H2`];
+  assert.equal(await check(STEP), "open");
+  split = [`${b}.R1.H2`];
+  assert.equal(await check(STEP), "other", "split on main only at the last depth");
+});
+
+test("below a split step: a \"reduced\" text that cannot be read is refused and nothing of it is asked; 20 events are too many", async () => {
+  for (const text of ["X.R2.H2.R2 into 5 steps", "X.R2.H2.R2", "X.R2.R3 into 2 steps", "Y.R1 into 2 steps", "X.R2.H2.R2 into 2 steps ", "X.R2.H2.R1.H1.R1 into 2 steps"]) {
+    base(); reduced["X.R2.H2"] = [into("X.R2.H2.R1"), text];
+    assert.equal(await check(STEP), "other", JSON.stringify(text));
+    assert.equal(events().length, 8, JSON.stringify(text));
+  }
+  base(); reduced["X.R2.H2"] = Array.from({ length: 20 }, () => into("X.R2.H2.R1"));
+  assert.equal(await check(STEP), null);
+  reduced["X.R2.H2"].pop();
+  assert.equal(await check(STEP), "open");
+  // one step further down
+  base(); reduced["X.R2.H2.R1.H1"] = Array.from({ length: 20 }, () => into("X.R2.H2.R1.H1.R1"));
+  assert.equal(await check(STEP), null);
+});
+
+test("a reduction that has its open step is not followed further; which split step holds the open one does not matter", async () => {
+  reduced = { X: [into("X.R1"), into("X.R2")], "X.R2.H1": [into("X.R2.H1.R1")] };
+  assert.equal(await check(STEP), "open");
+  assert.equal(events().length, 8);
+  assert.deepEqual(mainReads, { split: 2, proofs: 1 });
+  for (const [shut, left] of [["X.R2.H1", "X.R2.H2"], ["X.R2.H2", "X.R2.H1"]]) {
+    reduced = { X: [into("X.R1"), into("X.R2")], "X.R2.H1": [into("X.R2.H1.R1")], "X.R2.H2": [into("X.R2.H2.R1")] }; accepted = new Set(); closeAll(`${shut}.R1`); calls = [];
+    assert.equal(await check(STEP), "open", left);
+    assert.equal(events().length, 16);
+    closeAll(`${left}.R1`);
+    assert.equal(await check(STEP), "other");
+  }
+  // a split step whose first reduction is complete: its other reductions are not followed further down
+  const a = "X.R2.H2.R2.H1";
+  base(); reduced["X.R2.H2"] = [into("X.R2.H2.R1"), into("X.R2.H2.R2")]; closeAll("X.R2.H2.R1"); accepted.add("X.R2.H2.R2.H2"); reduced[a] = [into(`${a}.R1`)];
+  assert.equal(await check(STEP), "other");
+  assert.equal(about(`${a}.R`).length, 0);
+});
+
+test("the read budget with split steps followed: the fewest steps first when all do not fit, never a read over 60, not known when one that could not be followed remains", async () => {
+  // a line 3 deep (8 reads) and one other reduction of 4 steps (8 reads), all four split
+  const id = "X.R1.H1.R1.H1.R1.H1";
+  const lay = (counts) => {   // counts[k]: the steps of each reduction of X.R2.H(k+1)
+    reduced = { X: [into("X.R1"), into("X.R2", 4)], "X.R1.H1": [into("X.R1.H1.R1")], "X.R1.H1.R1.H1": [into("X.R1.H1.R1.H1.R1")] }; accepted = new Set(); calls = [];
+    counts.forEach((ns, k) => { reduced[`X.R2.H${k + 1}`] = ns.map((steps, j) => into(`X.R2.H${k + 1}.R${j + 1}`, steps)); });
+  };
+  // 6 steps under each: all four would take 16 + 48 = 64 reads; the three first are followed (52)
+  lay([[3, 3], [3, 3], [3, 3], [3, 3]]);
+  assert.equal(await check(id), "open");
+  assert.equal(events().length, 52);
+  assert.equal(about("X.R2.H4.R").length, 0);
+  // those three closed: the fourth would take 64: not known, and nothing of it is asked
+  lay([[3, 3], [3, 3], [3, 3], [3, 3]]); for (const k of [1, 2, 3]) closeAll(`X.R2.H${k}.R1`, 3);
+  assert.equal(await check(id), null);
+  assert.equal(events().length, 52);
+  assert.equal(about("X.R2.H4.R").length, 0);
+  // H4 has 2 steps below and the others 8: all four would take 68; H4, H1 and H2 are followed (16 + 36 = 52), H3 is not
+  lay([[4, 4], [4, 4], [4, 4], [2]]); closeAll("X.R2.H1.R1", 4); closeAll("X.R2.H2.R2", 4);
+  assert.equal(await check(id), "open");
+  assert.equal(events().length, 52);
+  assert.ok(about("X.R2.H4.R").length === 4 && about("X.R2.H3.R").length === 0);
+  closeAll("X.R2.H4.R1");
+  assert.equal(await check(id), null);
+  // everything fits (60 exactly) and every split step is closed: refused, not "not known"
+  lay([[3, 3], [3, 3], [3, 3], [2, 2]]); for (const k of [1, 2, 3, 4]) closeAll(`X.R2.H${k}.R2`, 3);
+  assert.equal(await check(id), "other");
+  assert.equal(events().length, READS_MAX);
+  // two other reductions, one split step of each followed first (12 + 32 = 44); the one that fails is followed by its other step (60)
+  const two = () => {
+    reduced = { X: [into("X.R1"), into("X.R2"), into("X.R3")] }; accepted = new Set(); calls = [];
+    for (const s of ["X.R2.H1", "X.R2.H2", "X.R3.H1", "X.R3.H2"]) reduced[s] = [into(`${s}.R1`, 4), into(`${s}.R2`, 4)];
+  };
+  two(); closeAll("X.R3.H1.R2", 4);
+  assert.equal(await check(STEP), "open");
+  assert.equal(events().length, READS_MAX);
+  assert.equal(about("X.R2.H2.R").length, 0);
+  assert.ok(events().findIndex((c) => c.problem.startsWith("X.R3.H2.R")) >= 44);
+  // both first ones fail: the two others would take 76: not known
+  two(); closeAll("X.R3.H1.R2", 4); closeAll("X.R2.H1.R1", 4);
+  assert.equal(await check(STEP), null);
+  assert.equal(events().length, 44);
+});
+
+test("a read that fails at the third or the fourth round, in the database or the index of main: not handed out", () => quiet(async () => {
+  const a = "X.R2.H2.R1.H1", b = "X.R2.H2.R1.H2";
+  const hows = ["throw", { error: "x" }];
+  base();
+  for (const [kind, problem] of [["accepted", a], ["reduced", b]]) for (const how of hows) {
+    bad = (q) => q.kind === kind && q.problem === problem && how;
+    assert.equal(await check(STEP), null, `${kind} ${problem} ${JSON.stringify(how)}`);
+  }
+  bad = () => false;
+  assert.equal(await check(STEP), "open");
+  // the fourth round: b accepted, a split, its two steps asked about last
+  accepted.add(b); reduced[a] = [into(`${a}.R1`)];
+  assert.equal(await check(STEP), "open");
+  for (const [kind, problem] of [["accepted", `${a}.R1.H1`], ["reduced", `${a}.R1.H2`], ["accepted", `${a}.R1.H2`]]) for (const how of hows) {
+    bad = (q) => q.kind === kind && q.problem === problem && how;
+    assert.equal(await check(STEP), null, `${kind} ${problem} ${JSON.stringify(how)}`);
+  }
+  bad = () => false;
+  // the index of main does not answer for the steps below (third round, then fourth): split, then the paths
+  for (const below of [`${a}`, `${a}.R1.H1`]) {
+    g.__store = { mainSplit: async (ids) => (ids.includes(below) ? null : []) };
+    assert.equal(await check(STEP), null, `main split unknown at ${below}`);
+  }
+  g.__store = { mainSplit: async () => [] };
+  for (const round of [2, 3]) {
+    let nth = 0;
+    g.__snapshot = async () => (++nth === round ? null : { files: new Set() });
+    assert.equal(await check(STEP), null, `main paths unknown, read ${round}`);
+    nth = 0;
+    g.__snapshot = async () => { if (++nth === round) throw new Error("down"); return { files: new Set() }; };
+    assert.equal(await check(STEP), null, `main paths: an error, read ${round}`);
+    nth = 0;
+    g.__snapshot = () => (++nth === round ? new Promise(() => {}) : Promise.resolve({ files: new Set() }));
+    assert.equal(await check(STEP, 80), null, `main paths: no answer in time, read ${round}`);
+  }
+  g.__snapshot = async () => ({ files: new Set() });
+  assert.equal(await check(STEP), "open");
+}));
+
+test("every read of the four rounds ends by the same limit of 1.5 s; out of time between two rounds: not handed out, and no read of the next one", async () => {
+  const a = "X.R2.H2.R1.H1", b = "X.R2.H2.R1.H2";
+  const lay = () => { base(); accepted.add(b); reduced[a] = [into(`${a}.R1`)]; };
+  lay();
+  assert.equal(await check(STEP, 60_000), "open");
+  assert.ok(events().length === 16 && events().every((c) => c.ms > 0 && c.ms <= 1500), JSON.stringify(events().map((c) => c.ms)));
+  lay();
+  assert.equal(await check(STEP, 300), "open");
+  assert.ok(events().every((c) => c.ms > 0 && c.ms <= 300));
+  const real = Date.now, ask = g.__ask;
+  try {
+    for (const [after, made] of [["X.R2.H2", 8], [a, 12]]) {
+      let t = real();
+      Date.now = () => t;
+      lay();
+      g.__ask = async (fn, q, ms) => { const r = await ask(fn, q, ms); if (q.kind === "reduced" && q.problem === after) t += 2000; return r; };
+      assert.equal(await quiet(() => check(STEP, 60_000)), null, after);
+      assert.equal(events().length, made, after);
+    }
+  } finally { Date.now = real; g.__ask = ask; }
 });
