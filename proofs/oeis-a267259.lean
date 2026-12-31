@@ -72,12 +72,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267259.main := by
   · have hD : ((1 - X) ^ 2 * (1 + X) ^ 2 : PowerSeries ℚ) =
         PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-2) * PowerSeries.X ^ 2 + PowerSeries.C 1 * PowerSeries.X ^ 4 := by
       simp only [map_one, map_ofNat, map_neg]; ring
-    have hN : (1 + 2 * X + X ^ 2 + X ^ 3 - X ^ 5 - X ^ 6 + 2 * X ^ 7 - X ^ 8 : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 2 * PowerSeries.X ^ 1 + PowerSeries.C 1 * PowerSeries.X ^ 2 + PowerSeries.C 1 * PowerSeries.X ^ 3 + PowerSeries.C (-1) * PowerSeries.X ^ 5 + PowerSeries.C (-1) * PowerSeries.X ^ 6 + PowerSeries.C 2 * PowerSeries.X ^ 7 + PowerSeries.C (-1) * PowerSeries.X ^ 8 := by
-      simp only [map_one, map_ofNat, map_neg]; ring
-    rw [hD, hN]
+    rw [hD]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term]
+    simp only [map_add, map_sub, ← map_ofNat (C (R := ℚ)),
+      coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]
     rcases Nat.lt_or_ge n 9 with hs | hs
     · interval_cases n <;> norm_num [aq, ad]
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
