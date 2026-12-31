@@ -67,10 +67,10 @@ def colOKo {j : ℕ} (A D : Fin j → Fin 4) (off : ℕ) (v : Fin j → Fin 4) :
 instance {j : ℕ} (A D : Fin j → Fin 4) (off : ℕ) : DecidablePred (colOKo A D off) := fun v => by
   unfold colOKo; infer_instance
 
-lemma sum_cons {j : ℕ} (G : (Fin (j + 1) → Fin 4) → ℕ) :
-    ∑ v, G v = ∑ x : Fin 4, ∑ w : Fin j → Fin 4, G (Fin.cons x w) := by
+lemma sum_cons {α : Type} [Fintype α] {j : ℕ} (G : (Fin (j + 1) → α) → ℕ) :
+    ∑ v, G v = ∑ x : α, ∑ w : Fin j → α, G (Fin.cons x w) := by
   rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => Fin 4) _ _ (fun p => rfl)).symm
+  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => α) _ _ (fun p => rfl)).symm
 
 lemma colOKo_cons {j : ℕ} (A D : Fin (j + 1) → Fin 4) (off : ℕ) (x : Fin 4) (w : Fin j → Fin 4) :
     colOKo A D off (Fin.cons x w : Fin (j + 1) → Fin 4) ↔
@@ -169,37 +169,10 @@ lemma W_zero (A D : Fin 3 → Fin 4) : W 0 A D = 1 := by
 
 lemma W_succ (m : ℕ) (A D : Fin 3 → Fin 4) :
     W (m + 1) A D = ∑ v : Fin 3 → Fin 4, if colOKo A D 2 v then W m (nxt A v) (nxtD D v) else 0 := by
-  unfold W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
+  simp only [W, Finset.card_filter]
+  rw [sum_cons]
   refine Finset.sum_congr rfl (fun v _ => ?_)
-  split_ifs with hv
-  · refine Finset.card_bij' (fun g _ => Fin.tail g) (fun g' _ => Fin.cons v g') ?_ ?_ ?_ ?_
-    · intro g hg
-      simp only [mem_filter, mem_univ, true_and] at hg ⊢
-      have e : g = Fin.cons v (Fin.tail g) := by
-        rw [← hg.2]
-        exact (Fin.cons_self_tail g).symm
-      have h1 := hg.1
-      rw [e, V_cons] at h1
-      exact h1.2
-    · intro g' hg'
-      simp only [mem_filter, mem_univ, true_and] at hg' ⊢
-      exact ⟨(V_cons A D v g').2 ⟨hv, hg'⟩, by simp⟩
-    · intro g hg
-      simp only [mem_filter, mem_univ, true_and] at hg
-      rw [← hg.2]
-      exact Fin.cons_self_tail g
-    · intro g' _
-      simp
-  · rw [Finset.card_eq_zero]
-    ext g
-    simp only [mem_filter, mem_univ, true_and, Finset.notMem_empty, iff_false, not_and]
-    intro hg h0
-    have e : g = Fin.cons v (Fin.tail g) := by
-      rw [← h0]
-      exact (Fin.cons_self_tail g).symm
-    rw [e, V_cons] at hg
-    exact hv hg.1
+  by_cases hv : colOKo A D 2 v <;> simp [V_cons,hv]
 
 lemma a_eq (n : ℕ) : a n = W n 0 0 := by
   unfold a W
@@ -249,43 +222,17 @@ def q (x y : ℕ) : Fin 4 → ℕ := ![x, 0, 0, y]
 def w (x y : ℕ) : Fin 4 → ℕ := ![x, 0, y, 0]
 def A (x : ℕ) : Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ := ![![![q x 0, z1, z1, z1], z2, z2, z2], z3, z3, z3]
 
-def T1 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![A 3,z4,z4,![![![q 2 2,z1,z1,z1],![q 3 2,z1,z1,z1],![q 0 1,z1,z1,z1],![q 2 1,z1,z1,z1]],![![q 3 0,z1,z1,z1],![q 5 0,z1,z1,z1],
-  ![w 4 3,z1,z1,z1],![q 3 0,z1,z1,z1]],![z2,z2,![z1,z1,z1,w 0 3],z2],![![q 1 2,z1,z1,z1],![q 2 1,z1,z1,z1],![q 2 2,z1,z1,q 0 1],![q 1 1,z1,z1,q 0 2]]]]
+def tabulate (v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 : ℕ) : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ :=
+  ![A v0,z4,z4,![![![![v1,0,0,v1],z1,z1,z1],![![v2,0,0,v1],z1,z1,z1],![![0,0,0,1],z1,z1,z1],![![2,0,0,1],z1,z1,z1]],![![![v3,0,0,0],z1,z1,z1],![![v4,0,0,0],z1,z1,z1], ![w v5 v6,z1,z1,z1],![![v7,0,0,0],z1,z1,z1]],![z2,z2,![z1,z1,z1,w 0 v8],z2],![![![1,0,0,v1],z1,z1,z1],![![v1,0,0,1],z1,z1,z1],![![v9,0,0,v1],z1,z1,![0,0,0,v10]],![![1,0,0,1],z1,z1,![0,0,0,v11]]]]]
 
-def T2 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![A 6,z4,z4,![![![q 3 3,z1,z1,z1],![q 4 3,z1,z1,z1],![q 0 1,z1,z1,z1],![q 2 1,z1,z1,z1]],![![q 5 0,z1,z1,z1],![q 13 0,z1,z1,
-  z1],![w 12 8,z1,z1,z1],![q 6 0,z1,z1,z1]],![z2,z2,![z1,z1,z1,w 0 6],z2],![![q 1 3,z1,z1,z1],![q 3 1,z1,z1,z1],![q 4 3,z1,z1,q 0 2],![q 1 1,z1,z1,q 0 5]]]]
-
-def T3 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![A 13,z4,z4,![![![q 4 4,z1,z1,z1],![q 5 4,z1,z1,z1],![q 0 1,z1,z1,z1],![q 2 1,z1,z1,z1]],![![q 8 0,z1,z1,z1],![q 25 0,z1,z1,
-  z1],![w 29 19,z1,z1,z1],![q 10 0,z1,z1,z1]],![z2,z2,![z1,z1,z1,w 0 13],z2],![![q 1 4,z1,z1,z1],![q 4 1,z1,z1,z1],![q 7 4,z1,z1,q 0 2],![q 1 1,z1,z1,![0,0,0,
-  7]]]]]
-
-def T4 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![A 22,z4,z4,![![![q 5 5,z1,z1,z1],![q 6 5,z1,z1,z1],![q 0 1,z1,z1,z1],![q 2 1,z1,z1,z1]],![![q 12 0,z1,z1,z1],![q 42 0,z1,z1,
-  z1],![w 59 40,z1,z1,z1],![q 15 0,z1,z1,z1]],![z2,z2,![z1,z1,z1,w 0 27],z2],![![q 1 5,z1,z1,z1],![q 5 1,z1,z1,z1],![q 11 5,z1,z1,q 0 2],![q 1 1,z1,z1,![0,0,0,
-  9]]]]]
-
-def T5 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![A 38,z4,z4,![![![q 6 6,z1,z1,z1],![q 7 6,z1,z1,z1],![q 0 1,z1,z1,z1],![q 2 1,z1,z1,z1]],![![q 17 0,z1,z1,z1],![q 65 0,z1,z1,
-  z1],![w 107 75,z1,z1,z1],![q 21 0,z1,z1,z1]],![z2,z2,![z1,z1,z1,w 0 52],z2],![![q 1 6,z1,z1,z1],![q 6 1,z1,z1,z1],![q 16 6,z1,z1,q 0 2],![q 1 1,z1,z1,![0,0,0,
-  11]]]]]
-
-def T6 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![A 65,z4,z4,![![![q 7 7,z1,z1,z1],![q 8 7,z1,z1,z1],![q 0 1,z1,z1,z1],![q 2 1,z1,z1,z1]],![![q 23 0,z1,z1,z1],![q 95 0,z1,z1,
-  z1],![w 179 129,z1,z1,z1],![q 28 0,z1,z1,z1]],![z2,z2,![z1,z1,z1,w 0 92],z2],![![q 1 7,z1,z1,z1],![q 7 1,z1,z1,z1],![q 22 7,z1,z1,q 0 2],![q 1 1,z1,z1,![0,0,0,
-  13]]]]]
-
-def T7 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![A 107,z4,z4,![![![q 8 8,z1,z1,z1],![q 9 8,z1,z1,z1],![q 0 1,z1,z1,z1],![q 2 1,z1,z1,z1]],![![q 30 0,z1,z1,z1],![q 133 0,z1,
-  z1,z1],![w 282 208,z1,z1,z1],![q 36 0,z1,z1,z1]],![z2,z2,![z1,z1,z1,w 0 152],z2],![![q 1 8,z1,z1,z1],![q 8 1,z1,z1,z1],![q 29 8,z1,z1,q 0 2],![q 1 1,z1,z1,![0,
-  0,0,15]]]]]
-
-def T8 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![A 169,z4,z4,![![![q 9 9,z1,z1,z1],![q 10 9,z1,z1,z1],![q 0 1,z1,z1,z1],![q 2 1,z1,z1,z1]],![![q 38 0,z1,z1,z1],![q 180 0,z1,
-  z1,z1],![w 424 319,z1,z1,z1],![q 45 0,z1,z1,z1]],![z2,z2,![z1,z1,z1,w 0 238],z2],![![q 1 9,z1,z1,z1],![q 9 1,z1,z1,z1],![q 37 9,z1,z1,q 0 2],![q 1 1,z1,z1,![0,
-  0,0,17]]]]]
+def T1 := tabulate 3 2 3 3 5 4 3 3 3 2 1 2
+def T2 := tabulate 6 3 4 5 13 12 8 6 6 4 2 5
+def T3 := tabulate 13 4 5 8 25 29 19 10 13 7 2 7
+def T4 := tabulate 22 5 6 12 42 59 40 15 27 11 2 9
+def T5 := tabulate 38 6 7 17 65 107 75 21 52 16 2 11
+def T6 := tabulate 65 7 8 23 95 179 129 28 92 22 2 13
+def T7 := tabulate 107 8 9 30 133 282 208 36 152 29 2 15
+def T8 := tabulate 169 9 10 38 180 424 319 45 238 37 2 17
 
 set_option maxHeartbeats 4000000 in
 lemma closure : ∀ a0 a1 a2 d1 d2 : Fin 4, reach a0 a1 a2 d1 d2 = true →

@@ -60,10 +60,10 @@ def colOKo {j : ℕ} (A D : Fin j → Fin 4) (off : ℕ) (v : Fin j → Fin 4) :
 instance {j : ℕ} (A D : Fin j → Fin 4) (off : ℕ) : DecidablePred (colOKo A D off) := fun v => by
   unfold colOKo; infer_instance
 
-lemma sum_cons {j : ℕ} (G : (Fin (j + 1) → Fin 4) → ℕ) :
-    ∑ v, G v = ∑ x : Fin 4, ∑ w : Fin j → Fin 4, G (Fin.cons x w) := by
+lemma sum_cons {α : Type} [Fintype α] {j : ℕ} (G : (Fin (j + 1) → α) → ℕ) :
+    ∑ v, G v = ∑ x : α, ∑ w : Fin j → α, G (Fin.cons x w) := by
   rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => Fin 4) _ _ (fun p => rfl)).symm
+  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => α) _ _ (fun p => rfl)).symm
 
 lemma colOKo_cons {j : ℕ} (A D : Fin (j + 1) → Fin 4) (off : ℕ) (x : Fin 4) (w : Fin j → Fin 4) :
     colOKo A D off (Fin.cons x w : Fin (j + 1) → Fin 4) ↔
@@ -162,37 +162,10 @@ lemma W_zero (A D : Fin 2 → Fin 4) : W 0 A D = 1 := by
 
 lemma W_succ (m : ℕ) (A D : Fin 2 → Fin 4) :
     W (m + 1) A D = ∑ v : Fin 2 → Fin 4, if colOKo A D 1 v then W m (nxt A v) (nxtD D v) else 0 := by
-  unfold W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
+  simp only [W, Finset.card_filter]
+  rw [sum_cons]
   refine Finset.sum_congr rfl (fun v _ => ?_)
-  split_ifs with hv
-  · refine Finset.card_bij' (fun g _ => Fin.tail g) (fun g' _ => Fin.cons v g') ?_ ?_ ?_ ?_
-    · intro g hg
-      simp only [mem_filter, mem_univ, true_and] at hg ⊢
-      have e : g = Fin.cons v (Fin.tail g) := by
-        rw [← hg.2]
-        exact (Fin.cons_self_tail g).symm
-      have h1 := hg.1
-      rw [e, V_cons] at h1
-      exact h1.2
-    · intro g' hg'
-      simp only [mem_filter, mem_univ, true_and] at hg' ⊢
-      exact ⟨(V_cons A D v g').2 ⟨hv, hg'⟩, by simp⟩
-    · intro g hg
-      simp only [mem_filter, mem_univ, true_and] at hg
-      rw [← hg.2]
-      exact Fin.cons_self_tail g
-    · intro g' _
-      simp
-  · rw [Finset.card_eq_zero]
-    ext g
-    simp only [mem_filter, mem_univ, true_and, Finset.notMem_empty, iff_false, not_and]
-    intro hg h0
-    have e : g = Fin.cons v (Fin.tail g) := by
-      rw [← h0]
-      exact (Fin.cons_self_tail g).symm
-    rw [e, V_cons] at hg
-    exact hv hg.1
+  by_cases hv : colOKo A D 1 v <;> simp [V_cons,hv]
 
 lemma a_eq (n : ℕ) : a n = W n 0 0 := by
   unfold a W
@@ -225,239 +198,22 @@ def q (x y : ℕ) : Fin 4 → ℕ := ![x, 0, 0, y]
 def u (x : ℕ) : Fin 4 → ℕ := ![x, 0, 0, 0]
 def v (x : ℕ) : Fin 4 → ℕ := ![0, 0, 0, x]
 
-def T1 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 4,
-      u 2,
-      u 3,
-      u 3],
-    ![q 2 2,
-      q 1 2,
-      q 1 2,
-      q 2 3],
-    ![v 1,
-      v 1,
-      v 2,
-      v 2],
-    ![u 4,
-      q 2 3,
-      q 3 4,
-      q 3 5]]
+def tabulate (v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v13 v14 v15 v16 : ℕ) : Fin 4 → Fin 4 → Fin 4 → ℕ :=
+  ![![u v0, u v1, u v2, u v3], ![q v4 v4, q 1 v5, q 1 v6, q v5 v7], ![v v8, v v8, v v4, v v9], ![u v10, q v11 v12, q v13 v14, q v15 v16]]
 
-def T2 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 15,
-      u 6,
-      u 10,
-      u 10],
-    ![q 4 4,
-      q 1 3,
-      q 1 3,
-      q 3 4],
-    ![v 3,
-      v 3,
-      v 4,
-      v 4],
-    ![u 10,
-      q 4 7,
-      q 5 8,
-      q 8 11]]
-
-def T3 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 43,
-      u 14,
-      u 24,
-      u 28],
-    ![q 7 7,
-      q 1 4,
-      q 1 5,
-      q 4 5],
-    ![v 4,
-      v 4,
-      v 7,
-      v 6],
-    ![u 25,
-      q 8 16,
-      q 11 20,
-      q 17 24]]
-
-def T4 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 111,
-      u 34,
-      u 54,
-      u 72],
-    ![q 11 11,
-      q 1 5,
-      q 1 8,
-      q 5 6],
-    ![v 5,
-      v 5,
-      v 11,
-      v 9],
-    ![u 52,
-      q 15 31,
-      q 18 41,
-      q 35 47]]
-
-def T5 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 261,
-      u 75,
-      u 112,
-      u 167],
-    ![q 16 16,
-      q 1 6,
-      q 1 12,
-      q 6 7],
-    ![v 6,
-      v 6,
-      v 16,
-      v 13],
-    ![u 101,
-      q 26 59,
-      q 29 77,
-      q 64 84]]
-
-def T6 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 571,
-      u 152,
-      u 218,
-      u 356],
-    ![q 22 22,
-      q 1 7,
-      q 1 17,
-      q 7 8],
-    ![v 7,
-      v 7,
-      v 22,
-      v 18],
-    ![u 184,
-      q 42 103,
-      q 45 139,
-      q 109 141]]
-
-def T7 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 1171,
-      u 291,
-      u 396,
-      u 713],
-    ![q 29 29,
-      q 1 8,
-      q 1 23,
-      q 8 9],
-    ![v 8,
-      v 8,
-      v 29,
-      v 24],
-    ![u 318,
-      q 64 169,
-      q 67 240,
-      q 176 225]]
-
-def T8 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 2278,
-      u 531,
-      u 685,
-      u 1349],
-    ![q 37 37,
-      q 1 9,
-      q 1 30,
-      q 9 10],
-    ![v 9,
-      v 9,
-      v 37,
-      v 31],
-    ![u 526,
-      q 93 264,
-      q 96 398,
-      q 272 344]]
-
-def T9 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 4235,
-      u 929,
-      u 1139,
-      u 2432],
-    ![q 46 46,
-      q 1 10,
-      q 1 38,
-      q 10 11],
-    ![v 10,
-      v 10,
-      v 46,
-      v 39],
-    ![u 838,
-      q 130 396,
-      q 133 637,
-      q 405 507]]
-
-def T10 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 7570,
-      u 1566,
-      u 1832,
-      u 4208],
-    ![q 56 56,
-      q 1 11,
-      q 1 47,
-      q 11 12],
-    ![v 11,
-      v 11,
-      v 56,
-      v 48],
-    ![u 1292,
-      q 176 574,
-      q 179 988,
-      q 584 724]]
-
-def T11 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 13076,
-      u 2554,
-      u 2864,
-      u 7028],
-    ![q 67 67,
-      q 1 12,
-      q 1 57,
-      q 12 13],
-    ![v 12,
-      v 12,
-      v 67,
-      v 58],
-    ![u 1935,
-      q 232 808,
-      q 235 1490,
-      q 819 1006]]
-
-def T12 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 21918,
-      u 4044,
-      u 4368,
-      u 11382],
-    ![q 79 79,
-      q 1 13,
-      q 1 68,
-      q 13 14],
-    ![v 13,
-      v 13,
-      v 79,
-      v 69],
-    ![u 2824,
-      q 299 1109,
-      q 302 2191,
-      q 1121 1365]]
-
-def T13 : Fin 4 → Fin 4 → Fin 4 → ℕ :=
-  ![![u 35774,
-      u 6235,
-      u 6518,
-      u 17941],
-    ![q 92 92,
-      q 1 14,
-      q 1 80,
-      q 14 15],
-    ![v 14,
-      v 14,
-      v 92,
-      v 81],
-    ![u 4027,
-      q 378 1489,
-      q 381 3149,
-      q 1502 1814]]
+def T1 := tabulate 4 2 3 3 2 2 2 3 1 2 4 2 3 3 4 3 5
+def T2 := tabulate 15 6 10 10 4 3 3 4 3 4 10 4 7 5 8 8 11
+def T3 := tabulate 43 14 24 28 7 4 5 5 4 6 25 8 16 11 20 17 24
+def T4 := tabulate 111 34 54 72 11 5 8 6 5 9 52 15 31 18 41 35 47
+def T5 := tabulate 261 75 112 167 16 6 12 7 6 13 101 26 59 29 77 64 84
+def T6 := tabulate 571 152 218 356 22 7 17 8 7 18 184 42 103 45 139 109 141
+def T7 := tabulate 1171 291 396 713 29 8 23 9 8 24 318 64 169 67 240 176 225
+def T8 := tabulate 2278 531 685 1349 37 9 30 10 9 31 526 93 264 96 398 272 344
+def T9 := tabulate 4235 929 1139 2432 46 10 38 11 10 39 838 130 396 133 637 405 507
+def T10 := tabulate 7570 1566 1832 4208 56 11 47 12 11 48 1292 176 574 179 988 584 724
+def T11 := tabulate 13076 2554 2864 7028 67 12 57 13 12 58 1935 232 808 235 1490 819 1006
+def T12 := tabulate 21918 4044 4368 11382 79 13 68 14 13 69 2824 299 1109 302 2191 1121 1365
+def T13 := tabulate 35774 6235 6518 17941 92 14 80 15 14 81 4027 378 1489 381 3149 1502 1814
 
 set_option maxHeartbeats 4000000 in
 lemma closure : ∀ a0 a1 d1 : Fin 4, reach a0 a1 d1 = true →

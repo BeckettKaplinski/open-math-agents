@@ -1,213 +1,152 @@
 import OMAStatements.S_oeis_a246919_c2
 
-open OMA.S_oeis_a246919_c2 PowerSeries
+/-!
+Proof for oeis-a246919-c2.
 
-private theorem factor_bound (u v : ℤ) (hs : 0 ≤ u + v) (hp : 0 < u * v) :
-    u + v ≤ u * v + 1 := by
-  have hu : 0 < u := by
-    by_contra! hn
-    have hv : 0 ≤ v := by omega
-    exact (not_lt_of_ge (mul_nonpos_of_nonpos_of_nonneg hn hv)) hp
-  have hv : 0 < v := by
-    by_contra! hn
-    exact (not_lt_of_ge (mul_nonpos_of_nonneg_of_nonpos hu.le hn)) hp
-  have h := mul_nonneg (show 0 ≤ u - 1 by omega) (show 0 ≤ v - 1 by omega)
-  linarith only [show (u - 1) * (v - 1) = u * v - u - v + 1 by ring, h]
+Known result: @mariebks published a written proof (https://github.com/lefttosolve2/open-math-agents/issues/183677) and
+@PythonProgrammer77 a Lean proof of the generating function (https://github.com/lefttosolve2/open-math-agents/pull/299395). A corrected
+edition was also proposed by @pankajarm in pull request #404108 (closed). This proof was written independently.
 
-private theorem odd_value (m : ℕ) (hm : 0 < m) :
-    a (2 * m + 1) = 3 * m ^ 2 + 3 * m + 1 := by
-  let b : ℕ := 3 * m ^ 2 + 3 * m + 1
-  have hn : (0 : ℤ) < 2 * (m : ℤ) + 1 := by omega
-  have hub : ∀ y ∈ cevians (2 * m + 1), y ≤ b := by
-    rintro y ⟨_, x, hx⟩
-    push_cast at hx
-    have hh : (2 * (y : ℤ) - 2 * x + (2 * m + 1)) *
-        (2 * (y : ℤ) + 2 * x - (2 * m + 1)) = 3 * (2 * (m : ℤ) + 1)^2 := by
-      linear_combination -4 * hx
-    have hb := factor_bound _ _ (by omega : 0 ≤ (2 * (y : ℤ) - 2 * x + (2 * m + 1)) +
-        (2 * (y : ℤ) + 2 * x - (2 * m + 1))) (hh.symm ▸ (by positivity : 0 < 3 * (2 * (m : ℤ) + 1)^2))
-    rw [hh] at hb
-    unfold b
-    zify
-    push_cast
-    nlinarith only [hb]
-  have hmem : b ∈ cevians (2 * m + 1) := by
-    refine ⟨?_, (b : ℤ) + m, ?_⟩
-    · unfold b
-      nlinarith
-    · unfold b
-      push_cast
-      ring
-  exact le_antisymm (csSup_le ⟨b, hmem⟩ hub) (le_csSup ⟨b, hub⟩ hmem)
+Idea: with z = |2x - n| the condition is (2y - z)(2y + z) = 3 n^2. The two factors have the parity of n, and for 4 | n both are
+divisible by 4, so the smaller one is at least 1, 2 or 4 and y is largest when it equals that. This gives a(2k+1) = 3k^2+3k+1,
+a(4k+2) = 6k^2+6k+2 and a(4k) = 3k^2+1, except that n = 1, 2, 4 have no cevian other than y = n.
+-/
 
-private theorem twice_value (m : ℕ) (hm : 0 < m) :
-    a (4 * m + 2) = 6 * m ^ 2 + 6 * m + 2 := by
-  let b : ℕ := 6 * m ^ 2 + 6 * m + 2
-  have hub : ∀ y ∈ cevians (4 * m + 2), y ≤ b := by
-    rintro y ⟨_, x, hx⟩
-    push_cast at hx
-    have hh : ((y : ℤ) - x + (2 * m + 1)) *
-        ((y : ℤ) + x - (2 * m + 1)) = 3 * (2 * (m : ℤ) + 1)^2 := by
-      linear_combination -hx
-    have hb := factor_bound _ _ (by omega : 0 ≤ ((y : ℤ) - x + (2 * m + 1)) +
-        ((y : ℤ) + x - (2 * m + 1))) (hh.symm ▸ (by positivity : 0 < 3 * (2 * (m : ℤ) + 1)^2))
-    rw [hh] at hb
-    unfold b
-    zify
-    push_cast
-    nlinarith only [hb]
-  have hmem : b ∈ cevians (4 * m + 2) := by
-    refine ⟨?_, (b : ℤ) + 2 * m, ?_⟩
-    · unfold b
-      nlinarith
-    · unfold b
-      push_cast
-      ring
-  exact le_antisymm (csSup_le ⟨b, hmem⟩ hub) (le_csSup ⟨b, hub⟩ hmem)
+open OMA.S_oeis_a246919_c2
 
-private theorem four_value (m : ℕ) (hm : 1 < m) :
-    a (4 * m) = 3 * m ^ 2 + 1 := by
-  let b : ℕ := 3 * m ^ 2 + 1
-  have hub : ∀ y ∈ cevians (4 * m), y ≤ b := by
-    rintro y ⟨_, x, hx⟩
-    push_cast at hx
-    let u : ℤ := (y : ℤ) - x + 2 * m
-    let v : ℤ := (y : ℤ) + x - 2 * m
-    have hp : u * v = 4 * (3 * (m : ℤ)^2) := by
-      dsimp [u, v]
-      linear_combination -hx
-    have hs : u + v = 2 * (y : ℤ) := by dsimp [u, v]; ring
-    have h₂ := Int.mul_emod u v 2
-    rw [hp] at h₂
-    have hzero : (4 * (3 * (m : ℤ)^2)) % 2 = 0 := by omega
-    rw [hzero] at h₂
-    have he : u % 2 = 0 ∧ v % 2 = 0 := by
-      have hr : u % 2 = v % 2 := by omega
-      rw [← hr] at h₂
-      have hc : u % 2 = 0 ∨ u % 2 = 1 := by omega
-      rcases hc with h | h
-      · omega
-      · have h' : v % 2 = 1 := by omega
-        rw [h] at h₂
-        norm_num at h₂
-    have hu : u = 2 * (u / 2) := by omega
-    have hv : v = 2 * (v / 2) := by omega
-    have hprod : u / 2 * (v / 2) = 3 * (m : ℤ)^2 := by
-      conv at hp => lhs; rw [hu, hv]
-      nlinarith only [hp]
-    have hm' : (0 : ℤ) < m := by exact_mod_cast (show 0 < m by omega)
-    have hb := factor_bound (u / 2) (v / 2) (by omega)
-      (hprod.symm ▸ (by positivity : 0 < 3 * (m : ℤ)^2))
-    rw [hprod] at hb
-    unfold b
-    zify
-    push_cast
-    omega
-  have hmem : b ∈ cevians (4 * m) := by
-    refine ⟨?_, (b : ℤ) + 2 * m - 2, ?_⟩
-    · unfold b
-      have h := Nat.mul_le_mul_left m (show 2 ≤ m by omega)
-      nlinarith
-    · unfold b
-      push_cast
-      ring
-  exact le_antisymm (csSup_le ⟨b, hmem⟩ hub) (le_csSup ⟨b, hub⟩ hmem)
+namespace OMA.P_oeis_a246919_c2
 
-private theorem small_value (n : ℕ) (hn : n = 1 ∨ n = 2 ∨ n = 4) : a n = 0 := by
-  have he : cevians n = ∅ := by
-    ext y
-    simp only [cevians, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
-    rintro ⟨hne, x, hx⟩
-    have hy : y ≤ 6 := by
-      rcases hn with rfl | rfl | rfl <;> norm_num at hx
-      · have h : (2 * (y : ℤ) - 2*x + 1) * (2 * (y : ℤ) + 2*x - 1) = 3 := by
-          linear_combination -4 * hx
-        have hb := factor_bound _ _ (by omega : 0 ≤ 2 * (y : ℤ) - 2*x + 1 +
-          (2 * (y : ℤ) + 2*x - 1)) (by omega : 0 < (2 * (y : ℤ) - 2*x + 1) * (2 * (y : ℤ) + 2*x - 1))
-        omega
-      · have h : ((y : ℤ) - x + 1) * ((y : ℤ) + x - 1) = 3 := by linear_combination -hx
-        have hb := factor_bound _ _ (by omega : 0 ≤ (y : ℤ) - x + 1 + ((y : ℤ) + x - 1))
-          (by omega : 0 < ((y : ℤ) - x + 1) * ((y : ℤ) + x - 1))
-        omega
-      · have h : ((y : ℤ) - x + 2) * ((y : ℤ) + x - 2) = 12 := by linear_combination -hx
-        have hb := factor_bound _ _ (by omega : 0 ≤ (y : ℤ) - x + 2 + ((y : ℤ) + x - 2))
-          (by omega : 0 < ((y : ℤ) - x + 2) * ((y : ℤ) + x - 2))
-        omega
-    have hy' : (y : ℤ)^2 ≤ 36 := by interval_cases y <;> norm_num
-    have hxlo : -6 ≤ x := by
-      by_contra! hh
-      have hp := mul_nonneg (show 0 ≤ -x - 7 by omega) (show 0 ≤ -x by omega)
-      rcases hn with rfl | rfl | rfl <;> norm_num at hx <;> nlinarith only [hx, hy', hp, hh]
-    have hxhi : x ≤ 9 := by
-      by_contra! hh
-      have hp := mul_nonneg (show 0 ≤ x - 10 by omega) (show 0 ≤ x by omega)
-      rcases hn with rfl | rfl | rfl <;> norm_num at hx <;> nlinarith only [hx, hy', hp, hh]
-    rcases hn with rfl | rfl | rfl <;> interval_cases y <;> interval_cases x <;> norm_num at hx <;> norm_num at hne
-  simp [a, he]
+/-- The two factors. -/
+lemma fac {n y : ℕ} (hn : 0 < n) (h : y ∈ cevians n) : ∃ A B : ℤ, 0 < A ∧ 0 < B ∧ A * B = 3 * n ^ 2 ∧ A + B = 4 * y ∧ ∃ x : ℤ, B = 2 * y + 2 * x - n ∧ A = 2 * y - 2 * x + n := by
+  obtain ⟨_, x, hx⟩ := h
+  have hn' : (0 : ℤ) < n := by exact_mod_cast hn
+  have hy : (0 : ℤ) ≤ y := by positivity
+  have p : (2 * (y : ℤ) - 2 * x + n) * (2 * y + 2 * x - n) = 3 * n ^ 2 := by linear_combination (-4) * hx
+  have q : 0 < (2 * (y : ℤ) - 2 * x + n) * (2 * y + 2 * x - n) := by rw [p]; positivity
+  rcases (mul_pos_iff.mp q) with ⟨a, b⟩ | ⟨a, b⟩
+  · exact ⟨_, _, a, b, p, by ring, x, rfl, rfl⟩
+  · linarith
 
-private def poly (r : ℕ) (m : ℤ) : ℤ :=
-  if r = 0 then 3 * m ^ 2 + 1 else
-  if r = 1 then 3 * (2*m)^2 + 3 * (2*m) + 1 else
-  if r = 2 then 6 * m^2 + 6*m + 2 else
-  3 * (2*m+1)^2 + 3 * (2*m+1) + 1
+lemma low {n y : ℕ} (hn : 0 < n) (h : y ∈ cevians n) : 3 * n ^ 2 ≤ 4 * y ^ 2 := by
+  obtain ⟨A, B, _, _, h1, h2, _⟩ := fac hn h
+  have : (3 * n ^ 2 : ℤ) ≤ 4 * y ^ 2 := by nlinarith [sq_nonneg (A - B)]
+  exact_mod_cast this
 
-private theorem closed (n : ℕ) (hn : 5 ≤ n) : (a n : ℤ) = poly (n % 4) (n / 4 : ℕ) := by
-  have hr : n % 4 < 4 := by omega
-  interval_cases h : n % 4
-  · have h' : n = 4 * (n / 4) := by omega
-    conv_lhs => rw [h']
-    rw [four_value _ (by omega)]
-    simp [poly, h]
-  · have h' : n = 2 * (2 * (n / 4)) + 1 := by omega
-    conv_lhs => rw [h']
-    rw [odd_value _ (by omega)]
-    simp [poly, h]
-  · have h' : n = 4 * (n / 4) + 2 := by omega
-    conv_lhs => rw [h']
-    rw [twice_value _ (by omega)]
-    simp [poly, h]
-  · have h' : n = 2 * (2 * (n / 4) + 1) + 1 := by omega
-    conv_lhs => rw [h']
-    rw [odd_value _ (by omega)]
-    simp [poly, h]
+lemma up_odd {n y : ℕ} (hn : 0 < n) (h : y ∈ cevians n) : 4 * y ≤ 3 * n ^ 2 + 1 := by
+  obtain ⟨A, B, a, b, h1, h2, _⟩ := fac hn h
+  have : (4 * y : ℤ) ≤ 3 * n ^ 2 + 1 := by nlinarith [mul_nonneg (show 0 ≤ A - 1 by omega) (show 0 ≤ B - 1 by omega)]
+  exact_mod_cast this
 
-private theorem recurrence (n : ℕ) (hn : 16 < n) :
-    (a n : ℤ) = 3 * a (n - 4) - 3 * a (n - 8) + a (n - 12) := by
-  rw [closed n (by omega), closed (n-4) (by omega), closed (n-8) (by omega),
-    closed (n-12) (by omega)]
-  rw [show (n-4)%4 = n%4 by omega, show (n-8)%4 = n%4 by omega, show (n-12)%4 = n%4 by omega]
-  rw [show ((n-4)/4 : ℕ) = n/4 - 1 by omega, show ((n-8)/4 : ℕ) = n/4 - 2 by omega,
-    show ((n-12)/4 : ℕ) = n/4 - 3 by omega]
-  simp only [Nat.cast_sub (show 1 ≤ n/4 by omega), Nat.cast_sub (show 2 ≤ n/4 by omega),
-    Nat.cast_sub (show 3 ≤ n/4 by omega), Nat.cast_ofNat, Nat.cast_one]
-  have hr : n % 4 < 4 := by omega
-  interval_cases n % 4 <;> simp [poly] <;> ring
+lemma up_two {n y k : ℕ} (hn : 0 < n) (e : n = 2 * k) (h : y ∈ cevians n) : 8 * y ≤ 3 * n ^ 2 + 4 := by
+  obtain ⟨A, B, a, b, h1, h2, x, h3, h4⟩ := fac hn h
+  have : (8 * y : ℤ) ≤ 3 * n ^ 2 + 4 := by nlinarith [mul_nonneg (show 0 ≤ A - 2 by omega) (show 0 ≤ B - 2 by omega)]
+  exact_mod_cast this
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a246919_c2.main := by
-  refine ⟨recurrence, ?_⟩
-  let A := mk (fun n => if n = 0 then 0 else (a n : ℤ))
-  change A * ((1-X)^3 * (1+X)^3 * (1+X^2)^3) = _
-  rw [show A * ((1-X)^3 * (1+X)^3 * (1+X^2)^3) =
-    A - A * X^4 * C 3 + A * X^8 * C 3 - A * X^12 by
-      norm_num [map_ofNat]; ring]
-  rw [show (X^3 * (7 + 19 * X^2 + 14 * X^3 + 16 * X^4 + 13 * X^5 + 4 * X^6 -
-    4 * X^7 + X^8 - 11 * X^9 + X^10 + 2 * X^11 + 4 * X^13) : PowerSeries ℤ) =
-    C 7 * X^3 + C 19 * X^5 + C 14 * X^6 + C 16 * X^7 + C 13 * X^8 +
-    C 4 * X^9 - C 4 * X^10 + X^11 - C 11 * X^12 + X^13 + C 2 * X^14 + C 4 * X^16 by
-      norm_num [map_ofNat]; ring]
-  apply PowerSeries.ext
-  intro n
-  simp only [map_add, map_sub, coeff_C_mul_X_pow, coeff_mul_C]
-  simp only [coeff_mul_X_pow', coeff_X_pow, A, coeff_mk]
-  by_cases h : 16 < n
-  · have hle (k : ℕ) (hk : k ≤ 16) : k ≤ n := by omega
-    have hne (k : ℕ) (hk : k ≤ 16) : n ≠ k := by omega
-    have hsub (k : ℕ) (hk : k ≤ 16) : n - k ≠ 0 := by omega
-    simp (disch := decide) only [if_pos (hle _ _), if_neg (hne _ _), if_neg (hsub _ _),
-      add_zero, sub_zero]
-    linarith only [recurrence n h]
-  · have h1 := small_value 1 (by decide)
-    have h2 := small_value 2 (by decide)
-    have h3 : a 3 = 7 := by simpa using odd_value 1 (by decide)
-    have h4 := small_value 4 (by decide)
-    interval_cases n <;> norm_num [h1, h2, h3, h4, closed, poly]
+lemma up_four {n y k : ℕ} (hn : 0 < n) (e : n = 4 * k) (h : y ∈ cevians n) : 16 * y ≤ 3 * n ^ 2 + 16 := by
+  obtain ⟨A, B, a, b, h1, h2, x, h3, h4⟩ := fac hn h
+  -- with A = 2 a', B = 2 b' the sum a' + b' = 2 y is even and the product 12 k ^ 2 is even
+  obtain ⟨a', ha⟩ : ∃ a', A = 2 * a' := ⟨y - x + 2 * k, by omega⟩
+  obtain ⟨b', hb⟩ : ∃ b', B = 2 * b' := ⟨y + x - 2 * k, by omega⟩
+  have s : a' + b' = 2 * y := by omega
+  have p : a' * b' = 2 * (6 * k ^ 2) := by
+    rw [ha, hb, e] at h1; push_cast at h1; linarith
+  have ea : Even a' := by
+    rcases Int.even_mul.mp (⟨6 * (k : ℤ) ^ 2, by rw [p]; ring⟩ : Even (a' * b')) with h | ⟨c, hc⟩
+    · exact h
+    · exact ⟨y - c, by omega⟩
+  obtain ⟨c, hc⟩ := ea
+  have : (16 * y : ℤ) ≤ 3 * n ^ 2 + 16 := by nlinarith [mul_nonneg (show 0 ≤ A - 4 by omega) (show 0 ≤ B - 4 by omega)]
+  exact_mod_cast this
+
+lemma a_odd (k : ℕ) (hk : 1 ≤ k) : a (2 * k + 1) = 3 * k ^ 2 + 3 * k + 1 := by
+  refine IsGreatest.csSup_eq ⟨⟨by nlinarith, 3 * k ^ 2 + 4 * k + 1, by push_cast; ring⟩, fun y hy => ?_⟩
+  have := up_odd (by omega) hy
+  nlinarith
+
+lemma a_two (k : ℕ) (hk : 1 ≤ k) : a (4 * k + 2) = 6 * k ^ 2 + 6 * k + 2 := by
+  refine IsGreatest.csSup_eq ⟨⟨by nlinarith, 6 * k ^ 2 + 8 * k + 2, by push_cast; ring⟩, fun y hy => ?_⟩
+  have := up_two (k := 2 * k + 1) (by omega) (by ring) hy
+  nlinarith
+
+lemma a_four (k : ℕ) (hk : 2 ≤ k) : a (4 * k) = 3 * k ^ 2 + 1 := by
+  refine IsGreatest.csSup_eq ⟨⟨by nlinarith, 3 * k ^ 2 + 2 * k - 1, by push_cast; ring⟩, fun y hy => ?_⟩
+  have := up_four (k := k) (by omega) rfl hy
+  nlinarith
+
+lemma a_none (n : ℕ) (h : ∀ y, y ∉ cevians n) : a n = 0 := by
+  rw [a, Set.eq_empty_of_forall_notMem h]; simp
+
+lemma a1 : a 1 = 0 := a_none 1 fun y hy => by
+  have := low (by norm_num) hy
+  have := up_odd (by norm_num) hy
+  exact hy.1 (by nlinarith)
+
+lemma a2 : a 2 = 0 := a_none 2 fun y hy => by
+  have h1 := low (by norm_num) hy
+  have h2 := up_two (k := 1) (by norm_num) rfl hy
+  have h3 : y ≤ 2 := by omega
+  have := hy.1
+  interval_cases y <;> omega
+
+lemma a4 : a 4 = 0 := a_none 4 fun y hy => by
+  have h1 := low (by norm_num) hy
+  have h2 := up_four (k := 1) (by norm_num) rfl hy
+  have h3 : y ≤ 4 := by omega
+  have := hy.1
+  interval_cases y <;> omega
+
+lemma R (n : ℕ) (hn : 16 < n) : (a n : ℤ) = 3 * a (n - 4) - 3 * a (n - 8) + a (n - 12) := by
+  rcases Nat.even_or_odd' n with ⟨m, h | h⟩
+  · rcases Nat.even_or_odd' m with ⟨k, h' | h'⟩
+    · obtain ⟨t, rfl⟩ : ∃ t, k = t + 5 := ⟨k - 5, by omega⟩
+      rw [show n = 4 * (t + 5) by omega, show 4 * (t + 5) - 4 = 4 * (t + 4) by omega, show 4 * (t + 5) - 8 = 4 * (t + 3) by omega,
+        show 4 * (t + 5) - 12 = 4 * (t + 2) by omega, a_four _ (by omega), a_four _ (by omega), a_four _ (by omega), a_four _ (by omega)]
+      push_cast; ring
+    · obtain ⟨t, rfl⟩ : ∃ t, k = t + 4 := ⟨k - 4, by omega⟩
+      rw [show n = 4 * (t + 4) + 2 by omega, show 4 * (t + 4) + 2 - 4 = 4 * (t + 3) + 2 by omega,
+        show 4 * (t + 4) + 2 - 8 = 4 * (t + 2) + 2 by omega, show 4 * (t + 4) + 2 - 12 = 4 * (t + 1) + 2 by omega,
+        a_two _ (by omega), a_two _ (by omega), a_two _ (by omega), a_two _ (by omega)]
+      push_cast; ring
+  · obtain ⟨t, rfl⟩ : ∃ t, m = t + 8 := ⟨m - 8, by omega⟩
+    rw [show n = 2 * (t + 8) + 1 by omega, show 2 * (t + 8) + 1 - 4 = 2 * (t + 6) + 1 by omega,
+      show 2 * (t + 8) + 1 - 8 = 2 * (t + 4) + 1 by omega, show 2 * (t + 8) + 1 - 12 = 2 * (t + 2) + 1 by omega,
+      a_odd _ (by omega), a_odd _ (by omega), a_odd _ (by omega), a_odd _ (by omega)]
+    push_cast; ring
+
+lemma vals : a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 7 ∧ a 4 = 0 ∧ a 5 = 19 ∧ a 6 = 14 ∧ a 7 = 37 ∧ a 8 = 13 ∧ a 9 = 61 ∧ a 10 = 38 ∧ a 11 = 91 ∧ a 12 = 28 ∧ a 13 = 127 ∧ a 14 = 74 ∧ a 15 = 169 ∧ a 16 = 49 :=
+  ⟨a1, a2, a_odd 1 (by norm_num), a4, a_odd 2 (by norm_num), a_two 1 (by norm_num), a_odd 3 (by norm_num), a_four 2 (by norm_num), a_odd 4 (by norm_num), a_two 2 (by norm_num), a_odd 5 (by norm_num), a_four 3 (by norm_num), a_odd 6 (by norm_num), a_two 3 (by norm_num), a_odd 7 (by norm_num), a_four 4 (by norm_num)⟩
+
+open PowerSeries in
+theorem result :
+    (∀ n : ℕ, 16 < n → (a n : ℤ) = 3 * a (n - 4) - 3 * a (n - 8) + a (n - 12)) ∧
+    mk (fun n => if n = 0 then 0 else (a n : ℤ)) * ((1 - X) ^ 3 * (1 + X) ^ 3 * (1 + X ^ 2) ^ 3) =
+      (X ^ 3 * (7 + 19 * X ^ 2 + 14 * X ^ 3 + 16 * X ^ 4 + 13 * X ^ 5 + 4 * X ^ 6 - 4 * X ^ 7 +
+        X ^ 8 - 11 * X ^ 9 + X ^ 10 + 2 * X ^ 11 + 4 * X ^ 13) : PowerSeries ℤ) := by
+  refine ⟨R, ?_⟩
+  set f : ℕ → ℤ := fun n => if n = 0 then 0 else (a n : ℤ) with hf
+  have e : mk f * ((1 - X) ^ 3 * (1 + X) ^ 3 * (1 + X ^ 2) ^ 3) =
+    mk f - C 3 * (X ^ 4 * mk f) + C 3 * (X ^ 8 * mk f) - X ^ 12 * mk f := by
+    rw [show (C 3 : ℤ⟦X⟧) = 3 from map_ofNat C 3]; ring
+  have e' : (X ^ 3 * (7 + 19 * X ^ 2 + 14 * X ^ 3 + 16 * X ^ 4 + 13 * X ^ 5 + 4 * X ^ 6 - 4 * X ^ 7 +
+      X ^ 8 - 11 * X ^ 9 + X ^ 10 + 2 * X ^ 11 + 4 * X ^ 13) : ℤ⟦X⟧) =
+      C 7 * X ^ 3 + C 19 * X ^ 5 + C 14 * X ^ 6 + C 16 * X ^ 7 + C 13 * X ^ 8 + C 4 * X ^ 9 - C 4 * X ^ 10 + X ^ 11 - C 11 * X ^ 12 +
+      X ^ 13 + C 2 * X ^ 14 + C 4 * X ^ 16 := by
+    simp only [map_ofNat]; ring
+  rw [e, e']
+  ext n
+  simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, coeff_mk]
+  by_cases hn : n < 17
+  · obtain ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16⟩ := vals
+    interval_cases n <;> norm_num [hf, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16]
+  · have h := R n (by omega)
+    have g : ∀ t, t < n → f (n - t) = a (n - t) := fun t ht => if_neg (by omega)
+    have z : ∀ t < 17, ¬ (n = t) := fun t ht => by omega
+    have g0 : f n = a n := if_neg (by omega)
+    rw [if_pos (show 4 ≤ n by omega), if_pos (show 8 ≤ n by omega), if_pos (show 12 ≤ n by omega), g0, g 4 (by omega), g 8 (by omega), g 12 (by omega)]
+    simp only [z 3 (by norm_num), z 5 (by norm_num), z 6 (by norm_num), z 7 (by norm_num), z 8 (by norm_num), z 9 (by norm_num), z 10 (by norm_num), z 11 (by norm_num), z 12 (by norm_num), z 13 (by norm_num), z 14 (by norm_num), z 16 (by norm_num), if_false]
+    linarith
+
+end OMA.P_oeis_a246919_c2
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a246919_c2.main :=
+  OMA.P_oeis_a246919_c2.result
