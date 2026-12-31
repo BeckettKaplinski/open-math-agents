@@ -111,32 +111,24 @@ private def NoMiddle {m : ℕ} (j : ℕ) (x : ZMod m) : Prop :=
   EndpointPair x ∧ ¬ IsUnit (x+(j : ZMod m))
 
 private theorem card_remove_middle (m j : ℕ) [NeZero m] :
-    Nat.card {x : ZMod m // NoMiddle j x} =
-      Nat.card (UnitsAt {0,6} m) - Nat.card (UnitsAt {0,6,j} m) := by
+    Nat.card {x : ZMod m // NoMiddle j x} + Nat.card (UnitsAt {0,6,j} m) =
+      Nat.card (UnitsAt {0,6} m) := by
   classical
-  have ends (x : ZMod m) :
-      (∀ i∈({0,6} : Finset ℕ), IsUnit (x+(i:ZMod m))) ↔ EndpointPair x := by
-    simp [EndpointPair]
-  have third (x : ZMod m) :
-      (∀ i∈({0,6,j} : Finset ℕ), IsUnit (x+(i:ZMod m))) ↔
-      EndpointPair x ∧ IsUnit (x+(j:ZMod m)) := by
-    simp [EndpointPair, and_assoc]
-  let E : Finset (ZMod m) := univ.filter EndpointPair
-  let I : Finset (ZMod m) := univ.filter (fun x => EndpointPair x ∧ IsUnit (x+(j:ZMod m)))
-  have sub : I ⊆ E := fun x h => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp h).2.1⟩
-  have remove : univ.filter (NoMiddle j) = E \ I := by
-    ext x
-    simp only [E,I,mem_filter,mem_sdiff, mem_univ, true_and, NoMiddle]
-    tauto
-  have eqE : univ.filter (fun x : ZMod m => ∀ i∈({0,6} : Finset ℕ), IsUnit (x+(i:ZMod m)))=E := by
-    ext x
-    simp only [E,mem_filter,ends]
-  have eqI : univ.filter (fun x : ZMod m => ∀ i∈({0,6,j} : Finset ℕ), IsUnit (x+(i:ZMod m)))=I := by
-    ext x
-    simp only [I,mem_filter,third]
-  rw [Nat.card_eq_fintype_card,Fintype.card_subtype,remove,card_sdiff_of_subset sub]
-  rw [Nat.card_eq_fintype_card,Fintype.card_subtype,Nat.card_eq_fintype_card,Fintype.card_subtype]
-  rw [eqE,eqI]
+  let q (x : ZMod m) := EndpointPair x ∧ IsUnit (x+(j:ZMod m))
+  have hpq : Disjoint (NoMiddle j) q := by
+    intro r hrp hrq x hx
+    exact (hrp x hx).2 (hrq x hx).2
+  let eI : UnitsAt {0,6,j} m ≃ {x : ZMod m // q x} :=
+    Equiv.subtypeEquiv (Equiv.refl _) (by
+      intro x
+      simp [q,EndpointPair,and_assoc])
+  let eE : UnitsAt {0,6} m ≃ {x : ZMod m // NoMiddle j x ∨ q x} :=
+    Equiv.subtypeEquiv (Equiv.refl _) (by
+      intro x
+      simp [q,NoMiddle,EndpointPair] ; tauto)
+  rw [← Nat.card_sum]
+  exact Nat.card_congr ((Equiv.sumCongr (Equiv.refl _) eI).trans
+    ((subtypeOrEquiv (NoMiddle j) q hpq).symm.trans eE.symm))
 
 private theorem units_six (x : ZMod 6) : IsUnit x ↔ x=1 ∨ x=5 := by
   have h := ZMod.val_lt x
@@ -201,22 +193,24 @@ private theorem count_split {m : ℕ} [NeZero m] (cop : Nat.Coprime 6 m) :
       · exact reverse 1 4 one isUnit_one (fun k hk => (one_middle k hk).mp) A
       · exact reverse 5 2 five ((units_six _).mpr (Or.inr rfl)) (fun k hk => (five_middle k hk).mp) B
   rw [Nat.card_congr (e.toEquiv.subtypeEquiv condition)]
-  rw [Nat.card_eq_fintype_card,Fintype.card_subtype,Nat.card_eq_fintype_card,Fintype.card_subtype,
-    Nat.card_eq_fintype_card,Fintype.card_subtype]
-  let A := univ.filter (NoMiddle 4 : ZMod m → Prop)
-  let B := univ.filter (NoMiddle 2 : ZMod m → Prop)
-  have selected : univ.filter filterSplit =
-      (({1} : Finset (ZMod 6)) ×ˢ A) ∪ (({5} : Finset (ZMod 6)) ×ˢ B) := by
-    ext x
-    simp only [filterSplit,A,B,mem_filter,mem_univ,true_and,mem_union,mem_product,mem_singleton]
-  have disjoint : Disjoint (({1} : Finset (ZMod 6)) ×ˢ A) (({5} : Finset (ZMod 6)) ×ˢ B) := by
-    rw [Finset.disjoint_left]
-    intro x h1 h5
-    have one := mem_singleton.mp (mem_product.mp h1).1
-    have five := mem_singleton.mp (mem_product.mp h5).1
-    exact (by decide : (1 : ZMod 6) ≠ 5) (one.symm.trans five)
-  rw [selected,card_union_of_disjoint disjoint,Finset.card_product,Finset.card_product,card_singleton,card_singleton,
-    one_mul,one_mul]
+  let p (x : ZMod 6 × ZMod m) := x.1 = 1 ∧ NoMiddle 4 x.2
+  let q (x : ZMod 6 × ZMod m) := x.1 = 5 ∧ NoMiddle 2 x.2
+  have hpq : Disjoint p q := by
+    intro r hr1 hr2 x hx
+    have h1 := hr1 x hx
+    have h5 := hr2 x hx
+    exact (by decide : (1 : ZMod 6) ≠ 5) (h1.1.symm.trans h5.1)
+  let eP : {x : ZMod 6 × ZMod m // p x} ≃ {x : ZMod m // NoMiddle 4 x} :=
+    (Equiv.subtypeProdEquivProd
+      (p := fun x : ZMod 6 => x = 1) (q := fun x : ZMod m => NoMiddle 4 x)).trans
+      (Equiv.uniqueProd _ _)
+  let eQ : {x : ZMod 6 × ZMod m // q x} ≃ {x : ZMod m // NoMiddle 2 x} :=
+    (Equiv.subtypeProdEquivProd
+      (p := fun x : ZMod 6 => x = 5) (q := fun x : ZMod m => NoMiddle 2 x)).trans
+      (Equiv.uniqueProd _ _)
+  have e := (subtypeOrEquiv p q hpq).trans (Equiv.sumCongr eP eQ)
+  change Nat.card {x : ZMod 6 × ZMod m // p x ∨ q x} = _
+  rw [Nat.card_congr e, Nat.card_sum]
 
 private theorem gap_two : Nat.card {x : ZMod 2 // IsGapStart x}=0 := by
   classical
@@ -306,7 +300,9 @@ theorem counted (cutoff : ℕ) (pr : cutoff.Prime) :
   have identity : OMA.S_oeis_a271564.primorial cutoff=6*m := primorial_split low
   change Nat.card {x : ZMod (OMA.S_oeis_a271564.primorial cutoff) // IsGapStart x} =
       2*(∏ p∈S,(p-2))-2*(∏ p∈S,(p-3))
-  rw [identity,count_split cop,card_remove_middle m 4,card_remove_middle m 2,base,atFour,atTwo]
+  have h4 := card_remove_middle m 4
+  have h2 := card_remove_middle m 2
+  rw [identity,count_split cop]
   omega
 
 end OMA.GapSixProof
