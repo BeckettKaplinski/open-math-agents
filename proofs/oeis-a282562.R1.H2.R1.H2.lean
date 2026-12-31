@@ -1,52 +1,39 @@
-import OMAReductions.R_oeis_a282562_R1_H2_R1
-import Mathlib
-
-/- Zhi-Wei Sun, https://oeis.org/A282562. Statement by
-   @keiichisince1986-bot and the split at 300 by @dogaozden.
-   Write A = 3z + 111w and let t be the square root.
-   Factoring A² - t² gives d = (A-t)/2 and e = (A+t)/2.
-   The argument avoids division by w and includes w = 0. -/
 -- Credit: @pankajarm
+import OMAReductions.R_oeis_a282562_R1_H2_R1
 
-private lemma square_mod_two (x : ℕ) : x^2 % 2 = x % 2 := by
-  rw [pow_two, Nat.mul_mod]
-  rcases show x % 2 = 0 ∨ x % 2 = 1 by omega with h | h <;> rw [h]
+-- Credit: @vavo
 
-private lemma factors (A t w : ℕ) (ht : A^2 = t^2 + 12320*w^2)
-    (hu : 111*w ≤ A) : ∃ d e : ℕ, d+e = A ∧ d*e = 3080*w^2 ∧ d ≤ 55*w := by
-  have htA : t ≤ A := by nlinarith
-  have htw : A ≤ t + 110*w := by
-    have hw : w ≤ t := by nlinarith [Nat.pow_le_pow_left hu 2]
-    nlinarith [Nat.mul_le_mul_right w hw]
-  have h₁ := square_mod_two A
-  have h₂ := square_mod_two t
-  let d := (A-t)/2
-  have hd : A = 2*d + t := by unfold d; omega
-  refine ⟨d,d+t,by omega,?_,by omega⟩
-  rw [hd] at ht
-  nlinarith
+private lemma identity (d e k z w : ℕ) (h : d+e = 3*z+111*w) (hk : d+k = e) :
+    9*z^2+666*z*w+w^2 = k*k ↔ d*e = 3080*w^2 := by
+  have ha : (d+e)^2 = (3*z+111*w)^2 := by rw [h]
+  have hb : (d+k)^2 = e^2 := by rw [hk]
+  have hc : d*(d+k) = d*e := by rw [hk]
+  constructor <;> intro he <;> nlinarith only [ha,hb,hc,he]
+
+private lemma parity (x : ℕ) : x^2 % 2 = x % 2 := by
+  rw [Nat.pow_mod]
+  rcases (show x % 2 = 0 ∨ x % 2 = 1 by omega) with h | h <;> rw [h]
 
 theorem OMA.solution : OMA.R_oeis_a282562_R1_H2_R1.H2 := by
   intro m
   constructor
-  · rintro ⟨z,w,rfl,t,ht⟩
-    have h : (3*z+111*w)^2 = t^2 + 12320*w^2 := by
-      linear_combination ht
-    obtain ⟨d,e,hs,hp,hd⟩ := factors _ _ _ h (by omega)
-    refine ⟨w,d,e,?_,hp,hd,by omega,by omega⟩
-    rw [show d+e-111*w = 3*z by omega]
-    ring
-  · rintro ⟨w,d,e,rfl,hp,hd,hl,hr⟩
-    let z := (d+e-111*w)/3
-    have hs : d + e = 3*z + 111*w := by unfold z; omega
-    have he : d ≤ e := by omega
-    refine ⟨z,w,?_,e-d,?_⟩
-    · rw [show d+e-111*w = 3*z by omega]
+  · rintro ⟨z,w,rfl,k,hk⟩
+    have lo : 3*z+w ≤ k := by nlinarith
+    have hi : k ≤ 3*z+111*w := by nlinarith
+    have hh : (3*z+111*w)^2 = k^2 + 12320*w^2 := by nlinarith
+    have hp := parity (3*z+111*w)
+    rw [hh] at hp
+    have hq := parity k
+    let d := (3*z+111*w-k)/2
+    let e := d+k
+    have he : d+e = 3*z+111*w := by unfold e d; omega
+    refine ⟨w,d,e,?_,(identity d e k z w he rfl).mp hk,?_,by omega,by omega⟩
+    · rw [he, Nat.add_sub_cancel]
       ring
-    · have h : (3*z+111*w)^2 = (e-d)*(e-d) + 4*(3080*w^2) := by
-        rw [← hs, ← hp]
-        generalize ht : e-d = t
-        have he' : e = t+d := by omega
-        rw [he']
-        ring
-      nlinarith only [h]
+    · unfold d; omega
+  · rintro ⟨w,d,e,rfl,hd,hl,hu,h3⟩
+    let z := (d+e-111*w)/3
+    have he : d+e = 3*z+111*w := by unfold z; omega
+    refine ⟨z,w,?_,e-d,(identity d e (e-d) z w he (by omega)).mpr hd⟩
+    rw [he, Nat.add_sub_cancel]
+    ring
