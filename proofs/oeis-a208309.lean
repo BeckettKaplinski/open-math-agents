@@ -212,25 +212,12 @@ theorem a2 : a 2 = 18 := by rw [a_eq]; decide +kernel
 theorem gf :
     (1 - 5 * X + 3 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (2 * X * (2 - X) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 5 * X + 3 * X ^ 2) * s = s - (s * C (5 : ℤ)) * X ^ 1 + (s * C (3 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (2 * X * (2 - X) : PowerSeries ℤ) = C (4 : ℤ) * X ^ 1 - C (2 : ℤ) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ 3 ≤ n) with h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    have := a_rec m
-    simp only [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega]
-    simp
-    omega
+  ext (_ | _ | _ | m) <;>
+    simp only [mul_sub, sub_mul, add_mul, mul_assoc, ← map_ofNat C,
+      coeff_C, coeff_C_mul, coeff_succ_X_mul, map_add, map_sub] <;>
+      simp (disch := omega) [coeff_X_pow_mul', coeff_X, Nat.reduceSubDiff, a1, a2] <;>
+      try norm_num
+  linarith [a_rec m]
 
 noncomputable def R (n : ℕ) : ℝ :=
   (((5 - Real.sqrt 13) / 2) ^ n * (-7 + Real.sqrt 13) +
@@ -255,7 +242,6 @@ theorem R_rec (j : ℕ) : R (j + 2) = 5 * R (j + 1) - 3 * R j := by
 
 theorem closed (m : ℕ) : (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) := by
   have hs : Real.sqrt 13 ^ 2 = 13 := Real.sq_sqrt (by norm_num)
-  have hpos : Real.sqrt 13 ≠ 0 := by positivity
   induction m with
   | zero =>
     refine ⟨?_, ?_⟩
@@ -263,17 +249,16 @@ theorem closed (m : ℕ) : (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) =
     · rw [a2, R, eq_div_iff (by positivity)]; push_cast
       linear_combination (-(Real.sqrt 13 / 2)) * hs
   | succ m ih =>
-    obtain ⟨h1, h2⟩ := ih
-    refine ⟨h2, ?_⟩
-    have hr : (a (m + 3) : ℝ) = 5 * (a (m + 2) : ℝ) - 3 * (a (m + 1) : ℝ) := by
-      exact_mod_cast a_rec m
-    rw [show m + 1 + 2 = m + 3 by ring, hr, show m + 3 = (m + 1) + 2 by ring, R_rec, h1, h2]
+    refine ⟨ih.2, ?_⟩
+    have hr := a_rec m
+    rify at hr
+    linarith only [hr, R_rec (m + 1), ih.1, ih.2]
 
 end A208309Proof
 
 open A208309Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a208309.main := by
   refine ⟨gf, fun n hn => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ n from hn)
   rw [(closed m).1, R_eq]
 

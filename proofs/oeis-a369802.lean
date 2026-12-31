@@ -44,55 +44,36 @@ theorem eO_mem (n) : ∀ N j, n + 1 - j ≤ N → ∀ x ∈ eytzingerOrder n j, 
   induction N with
   | zero =>
     intro j hj x hx
-    rw [eO_empty n j (by omega)] at hx
-    simp at hx
+    simp [eO_empty n j (by omega)] at hx
   | succ N ih =>
     intro j hj x hx
-    by_cases h : 1 ≤ j ∧ j ≤ n
-    · rw [eO_unfold n j h.1 h.2] at hx
-      simp only [append_assoc, mem_append, List.mem_singleton] at hx
-      rcases hx with hx | hx | hx
-      · exact ih (2 * j) (by omega) x hx
+    rw [eytzingerOrder] at hx
+    split at hx
+    · simp only [append_assoc, mem_append, List.mem_singleton] at hx
+      rcases hx with h | rfl | h
+      · exact ih (2*j) (by omega) _ h
       · omega
-      · exact ih (2 * j + 1) (by omega) x hx
-    · rw [eytzingerOrder, dif_neg h] at hx
-      simp at hx
+      · exact ih (2*j+1) (by omega) _ h
+    · simp at hx
 
-theorem eO_same (n) : ∀ e j, 1 ≤ j → (j + 1) * 2 ^ e ≤ 2 * n → n < j * 2 ^ e →
-    eytzingerOrder n j = eytzingerOrder (n - 1) j := by
+-- In a complete subtree unaffected by insertion, derive stability and size together.
+theorem complete (n) : ∀ e j, 1 ≤ j → (j + 1) * 2 ^ e ≤ 2 * n → n < j * 2 ^ e →
+    eytzingerOrder n j = eytzingerOrder (n - 1) j ∧ (eytzingerOrder n j).length = 2 ^ e - 1 := by
   intro e
   induction e with
   | zero =>
-    intro j _ _ h2
-    simp at h2
-    rw [eO_empty n j h2, eO_empty (n - 1) j (by omega)]
+    intro j _ _ h
+    simp at h
+    simp [eO_empty n j h, eO_empty (n-1) j (by omega)]
   | succ e ih =>
     intro j hj h1 h2
     have hp := Nat.one_le_two_pow (n := e)
-    have hjn : j + 1 ≤ n := by
-      rw [pow_succ] at h1; nlinarith
+    rw [pow_succ] at h1 h2 ⊢
+    have hjn : j + 1 ≤ n := by nlinarith
+    obtain ⟨hl, sl⟩ := ih (2*j) (by omega) (by nlinarith) (by nlinarith)
+    obtain ⟨hr, sr⟩ := ih (2*j+1) (by omega) (by nlinarith) (by nlinarith)
     rw [eO_unfold n j hj (by omega), eO_unfold (n - 1) j hj (by omega)]
-    rw [ih (2 * j) (by omega) (by rw [pow_succ] at h1; nlinarith) (by rw [pow_succ] at h2; nlinarith),
-      ih (2 * j + 1) (by omega) (by rw [pow_succ] at h1; nlinarith) (by rw [pow_succ] at h2; nlinarith)]
-
-theorem eO_len (n) : ∀ e j, 1 ≤ j → (j + 1) * 2 ^ e ≤ 2 * (n + 1) → n < j * 2 ^ e →
-    (eytzingerOrder n j).length = 2 ^ e - 1 := by
-  intro e
-  induction e with
-  | zero =>
-    intro j _ _ h2
-    simp at h2
-    rw [eO_empty n j h2]; simp
-  | succ e ih =>
-    intro j hj h1 h2
-    have hp := Nat.one_le_two_pow (n := e)
-    have hjn : j ≤ n := by
-      rw [pow_succ] at h1; nlinarith
-    rw [eO_unfold n j hj hjn]
-    simp only [length_append, length_singleton]
-    rw [ih (2 * j) (by omega) (by rw [pow_succ] at h1; nlinarith) (by rw [pow_succ] at h2; nlinarith),
-      ih (2 * j + 1) (by omega) (by rw [pow_succ] at h1; nlinarith) (by rw [pow_succ] at h2; nlinarith)]
-    rw [pow_succ]; omega
+    exact ⟨by rw [hl, hr], by simp only [length_append, length_singleton, sl, sr]; omega⟩
 
 theorem eO_ins : ∀ d k t n, 1 ≤ k → t < 2 ^ d → n = k * 2 ^ d + t →
     ∃ A B, eytzingerOrder n k = A ++ [n] ++ B ∧ eytzingerOrder (n - 1) k = A ++ B ∧
@@ -110,14 +91,13 @@ theorem eO_ins : ∀ d k t n, 1 ≤ k → t < 2 ^ d → n = k * 2 ^ d + t →
   | succ d ih =>
     intro k t n hk ht hn
     have hp := Nat.one_le_two_pow (n := d)
-    have h2 : 2 ^ (d + 1) = 2 * 2 ^ d := by rw [pow_succ]; ring
+    have h2 := pow_succ' (2 : ℕ) d
     rw [h2] at ht hn
     have hkn : k + 1 ≤ n := by nlinarith
     rw [eO_unfold n k hk (by omega), eO_unfold (n - 1) k hk (by omega)]
     by_cases hlt : t < 2 ^ d
     · obtain ⟨A, B, h1, h1', hB⟩ := ih (2 * k) t n (by omega) hlt (by rw [hn]; ring)
-      have hs := eO_same n d (2 * k + 1) (by omega) (by nlinarith) (by nlinarith)
-      have hl := eO_len n d (2 * k + 1) (by omega) (by nlinarith) (by nlinarith)
+      obtain ⟨hs, hl⟩ := complete n d (2 * k + 1) (by omega) (by nlinarith) (by nlinarith)
       refine ⟨A, B ++ [k] ++ eytzingerOrder n (2 * k + 1), ?_, ?_, ?_⟩
       · rw [h1]; simp
       · rw [h1', ← hs]; simp
@@ -125,7 +105,7 @@ theorem eO_ins : ∀ d k t n, 1 ≤ k → t < 2 ^ d → n = k * 2 ^ d + t →
         rw [h2]; omega
     · obtain ⟨A, B, h1, h1', hB⟩ := ih (2 * k + 1) (t - 2 ^ d) n (by omega) (by omega)
         (by have := Nat.sub_add_cancel (not_lt.mp hlt); rw [hn]; linarith)
-      have hs := eO_same n (d + 1) (2 * k) (by omega) (by rw [h2]; nlinarith) (by rw [h2]; nlinarith)
+      obtain ⟨hs, -⟩ := complete n (d + 1) (2 * k) (by omega) (by rw [h2]; nlinarith) (by rw [h2]; nlinarith)
       refine ⟨eytzingerOrder n (2 * k) ++ [k] ++ A, B, ?_, ?_, ?_⟩
       · rw [h1]; simp
       · rw [h1', ← hs]; simp

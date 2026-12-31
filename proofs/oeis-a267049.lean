@@ -80,8 +80,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267049.main := by
       ring
   · intro n hn
     obtain ⟨j, rfl⟩ : ∃ j, n = j + 7 := ⟨n - 7, by omega⟩
-    rw [show j + 7 - 1 = j + 6 from by omega, show j + 7 - 2 = j + 5 from by omega, show j + 7 - 3 = j + 4 from by omega, show j + 7 - 4 = j + 3 from by omega, show j + 7 - 5 = j + 2 from by omega]
-    simp only [aq _ (by omega : 2 ≤ j + 7), aq _ (by omega : 2 ≤ j + 6), aq _ (by omega : 2 ≤ j + 5), aq _ (by omega : 2 ≤ j + 4), aq _ (by omega : 2 ≤ j + 3), aq _ (by omega : 2 ≤ j + 2)]
+    simp (disch := omega) only [Nat.reduceSubDiff, aq]
     split_ifs <;> first | omega | (push_cast; ring)
   · have hD : (((1 - X) ^ 3 * (1 + X) ^ 2 : PowerSeries ℚ)) = C (1 : ℚ) * X ^ 0 + C (-1 : ℚ) * X ^ 1 + C (-2 : ℚ) * X ^ 2 + C (2 : ℚ) * X ^ 3 + C (1 : ℚ) * X ^ 4 + C (-1 : ℚ) * X ^ 5 := by
       simp only [map_one, map_ofNat, map_neg]

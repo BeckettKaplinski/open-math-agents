@@ -37,10 +37,8 @@ lemma constantCoeff_subst_of_zero {f g : PowerSeries ℤ}
 lemma coeff_pow_eq_of_dvd {P Q : PowerSeries ℤ} {k m : ℕ}
     (h : X ^ (k + 1) ∣ P - Q) :
     coeff k (P ^ m) = coeff k (Q ^ m) := by
-  have hd : X ^ (k + 1) ∣ P ^ m - Q ^ m := h.trans (sub_dvd_pow_sub_pow P Q m)
-  have h0 : coeff k (P ^ m - Q ^ m) = 0 := X_pow_dvd_iff.mp hd k (Nat.lt_succ_self k)
-  rw [map_sub, sub_eq_zero] at h0
-  exact h0
+  simpa only [map_sub, sub_eq_zero] using
+    X_pow_dvd_iff.mp (h.trans (sub_dvd_pow_sub_pow P Q m)) k (Nat.lt_succ_self k)
 
 noncomputable def bSeq (n : ℕ) (A : PowerSeries ℤ) : ℕ → ℤ
   | 0 => 1
@@ -54,8 +52,7 @@ lemma exists_B (n : ℕ) (A : PowerSeries ℤ) (hA0 : constantCoeff A = 1) :
   ext k
   cases k with
   | zero =>
-    have h0 : constantCoeff (X * mk (bSeq n A) ^ (n - 1)) = 0 := by simp
-    rw [coeff_mk, coeff_zero_eq_constantCoeff, constantCoeff_subst_of_zero h0, hA0, bSeq]
+    rw [coeff_mk, coeff_zero_eq_constantCoeff, constantCoeff_subst_of_zero (by simp), hA0, bSeq]
   | succ k =>
     let B : PowerSeries ℤ := mk (bSeq n A)
     let Q : PowerSeries ℤ := mk fun i => if _ : i < k + 1 then bSeq n A i else 0
@@ -67,16 +64,12 @@ lemma exists_B (n : ℕ) (A : PowerSeries ℤ) (hA0 : constantCoeff A = 1) :
       simp [B, Q, Nat.lt_succ_iff.mp hi]
     have hg : X ^ (k + 2) ∣ gB - gQ := by
       rw [pow_succ']
-      exact (by simpa [gB,gQ,mul_sub] using
-        mul_dvd_mul_left X (hBQ.trans (sub_dvd_pow_sub_pow B Q (n-1))))
-    have hgB : HasSubst gB := HasSubst.of_constantCoeff_zero' (by simp [gB])
-    have hgQ : HasSubst gQ := HasSubst.of_constantCoeff_zero' (by simp [gQ])
-    have hsubst : coeff (k + 1) (A.subst gB) = coeff (k + 1) (A.subst gQ) := by
-      rw [coeff_subst' hgB, coeff_subst' hgQ]
-      refine finsum_congr fun d => ?_
-      rw [coeff_pow_eq_of_dvd hg]
+      simpa [gB, gQ, mul_sub] using mul_dvd_mul_left X (hBQ.trans (sub_dvd_pow_sub_pow B Q (n-1)))
     rw [coeff_mk, bSeq]
-    exact hsubst.symm
+    change coeff _ (A.subst gQ) = coeff _ (A.subst gB)
+    rw [coeff_subst' (HasSubst.of_constantCoeff_zero' (by simp [gQ] : constantCoeff gQ = 0)),
+        coeff_subst' (HasSubst.of_constantCoeff_zero' (by simp [gB] : constantCoeff gB = 0))]
+    exact finsum_congr fun d => by rw [coeff_pow_eq_of_dvd hg]
 
 lemma exists_defines (n : ℕ) :
     ∃ F A B, OMA.S_oeis_a363309.Defines n F A B := by
@@ -85,12 +78,10 @@ lemma exists_defines (n : ℕ) :
   have hF : F = 1+X*F^n := by
     rwa [Nat.add_sub_cancel,← coe_substAlgHom (R:=ℤ) hu,map_add,map_one,substAlgHom_X] at h
   let A : PowerSeries ℤ := F.subst (X * F ^ (2 * n - 1))
-  have hF0 : constantCoeff F = 1 := by
-    simpa using congrArg constantCoeff hF
-  have hA0 : constantCoeff A = 1 := by
-    dsimp [A]
-    rw [constantCoeff_subst_of_zero (by simp), hF0]
-  obtain ⟨B, hB⟩ := exists_B n A hA0
+  obtain ⟨B, hB⟩ := exists_B n A (by
+    unfold A
+    rw [constantCoeff_subst_of_zero (by simp)]
+    simpa using congrArg constantCoeff hF)
   exact ⟨F, A, B, hF, rfl, hB⟩
 
 lemma exists_root (n : ℕ) (hn : 1 ≤ n) (F A B : PowerSeries ℤ)
@@ -99,10 +90,8 @@ lemma exists_root (n : ℕ) (hn : 1 ≤ n) (F A B : PowerSeries ℤ)
   rcases hdef with ⟨hF, hA, hB⟩
   have hF0 : constantCoeff F = 1 := by
     simpa using congrArg constantCoeff hF
-  have hA0 : constantCoeff A = 1 := by
-    rw [hA, constantCoeff_subst_of_zero (by simp), hF0]
   have hB0 : constantCoeff B = 1 := by
-    rw [hB, constantCoeff_subst_of_zero (by simp), hA0]
+    rw [hB, constantCoeff_subst_of_zero (by simp), hA, constantCoeff_subst_of_zero (by simp), hF0]
   let u : PowerSeries ℤ := X * F ^ (2 * n - 1)
   have hu : HasSubst u := HasSubst.of_constantCoeff_zero' (by simp [u])
   have hA_eq : A = 1 + X * F ^ (2 * n - 1) * A ^ n := by

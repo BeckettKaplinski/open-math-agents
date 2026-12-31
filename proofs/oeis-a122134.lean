@@ -13,19 +13,9 @@ open PowerSeries Finset
 
 theorem anti_of_adj {m : ℕ} (f : Fin m → ℕ)
     (h : ∀ i (hi : i + 1 < m), f ⟨i + 1, hi⟩ ≤ f ⟨i, by omega⟩) : Antitone f := by
-  suffices H : ∀ d a (ha : a + d < m), f ⟨a + d, ha⟩ ≤ f ⟨a, by omega⟩ by
-    intro x y hxy
-    obtain ⟨x, hx⟩ := x
-    obtain ⟨y, hy⟩ := y
-    have hxy' : x ≤ y := hxy
-    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hxy'
-    exact H d x hy
-  intro d
-  induction d with
-  | zero => intro a ha; exact le_refl _
-  | succ d ih =>
-    intro a ha
-    exact (h (a + d) (by omega)).trans (ih a (by omega))
+  cases m with
+  | zero => intro i; exact Fin.elim0 i
+  | succ m => exact Fin.antitone_iff_succ_le.mpr fun i => h i (by omega)
 
 /-- Antitone tuples of length `j` with sum `m`. -/
 def Aset (j m : ℕ) : Finset (Fin j → ℕ) :=
@@ -55,14 +45,9 @@ theorem card_Aset_succ (j m : ℕ) :
       simp only [coe_filter, Set.mem_ofPred_eq, mem_Aset, Fin.snoc_last, and_true]
       refine ⟨?_, ?_⟩
       · rw [Fin.sum_univ_castSucc]; simpa using hs
-      · rw [Fin.antitone_iff_succ_le]
-        intro i
-        by_cases hi : (i : ℕ) + 1 < j
-        · have e : i.succ = Fin.castSucc ⟨i + 1, hi⟩ := Fin.ext (by simp)
-          rw [e, Fin.snoc_castSucc, Fin.snoc_castSucc]
-          exact ha (show i ≤ ⟨i + 1, hi⟩ by rw [Fin.le_def]; exact Nat.le_succ _)
-        · have e : i.succ = Fin.last j := Fin.ext (by simp; omega)
-          rw [e, Fin.snoc_last]; exact Nat.zero_le _
+      · intro x y
+        cases x using Fin.lastCases <;> cases y using Fin.lastCases <;> simp
+        exact fun h => ha h
     · intro w hw
       simp only [coe_filter, Set.mem_ofPred_eq] at hw
       have h0 := hw.2
@@ -79,19 +64,14 @@ theorem card_Aset_succ (j m : ℕ) :
           (Nat.one_le_iff_ne_zero.mpr h0).trans (ha (Fin.le_last i))
         simp only [mem_coe, mem_Aset]
         refine ⟨?_, fun a b hab => Nat.sub_le_sub_right (ha hab) 1⟩
-        have : ∑ i, (w i - 1) + ∑ _i : Fin (j + 1), 1 = ∑ i, w i := by
-          rw [← sum_add_distrib]
-          exact sum_congr rfl fun i _ => Nat.sub_add_cancel (hpos i)
-        simp only [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at this
-        omega
+        rw [sum_tsub_distrib _ (fun i _ => hpos i), hs]
+        simp
       · intro v hv
         simp only [mem_coe, mem_Aset] at hv
         obtain ⟨hs, ha⟩ := hv
         simp only [coe_filter, Set.mem_ofPred_eq, mem_Aset]
         refine ⟨⟨?_, fun a b hab => Nat.add_le_add_right (ha hab) 1⟩, by omega⟩
-        rw [sum_add_distrib]
-        simp only [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_one]
-        omega
+        simp [sum_add_distrib, hs, Nat.sub_add_cancel hjm]
       · intro w hw
         simp only [coe_filter, Set.mem_ofPred_eq, mem_Aset] at hw
         obtain ⟨⟨hs, ha⟩, h0⟩ := hw
@@ -109,7 +89,7 @@ theorem card_Aset_succ (j m : ℕ) :
       have hpos : ∀ i, 1 ≤ w i := fun i =>
         (Nat.one_le_iff_ne_zero.mpr h0).trans (ha (Fin.le_last i))
       have : ∑ _i : Fin (j + 1), 1 ≤ ∑ i, w i := sum_le_sum fun i _ => hpos i
-      simp only [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at this
+      simp [hs] at this
       omega
 
 theorem card_Aset_zero (m : ℕ) : (Aset 0 m).card = if m = 0 then 1 else 0 := by

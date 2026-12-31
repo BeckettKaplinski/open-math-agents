@@ -11,14 +11,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a126360.main := by
   refine ⟨fun n hn => ?_, ?_⟩
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
     exact R k
-  · rw [denominator, generating, numerator, mul_comm,
-      show (X^3 + C 3 * X^2 - C 4 * X + 1 : ℤ⟦X⟧) = C 1 * X^0 + C (-4) * X^1 + C 3 * X^2 + C 1 * X^3 by
-        simp only [map_neg, map_one]; ring,
-      show (-X^3 - C 5 * X^2 + C 2 * X + 1 : ℤ⟦X⟧) = C 1 * X^0 + C 2 * X^1 + C (-5) * X^2 + C (-1) * X^3 by
-        simp only [map_neg, map_one]; ring]
-    ext n
-    simp only [mul_add, map_add, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C, coeff_mk, coeff_C, coeff_X_pow]
-    rcases n with _|_|_|_|n
-    iterate 4 (simp <;> decide)
-    simp [R]
-    ring
+  · ext (_ | _ | _ | _ | m) <;>
+      simp only [denominator, numerator, generating, add_mul, sub_mul, mul_assoc,
+        map_add, map_sub, map_neg, coeff_C_mul] <;>
+      simp (disch := omega) [coeff_X_pow_mul', coeff_succ_X_mul, coeff_X, coeff_X_pow,
+        coeff_one, Nat.reduceSubDiff] <;> try decide
+    linarith [R m]

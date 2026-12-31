@@ -11,11 +11,11 @@ private lemma R (m : ℕ) : a (m + 5) = 5 * a (m + 4) - 6 * a (m + 3) - a (m + 2
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a126362.main := by
   refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
     exact R m
-  · ext k
-    rw [show denominator * generating = generating - 5 • (generating * X ^ 1) + 6 • (generating * X ^ 2) + generating * X ^ 3 - 2 • (generating * X ^ 4) by simp [denominator]; ring]
-    simp only [map_add, map_sub, map_nsmul, coeff_mul_X_pow', generating, coeff_mk, numerator, coeff_C_mul, coeff_C, coeff_X_pow, coeff_X, coeff_one]
-    match k with
-    | 0 | 1 | 2 | 3 | 4 => simp <;> decide
-    | m + 5 => simp [R]; ring
+  · ext (_ | _ | _ | _ | _ | m) <;>
+      simp only [denominator, numerator, generating, add_mul, sub_mul, neg_mul, mul_assoc,
+        map_add, map_sub, map_neg, coeff_C_mul] <;>
+      simp (disch := omega) [coeff_X_pow_mul', coeff_succ_X_mul, coeff_X, coeff_X_pow,
+        coeff_one, Nat.reduceSubDiff] <;> try decide
+    linarith [R m]

@@ -37,9 +37,8 @@ private theorem partition_extend (n : ℕ) (hn : 4 < n) (c : ℕ → Fin 3)
     simp only [Nat.add_sub_cancel_left]
     fin_cases i <;> norm_num [e, sum_range_succ] <;> simp +decide <;> omega
   have h_prod : (n + 6) * (n + 6 - 1) = n * (n - 1) + 6 * (2 * n + 5) := by
-    rw [show n + 6 - 1 = n + 5 by omega]
-    have h_pred : n - 1 + 1 = n := by omega
-    nlinarith [congrArg (n * ·) h_pred]
+    cases n <;> simp
+    ring
   rw [sum_filter, ← sum_Ico_consecutive _ (show 1 ≤ n by omega)
     (show n ≤ n + 6 by omega), h_old, h_new, h_prod]
   have := hc i
@@ -53,18 +52,12 @@ theorem partition (n : ℕ) (hn : 4 < n) : ∃ c : ℕ → Fin 3, ∀ i,
     · obtain ⟨c, hc⟩ := ih (n - 6) (by omega) (by omega)
       simpa only [Nat.sub_add_cancel (show 6 ≤ n by omega)] using
         partition_extend (n - 6) (by omega) c hc
-    · have h_upper : n ≤ 10 := by omega
-      interval_cases n
-      · exact ⟨fun x => ([0, 0, 0, 1, 2] : List (Fin 3))[x]?.getD 0, by decide⟩
-      · exact ⟨fun x => ([0, 0, 1, 1, 0, 2] : List (Fin 3))[x]?.getD 0, by decide⟩
-      · exact ⟨fun x => ([0, 0, 1, 2, 2, 1, 0] : List (Fin 3))[x]?.getD 0, by decide⟩
-      · exact ⟨fun x => ([0, 0, 0, 1, 2, 2, 0, 1] : List (Fin 3))[x]?.getD 0, by decide⟩
-      · exact ⟨fun x => ([0, 0, 0, 0, 1, 2, 0, 2, 1] : List (Fin 3))[x]?.getD 0, by decide⟩
-      · exact ⟨fun x => ([0, 0, 0, 0, 0, 0, 1, 2, 2, 1] : List (Fin 3))[x]?.getD 0, by decide⟩
-
-end BasketWork
-
-namespace BasketWork
+    · -- For the six base cases, store only the colors of the positive coins.
+      let rows : List (List (Fin 3)) := [[0,0,1,2], [0,1,1,0,2], [0,1,2,2,1,0],
+        [0,0,1,2,2,0,1], [0,0,0,1,2,0,2,1], [0,0,0,0,0,1,2,2,1]]
+      refine ⟨fun x => ((rows[n-5]?.getD [])[x-1]?).getD 0, ?_⟩
+      have : n ≤ 10 := by omega
+      interval_cases n <;> decide
 
 open OMA.S_oeis_a391538
 
@@ -79,10 +72,8 @@ private theorem keepPlaying (t : ℕ) (s : Finset ℕ) (b : Fin 3 → ℕ)
       apply ih _ (erase_ssubset hx)
       obtain ⟨j, hj⟩ := h
       refine ⟨j, ?_⟩
-      by_cases he : j = i
-      · subst j
-        simpa using hj.trans (Nat.le_add_right (b i) x)
-      · simpa [Function.update_of_ne he] using hj
+      simp [Function.update_apply]
+      split <;> grind
     · rw [Finset.not_nonempty_iff_eq_empty.mp hs]
       exact CanForce.finish h
 
@@ -99,10 +90,7 @@ private theorem playReserved (n t : ℕ) (c : ℕ → Fin 3) (s : Finset ℕ)
       · obtain ⟨x, hx⟩ := hs
         obtain ⟨hxs, hxi⟩ := Finset.mem_filter.mp hx
         refine ⟨x, mem_insert_of_mem hxs, ?_⟩
-        have hnx : n ≠ x := by
-          rintro rfl
-          exact hn hxs
-        rw [erase_insert_of_ne hnx]
+        rw [erase_insert_of_ne (show n ≠ x by grind)]
         apply ih _ (erase_ssubset hxs) _ (fun h => hn (mem_of_mem_erase h))
         intro j
         rw [filter_erase]
@@ -130,12 +118,6 @@ theorem lower (n : ℕ) (hn : 4 < n) (c : ℕ → Fin 3)
   rw [← Ico_insert_right (show 1 ≤ n by omega)]
   exact playReserved _ _ c _ _ (by simp) (by simpa using hc)
 
-end BasketWork
-
-namespace BasketWork
-
-open OMA.S_oeis_a391538
-
 private theorem least_basket_bound {t n total : ℕ} {coins : Finset ℕ}
     {score : Fin 3 → ℕ} (win : CanForce t coins score)
     (mass : (∑ i, score i) + (∑ c ∈ coins, c) = total)
@@ -148,11 +130,7 @@ private theorem least_basket_bound {t n total : ℕ} {coins : Finset ℕ}
   | @turn coins score choice legal play ih =>
     obtain ⟨i, _, least⟩ := Finset.univ.exists_min_image score univ_nonempty
     have hmin : 3 * score i ≤ ∑ j, score j := by
-      rw [Fin.sum_univ_three]
-      have h₀ := least 0 (mem_univ _)
-      have h₁ := least 1 (mem_univ _)
-      have h₂ := least 2 (mem_univ _)
-      omega
+      simpa using sum_le_sum (s := univ) (f := fun _ => score i) least
     have erase := coins.sum_erase_add (fun c => c) (legal i)
     have update : (∑ j, Function.update score i (score i + choice i) j) =
         (∑ j, score j) + choice i := by

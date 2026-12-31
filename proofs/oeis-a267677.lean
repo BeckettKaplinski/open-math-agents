@@ -232,9 +232,8 @@ set_option maxHeartbeats 1600000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267677.main := by
   refine ⟨?_, ?_⟩
   · intro n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    simp only [show m + 6 - 1 = m + 5 by omega, show m + 6 - 2 = m + 4 by omega, show m + 6 - 3 = m + 3 by omega, show m + 6 - 4 = m + 2 by omega]
-    rw [a_cl (m + 6) (by omega), a_cl (m + 5) (by omega), a_cl (m + 4) (by omega), a_cl (m + 3) (by omega), a_cl (m + 2) (by omega)]
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simp (disch := omega) only [Nat.reduceSubDiff, a_cl]
     push_cast
     ring
   · have hD : ((1 - X) * (1 + X) * (1 - 10 * X) * (1 - 100 * X) : PowerSeries ℚ) =
@@ -247,16 +246,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267677.main := by
     ext n
     simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases n with _ | _ | _ | _ | _ | _ | n
-    · simp [a_0] <;> norm_num
-    · simp [a_0, a_1] <;> norm_num
-    · simp [a_0, a_1, a_2] <;> norm_num
-    · simp [a_0, a_1, a_2, a_3] <;> norm_num
-    · simp [a_0, a_1, a_2, a_3, a_4] <;> norm_num
-    · simp [a_1, a_2, a_3, a_4, a_5] <;> norm_num
-    · have f0 := a_cl (n + 6) (by omega)
-      have f1 := a_cl (n + 5) (by omega)
-      have f2 := a_cl (n + 4) (by omega)
-      have f3 := a_cl (n + 3) (by omega)
-      have f4 := a_cl (n + 2) (by omega)
-      simp [f0, f1, f2, f3, f4]
-      ring
+    iterate 6 · norm_num [a_0, a_1, a_2, a_3, a_4, a_5]
+    simp (disch := omega) [a_cl]
+    ring

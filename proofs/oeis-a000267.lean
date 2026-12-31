@@ -23,9 +23,8 @@ private theorem increments_sum (runs : List ℕ) (h : ∀ x ∈ runs, 0 < x) :
   induction runs with
   | nil => rfl
   | cons run runs ih =>
-    have hr := h run (by simp)
-    have ht := ih (fun x hx => h x (by simp [hx]))
-    simp only [List.map_cons, List.sum_cons, List.length_cons]
+    simp at h ⊢
+    have := ih h.2
     omega
 
 private theorem weight_bound (code : ℕ) :
@@ -83,13 +82,10 @@ private theorem runGroups_last (runs : List ℕ) (h : ∀ x ∈ runs, 0 < x) (hn
     have hr := h run (by simp)
     cases rest with
     | nil =>
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : run ≠ 0)
-      simp [runGroups, runBit, List.getLast?_replicate]
+      simp [runGroups, runBit, List.getLast?_replicate, hr.ne']
     | cons next rest =>
       have ht := ih (fun x hx => h x (by simp [hx])) (by simp)
-      change (List.replicate run (runBit (run :: next :: rest)) ++
-        (runGroups (next :: rest)).flatten).getLast? = some true
-      rw [List.getLast?_append, ht]
+      rw [runGroups, List.flatten_cons, List.getLast?_append, ht]
       rfl
 
 private theorem split_runGroups (runs : List ℕ) (h : ∀ x ∈ runs, 0 < x) :
@@ -166,9 +162,8 @@ private theorem parts_ones (first count : ℕ) :
   induction count with
   | zero => simp
   | succ count ih =>
-    simp only [List.replicate_succ, parts, List.scanl_cons, Nat.sub_self, Nat.add_zero, List.sum_cons] at *
-    rw [ih]
-    ring
+    simp [parts, List.replicate_succ] at *
+    nlinarith
 
 private theorem balanced_bounds (n L r w : ℕ)
     (hL : L = Nat.sqrt (4 * n + 1)) (hr : r = (L + 1) / 2) (hw : w = L + 1 - r) :
@@ -194,11 +189,9 @@ private theorem witness (n : ℕ) :
   let r := (L + 1) / 2
   let w := L + 1 - r
   have hL : 1 ≤ L := Nat.le_sqrt.mpr (by omega)
-  have hr : r = (L + 1) / 2 := rfl
-  have hw : w = L + 1 - r := rfl
   have hrpos : 1 ≤ r := by omega
   have hwpos : 1 ≤ w := by omega
-  obtain ⟨hlo, hhi⟩ := balanced_bounds n L r w rfl hr hw
+  obtain ⟨hlo, hhi⟩ := balanced_bounds n L r w rfl rfl rfl
   let t := n + 1 - (r - 1) * w
   have harea : (r - 1) * w + w = r * w := by
     rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hrpos]
@@ -207,9 +200,7 @@ private theorem witness (n : ℕ) :
   have htw : t ≤ w := by dsimp [t]; omega
   by_cases heq : t = w
   · obtain ⟨code, hweight, hlen⟩ := code_for_runs w (List.replicate (r - 1) 1) (by
-      intro x hx
-      simp at hx
-      rcases hx with rfl | ⟨_, rfl⟩ <;> omega)
+      simp; omega)
     rw [parts_ones, Nat.sub_add_cancel hrpos] at hweight
     simp at hlen
     exact ⟨code, by dsimp [t] at heq; omega, by omega⟩
@@ -222,9 +213,7 @@ private theorem witness (n : ℕ) :
       rcases hL12 with hh | hh <;> rw [hh] at hLn <;> omega
     obtain ⟨code, hweight, hlen⟩ :=
       code_for_runs t ((w - t + 1) :: List.replicate (r - 2) 1) (by
-        intro x hx
-        simp at hx
-        rcases hx with rfl | rfl | ⟨_, rfl⟩ <;> omega)
+        simp; omega)
     simp only [parts, List.scanl_cons, List.sum_cons, Nat.add_sub_cancel] at hweight
     change partitionWeight code =
       t + (parts (t + (w - t)) (List.replicate (r - 2) 1)).sum at hweight
@@ -241,10 +230,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a000267.main := by
   have hex : ∃ k, partitionWeight k = n + 1 := ⟨code, hcode⟩
   refine ⟨Nat.find hex, Nat.find_spec hex, fun k hk => Nat.find_min hex hk, ?_⟩
   have hupper : (Nat.find hex).log2 ≤ code.log2 := by
-    have hle := Nat.find_min' hex hcode
-    by_cases hz : Nat.find hex = 0
-    · simp [hz]
-    · exact (Nat.le_log2 (by omega)).2 (le_trans (Nat.log2_self_le hz) hle)
+    simp only [Nat.log2_eq_log_two]
+    exact Nat.log_mono_right (Nat.find_min' hex hcode)
   have hweight := A000267.weight_bound (Nat.find hex)
   rw [Nat.find_spec hex] at hweight
   have hlower : Nat.sqrt (4 * n + 1) ≤ (Nat.find hex).log2 + 1 :=

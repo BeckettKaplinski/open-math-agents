@@ -133,8 +133,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267051.main := by
     ring
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega, show m + 4 - 3 = m + 1 by omega]
-    rw [a_cl (m + 4) (by omega), a_cl (m + 3) (by omega), a_cl (m + 2) (by omega), a_cl (m + 1) (by omega)]
+    simp (disch := omega) only [Nat.reduceSubDiff, a_cl]
     push_cast
     ring
   · have hD : ((1 - X) * (1 + X) * (1 - 10 * X) : PowerSeries ℚ) =
@@ -148,10 +147,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267051.main := by
     simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases n with _ | _ | _ | _ | n
     rotate_right
-    · have f0 := a_cl (n + 4) (by omega)
-      have f1 := a_cl (n + 3) (by omega)
-      have f2 := a_cl (n + 2) (by omega)
-      have f3 := a_cl (n + 1) (by omega)
-      simp [f0, f1, f2, f3]
+    · simp (disch := omega) [a_cl]
       ring
     all_goals simp [a_0, a_cl] <;> norm_num

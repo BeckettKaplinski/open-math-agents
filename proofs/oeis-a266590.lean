@@ -72,8 +72,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266590.main := by
   have P : ∀ n, 7 < n → (a n : ℤ) = 21 * a (n - 2) - 84 * a (n - 4) + 64 * a (n - 6) := fun n hn => by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
     have s0 := a_step2 m; have s2 := a_step2 (m + 2); have s4 := a_step2 (m + 4)
-    rw [show (m + 2) % 2 = m % 2 by omega, show m + 2 + 4 = m + 6 by ring, show m + 2 + 2 = m + 4 by ring] at s2
-    rw [show (m + 4) % 2 = m % 2 by omega, show m + 4 + 4 = m + 8 by ring, show m + 4 + 2 = m + 6 by ring] at s4
+    simp only [show (m + 2) % 2 = m % 2 by omega, show (m + 4) % 2 = m % 2 by omega,
+      Nat.add_assoc, Nat.reduceAdd] at s2 s4
     have p2 : 2 ^ (2 * (m + 2) + 7) = 16 * 2 ^ (2 * m + 7) := by ring_nf
     have p4 : 2 ^ (2 * (m + 4) + 7) = 256 * 2 ^ (2 * m + 7) := by ring_nf
     rw [p2] at s2; rw [p4] at s4
@@ -85,18 +85,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266590.main := by
       fun B => by simp only [map_ofNat]; ring
     have key : A * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X) * (1 + 4 * X)) =
         1 + 2 * X - 7 * X ^ 2 + 23 * X ^ 3 - 154 * X ^ 4 + 602 * X ^ 5 + 160 * X ^ 6 - 672 * X ^ 7 := by
-      rw [e, show (1 + 2 * X - 7 * X ^ 2 + 23 * X ^ 3 - 154 * X ^ 4 + 602 * X ^ 5 + 160 * X ^ 6 - 672 * X ^ 7 : ℚ⟦X⟧) =
-        1 + C 2 * X ^ 1 - C 7 * X ^ 2 + C 23 * X ^ 3 - C 154 * X ^ 4 + C 602 * X ^ 5 + C 160 * X ^ 6 - C 672 * X ^ 7 by
-        simp only [map_ofNat]; ring, A]
+      rw [e, A]
       ext n
-      simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_C, coeff_one, coeff_mk]
+      simp only [← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+        coeff_mul_X_pow', coeff_C, coeff_X, coeff_one, coeff_mk]
       rcases Nat.lt_or_ge 7 n with h | h
       · have q : (a n : ℚ) = 21 * a (n - 2) - 84 * a (n - 4) + 64 * a (n - 6) := by exact_mod_cast P n h
         simp (disch := omega) only [if_neg, if_pos]; linarith
-      · have a0 : a 0 = 1 := by decide
-        have a1 : a 1 = 2 := by decide
-        have a2 : a 2 = 14 := by decide
-        have a3 : a 3 = 65 := by decide
+      · obtain ⟨a0, a1, a2, a3⟩ : a 0 = 1 ∧ a 1 = 2 ∧ a 2 = 14 ∧ a 3 = 65 := by decide
         have a4 : a 4 = 56 := by have h := a_step2 0; simp [a2] at h; norm_num at h; exact h
         have a5 : a 5 = 1799 := by have h := a_step2 1; simp [a3] at h; norm_num at h; exact h
         have a6 : a 6 = 224 := by have h := a_step2 2; simp [a4] at h; norm_num at h; exact h
