@@ -49,25 +49,15 @@ theorem w_succ (n : ℕ) : w (n + 1) = false :: R (B n) := by
   | zero => simp [w, B, R, e, step]
   | succ n ih => rw [w, ih, (step_R _).2.1, B]
 
-theorem a_eq (n : ℕ) :
-    A288599 (n + 1) = 1 + (R (B n)).length ∧ A288599 (n + 2) = 1 + (R (B (n + 1))).length ∧
-      A288599 (n + 3) = 1 + (R (B (n + 2))).length ∧
-      A288599 (n + 4) = 1 + (R (B (n + 3))).length := by
-  induction n with
-  | zero => simp [A288599, B, R, e, φ]
-  | succ n ih =>
-    refine ⟨ih.2.1, ih.2.2.1, ih.2.2.2, ?_⟩
-    have h : (R (B (n + 4))).length + (R (B n)).length = 2 * (R (B (n + 3))).length :=
-      len_rec (B n)
-    show A288599 (n + 5) = 1 + ((R (B (n + 4))).length : ℤ)
-    rw [A288599, ih.1, ih.2.2.2]
+theorem a_eq : ∀ n : ℕ, ((w n).length : ℤ) = A288599 n
+  | 0 | 1 | 2 | 3 | 4 => by simp [w, step, A288599]
+  | n + 5 => by
+    have h := len_rec (B n)
+    rw [A288599, ← a_eq (n + 4), ← a_eq (n + 1)]
+    simp [w_succ, B] at *
     omega
 
 end OMA.P_oeis_a288596
 
 open OMA.P_oeis_a288596 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a288596.main := by
-  intro n
-  cases n with
-  | zero => simp [w, A288599]
-  | succ n => rw [w_succ, (a_eq n).1]; simp [add_comm]
+theorem OMA.solution : type_of% @OMA.S_oeis_a288596.main := a_eq
