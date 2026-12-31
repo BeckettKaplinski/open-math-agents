@@ -1,0 +1,37 @@
+import OMAReductions.R_BealConjecture_beal_conjecture_R2_H1_R1_H1_R2_H3_R1_H4_R1_H2_R1_H2_R1
+
+/-!
+Bisect H1 band (600, 1200] at a = 900.
+-/
+
+namespace OMA.R_BealConjecture_beal_conjecture_R2_H1_R1_H1_R2_H3_R1_H4_R1_H2_R1_H2_R1_H1_R1
+
+def H1 : Prop :=
+  ∀ a b c x y z p q : ℕ, 600 < a → a ≤ 900 → 3 ≤ a → 6 ≤ b → 15 ≤ c →
+    Odd a → 2 ∣ b → Odd c →
+    a.Coprime b → a.Coprime c → b.Coprime c →
+    x.Prime → Odd x → y.Prime → Odd y → z.Prime → Odd z →
+    ¬ (x = y ∧ y = z) →
+    p.Prime → q.Prime → p ≠ q → p ∣ c → q ∣ c →
+    (∃ r : ℕ, r.Prime ∧ Odd r ∧ r ∣ b) →
+    a % 8 = c % 8 → (5 ≤ y → 32 ∣ b ^ y) →
+    a ^ x + b ^ y ≠ c ^ z
+
+def H2 : Prop :=
+  ∀ a b c x y z p q : ℕ, 900 < a → a ≤ 1200 → 3 ≤ a → 6 ≤ b → 15 ≤ c →
+    Odd a → 2 ∣ b → Odd c →
+    a.Coprime b → a.Coprime c → b.Coprime c →
+    x.Prime → Odd x → y.Prime → Odd y → z.Prime → Odd z →
+    ¬ (x = y ∧ y = z) →
+    p.Prime → q.Prime → p ≠ q → p ∣ c → q ∣ c →
+    (∃ r : ℕ, r.Prime ∧ Odd r ∧ r ∣ b) →
+    a % 8 = c % 8 → (5 ≤ y → 32 ∣ b ^ y) →
+    a ^ x + b ^ y ≠ c ^ z
+
+theorem main : H1 → H2 → OMA.R_BealConjecture_beal_conjecture_R2_H1_R1_H1_R2_H3_R1_H4_R1_H2_R1_H2_R1.H1 := by
+  intro h1 h2 a b c x y z p q hlo hhi
+  by_cases h : a ≤ 900
+  · exact h1 a b c x y z p q hlo h
+  · exact h2 a b c x y z p q (Nat.lt_of_not_ge h) hhi
+
+end OMA.R_BealConjecture_beal_conjecture_R2_H1_R1_H1_R2_H3_R1_H4_R1_H2_R1_H2_R1_H1_R1
