@@ -1,4 +1,5 @@
 import OMAReductions.R_OeisA135508_conjecture_R2_H2_R1_H2_R1_H1_R1
+open Nat (coprime_iff_gcd_eq_one)
 
 -- Step OeisA135508.conjecture.R2.H2.R1.H2.R1.H1.R1.H1: hypothesis H1 of reduction OeisA135508.conjecture.R2.H2.R1.H2.R1.H1.R1
 -- Credit: @huurou
@@ -13,31 +14,7 @@ private theorem witnessExists (q : ℕ) (hUpper : q ≤ 300) (hPrime : q.Prime)
   have hiLower : 8 ≤ i := by omega
   have hiUpper : i ≤ 99 := by omega
   interval_cases i <;> norm_num at hPrime
-  · exact ⟨29, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨257, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨41, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨59, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨467, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨71, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨1499, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨677, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨101, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨107, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨887, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨137, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨149, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨1097, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨4073, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨179, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨191, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨197, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨2741, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨1559, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨227, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨239, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨269, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨5261, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
-  · exact ⟨281, by norm_num [Nat.coprime_iff_gcd_eq_one]⟩
+  exacts [⟨29, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨257, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨41, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨59, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨467, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨71, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨1499, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨677, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨101, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨107, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨887, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨137, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨149, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨1097, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨4073, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨179, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨191, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨197, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨2741, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨1559, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨227, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨239, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨269, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨5261, by norm_num [coprime_iff_gcd_eq_one]⟩, ⟨281, by norm_num [coprime_iff_gcd_eq_one]⟩]
 
 theorem OMA.solution : OMA.R_OeisA135508_conjecture_R2_H2_R1_H2_R1_H1_R1.H1 := by
   intro q r hUpper hPrime _ hLower hOrder _ hMod _ _ _ hTests

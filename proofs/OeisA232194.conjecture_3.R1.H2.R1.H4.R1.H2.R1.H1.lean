@@ -1,4 +1,8 @@
 import OMAReductions.R_OeisA232194_conjecture_3_R1_H2_R1_H4_R1_H2_R1
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 65536 in
+section
 
 -- The gcd test rules out every possible small prime factor at once.
 private def primeOK (b p : ℕ) : Bool :=
@@ -45,8 +49,6 @@ private def data2351 : List ℕ :=
    42,19,6,41,16,85,23,49,13,9,17,65,18,29,1,17,58,45,23,1,25,99,
    41,9,12,35,18,29,7,49,6,103,35,33]
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
 private theorem part2351 (n : ℕ) (lo : 2351 ≤ n) (hi : n ≤ 2450) : Row n :=
   checked data2351 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
 
@@ -57,8 +59,6 @@ private def data2451 : List ℕ :=
    2,73,6,17,7,27,19,5,77,137,11,23,31,7,9,107,5,93,2,57,42,23,
    10,23,1,55,3,11,11,5,11,9,11,31]
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
 private theorem part2451 (n : ℕ) (lo : 2451 ≤ n) (hi : n ≤ 2550) : Row n :=
   checked data2451 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
 
@@ -69,13 +69,9 @@ private def data2551 : List ℕ :=
    6,39,1,3,6,65,5,11,2,7,20,283,6,21,47,11,8,55,6,89,5,15,
    18,1,7,87,95,13,11,61,15,3,5,7]
 
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 4000000 in
 private theorem part2551 (n : ℕ) (lo : 2551 ≤ n) (hi : n ≤ 2650) : Row n :=
   checked data2551 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
 
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 8192 in
 private theorem interval (n : ℕ) (lo : 2351 ≤ n) (hi : n ≤ 2650) : Row n := by
   by_cases h2351 : n ≤ 2450
   · exact part2351 n (by omega) h2351

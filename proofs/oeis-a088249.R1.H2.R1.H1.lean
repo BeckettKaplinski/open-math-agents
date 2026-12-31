@@ -1,9 +1,10 @@
 import OMAReductions.R_oeis_a088249_R1_H2_R1
 import Mathlib
+open Nat (count_succ count_zero)
 
 open OMA.S_oeis_a088249
 
-private lemma nth_prime_eq {k p : ℕ} (hp : Nat.Prime p) (hc : Nat.count Nat.Prime p = k) :
+private lemma nth_prime_eq {k p : ℕ} (hc : Nat.count Nat.Prime p = k) (hp : Nat.Prime p := by norm_num) :
     Nat.nth Nat.Prime k = p := by
   rw [← hc]
   exact Nat.nth_count hp
@@ -13,16 +14,16 @@ private lemma nthPrime_vals :
     nthPrime 7 = 17 ∧ nthPrime 8 = 19 ∧ nthPrime 9 = 23 ∧ nthPrime 10 = 29 ∧
     nthPrime 11 = 31 ∧ nthPrime 12 = 37 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact nth_prime_eq (by norm_num) (by simp only [Nat.count_succ, Nat.count_zero]; norm_num)
-  · exact nth_prime_eq (by norm_num) (by simp only [Nat.count_succ, Nat.count_zero]; norm_num)
-  · exact nth_prime_eq (by norm_num) (by simp only [Nat.count_succ, Nat.count_zero]; norm_num)
-  · exact nth_prime_eq (by norm_num) (by simp only [Nat.count_succ, Nat.count_zero]; norm_num)
-  · exact nth_prime_eq (by norm_num) (by simp only [Nat.count_succ, Nat.count_zero]; norm_num)
-  · exact nth_prime_eq (by norm_num) (by simp only [Nat.count_succ, Nat.count_zero]; norm_num)
-  · exact nth_prime_eq (by norm_num) (by simp only [Nat.count_succ, Nat.count_zero]; norm_num)
-  · exact nth_prime_eq (by norm_num) (by simp only [Nat.count_succ, Nat.count_zero]; norm_num)
-  · exact nth_prime_eq (by norm_num) (by simp only [Nat.count_succ, Nat.count_zero]; norm_num)
-  · exact nth_prime_eq (by norm_num) (by simp only [Nat.count_succ, Nat.count_zero]; norm_num)
+  · exact nth_prime_eq (by simp only [count_succ, count_zero]; norm_num)
+  · exact nth_prime_eq (by simp only [count_succ, count_zero]; norm_num)
+  · exact nth_prime_eq (by simp only [count_succ, count_zero]; norm_num)
+  · exact nth_prime_eq (by simp only [count_succ, count_zero]; norm_num)
+  · exact nth_prime_eq (by simp only [count_succ, count_zero]; norm_num)
+  · exact nth_prime_eq (by simp only [count_succ, count_zero]; norm_num)
+  · exact nth_prime_eq (by simp only [count_succ, count_zero]; norm_num)
+  · exact nth_prime_eq (by simp only [count_succ, count_zero]; norm_num)
+  · exact nth_prime_eq (by simp only [count_succ, count_zero]; norm_num)
+  · exact nth_prime_eq (by simp only [count_succ, count_zero]; norm_num)
 
 theorem OMA.solution : OMA.R_oeis_a088249_R1_H2_R1.H1 := by
   intro n hn1 hle hne1 hne3 hmsd
