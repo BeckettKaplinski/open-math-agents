@@ -7,11 +7,11 @@ namespace A267867Aux
 open OMA.S_oeis_a267867
 
 lemma rule_iffA (l c r : Bool) : rule 231 l c r = true ↔
-    ((¬ l = true ∧ ¬ c = true ∧ ¬ r = true) ∨ (¬ l = true ∧ ¬ c = true ∧ r = true) ∨ (¬ l = true ∧ c = true ∧ ¬ r = true) ∨ (l = true ∧ ¬ c = true ∧ r = true) ∨ (l = true ∧ c = true ∧ ¬ r = true) ∨ (l = true ∧ c = true ∧ r = true)) := by
+    ((¬ l = true ∧ ¬ c = true) ∨ (c = true ∧ ¬ r = true) ∨ (l = true ∧ r = true)) := by
   cases l <;> cases c <;> cases r <;> decide
 
 lemma rule_iffB (l c r : Bool) : rule 229 l c r = true ↔
-    ((¬ l = true ∧ ¬ c = true ∧ ¬ r = true) ∨ (¬ l = true ∧ c = true ∧ ¬ r = true) ∨ (l = true ∧ ¬ c = true ∧ r = true) ∨ (l = true ∧ c = true ∧ ¬ r = true) ∨ (l = true ∧ c = true ∧ r = true)) := by
+    ((¬ l = true ∧ ¬ r = true) ∨ (l = true ∧ (c = true ∨ r = true))) := by
   cases l <;> cases c <;> cases r <;> decide
 
 lemma sA0 (i : ℤ) : row 231 0 i = true ↔ i = 0 := by

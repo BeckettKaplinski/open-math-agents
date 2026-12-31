@@ -11,50 +11,66 @@ lemma state_succ (t : ℕ) (i : ℤ) :
 def E : List ℤ := [-5, -3, -2, -1, 0]
 def O : List ℤ := [-3, -2, -1, 1]
 
+lemma state_outside (t : ℕ) (i : ℤ)
+    (hi : i < -(t : ℤ) ∨ (t : ℤ) < i) :
+    state t i = decide (t % 2 = 1) := by
+  induction t generalizing i with
+  | zero =>
+    have h : i ≠ 0 := by omega
+    simp [state, h]
+  | succ t ih =>
+    rw [state_succ, ih (i - 1) (by omega), ih i (by omega), ih (i + 1) (by omega)]
+    rcases (by omega : t % 2 = 0 ∨ t % 2 = 1) with h | h
+    · have h' : (t + 1) % 2 = 1 := by omega
+      rw [h, h']
+      decide
+    · have h' : (t + 1) % 2 = 0 := by omega
+      rw [h, h']
+      decide
+
 lemma s1 (i : ℤ) : state 1 i = decide (i ∉ [(1 : ℤ)]) := by
-  show rule (decide (i - 1 = 0)) (decide (i = 0)) (decide (i + 1 = 0)) = _
-  rcases (by omega : i ≤ -2 ∨ (-1 ≤ i ∧ i ≤ 2) ∨ 3 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_false (by omega : ¬ i - 1 = 0), decide_eq_false (by omega : ¬ i = 0),
-      decide_eq_false (by omega : ¬ i + 1 = 0), decide_eq_true (by simp; omega)]; decide
-  · interval_cases i <;> decide
-  · rw [decide_eq_false (by omega : ¬ i - 1 = 0), decide_eq_false (by omega : ¬ i = 0),
-      decide_eq_false (by omega : ¬ i + 1 = 0), decide_eq_true (by simp; omega)]; decide
+  by_cases hi : i < -(1 : ℤ) ∨ (1 : ℤ) < i
+  · have h : i ∉ [(1 : ℤ)] := by simp; omega
+    simp [state_outside 1 i hi, h]
+  · have hlo : -(1 : ℤ) ≤ i := by omega
+    have hhi : i ≤ 1 := by omega
+    interval_cases i <;> decide
 
 lemma s2 (i : ℤ) : state 2 i = decide (i ∈ [(0 : ℤ), 1]) := by
-  rw [state_succ, s1, s1, s1]
-  rcases (by omega : i ≤ -3 ∨ (-2 ≤ i ∧ i ≤ 3) ∨ 4 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_true (by simp; omega), decide_eq_true (by simp; omega),
-      decide_eq_true (by simp; omega), decide_eq_false (by simp; omega)]; decide
-  · interval_cases i <;> decide
-  · rw [decide_eq_true (by simp; omega), decide_eq_true (by simp; omega),
-      decide_eq_true (by simp; omega), decide_eq_false (by simp; omega)]; decide
+  by_cases hi : i < -(2 : ℤ) ∨ (2 : ℤ) < i
+  · have h : i ∉ [(0 : ℤ), 1] := by simp; omega
+    simp [state_outside 2 i hi, h]
+  · have hlo : -(2 : ℤ) ≤ i := by omega
+    have hhi : i ≤ 2 := by omega
+    rw [state_succ, s1, s1, s1]
+    interval_cases i <;> decide
 
 lemma s3 (i : ℤ) : state 3 i = decide (i ∉ [(0 : ℤ), 2]) := by
-  rw [state_succ, s2, s2, s2]
-  rcases (by omega : i ≤ -3 ∨ (-2 ≤ i ∧ i ≤ 4) ∨ 5 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_false (by simp; omega), decide_eq_false (by simp; omega),
-      decide_eq_false (by simp; omega), decide_eq_true (by simp; omega)]; decide
-  · interval_cases i <;> decide
-  · rw [decide_eq_false (by simp; omega), decide_eq_false (by simp; omega),
-      decide_eq_false (by simp; omega), decide_eq_true (by simp; omega)]; decide
+  by_cases hi : i < -(3 : ℤ) ∨ (3 : ℤ) < i
+  · have h : i ∉ [(0 : ℤ), 2] := by simp; omega
+    simp [state_outside 3 i hi, h]
+  · have hlo : -(3 : ℤ) ≤ i := by omega
+    have hhi : i ≤ 3 := by omega
+    rw [state_succ, s2, s2, s2]
+    interval_cases i <;> decide
 
 lemma s4 (i : ℤ) : state 4 i = decide (i ∈ [(-1 : ℤ), 0, 1, 2]) := by
-  rw [state_succ, s3, s3, s3]
-  rcases (by omega : i ≤ -3 ∨ (-2 ≤ i ∧ i ≤ 4) ∨ 5 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_true (by simp; omega), decide_eq_true (by simp; omega),
-      decide_eq_true (by simp; omega), decide_eq_false (by simp; omega)]; decide
-  · interval_cases i <;> decide
-  · rw [decide_eq_true (by simp; omega), decide_eq_true (by simp; omega),
-      decide_eq_true (by simp; omega), decide_eq_false (by simp; omega)]; decide
+  by_cases hi : i < -(4 : ℤ) ∨ (4 : ℤ) < i
+  · have h : i ∉ [(-1 : ℤ), 0, 1, 2] := by simp; omega
+    simp [state_outside 4 i hi, h]
+  · have hlo : -(4 : ℤ) ≤ i := by omega
+    have hhi : i ≤ 4 := by omega
+    rw [state_succ, s3, s3, s3]
+    interval_cases i <;> decide
 
 lemma s5 (i : ℤ) : state 5 i = decide (i - 2 ∉ O) := by
-  rw [state_succ, s4, s4, s4]
-  rcases (by omega : i ≤ -3 ∨ (-2 ≤ i ∧ i ≤ 5) ∨ 6 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_false (by simp; omega), decide_eq_false (by simp; omega),
-      decide_eq_false (by simp; omega), decide_eq_true (by simp [O]; omega)]; decide
-  · interval_cases i <;> decide
-  · rw [decide_eq_false (by simp; omega), decide_eq_false (by simp; omega),
-      decide_eq_false (by simp; omega), decide_eq_true (by simp [O]; omega)]; decide
+  by_cases hi : i < -(5 : ℤ) ∨ (5 : ℤ) < i
+  · have h : i - 2 ∉ O := by simp [O]; omega
+    simp [state_outside 5 i hi, h]
+  · have hlo : -(5 : ℤ) ≤ i := by omega
+    have hhi : i ≤ 5 := by omega
+    rw [state_succ, s4, s4, s4]
+    interval_cases i <;> decide
 
 /-- Even stage to the next odd stage, relative position e. -/
 lemma stepEO (e : ℤ) :
