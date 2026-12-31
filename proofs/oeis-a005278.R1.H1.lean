@@ -1,46 +1,33 @@
 import OMAReductions.R_oeis_a005278_R1
+import Mathlib
 
-private def a : List ℕ :=
-  [3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,97,103,127,139,157,173]
+def pr (x : ℕ) : Bool := Nat.ble 2 x && (List.range' 2 (x.sqrt - 1)).all fun m => Nat.blt 0 (x % m)
+theorem pr_prime (x : ℕ) (h : pr x = true) : x.Prime := by
+  simp only [pr, Bool.and_eq_true, Nat.ble_eq, List.all_eq_true, List.mem_range'_1, Nat.blt_eq] at h
+  exact Nat.prime_def_le_sqrt.2 ⟨h.1, fun m a b d => (h.2 m ⟨a, by omega⟩).ne' (Nat.mod_eq_zero_of_dvd d)⟩
 
-private def b (n : ℕ) : Bool :=
-  decide (2 ≤ n) && (List.range' 2 (n.sqrt - 1)).all fun d => n % d != 0
 
-private theorem c (n : ℕ) (h : b n = true) : n.Prime := by
-  rw [Nat.prime_def_le_sqrt]
-  simp only [b, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
-    bne_iff_ne] at h
-  refine ⟨h.1, fun d hd hs hdiv => ?_⟩
-  exact h.2 d (List.mem_range'_1.mpr (by omega)) (Nat.mod_eq_zero_of_dvd hdiv)
 
-private def d (j : ℕ) : Bool :=
-  a.any fun p => decide (p < 2 * j - p) &&
-    b p && b (2 * j - p)
+set_option maxHeartbeats 4000000 in
+theorem T0 : ∀ c < 101, ∀ i < 100, 10000 < 100 * c + i ∨ (100 * c + i) ≤ 1 ∨ (100 * c + i) % 2 = 0 ∨ (100 * c
+  + i) = 3 ∨ (100 * c + i) = 5 ∨ ∃ p < 174, 2 * p < (100 * c + i) + 1 ∧ pr p = true ∧ pr ((100 *
+  c + i) + 1 - p) = true := by
+  intro c hc
+  interval_cases c <;> decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 0 in
-private theorem e (q : Fin 51) :
-    (List.range' (q.val * 100) 100).all (fun j => decide (j < 4 ∨ 5000 < j) || d j) = true := by
-  fin_cases q <;> decide +kernel
+theorem T : ∀ k ≤ 10000, k ≤ 1 ∨ k % 2 = 0 ∨ k = 3 ∨ k = 5 ∨ ∃ p < 174, 2 * p < k + 1 ∧ pr p = true ∧ pr (k +
+  1 - p) = true := fun k h => by
+  have t := T0 (k / 100) (by omega) (k % 100) (Nat.mod_lt _ (by norm_num))
+  rw [Nat.div_add_mod] at t
+  exact t.resolve_left (by omega)
 
-private theorem f (j : ℕ) (g : 4 ≤ j) (i : j ≤ 5000) :
-    ∃ p ∈ a, p < 2 * j - p ∧ p.Prime ∧ (2 * j - p).Prime := by
-  have h := List.all_eq_true.mp (e ⟨j / 100, by omega⟩) j
-    (List.mem_range'_1.mpr (by dsimp; omega))
-  have k : ¬ (j < 4 ∨ 5000 < j) := by omega
-  obtain ⟨p, m, l⟩ := List.any_eq_true.mp (show d j = true by simpa [k] using h)
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at l
-  exact ⟨p, m, l.1.1, c _ l.1.2, c _ l.2⟩
-
-theorem OMA.solution : OMA.R_oeis_a005278_R1.H1 := by
-  intro k s u v w
-  have q : 7 ≤ k := by
-    by_contra! h
-    obtain ⟨r, t⟩ := s
-    rcases (show k = 3 ∨ k = 5 by omega) with rfl | rfl <;> exact v (by decide)
-  obtain ⟨j, x⟩ : ∃ j, k + 1 = 2 * j := by
-    obtain ⟨r, t⟩ := s
-    exact ⟨r + 1, by omega⟩
-  obtain ⟨p, _, n, m, z⟩ := f j (by omega) (by omega)
-  exact ⟨p, 2 * j - p, m, z, n, by omega⟩
-
+theorem OMA.solution : OMA.R_oeis_a005278_R1.H1 := fun k o h1 hk h => by
+  rcases T k h with g | g | g | g | ⟨p, -, a, b, c⟩
+  · omega
+  · have := Nat.odd_iff.1 o
+    omega
+  · subst g
+    exact absurd Nat.prime_three hk
+  · subst g
+    exact absurd Nat.prime_five hk
+  · exact ⟨p, _, pr_prime _ b, pr_prime _ c, by omega, by omega⟩

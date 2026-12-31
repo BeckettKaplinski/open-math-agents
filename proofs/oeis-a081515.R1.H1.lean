@@ -1,94 +1,18 @@
 import OMAReductions.R_oeis_a081515_R1
 import Mathlib
 
-/-! For `2 ≤ n ≤ 70`: `q` is the least prime at least `T = n(n+1)/2`; every `m` in `[T, q)` has a
-prime factor `r ≤ n` with `m + r < T + n + 1`. All checked by the kernel with a trial-division
-primality test proved equal to `Nat.Prime`. -/
-
-namespace A081515H1
-
-def go (n : ℕ) : ℕ → ℕ → Bool
-  | _, 0 => true
-  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
-
-lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
-    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
-  intro f
-  induction f with
-  | zero =>
-    intro d hd h
-    simp only [Nat.add_zero] at h
-    simp only [go, true_iff]
-    intro m hm hmm
-    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-    omega
-  | succ f ih =>
-    intro d hd h
-    simp only [go]
-    by_cases h1 : n < d*d
-    · simp only [h1, if_true, true_iff]
-      intro m hm hmm
-      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-      omega
-    · simp only [h1, if_false]
-      by_cases h2 : n % d = 0
-      · simp only [h2, if_true]
-        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
-        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
-      · simp only [h2, if_false]
-        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
-        constructor
-        · intro H m hm hmm
-          rcases Nat.eq_or_lt_of_le hm with e | e
-          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
-          · exact H m e hmm
-        · intro H m hm hmm
-          exact H m (by omega) hmm
-
-def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
-
-lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
-    go_spec n n 2 (by norm_num) (by nlinarith)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+def pr (x : ℕ) : Bool := Nat.ble 2 x && (List.range' 2 (x.sqrt - 1)).all fun m => Nat.blt 0 (x % m)
+theorem pr_prime (x : ℕ) (h : pr x = true) : x.Prime := by
+  simp only [pr, Bool.and_eq_true, Nat.ble_eq, List.all_eq_true, List.mem_range'_1, Nat.blt_eq] at h
+  exact Nat.prime_def_le_sqrt.2 ⟨h.1, fun m a b d => (h.2 m ⟨a, by omega⟩).ne' (Nat.mod_eq_zero_of_dvd d)⟩
 
 
-def nextP (t : ℕ) : ℕ → ℕ
-  | 0 => t
-  | f + 1 => if ptest t then t else nextP (t + 1) f
 
-def okm (n T m : ℕ) : Bool :=
-  (List.range (n + 1)).any (fun r => ptest r && m % r == 0 && decide (m + r < T + n + 1))
-
-def okn (n : ℕ) : Bool :=
-  let T := n * (n + 1) / 2
-  let q := nextP T 100
-  ptest q && decide (T ≤ q) && (List.range (q - T)).all (fun i => okm n T (T + i))
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem all_ok : (List.range 71).all (fun n => decide (n < 2) || okn n) = true := by
-  decide +kernel
-
-end A081515H1
-
-open A081515H1 in
-theorem OMA.solution : OMA.R_oeis_a081515_R1.H1 := by
-  intro n hn h70
-  have h := List.all_eq_true.mp all_ok n (List.mem_range.mpr (by omega))
-  simp only [Bool.or_eq_true, decide_eq_true_eq] at h
-  rcases h with h | h
-  · omega
-  · simp only [okn, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
-    obtain ⟨⟨hq, hT⟩, hall⟩ := h
-    refine ⟨_, (ptest_iff _).mp hq, hT, fun m hm1 hm2 => ?_⟩
-    have hm := hall (m - n * (n + 1) / 2) (by omega)
-    rw [show n * (n + 1) / 2 + (m - n * (n + 1) / 2) = m by omega] at hm
-    simp only [okm, List.any_eq_true, List.mem_range, Bool.and_eq_true, beq_iff_eq,
-      decide_eq_true_eq] at hm
-    obtain ⟨r, hr, ⟨hrp, hrm⟩, hlt⟩ := hm
-    exact ⟨r, (ptest_iff _).mp hrp, Nat.dvd_of_mod_eq_zero hrm, by omega, hlt⟩
+theorem OMA.solution : OMA.R_oeis_a081515_R1.H1 := fun n h1 h2 => by
+  obtain ⟨g, -, a, b⟩ := ((by decide +kernel : ∀ n ≤ 70, n < 2 ∨ ∃ g < 21,
+    pr (n * (n + 1) / 2 + g) = true ∧ ∀ j < g, ∃ r < n + 1, pr r = true ∧
+      (n * (n + 1) / 2 + j) % r = 0 ∧ j + r < n + 1) n h2).resolve_left (by omega)
+  refine ⟨_, pr_prime _ a, by omega, fun m h3 h4 => ?_⟩
+  obtain ⟨r, hr, c, d, e⟩ := b (m - n * (n + 1) / 2) (by omega)
+  rw [Nat.add_sub_cancel' h3] at d
+  exact ⟨r, pr_prime _ c, Nat.dvd_of_mod_eq_zero d, by omega, by omega⟩
