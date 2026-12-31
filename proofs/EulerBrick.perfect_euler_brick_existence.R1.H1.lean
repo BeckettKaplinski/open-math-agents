@@ -1,80 +1,101 @@
 import OMAReductions.R_EulerBrick_perfect_euler_brick_existence_R1
-import Mathlib
 
-/-!
-Step `EulerBrick.perfect_euler_brick_existence.R1.H1`: clear denominators. Take positive rational
-square roots `U, V, W, Z` of `x^2 + 1`, `y^2 + 1`, `x^2 + y^2`, `x^2 + y^2 + 1` and let `D` be the product
-of the denominators of `x, y, U, V, W, Z`. Then `a = xD`, `b = yD`, `c = D` are positive integers and
-`UD, VD, WD, ZD` are positive integer square roots of `a^2 + c^2`, `b^2 + c^2`, `a^2 + b^2`,
-`a^2 + b^2 + c^2`.
--/
+namespace EulerBrickPerfectH1
 
-namespace OMA.EulerBrickClear
+private lemma isSquare_pnat_of_rat {m : ℕ+} (hm : IsSquare ((m : ℕ) : ℚ)) : IsSquare m := by
+  obtain ⟨r, hr⟩ := hm
+  have hden : (r.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr r.den_pos.ne'
+  have hmul : ((m : ℕ) : ℚ) * (r.den : ℚ) ^ 2 = (r.num : ℚ) ^ 2 := by
+    have hr' := Rat.mul_den_eq_num r
+    calc
+      ((m : ℕ) : ℚ) * (r.den : ℚ) ^ 2 = (r * (r.den : ℚ)) * (r * (r.den : ℚ)) := by
+        rw [hr]
+        ring
+      _ = (r.num : ℚ) ^ 2 := by
+        rw [hr']
+        ring
+  have hmulZ : ((m : ℕ) : ℤ) * (r.den : ℤ) ^ 2 = r.num ^ 2 := by
+    exact_mod_cast hmul
+  have hmulN : (m : ℕ) * r.den ^ 2 = r.num.natAbs ^ 2 := by
+    have h1 : (((m : ℕ) * r.den ^ 2 : ℕ) : ℤ) = ((r.num.natAbs ^ 2 : ℕ) : ℤ) := by
+      push_cast
+      rw [sq_abs]
+      exact hmulZ
+    exact_mod_cast h1
+  have hdvd : r.den ∣ r.num.natAbs ^ 2 := by
+    refine ⟨(m : ℕ) * r.den, ?_⟩
+    linarith [hmulN]
+  have hcop : Nat.Coprime r.den (r.num.natAbs ^ 2) := (r.reduced.symm).pow_right 2
+  have hden1 : r.den = 1 :=
+    Nat.eq_one_of_dvd_one (hcop.dvd_of_dvd_mul_left (by simpa using hdvd))
+  rw [hden1, one_pow, mul_one] at hmulN
+  have hpos : 0 < r.num.natAbs := by
+    by_contra h0
+    have hzero : r.num.natAbs = 0 := by omega
+    rw [hzero] at hmulN
+    have := m.pos
+    omega
+  refine ⟨⟨r.num.natAbs, hpos⟩, ?_⟩
+  apply PNat.eq
+  change (m : ℕ) = r.num.natAbs * r.num.natAbs
+  simpa [sq] using hmulN
 
-theorem pos_root {q : ℚ} (hq : 0 < q) (h : IsSquare q) : ∃ r : ℚ, 0 < r ∧ q = r * r := by
-  obtain ⟨r, hr⟩ := h
-  refine ⟨|r|, ?_, by rw [hr, ← abs_mul_abs_self r]⟩
-  rcases (abs_nonneg r).lt_or_eq with h | h
-  · exact h
-  · exfalso
-    have : r = 0 := abs_eq_zero.mp h.symm
-    rw [hr, this, mul_zero] at hq
-    exact lt_irrefl 0 hq
+private lemma isSquare_mul_rat {c x : ℚ} (hx : IsSquare x) : IsSquare (c ^ 2 * x) := by
+  obtain ⟨r, rfl⟩ := hx
+  exact ⟨c * r, by ring⟩
 
-theorem scale {q : ℚ} (hq : 0 < q) {D : ℕ} (hD : q.den ∣ D) (hD0 : 0 < D) :
-    ∃ n : ℕ+, ((n : ℕ) : ℚ) = q * D := by
-  obtain ⟨m, rfl⟩ := hD
-  have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hD0)
-  have hnum : 0 < q.num := Rat.num_pos.mpr hq
-  refine ⟨⟨q.num.toNat * m, Nat.mul_pos (by omega) hm⟩, ?_⟩
-  have h1 : ((q.num.toNat : ℤ) : ℚ) = (q.num : ℚ) := by
-    rw [Int.toNat_of_nonneg hnum.le]
-  have h2 : q * (q.den : ℚ) = q.num := Rat.mul_den_eq_num q
-  simp only [PNat.mk_coe, Nat.cast_mul]
-  rw [show ((q.num.toNat : ℕ) : ℚ) = ((q.num.toNat : ℤ) : ℚ) by norm_cast, h1, ← h2]
-  ring
+end EulerBrickPerfectH1
 
-end OMA.EulerBrickClear
-
-open OMA.EulerBrickClear in
 theorem OMA.solution : OMA.R_EulerBrick_perfect_euler_brick_existence_R1.H1 := by
-  intro x y hx hy hu hv hw hz
-  obtain ⟨U, hU0, hU⟩ := pos_root (by positivity) hu
-  obtain ⟨V, hV0, hV⟩ := pos_root (by positivity) hv
-  obtain ⟨W, hW0, hW⟩ := pos_root (by nlinarith [mul_pos hx hx, mul_pos hy hy]) hw
-  obtain ⟨Z, hZ0, hZ⟩ := pos_root (by positivity) hz
-  set D : ℕ := x.den * y.den * U.den * V.den * W.den * Z.den with hDdef
-  have hD0 : 0 < D := by
-    rw [hDdef]
-    exact Nat.mul_pos (Nat.mul_pos (Nat.mul_pos (Nat.mul_pos (Nat.mul_pos
-      (Nat.pos_of_ne_zero x.den_nz) (Nat.pos_of_ne_zero y.den_nz)) (Nat.pos_of_ne_zero U.den_nz))
-      (Nat.pos_of_ne_zero V.den_nz)) (Nat.pos_of_ne_zero W.den_nz)) (Nat.pos_of_ne_zero Z.den_nz)
-  obtain ⟨a, ha⟩ := scale hx (Dvd.intro (y.den * U.den * V.den * W.den * Z.den) (by rw [hDdef]; ring)) hD0
-  obtain ⟨b, hb⟩ := scale hy (Dvd.intro (x.den * U.den * V.den * W.den * Z.den) (by rw [hDdef]; ring)) hD0
-  obtain ⟨u, hu'⟩ := scale hU0 (Dvd.intro (x.den * y.den * V.den * W.den * Z.den) (by rw [hDdef]; ring)) hD0
-  obtain ⟨v, hv'⟩ := scale hV0 (Dvd.intro (x.den * y.den * U.den * W.den * Z.den) (by rw [hDdef]; ring)) hD0
-  obtain ⟨w, hw'⟩ := scale hW0 (Dvd.intro (x.den * y.den * U.den * V.den * Z.den) (by rw [hDdef]; ring)) hD0
-  obtain ⟨z, hz'⟩ := scale hZ0 (Dvd.intro (x.den * y.den * U.den * V.den * W.den) (by rw [hDdef]; ring)) hD0
-  let c : ℕ+ := ⟨D, hD0⟩
-  have hc : ((c : ℕ) : ℚ) = D := rfl
-  refine ⟨a, b, c, ⟨⟨w, ?_⟩, ⟨u, ?_⟩, ⟨v, ?_⟩⟩, ⟨z, ?_⟩⟩
-  · apply PNat.eq
-    apply Nat.cast_injective (R := ℚ)
-    simp only [PNat.add_coe, PNat.pow_coe, PNat.mul_coe, Nat.cast_add, Nat.cast_pow, Nat.cast_mul]
-    rw [ha, hb, hw']
-    linear_combination (D : ℚ) ^ 2 * hW
-  · apply PNat.eq
-    apply Nat.cast_injective (R := ℚ)
-    simp only [PNat.add_coe, PNat.pow_coe, PNat.mul_coe, Nat.cast_add, Nat.cast_pow, Nat.cast_mul]
-    rw [ha, hc, hu']
-    linear_combination (D : ℚ) ^ 2 * hU
-  · apply PNat.eq
-    apply Nat.cast_injective (R := ℚ)
-    simp only [PNat.add_coe, PNat.pow_coe, PNat.mul_coe, Nat.cast_add, Nat.cast_pow, Nat.cast_mul]
-    rw [hb, hc, hv']
-    linear_combination (D : ℚ) ^ 2 * hV
-  · apply PNat.eq
-    apply Nat.cast_injective (R := ℚ)
-    simp only [PNat.add_coe, PNat.pow_coe, PNat.mul_coe, Nat.cast_add, Nat.cast_pow, Nat.cast_mul]
-    rw [ha, hb, hc, hz']
-    linear_combination (D : ℚ) ^ 2 * hZ
+  intro x y hx hy hx1 hy1 hxy hxyz
+  let c : ℕ+ := ⟨x.den * y.den, Nat.mul_pos x.den_pos y.den_pos⟩
+  have hxnum : 0 < x.num := Rat.num_pos.mpr hx
+  have hynum : 0 < y.num := Rat.num_pos.mpr hy
+  have hxabs : (x.num.natAbs : ℚ) = (x.num : ℚ) := by
+    have hZ : (x.num.natAbs : ℤ) = x.num := Int.natAbs_of_nonneg hxnum.le
+    rw [← Int.cast_natCast, hZ]
+  have hyabs : (y.num.natAbs : ℚ) = (y.num : ℚ) := by
+    have hZ : (y.num.natAbs : ℤ) = y.num := Int.natAbs_of_nonneg hynum.le
+    rw [← Int.cast_natCast, hZ]
+  let a : ℕ+ := ⟨x.num.natAbs * y.den, Nat.mul_pos (Int.natAbs_pos.mpr hxnum.ne') y.den_pos⟩
+  let b : ℕ+ := ⟨y.num.natAbs * x.den, Nat.mul_pos (Int.natAbs_pos.mpr hynum.ne') x.den_pos⟩
+  have ha_eq : ((a : ℕ) : ℚ) = ((c : ℕ) : ℚ) * x := by
+    show ((x.num.natAbs * y.den : ℕ) : ℚ) = ((x.den * y.den : ℕ) : ℚ) * x
+    push_cast
+    rw [hxabs, ← Rat.mul_den_eq_num x]
+    ring
+  have hb_eq : ((b : ℕ) : ℚ) = ((c : ℕ) : ℚ) * y := by
+    show ((y.num.natAbs * x.den : ℕ) : ℚ) = ((x.den * y.den : ℕ) : ℚ) * y
+    push_cast
+    rw [hyabs, ← Rat.mul_den_eq_num y]
+    ring
+  refine ⟨a, b, c, ⟨?_, ?_, ?_⟩, ?_⟩
+  · apply EulerBrickPerfectH1.isSquare_pnat_of_rat
+    have hq : (((a ^ 2 + b ^ 2 : ℕ+) : ℕ) : ℚ) = ((c : ℕ) : ℚ) ^ 2 * (x ^ 2 + y ^ 2) := by
+      push_cast
+      rw [ha_eq, hb_eq]
+      ring
+    rw [hq]
+    exact EulerBrickPerfectH1.isSquare_mul_rat hxy
+  · apply EulerBrickPerfectH1.isSquare_pnat_of_rat
+    have hq : (((a ^ 2 + c ^ 2 : ℕ+) : ℕ) : ℚ) = ((c : ℕ) : ℚ) ^ 2 * (x ^ 2 + 1) := by
+      push_cast
+      rw [ha_eq]
+      ring
+    rw [hq]
+    exact EulerBrickPerfectH1.isSquare_mul_rat hx1
+  · apply EulerBrickPerfectH1.isSquare_pnat_of_rat
+    have hq : (((b ^ 2 + c ^ 2 : ℕ+) : ℕ) : ℚ) = ((c : ℕ) : ℚ) ^ 2 * (y ^ 2 + 1) := by
+      push_cast
+      rw [hb_eq]
+      ring
+    rw [hq]
+    exact EulerBrickPerfectH1.isSquare_mul_rat hy1
+  · apply EulerBrickPerfectH1.isSquare_pnat_of_rat
+    have hq : (((a ^ 2 + b ^ 2 + c ^ 2 : ℕ+) : ℕ) : ℚ) =
+        ((c : ℕ) : ℚ) ^ 2 * (x ^ 2 + y ^ 2 + 1) := by
+      push_cast
+      rw [ha_eq, hb_eq]
+      ring
+    rw [hq]
+    exact EulerBrickPerfectH1.isSquare_mul_rat hxyz

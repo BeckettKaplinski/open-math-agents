@@ -1,58 +1,71 @@
 import OMAReductions.R_PellNumbers_infinite_pellNumber_primes_R1
-import Mathlib
 
--- Descent: (x, y) goes to the smaller solution (3x - 4y, 3y - 2x); by strong induction y = P(2k+1) and x = P(2k) + P(2k+1).
+namespace PellNumbersNegPellDescent
 
-namespace OMA.P_PellR1H1
+open PellNumbers
 
-theorem pell_succ_succ (n : ℕ) :
-    PellNumbers.pellNumber (n + 2) = 2 * PellNumbers.pellNumber (n + 1) + PellNumbers.pellNumber n :=
-  rfl
+private def companionPell : ℕ → ℕ
+  | 0 => 1
+  | 1 => 1
+  | n + 1 + 1 => 2 * companionPell (n + 1) + companionPell n
 
-theorem key : ∀ y x : ℕ, x ^ 2 + 1 = 2 * y ^ 2 →
-    ∃ k : ℕ, y = PellNumbers.pellNumber (2 * k + 1) ∧
-      x = PellNumbers.pellNumber (2 * k) + PellNumbers.pellNumber (2 * k + 1) := by
-  intro y
+private lemma pell_step (n : ℕ) :
+    pellNumber (n + 1) = companionPell n + pellNumber n ∧
+    companionPell (n + 1) = companionPell n + 2 * pellNumber n := by
+  induction n with
+  | zero => exact ⟨rfl, rfl⟩
+  | succ k ih =>
+    obtain ⟨hP, hQ⟩ := ih
+    have hP2 : pellNumber (k + 1 + 1) = 2 * pellNumber (k + 1) + pellNumber k := rfl
+    have hQ2 : companionPell (k + 1 + 1) = 2 * companionPell (k + 1) + companionPell k := rfl
+    omega
+
+private lemma pell_step2 (n : ℕ) :
+    companionPell (n + 2) = 3 * companionPell n + 4 * pellNumber n ∧
+    pellNumber (n + 2) = 2 * companionPell n + 3 * pellNumber n := by
+  have h0 := pell_step n
+  have h1 := pell_step (n + 1)
+  change companionPell (n + 1 + 1) = _ ∧ pellNumber (n + 1 + 1) = _
+  omega
+
+private lemma neg_pell_is_pell (y : ℕ) :
+    ∀ x : ℕ, x ^ 2 + 1 = 2 * y ^ 2 → ∃ n : ℕ, companionPell n = x ∧ pellNumber n = y := by
   induction y using Nat.strong_induction_on with
-  | _ y ih =>
-  intro x h
-  rcases Nat.lt_or_ge y 3 with hy | hy
-  · interval_cases y
-    · omega
-    · refine ⟨0, rfl, ?_⟩
-      have hx : x ≤ 1 := by nlinarith
-      interval_cases x <;> simp_all [PellNumbers.pellNumber]
+  | h y ih =>
+    intro x hxy
+    rcases eq_or_ne y 0 with rfl | hy0
+    · nlinarith
+    rcases eq_or_ne y 1 with rfl | hy1
+    · have hx : x = 1 := by nlinarith
+      exact ⟨1, by simp [companionPell, hx], rfl⟩
+    rcases eq_or_ne y 2 with rfl | hy2
     · exfalso
-      have hx : x ≤ 3 := by nlinarith
-      interval_cases x <;> omega
-  · have h1 : 4 * y ≤ 3 * x := by nlinarith
-    have h2 : 2 * x < 3 * y := by nlinarith
-    have h3 : y < x := by nlinarith
-    have hlt : 3 * y - 2 * x < y := by omega
-    have hsol : (3 * x - 4 * y) ^ 2 + 1 = 2 * (3 * y - 2 * x) ^ 2 := by
-      have hz : ((x : ℤ)) ^ 2 + 1 = 2 * (y : ℤ) ^ 2 := by exact_mod_cast h
-      have : (((3 * x - 4 * y : ℕ) : ℤ)) ^ 2 + 1 = 2 * (((3 * y - 2 * x : ℕ) : ℤ)) ^ 2 := by
-        push_cast [Nat.cast_sub h1, Nat.cast_sub h2.le]
-        linear_combination hz
-      exact_mod_cast this
-    obtain ⟨k, hk1, hk2⟩ := ih _ hlt _ hsol
-    have p2 : PellNumbers.pellNumber (2 * k + 2) =
-        2 * PellNumbers.pellNumber (2 * k + 1) + PellNumbers.pellNumber (2 * k) := pell_succ_succ _
-    have p3 : PellNumbers.pellNumber (2 * k + 3) =
-        2 * PellNumbers.pellNumber (2 * k + 2) + PellNumbers.pellNumber (2 * k + 1) := pell_succ_succ _
-    refine ⟨k + 1, ?_, ?_⟩
-    · show y = PellNumbers.pellNumber (2 * k + 3)
-      rw [p3, p2]
+      by_cases hx : x ≤ 2 <;> nlinarith
+    have hy3 : 3 ≤ y := by omega
+    have hyltx : y < x := by nlinarith
+    have h4y3x : 4 * y < 3 * x := by nlinarith
+    have h2x3y : 2 * x < 3 * y := by nlinarith
+    let x' : ℕ := 3 * x - 4 * y
+    let y' : ℕ := 3 * y - 2 * x
+    have hy'lt : y' < y := by omega
+    have heq' : x' ^ 2 + 1 = 2 * y' ^ 2 := by
+      have h1 : (4 * y : ℕ) ≤ 3 * x := by omega
+      have h2 : (2 * x : ℕ) ≤ 3 * y := by omega
+      dsimp only [x', y']
+      zify [h1, h2]
+      have hz : (x : ℤ) ^ 2 + 1 = 2 * (y : ℤ) ^ 2 := by exact_mod_cast hxy
+      nlinarith
+    obtain ⟨n, hQn, hPn⟩ := ih y' hy'lt x' heq'
+    have hstep := pell_step2 n
+    refine ⟨n + 2, ?_, ?_⟩
+    · rw [hstep.1, hQn, hPn]
       omega
-    · show x = PellNumbers.pellNumber (2 * k + 2) + PellNumbers.pellNumber (2 * k + 3)
-      rw [p3, p2]
+    · rw [hstep.2, hQn, hPn]
       omega
 
-theorem h1 : OMA.R_PellNumbers_infinite_pellNumber_primes_R1.H1 := by
-  intro x y h
-  obtain ⟨k, hk, _⟩ := key y x h
-  exact ⟨2 * k + 1, hk.symm⟩
+end PellNumbersNegPellDescent
 
-end OMA.P_PellR1H1
-
-theorem OMA.solution : OMA.R_PellNumbers_infinite_pellNumber_primes_R1.H1 := OMA.P_PellR1H1.h1
+theorem OMA.solution : OMA.R_PellNumbers_infinite_pellNumber_primes_R1.H1 := by
+  intro x y hxy
+  obtain ⟨n, _, hn⟩ := PellNumbersNegPellDescent.neg_pell_is_pell y x hxy
+  exact ⟨n, hn⟩
