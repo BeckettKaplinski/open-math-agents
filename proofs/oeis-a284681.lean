@@ -19,7 +19,10 @@ noncomputable def E (u : List ℕ) : ℝ := (7 + √13) / 6 * u.count 0 - u.leng
 lemma I (k) : iter (k + 1) = (iter k).flatMap sigma := by
   simp [iter, Function.iterate_succ_apply']
 
-lemma S : 3.60 < √13 ∧ √13 < 3.61 := by constructor <;> norm_num [Real.lt_sqrt, Real.sqrt_lt']
+lemma J (k) : iter (k + 2) = (iter k).flatMap T := by
+  rw [I, I, List.flatMap_assoc]; rfl
+
+lemma S : 0 < √13 ∧ √13 < 4 := by constructor <;> norm_num [Real.lt_sqrt, Real.sqrt_lt']
 
 lemma F (w) : E (w.flatMap T) = (7 - √13) / 2 * E w ∧ 4 * w.length ≤ (w.flatMap T).length := by
   induction w with
@@ -33,11 +36,11 @@ lemma B {u} (h : u.length ≤ 7) : E u ^ 2 ≤ 7 * u.length := by
   have : E u ^ 2 ≤ u.length ^ 2 := sq_le_sq' (by rw [E]; nlinarith) (by rw [E]; nlinarith)
   nlinarith
 
-lemma Q (k) : ∀ u, u <+: iter (2 * k) → E u ^ 2 ≤ 99 * u.length := by
+lemma Q (k) : ∀ u, u <+: iter (2 * k) → E u ^ 2 ≤ 28 * u.length := by
   induction k with
   | zero => exact fun u h => by linarith [B (h.length_le.trans (by decide))]
   | succ k q =>
-    rw [show iter (2 * (k + 1)) = (iter (2 * k)).flatMap T by rw [mul_add, I, I, List.flatMap_assoc]; rfl]
+    rw [mul_add, J]
     generalize iter (2 * k) = w at *
     induction w using List.reverseRecOn with
     | nil => simp [E]
@@ -51,23 +54,18 @@ lemma Q (k) : ∀ u, u <+: iter (2 * k) → E u ^ 2 ≤ 99 * u.length := by
       have := B (((List.prefix_append_right_inj _).1 h).length_le.trans (by rcases y with _ | y <;> simp [T, sigma]))
       have l : 4 * (w.length : ℝ) ≤ (w.flatMap T).length := mod_cast l
       have := S
-      have : ((7 - √13) / 2) ^ 2 ≤ 3.6 := by nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 13 by simp)]
+      have : ((7 - √13) / 2) ^ 2 ≤ 3 := by nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 13 by simp)]
       rw [show E (w.flatMap T ++ t) = E (w.flatMap T) + E t by simp [E]; ring, e, List.length_append, Nat.cast_add]
-      nlinarith [sq_nonneg ((7 - √13) / 2 * E w / 3 - 3 * E t)]
+      nlinarith [sq_nonneg ((7 - √13) / 2 * E w - 3 * E t)]
 
 lemma L (k) : k < (iter k).length := by
-  suffices ∃ u, iter k = 1 :: u ∧ k ≤ u.length by grind
-  induction k with
-  | zero => exact ⟨[], rfl, by simp⟩
-  | succ k h =>
-    obtain ⟨u, e, h⟩ := h
-    refine ⟨0 :: 0 :: 0 :: u.flatMap sigma, by rw [I, e]; rfl, ?_⟩
-    have : u.length ≤ (u.flatMap sigma).length := by
-      clear * -
-      induction u with
-      | nil => simp
-      | cons y w h => rcases y with _ | y <;> simp [sigma] at * <;> omega
-    grind
+  induction k using Nat.twoStepInduction with
+  | zero => decide
+  | one => decide
+  | more k h g =>
+    have l := (F (iter k)).2
+    rw [← J] at l
+    omega
 
 lemma X {i k} (h : i ≤ k) : iter i <+: iter k :=
   Nat.rel_of_forall_rel_succ_of_le (· <+: ·) (fun k => by
@@ -89,21 +87,21 @@ lemma C {n k} (h : n ≤ k) : ((iter k).take n).count 0 = Nat.count P (n + 1) :=
     rw [Nat.count_succ, ← g (by omega), List.take_add_one, List.getElem?_eq_getElem (by omega), List.count_append]
     simp [P, this, List.count_singleton]
 
-lemma D (n : ℕ) : ((7 + √13) / 6 * Nat.count P (n + 1) - n) ^ 2 ≤ 99 * n := by
+lemma D (n : ℕ) : ((7 + √13) / 6 * Nat.count P (n + 1) - n) ^ 2 ≤ 28 * n := by
   rw [← C (show n ≤ 2 * n by omega)]
   simpa [E, (show n ≤ (iter (2 * n)).length by have := L (2 * n); omega)] using Q n _ (List.take_prefix n _)
 
 lemma N : (Set.ofPred P).Infinite := fun h => by
-  obtain ⟨n, l⟩ := exists_nat_gt (4 * h.toFinset.card + 400 : ℝ)
+  obtain ⟨n, l⟩ := exists_nat_gt (6 * h.toFinset.card + 63 : ℝ)
   have : (Nat.count P (n + 1) : ℝ) ≤ h.toFinset.card := mod_cast Nat.count_le_card h _
-  have : (7 + √13) / 6 * Nat.count P (n + 1) ≤ n / 2 := by nlinarith [S.2]
+  have : (7 + √13) / 6 * Nat.count P (n + 1) ≤ n / 3 := by nlinarith [S.2]
   nlinarith [D n]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a284681.main := by
   have t : Tendsto (fun n => (a n : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.comp ((Nat.nth_strictMono N).tendsto_atTop.comp (tendsto_sub_atTop_nat 1))
   have : (fun n : ℕ => (7 + √13) / 6 * n) ~[atTop] fun n => (a n : ℝ) := by
-    refine (IsBigO.trans_isLittleO (.of_bound 99 ?_) ((isLittleO_pow_pow_atTop_of_lt one_lt_two).comp_tendsto t)).of_pow two_ne_zero
+    refine (IsBigO.trans_isLittleO (.of_bound 28 ?_) ((isLittleO_pow_pow_atTop_of_lt one_lt_two).comp_tendsto t)).of_pow two_ne_zero
     filter_upwards [eventually_ge_atTop 1] with n l
     have := D (a n)
     rw [Nat.count_succ, a, Nat.count_nth_of_infinite N, if_pos (Nat.nth_mem_of_infinite N _), Nat.sub_add_cancel l] at this
