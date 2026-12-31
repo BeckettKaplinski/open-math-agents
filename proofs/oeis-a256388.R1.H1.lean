@@ -1,98 +1,78 @@
 import OMAReductions.R_oeis_a256388_R1
 
-/-!
-# Odd case of OEIS A256388
-
-For odd `n` and any `p ∈ primesFor n`:
-- `p > n ≥ 1` and `p - n` has `cardFactors (p - n) = 2`, so `p ≠ 2`, hence `p` is odd.
-- Thus `p - n = 2 * a` and `p + n = 2 * b` with `a, b ≥ 1`, `cardFactors a = cardFactors b = 1`,
-  so `a` and `b` are prime with `b - a = n` odd.
-- The only pair of primes with odd difference has the smaller prime equal to `2`, so `a = 2`,
-  `p = n + 4`, and `b = n + 2`, giving `T (n + 2)`.
-Conversely, if `T (n + 2)` holds, then `n + 4 ∈ primesFor n`, so `primesFor n = {n + 4}` has
-cardinality `1`.
--/
-
-namespace OMA.OeisA256388H1
-
 open OMA.S_oeis_a256388
 
-private lemma prime_of_cardFactors_two_mul {a : ℕ} (ha : a ≠ 0)
-    (h : ArithmeticFunction.cardFactors (2 * a) = 2) : a.Prime := by
-  rw [ArithmeticFunction.cardFactors_mul (by norm_num) ha,
-    ArithmeticFunction.cardFactors_apply_prime Nat.prime_two] at h
-  have h1 : ArithmeticFunction.cardFactors a = 1 := by omega
-  rw [ArithmeticFunction.cardFactors_eq_one_iff_prime] at h1
-  exact h1
-
-private lemma mem_primesFor_odd_iff {n p : ℕ} (hn : Odd n) :
-    p ∈ primesFor n ↔ p = n + 4 ∧ T (n + 2) := by
+private lemma cardFactors_two_mul_eq_two {a : ℕ} (ha : a ≠ 0) :
+    ArithmeticFunction.cardFactors (2 * a) = 2 ↔ a.Prime := by
+  rw [ArithmeticFunction.cardFactors_mul (by decide) ha,
+    ArithmeticFunction.cardFactors_apply_prime (by decide : Nat.Prime 2)]
   constructor
-  · rintro ⟨hp, hnp, hsub, hadd⟩
-    have hn1 : 1 ≤ n := by rcases hn with ⟨k, rfl⟩; omega
-    have hp_ne2 : p ≠ 2 := by
-      intro h2
-      subst h2
-      have h1 : 2 - n = 1 := by omega
-      rw [h1] at hsub
-      simp at hsub
-    have hp_odd : Odd p := hp.odd_of_ne_two hp_ne2
-    obtain ⟨a, ha⟩ : Even (p - n) := by
-      rcases hn with ⟨k, rfl⟩
-      rcases hp_odd with ⟨j, rfl⟩
-      exact ⟨j - k, by omega⟩
-    obtain ⟨b, hb⟩ : Even (p + n) := by
-      rcases hn with ⟨k, rfl⟩
-      rcases hp_odd with ⟨j, rfl⟩
-      exact ⟨j + k + 1, by omega⟩
-    have ha_eq : p - n = 2 * a := by omega
-    have hb_eq : p + n = 2 * b := by omega
-    have ha_ne : a ≠ 0 := by omega
-    have hb_ne : b ≠ 0 := by omega
-    rw [ha_eq] at hsub
-    rw [hb_eq] at hadd
-    have ha_prime : a.Prime := prime_of_cardFactors_two_mul ha_ne hsub
-    have hb_prime : b.Prime := prime_of_cardFactors_two_mul hb_ne hadd
-    have hdiff : b = a + n := by omega
-    have ha2 : a = 2 := by
-      by_contra hne
-      have ha_odd : Odd a := ha_prime.odd_of_ne_two hne
-      have hb_even : Even b := by
-        rw [hdiff]
-        exact ha_odd.add_odd hn
-      have hb2 : b = 2 := hb_prime.even_iff.mp hb_even
-      have ha2' := ha_prime.two_le
-      omega
-    have hp_eq : p = n + 4 := by omega
-    have hb_eq' : b = n + 2 := by omega
-    refine ⟨hp_eq, ?_, ?_⟩
-    · rwa [← hb_eq']
-    · rwa [← hp_eq]
-  · rintro ⟨rfl, h1, h2⟩
-    refine ⟨h2, by omega, ?_, ?_⟩
-    · have h4 : n + 4 - n = 2 * 2 := by omega
-      rw [h4, ArithmeticFunction.cardFactors_mul (by norm_num) (by norm_num),
-        ArithmeticFunction.cardFactors_apply_prime Nat.prime_two]
-    · have h2n : n + 4 + n = 2 * (n + 2) := by omega
-      rw [h2n, ArithmeticFunction.cardFactors_mul (by norm_num) (by omega),
-        ArithmeticFunction.cardFactors_apply_prime Nat.prime_two,
-        ArithmeticFunction.cardFactors_apply_prime h1]
-
-end OMA.OeisA256388H1
+  · intro h
+    have h1 : ArithmeticFunction.cardFactors a = 1 := by omega
+    exact ArithmeticFunction.cardFactors_eq_one_iff_prime.mp h1
+  · intro hp
+    rw [ArithmeticFunction.cardFactors_apply_prime hp]
 
 theorem OMA.solution : OMA.R_oeis_a256388_R1.H1 := by
-  open OMA.S_oeis_a256388 OMA.OeisA256388H1 in
   intro n hn
-  have hn1 : 1 ≤ n := by rcases hn with ⟨k, rfl⟩; omega
+  have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn.pos.ne'
+  have hmem : ∀ p : ℕ, p ∈ primesFor n ↔ p = n + 4 ∧ T (n + 2) := by
+    intro p
+    constructor
+    · rintro ⟨hp, hnp, hsub, hadd⟩
+      have hp2 : p ≠ 2 := by
+        intro h2
+        subst h2
+        have hn_eq : n = 1 := by omega
+        subst hn_eq
+        simp at hsub
+      have hp_odd : Odd p := hp.odd_of_ne_two hp2
+      have hsub_even : 2 ∣ p - n := by
+        obtain ⟨k, rfl⟩ := hn
+        obtain ⟨m, rfl⟩ := hp_odd
+        refine ⟨m - k, by omega⟩
+      have hadd_even : 2 ∣ p + n := by
+        obtain ⟨k, rfl⟩ := hn
+        obtain ⟨m, rfl⟩ := hp_odd
+        refine ⟨m + k + 1, by omega⟩
+      obtain ⟨a, ha_eq⟩ := hsub_even
+      obtain ⟨b, hb_eq⟩ := hadd_even
+      have ha0 : a ≠ 0 := by omega
+      have hb0 : b ≠ 0 := by omega
+      have ha_prime : a.Prime := (cardFactors_two_mul_eq_two ha0).mp (ha_eq ▸ hsub)
+      have hb_prime : b.Prime := (cardFactors_two_mul_eq_two hb0).mp (hb_eq ▸ hadd)
+      have hba : a + n = b := by omega
+      have ha_even : Even a := by
+        by_contra ha_odd
+        have hodd_a : Odd a := Nat.not_even_iff_odd.mp ha_odd
+        have heven_b : Even b := hba ▸ hodd_a.add_odd hn
+        have hb2 : b = 2 := (hb_prime.even_iff.mp heven_b)
+        have ha2_le : 2 ≤ a := ha_prime.two_le
+        omega
+      have ha2 : a = 2 := ha_prime.even_iff.mp ha_even
+      subst ha2
+      have hp_eq : p = n + 4 := by omega
+      have hb_eq2 : b = n + 2 := by omega
+      subst hb_eq2
+      exact ⟨hp_eq, hb_prime, hp_eq ▸ hp⟩
+    · rintro ⟨rfl, hT2, hT4⟩
+      refine ⟨hT4, by omega, ?_, ?_⟩
+      · rw [show n + 4 - n = 2 * 2 by omega]
+        exact (cardFactors_two_mul_eq_two (by decide)).mpr (by decide)
+      · rw [show n + 4 + n = 2 * (n + 2) by omega]
+        exact (cardFactors_two_mul_eq_two (by omega)).mpr hT2
   constructor
   · rintro ⟨_, hcard⟩
-    have hne : (primesFor n).Nonempty := Set.nonempty_of_ncard_ne_zero (by omega)
+    have hne : (primesFor n).Nonempty := by
+      by_contra hempty
+      rw [Set.not_nonempty_iff_eq_empty.mp hempty, Set.ncard_empty] at hcard
+      omega
     obtain ⟨p, hp⟩ := hne
-    exact ((mem_primesFor_odd_iff hn).mp hp).2
+    exact ((hmem p).mp hp).2
   · intro hT
     refine ⟨hn1, ?_⟩
     have hset : primesFor n = {n + 4} := by
       ext p
-      rw [mem_primesFor_odd_iff hn, Set.mem_singleton_iff]
-      exact ⟨fun h => h.1, fun h => ⟨h, hT⟩⟩
+      rw [hmem p, Set.mem_singleton_iff]
+      exact ⟨fun h => h.1, fun hp => ⟨hp, hT⟩⟩
     rw [hset, Set.ncard_singleton]

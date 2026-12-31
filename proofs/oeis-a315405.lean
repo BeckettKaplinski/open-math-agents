@@ -1152,38 +1152,7 @@ def certsData : List (List (List (Bool × ℕ × ℕ))) :=
 
 def cfg : GalCert.Cfg 6 := ⟨adj, (0, 0, 4), 6, regsData, certsData, 0, 4⟩
 
-/-- Verify the distance and adjacency conditions one region at a time. -/
-def valid (r : ℕ) : Bool :=
-  GalCert.Cfg.okRegCoord (cfg.reg r) &&
-  (List.range (cfg.reg r).bases.length).all (fun b => cfg.okBase r b)
-
 set_option maxRecDepth 100000 in
-theorem valid0 : valid 0 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid1 : valid 1 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid2 : valid 2 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid3 : valid 3 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid4 : valid 4 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid5 : valid 5 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid6 : valid 6 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid7 : valid 7 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid8 : valid 8 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid9 : valid 9 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid10 : valid 10 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid11 : valid 11 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-theorem valid12 : valid 12 = true := by decide +kernel
-
 set_option maxHeartbeats 4000000 in
 theorem hc : cfg.check = true := by
   rw [GalCert.Cfg.check, Bool.and_eq_true, Bool.and_eq_true]
@@ -1192,8 +1161,7 @@ theorem hc : cfg.check = true := by
   intro r hr
   rw [List.mem_range] at hr
   change r < 13 at hr
-  interval_cases r
-  exacts [valid0, valid1, valid2, valid3, valid4, valid5, valid6, valid7, valid8, valid9, valid10, valid11, valid12]
+  interval_cases r <;> decide +kernel
 
 theorem hV : cfg.vbound 15 = true := by decide +kernel
 
@@ -1209,43 +1177,10 @@ theorem ha (n : ℕ) (hn : 1 ≤ n) : a n = (cfg.A n : ℤ) := by
 /-- The first values of the sphere counts, checked in small blocks. -/
 def tab : List ℕ := [1, 6, 11, 15, 19, 24, 30, 36, 41, 45, 49, 54, 60, 66, 71, 75, 79, 84, 90, 96, 101, 105, 109, 114, 120, 126, 131, 135, 139, 144, 150, 156]
 
-set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem tab0 : (List.range' 0 5).map cfg.A = [1, 6, 11, 15, 19] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem tab5 : (List.range' 5 5).map cfg.A = [24, 30, 36, 41, 45] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem tab10 : (List.range' 10 5).map cfg.A = [49, 54, 60, 66, 71] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem tab15 : (List.range' 15 5).map cfg.A = [75, 79, 84, 90, 96] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem tab20 : (List.range' 20 5).map cfg.A = [101, 105, 109, 114, 120] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem tab25 : (List.range' 25 5).map cfg.A = [126, 131, 135, 139, 144] := by decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem tab30 : (List.range' 30 2).map cfg.A = [150, 156] := by decide +kernel
-
 set_option maxRecDepth 10000 in
 theorem tab_eq {n : ℕ} (hn : n < 32) : cfg.A n = tab.getD n 0 := by
-  have h : (List.range 32).map cfg.A = tab := by
-    rw [show List.range 32 = List.range' 0 5 ++ List.range' 5 5 ++ List.range' 10 5 ++ List.range' 15 5 ++ List.range' 20 5 ++ List.range' 25 5 ++ List.range' 30 2 by decide +kernel]
-    simp only [List.map_append, tab0, tab5, tab10, tab15, tab20, tab25, tab30]
-    rfl
-  have h' : n < ((List.range 32).map cfg.A).length := by simpa using hn
-  rw [← h, List.getD_eq_getElem _ _ h']
-  simp
+  interval_cases n <;> decide +kernel
 
 set_option maxHeartbeats 4000000 in
 theorem cert (cs : List (ℤ × ℕ)) (h : ∀ p ∈ cs, 27 + p.2 ≤ 32)

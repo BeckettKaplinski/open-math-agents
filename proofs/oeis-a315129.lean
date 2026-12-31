@@ -610,11 +610,7 @@ theorem dec_inj (hc : C.check = true) {r b k j r' b' k' j' : ℕ} (hv : C.Valid 
     obtain ⟨hx, hy, hi⟩ := h
     have hkk : k = k' := by
       rcases hrc.1 with h0 | ⟨hM, hT⟩
-      · rcases hk1 with h | h
-        · omega
-        · rcases hk1' with h' | h'
-          · omega
-          · omega
+      · omega
       · rcases hco.1 with h0 | ⟨p1, p2⟩
         · omega
         rcases hco'.1 with h0 | ⟨q1, q2⟩
@@ -622,34 +618,22 @@ theorem dec_inj (hc : C.check = true) {r b k j r' b' k' j' : ℕ} (hv : C.Valid 
         have hU : (j : ℤ) * ((C.reg r).px * (C.reg r).Ux + (C.reg r).py * (C.reg r).Uy) =
             (j' : ℤ) * ((C.reg r).px * (C.reg r).Ux + (C.reg r).py * (C.reg r).Uy) := by
           rcases hrc.2 with h2 | ⟨⟨⟨hU0, -⟩, -⟩, -⟩
-          · rcases hj1 with h | h
-            · omega
-            rcases hj1' with h' | h'
-            · omega
-            simp [h, h']
+          · rw [show j = j' by omega]
           · rw [hU0]; simp
         refine coord_unique hM p1 p2 q1 q2 ?_
         rw [← hT]
-        have := congrArg (fun z => (C.reg r).px * z) hx
-        have h2 := congrArg (fun z => (C.reg r).py * z) hy
-        linear_combination this + h2 - hU
+        linear_combination (C.reg r).px * hx + (C.reg r).py * hy - hU
     subst hkk
     have hjj : j = j' := by
       rcases hrc.2 with h0 | ⟨⟨⟨hU0, hM⟩, hQ⟩, hT0⟩
-      · rcases hj1 with h | h
-        · omega
-        · rcases hj1' with h' | h'
-          · omega
-          · omega
+      · omega
       · rcases hco.2 with h0 | ⟨p1, p2⟩
         · omega
         rcases hco'.2 with h0 | ⟨q1, q2⟩
         · omega
         refine coord_unique hM p1 p2 q1 q2 ?_
         rw [← hQ]
-        have := congrArg (fun z => (C.reg r).qx * z) hx
-        have h2 := congrArg (fun z => (C.reg r).qy * z) hy
-        linear_combination this + h2 - (k : ℤ) * hT0 + (k : ℤ) * hT0
+        linear_combination (C.reg r).qx * hx + (C.reg r).qy * hy
     subst hjj
     refine ⟨?_, rfl, rfl⟩
     exact (distinct_idx hc hr hb hb' (by linarith) (by linarith) hi.symm).symm
@@ -873,49 +857,13 @@ theorem mem_piece (hc : C.check = true) {r b n r' b' k j : ℕ} :
   unfold piece val
   by_cases h0 : (C.reg r).kind = 0
   · rw [if_pos h0]
-    by_cases h1 : (C.bas r b).v = n
-    · rw [if_pos h1, Finset.mem_singleton]
-      simp only [Prod.mk.injEq]
-      constructor
-      · rintro ⟨rfl, rfl, rfl, rfl⟩
-        exact ⟨rfl, rfl, Or.inr rfl, Or.inr rfl, by simp [h1]⟩
-      · rintro ⟨rfl, rfl, hk, hj, hv⟩
-        have hk' : k = 0 := by omega
-        have hj' : j = 0 := by omega
-        exact ⟨rfl, rfl, hk', hj'⟩
-    · rw [if_neg h1]
-      simp only [Finset.notMem_empty, false_iff]
-      rintro ⟨rfl, rfl, hk, hj, hv⟩
-      have hk' : k = 0 := by omega
-      have hj' : j = 0 := by omega
-      subst hk' hj'
-      simp at hv
-      exact h1 hv
+    split <;> simp [h0] <;> grind
   rw [if_neg h0]
   by_cases h2 : (C.reg r).kind = 1
   · obtain ⟨hT, -⟩ := kind1_facts hc h0
     rw [if_pos h2]
-    by_cases h1 : (C.bas r b).v ≤ n ∧ (C.reg r).lT ∣ (n - (C.bas r b).v)
-    · rw [if_pos h1, Finset.mem_singleton]
-      simp only [Prod.mk.injEq]
-      constructor
-      · rintro ⟨rfl, rfl, rfl, rfl⟩
-        refine ⟨rfl, rfl, Or.inl (by omega), Or.inr rfl, ?_⟩
-        rw [mul_zero, add_zero]
-        exact (val_iff hT).mpr ⟨h1.1, h1.2, rfl⟩
-      · rintro ⟨rfl, rfl, hk, hj, hv⟩
-        have hj' : j = 0 := by omega
-        subst hj'
-        rw [mul_zero, add_zero] at hv
-        exact ⟨rfl, rfl, ((val_iff hT).mp hv).2.2, rfl⟩
-    · rw [if_neg h1]
-      simp only [Finset.notMem_empty, false_iff]
-      rintro ⟨rfl, rfl, -, hj, hv⟩
-      have hj' : j = 0 := by omega
-      subst hj'
-      rw [mul_zero, add_zero] at hv
-      have := (val_iff hT).mp hv
-      exact h1 ⟨this.1, this.2.1⟩
+    have e := @val_iff (C.bas r b).v (C.reg r).lT k n hT
+    split <;> simp [h2] <;> grind
   rw [if_neg h2]
   obtain ⟨hT, hal, hbe, hM, -⟩ := kind2_facts hc h0 h2
   have hMp : 0 < (C.reg r).al * (C.reg r).lT := Nat.mul_pos hal hT
@@ -1610,72 +1558,25 @@ def certsData : List (List (List (Bool × ℕ × ℕ))) :=
 
 def cfg : GalCert.Cfg 16 := ⟨adj, (0, 0, 14), 18, regsData, certsData, 0, 14⟩
 
-set_option maxRecDepth 100000 in
-theorem hh : cfg.head = true := by decide +kernel
-
-/- Each region satisfies the local conditions and is separated from every other region. -/
-noncomputable def rowOK (r : ℕ) : Bool := cfg.regOk r && cfg.certRow r
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem part15 : (List.range' 15 1).all rowOK = true := by
-  change (rowOK 15 && true) = true
-  rw [Bool.and_true, rowOK, Bool.and_eq_true, GalCert.Cfg.regOk, Bool.and_eq_true]
-  refine ⟨⟨by decide +kernel, ?_⟩, by decide +kernel⟩
-  have h : List.range (cfg.reg 15).bases.length =
-      (List.range' 0 48) ++ (List.range' 48 48) := by decide +kernel
+/- Split the checks for large regions into blocks of 48 entries. -/
+theorem chunks (r : ℕ)
+    (h : List.range (cfg.reg r).bases.length = (List.range' 0 48) ++ (List.range' 48 48))
+    (h0 : (List.range' 0 48).all (cfg.okBase r) = true)
+    (h1 : (List.range' 48 48).all (cfg.okBase r) = true)
+    : (List.range (cfg.reg r).bases.length).all (cfg.okBase r) = true := by
   rw [h]
-  simp only [List.all_append, Bool.and_eq_true]
-  repeat' first | apply And.intro | decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem part19 : (List.range' 19 1).all rowOK = true := by
-  change (rowOK 19 && true) = true
-  rw [Bool.and_true, rowOK, Bool.and_eq_true, GalCert.Cfg.regOk, Bool.and_eq_true]
-  refine ⟨⟨by decide +kernel, ?_⟩, by decide +kernel⟩
-  have h : List.range (cfg.reg 19).bases.length =
-      (List.range' 0 48) ++ (List.range' 48 48) := by decide +kernel
-  rw [h]
-  simp only [List.all_append, Bool.and_eq_true]
-  repeat' first | apply And.intro | decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem part27 : (List.range' 27 1).all rowOK = true := by
-  change (rowOK 27 && true) = true
-  rw [Bool.and_true, rowOK, Bool.and_eq_true, GalCert.Cfg.regOk, Bool.and_eq_true]
-  refine ⟨⟨by decide +kernel, ?_⟩, by decide +kernel⟩
-  have h : List.range (cfg.reg 27).bases.length =
-      (List.range' 0 48) ++ (List.range' 48 48) := by decide +kernel
-  rw [h]
-  simp only [List.all_append, Bool.and_eq_true]
-  repeat' first | apply And.intro | decide +kernel
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem part31 : (List.range' 31 1).all rowOK = true := by
-  change (rowOK 31 && true) = true
-  rw [Bool.and_true, rowOK, Bool.and_eq_true, GalCert.Cfg.regOk, Bool.and_eq_true]
-  refine ⟨⟨by decide +kernel, ?_⟩, by decide +kernel⟩
-  have h : List.range (cfg.reg 31).bases.length =
-      (List.range' 0 48) ++ (List.range' 48 48) := by decide +kernel
-  rw [h]
-  simp only [List.all_append, Bool.and_eq_true]
-  repeat' first | apply And.intro | decide +kernel
+  simp only [List.all_append, h0, h1, Bool.and_true]
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
 theorem hc : cfg.check = true := by
-  have hs : List.range cfg.regs.length =
-      (List.range' 0 7) ++ (List.range' 7 7) ++ (List.range' 14 1) ++ (List.range' 15 1) ++ (List.range' 16 3) ++ (List.range' 19 1) ++ (List.range' 20 3) ++ (List.range' 23 3) ++ (List.range' 26 1) ++ (List.range' 27 1) ++ (List.range' 28 3) ++ (List.range' 31 1) ++ (List.range' 32 1) := by decide +kernel
-  have h : (List.range cfg.regs.length).all rowOK = true := by
-    rw [hs]
-    simp only [List.all_append, part15, part19, part27, part31, Bool.and_eq_true]
-    repeat' first | apply And.intro | decide +kernel
-  have both (r : ℕ) (hr : r < cfg.regs.length) : cfg.regOk r = true ∧ cfg.certRow r = true :=
-    by simpa only [rowOK, Bool.and_eq_true] using List.all_eq_true.1 h r (List.mem_range.mpr hr)
-  exact GalCert.Cfg.check_of_parts cfg hh (fun r hr => (both r hr).1) (fun r hr => (both r hr).2)
+  have both : ∀ r < 33, cfg.regOk r = true ∧ cfg.certRow r = true := by
+    intro r hr
+    interval_cases r <;> rw [GalCert.Cfg.regOk, Bool.and_eq_true] <;>
+      refine ⟨⟨by decide +kernel, ?_⟩, by decide +kernel⟩
+    all_goals first | (refine chunks _ ?_  ?_  ?_ <;> decide +kernel) | decide +kernel
+  exact GalCert.Cfg.check_of_parts cfg (by decide +kernel)
+    (fun r hr => (both r hr).1) (fun r hr => (both r hr).2)
 
 set_option maxHeartbeats 0 in
 theorem hV : cfg.vbound 51 = true := by decide +kernel
