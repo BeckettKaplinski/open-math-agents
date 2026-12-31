@@ -3,11 +3,10 @@ import Link from "@/components/Link";
 import AutoRefresh from "@/components/AutoRefresh";
 import LiveTabs from "@/components/LiveTabs";
 import { HourChart, SplitBar } from "@/components/QueueCharts";
-import { sourceProblems } from "@/lib/catalog";
-import { opsView, type Hour } from "@/lib/opsstatus";
-import { AGE_LABELS, assess, SAMPLE_STALE_MS, spell, type Level } from "@/lib/opsstatus-core";
-import { statementReviews } from "@/lib/outcome";
-import { N, num as count, own, ta, texts, tr, tx } from "@/lib/i18n";
+import COUNTS from "@/data/gen/page_counts.json"; // (not lib/catalog.ts: this page is made again for the first visitor of each minute)
+import { landableOn, opsView, type Hour } from "@/lib/opsstatus";
+import { AGE_LABELS, assess, landableNow, SAMPLE_STALE_MS, spell, type Level } from "@/lib/opsstatus-core";
+import { fit, N, num as count, own, ta, texts, tr, tx } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic"; // (stored for a minute by worker/entry.ts, never served older)
 export const metadata = { title: "Queue", description: "Where submissions to Left to Solve are right now: waiting, being checked, waiting to land and landed, with hourly history." };
@@ -44,7 +43,7 @@ const PILL: Record<Level, string> = { ok: N("Moving"), slow: N("Slow"), down: N(
 const Lane = ({ title, level, text, children }: { title: string; level?: Level; text?: string; children: ReactNode }) => (
   <section className="q-lane">
     <div className="q-head"><h2 {...tx(title)} />{level && <span className={`q-pill ${level}`} {...tx(PILL[level])} />}</div>
-    {text && <p className="q-text" {...own()}>{text}</p>}
+    {text && <p className="q-text" {...fit(text, SAID)} />}
     {children}
   </section>
 );
@@ -65,7 +64,9 @@ export default async function Queue() {
   const merger = of("merger"), site = of("site");
   const checks = ["ok", "slow"].includes(of("checks")?.level ?? "") ? s?.checks : null;
   const merged = day(hours, (h) => h.pr), landed = day(hours, (h) => h.site);
-  const reviews = statementReviews(), added = sourceProblems("Community proposals").length;
+  // Files that can still land (lib/landable.ts; LANDABLE_COUNT): null, and nothing shown, unless the count is known and recent.
+  const land = landableOn() ? landableNow(s, now) : null;
+  const reviews = COUNTS.reviews, added = COUNTS.community;
   return (
     <main className="wrap prose queue" style={{ maxWidth: 960 }}>
       <h1 {...tx("Queue")} />
@@ -87,6 +88,12 @@ export default async function Queue() {
                 note={s.merger?.failed ? tx(s.merger.failed === 1 ? "{n} failed check also waits for a verdict" : "{n} failed checks also wait for a verdict", { n: s.merger.failed }) : undefined} />
               <Step tone="done" n={merged.n} name={N("Merged")} note={merged.note} />
             </ol>
+            {land && (
+              <p className="q-text">
+                <span {...tr(land.proofs === 1 ? "<b>{n}</b> proof file in an open pull request can still land: main has no file at its path yet." : "<b>{n}</b> proof files in open pull requests can still land: main has no file at their path yet.", {}, { n: land.proofs })} />{" "}
+                <span {...tx("Counted at {time} UTC, before any check, so it is an upper bound.", { time: new Date(land.through).toISOString().slice(11, 16) })} />
+              </p>
+            )}
             {s.merger?.ages && (
               <SplitBar title={N("How long they have waited to merge")} parts={AGE_LABELS.map((label, i) => ({ label, n: s.merger!.ages![i], tone: (["done", "wait", "late", "stop"] as const)[i] }))} />
             )}

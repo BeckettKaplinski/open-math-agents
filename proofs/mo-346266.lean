@@ -1,82 +1,72 @@
 import OMAStatements.S_mo_346266
-import Mathlib.Tactic
 
 open OMA.S_mo_346266
 
-def W45q : QuiverData 1 := fun _ _ => 0
+namespace OMA_Helpers
 
-def W45P : Rep ℚ W45q where
-  dim := fun _ => 1
-  arrow := fun a => Fin.elim0 a
+abbrev q : QuiverData 1 := fun _ _ => 0
 
-def W45Z : Rep ℚ W45q where
-  dim := fun _ => 0
-  arrow := fun a => Fin.elim0 a
+def rep (d : ℕ) : Rep ℚ q where
+  dim := fun _ => d
+  arrow := by
+    intro i j a
+    exact Fin.elim0 a
 
-lemma W45_arrow_eq {X Y : Rep ℚ W45q} (e e' : ArrowMaps X Y) : e = e' := by
-  funext i j a
-  exact Fin.elim0 a
+lemma acyclic : Acyclic q := by
+  intro i hi
+  cases hi with
+  | single h => exact (lt_irrefl 0) h
+  | tail _ h => exact (lt_irrefl 0) h
 
-lemma W45_hom_Z_eq {W : Rep ℚ W45q} (f g : Hom W W45Z) : f = g := by
-  cases f with
-  | mk fv fc =>
-    cases g with
-    | mk gv gc =>
-      have : fv = gv := by
-        funext i
-        apply LinearMap.ext
-        intro x
-        funext k
-        exact Fin.elim0 k
-      subst this
+lemma pre : Preprojective (rep 1) := by
+  refine ⟨1, rep 0, ?_, ?_⟩
+  · rw [Iterates]
+    refine ⟨rep 1, by rw [Iterates], ?_⟩
+    refine ⟨⟨0, fun _ => rfl⟩, ?_⟩
+    intro Z tf
+    refine ⟨⟨fun _ => 0, by intro i j a; exact Fin.elim0 a⟩, ?_, ?_⟩
+    · intro e
+      have he : e = 0 := by
+        funext i j a
+        exact Fin.elim0 a
+      rw [he, map_zero]
       rfl
+    · rintro ⟨v, c⟩ _
+      congr 1
+      funext i
+      apply LinearMap.ext
+      intro x
+      funext k
+      exact Fin.elim0 k
+  · intro i
+    change Subsingleton (Fin 0 → ℚ)
+    infer_instance
 
-lemma W45_tau : Tau W45P W45Z := by
-  refine ⟨⟨0, fun _ => rfl⟩, fun W t => ?_⟩
-  refine ⟨⟨fun _ => 0, fun a => Fin.elim0 a⟩, ?_, ?_⟩
-  · intro e
-    have h1 : e = boundary W45P W 0 := W45_arrow_eq _ _
-    rw [h1, t.2]
-    rfl
-  · intro g _
-    exact W45_hom_Z_eq _ _
+lemma inv_zero {X Y : Rep ℚ q} (h : InvTau X Y) (v : Y.space 0) : v = 0 := by
+  obtain ⟨ℓ, H⟩ := h
+  let idY : Hom Y Y := ⟨fun _ => LinearMap.id, by intro i j a; exact Fin.elim0 a⟩
+  let zeroY : Hom Y Y := ⟨fun _ => 0, by intro i j a; exact Fin.elim0 a⟩
+  have eq : idY = zeroY := by
+    apply (H Y ℓ).unique
+    all_goals
+      intro e
+      apply congrArg ℓ.val
+      funext i j a
+      exact Fin.elim0 a
+  exact congrArg (fun f : Hom Y Y => f.vertex 0 v) eq
+
+end OMA_Helpers
+
+open OMA_Helpers
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_346266.main) := by
   intro h
-  have hac : Acyclic W45q := by
-    have key : ∀ a b, Relation.TransGen (fun i j => 0 < W45q i j) a b → False := by
-      intro a b hab
-      induction hab with
-      | single h => exact lt_irrefl 0 h
-      | tail _ h _ => exact lt_irrefl 0 h
-    intro i hi
-    exact key i i hi
-  have hpre : Preprojective W45P :=
-    ⟨1, W45Z, ⟨W45P, rfl, W45_tau⟩, fun i => by
-      show Subsingleton (Fin 0 → ℚ)
-      infer_instance⟩
-  obtain ⟨s, P', Y, hs, _, hit, f, hf⟩ := h ℚ 1 W45q hac W45P hpre 1
+  obtain ⟨s, P', Y, hs, _, hit, f, hinj⟩ := h ℚ 1 q acyclic (rep 1) pre 1
   cases s with
   | zero => omega
-  | succ s =>
-    obtain ⟨Z, _, ℓ, hℓ⟩ := hit
-    obtain ⟨g, _, hg⟩ := hℓ Y ⟨0, fun _ => rfl⟩
-    have hz : ∀ (g' : Hom Y Y), g' = g := by
-      intro g'
-      apply hg
-      intro e
-      have h1 : (fun i j a => (e i j a).comp (g'.vertex i)) = boundary Y Z 0 :=
-        W45_arrow_eq _ _
-      rw [h1, ℓ.2]
-      rfl
-    have hid : (⟨fun _ => LinearMap.id, fun a => Fin.elim0 a⟩ : Hom Y Y) =
-        ⟨fun _ => 0, fun a => Fin.elim0 a⟩ := by
-      rw [hz ⟨fun _ => LinearMap.id, fun a => Fin.elim0 a⟩,
-        hz ⟨fun _ => 0, fun a => Fin.elim0 a⟩]
-    have hall : ∀ x : Y.space 0, x = 0 := by
-      intro x
-      have := congrArg (fun H : Hom Y Y => H.vertex 0 x) hid
-      simpa using this
-    have h2 := hf 0 (a₁ := fun _ => 1) (a₂ := 0) (by rw [hall (f.vertex 0 _), hall (f.vertex 0 _)])
-    have h3 := congrFun h2 (⟨0, by simp [W45P]⟩ : Fin (W45P.dim 0))
-    simp at h3
+  | succ t =>
+    rw [Iterates] at hit
+    obtain ⟨Z, _, hz⟩ := hit
+    have eq := hinj 0 ((inv_zero hz (f.vertex 0 (fun _ => 1))).trans
+      (inv_zero hz (f.vertex 0 0)).symm)
+    exact one_ne_zero (congrFun eq (0 : Fin 1))

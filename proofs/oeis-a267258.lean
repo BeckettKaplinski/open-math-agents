@@ -20,12 +20,10 @@ lemma bit_iff (l c r : Bool) : Nat.testBit 111 (4 * l.toNat + 2 * c.toNat + r.to
 lemma state_iff (t : ℕ) : ∀ x : ℤ, state 111 (t + 5) x = true ↔
     t % 2 = 0 ∧ ¬(t + 1 ≤ x ∧ x ≤ t + 3 ∨ x = t + 5) ∨
     t % 2 = 1 ∧ (x = t - 1 ∨ t + 1 ≤ x ∧ x ≤ t + 5) := by
-  have r1 : ∀ x : ℤ, state 111 1 x = true ↔ x ≠ 1 := fun x => by
-    simp only [state, step, bit_iff, decide_eq_true_eq]; omega
-  have r2 : ∀ x : ℤ, state 111 2 x = true ↔ 0 ≤ x ∧ x ≤ 2 := fun x => by
-    rw [state, step, bit_iff]; simp only [r1]; omega
   have r3 : ∀ x : ℤ, state 111 3 x = true ↔ x ≠ 1 ∧ x ≠ 3 := fun x => by
-    rw [state, step, bit_iff]; simp only [r2]; omega
+    rw [state, step, bit_iff]
+    simp only [state, step, bit_iff, decide_eq_true_eq]
+    omega
   have r4 : ∀ x : ℤ, state 111 4 x = true ↔ 0 ≤ x ∧ x ≤ 4 := fun x => by
     rw [state, step, bit_iff]; simp only [r3]; omega
   induction t with

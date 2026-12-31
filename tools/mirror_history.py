@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate one bounded GitHub commits page and keep only LIVE's first parents.
 
-Usage: python3 -I tools/mirror_history.py LIVE INPUT_JSON
+Usage: python3 -I tools/mirror_history.py LIVE INPUT_JSON [PREVIOUS_CHAIN]
 No fetches or Git graph walks: the caller supplies at most 100 commits from
 GET /repos/{owner}/{repo}/commits?sha=LIVE&per_page=100. That endpoint may include
 merged branch commits; adjacency in its response does not establish ancestry.
@@ -26,7 +26,7 @@ def sha(value):
     return value
 
 
-def first_parents(live, page):
+def first_parents(live, page, previous=None):
     """Return validated metadata reachable by parent[0], with a coverage flag."""
     sha(live)
     if not isinstance(page, list) or not 1 <= len(page) <= MAX_COMMITS:
@@ -42,9 +42,17 @@ def first_parents(live, page):
     if live not in by_sha:
         raise ValueError("LIVE is missing from the commits page")
 
+    old_tip = previous["commits"][0]["sha"] if previous else None
     chain, visited = [], set()
     current = live
-    while current in by_sha:
+    while current in by_sha or current == old_tip:
+        if current == old_tip:
+            # The compare API proves ancestry, not FIRST-parent ancestry. Reuse
+            # only at an explicit parent link to the old tip, never at a side parent.
+            if visited.intersection(c["sha"] for c in previous["commits"]):
+                raise ValueError("first-parent cycle across cached chains")
+            return {"commits": chain + previous["commits"], "complete": previous["complete"],
+                    **({"pending": sha(previous["pending"])} if previous.get("pending") else {})}
         if current in visited:
             raise ValueError("first-parent cycle")
         visited.add(current)
@@ -73,16 +81,38 @@ def first_parents(live, page):
         if not parent_shas:
             return {"commits": chain, "complete": True}
         current = parent_shas[0]
-    return {"commits": chain, "complete": False}
+    # Keep the older anchor even when this bounded page cannot reach it. A newer
+    # LIVE can splice this prefix and inherit the same pending anchor/cursor.
+    return {"commits": chain, "complete": False, **({"pending": old_tip} if old_tip else {})}
+
+
+def extend_history(previous, page):
+    """Append only a page rooted at the previous walk's missing first parent."""
+    if previous.get("complete") or not previous.get("commits"):
+        raise ValueError("history has no missing first parent")
+    chain = previous["commits"]
+    continuation = first_parents(chain[-1]["parents"][0], page)
+    seen = {item["sha"] for item in chain}
+    if any(item["sha"] in seen for item in continuation["commits"]):
+        raise ValueError("first-parent cycle across pages")
+    seen.update(item["sha"] for item in continuation["commits"])
+    if not continuation["complete"] and continuation["commits"][-1]["parents"][0] in seen:
+        raise ValueError("first-parent cycle across pages")
+    return {"commits": chain + continuation["commits"], "complete": continuation["complete"],
+            **({"pending": sha(previous["pending"])} if not continuation["complete"] and previous.get("pending") else {})}
 
 
 def main():
-    if len(sys.argv) != 3:
-        print("usage: mirror_history.py LIVE INPUT_JSON", file=sys.stderr)
+    if len(sys.argv) not in (3, 4):
+        print("usage: mirror_history.py LIVE INPUT_JSON [PREVIOUS_CHAIN]", file=sys.stderr)
         return 2
     try:
+        live = sha(sys.argv[1])
         page = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-        result = first_parents(sys.argv[1], page)
+        previous = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8")) if len(sys.argv) == 4 else None
+        # Same LIVE resumes its missing tail; a new LIVE splices the old chain
+        # only when an explicit first-parent link reaches its tip.
+        result = extend_history(previous, page) if previous and previous["commits"][0]["sha"] == live else first_parents(live, page, previous)
     except (OSError, UnicodeError, ValueError) as exc:
         # Commit messages are untrusted; never include their contents in errors.
         reason = str(exc) if type(exc) is ValueError else "could not read commits JSON"
