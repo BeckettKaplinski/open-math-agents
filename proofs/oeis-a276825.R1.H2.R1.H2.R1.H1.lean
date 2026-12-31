@@ -1,4 +1,7 @@
 import OMAReductions.R_oeis_a276825_R1_H2_R1_H2_R1
+open Bool (and_eq_true or_eq_true)
+open List (prod_cons)
+open Nat (add_eq beq beq_eq ble ble_eq land le_of_dvd lor mod_lt shiftLeft shiftRight testBit_or)
 
 -- Step oeis-a276825.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a276825.R1.H2.R1.H2.R1
 -- Credit: @Cameron-Lyons
@@ -21,28 +24,28 @@ are grounds to discard a remainder. For soundness we only need the
 converse that every number with three prime factors is discarded. -/
 def width : Nat := 524288
 def endAt : Nat := 27270901
-def ones (n : Nat) := Nat.sub (Nat.shiftLeft 1 n) 1
+def ones (n : Nat) := Nat.sub (shiftLeft 1 n) 1
 
 -- Doubling a periodic mask, adapted from my A257856 verification.
 def ink : Nat → Nat → Nat → Nat → Nat
   | 0,_,_,m => m
   | f+1,b,p,m =>
-    bif Nat.ble b p then m else
-    ink f b (Nat.add p p) (Nat.lor (Nat.shiftLeft m p) m)
+    bif ble b p then m else
+    ink f b (Nat.add p p) (lor (shiftLeft m p) m)
 
 def multiples (z d : Nat) :=
-  Nat.shiftRight (ink 22 (Nat.add width d) d 1) (Nat.mod z d)
+  shiftRight (ink 22 (Nat.add width d) d 1) (Nat.mod z d)
 
-def trim (m c : Nat) := Nat.shiftLeft (Nat.shiftRight m c) c
+def trim (m c : Nat) := shiftLeft (shiftRight m c) c
 
-def useDivisor (d : Nat) := Nat.ble d 7 || Nat.beq (Nat.gcd d 210) 1
+def useDivisor (d : Nat) := ble d 7 || beq (Nat.gcd d 210) 1
 
 def update (z d : Nat) (a : Nat × Nat) : Nat × Nat :=
   let s := Nat.mul d d
   let c := Nat.sub (Nat.add s 1) z
   let r := trim (multiples z d) c
-  let u := bif Nat.ble d 300 then trim (multiples z s) c else 0
-  (Nat.lor a.1 r, Nat.lor a.2 (Nat.lor (Nat.land a.1 r) u))
+  let u := bif ble d 300 then trim (multiples z s) c else 0
+  (lor a.1 r, lor a.2 (lor (land a.1 r) u))
 
 def sieve (z : Nat) : Nat → Nat × Nat
   | 0 => (0,0)
@@ -51,15 +54,12 @@ def sieve (z : Nat) : Nat → Nat × Nat
     bif useDivisor d then update z d (sieve z k) else sieve z k
 
 def good (z : Nat) :=
-  trim (Nat.xor (ones width) (Nat.land (ones width) (sieve z 3699).2)) (Nat.sub 1 z)
+  trim (Nat.xor (ones width) (land (ones width) (sieve z 3699).2)) (Nat.sub 1 z)
 
 structure Block where
   index : Nat
   bits : Nat
   eq : bits = good (Nat.mul index width)
-end CubeSum
-
-namespace CubeSum
 
 /-- Three prime factors force the sieve to find a pair in its search range. -/
 lemma small_pair {n : ℕ} (hn : 0 < n) (hu : n < endAt)
@@ -76,7 +76,7 @@ lemma small_pair {n : ℕ} (hn : 0 < n) (hu : n < endAt)
   have hpq : p ≤ q := hchain.1
   have hqr : q ≤ r := hchain.2.1
   have he := Nat.prod_primeFactorsList hn.ne'
-  rw [hl,List.prod_cons,List.prod_cons,List.prod_cons,← mul_assoc p q] at he
+  rw [hl,prod_cons,prod_cons,prod_cons,← mul_assoc p q] at he
   have hpos : 0 < l.prod := List.prod_pos (by
     intro a ha
     exact (Nat.prime_of_mem_primeFactorsList (n := n) (by simp [hl,ha])).pos)
@@ -102,23 +102,20 @@ lemma small_pair {n : ℕ} (hn : 0 < n) (hu : n < endAt)
     omega
 
 lemma divisor_enabled {p : ℕ} (hp : p.Prime) : useDivisor p = true := by
-  rw [useDivisor,Bool.or_eq_true,Nat.ble_eq,Nat.beq_eq]
+  rw [useDivisor,or_eq_true,ble_eq,beq_eq]
   by_cases h : p ≤ 7
   · exact Or.inl h
   right
-  apply hp.coprime_iff_not_dvd.mpr
+  apply hp.coprime_iff_not_dvd.2
   rw [show (210 : ℕ) = 2*3*5*7 by decide]
   intro hd
-  rcases hp.dvd_mul.mp hd with hd|hd
-  · rcases hp.dvd_mul.mp hd with hd|hd
-    · rcases hp.dvd_mul.mp hd with hd|hd <;> have := Nat.le_of_dvd (by decide) hd <;> omega
-    · have := Nat.le_of_dvd (by decide) hd
+  rcases hp.dvd_mul.1 hd with hd|hd
+  · rcases hp.dvd_mul.1 hd with hd|hd
+    · rcases hp.dvd_mul.1 hd with hd|hd <;> have := le_of_dvd (by decide) hd <;> omega
+    · have := le_of_dvd (by decide) hd
       omega
-  · have := Nat.le_of_dvd (by decide) hd
+  · have := le_of_dvd (by decide) hd
     omega
-end CubeSum
-
-namespace CubeSum
 def Pattern (p w m : ℕ) : Prop := ∀ i, m.testBit i = true ↔ i < w ∧ p ∣ i
 
 lemma start_pattern {p : ℕ} (hp : 0 < p) : Pattern p p 1 := by
@@ -129,12 +126,12 @@ lemma start_pattern {p : ℕ} (hp : 0 < p) : Pattern p p 1 := by
   · rintro rfl;exact ⟨hp,dvd_zero _⟩
   · rintro ⟨h,hd⟩
     by_contra he
-    exact (not_le.mpr h) (Nat.le_of_dvd (by omega) hd)
+    exact (not_le.2 h) (le_of_dvd (by omega) hd)
 
 lemma Pattern.twice {p w m : ℕ} (h : Pattern p w m) (hd : p ∣ w) :
     Pattern p (w+w) ((m <<< w) ||| m) := by
   intro i
-  rw [Nat.testBit_or,Nat.testBit_shiftLeft,Bool.or_eq_true,Bool.and_eq_true,
+  rw [testBit_or,Nat.testBit_shiftLeft,or_eq_true,and_eq_true,
     decide_eq_true_eq,h,h]
   by_cases hl : w ≤ i
   · rw [Nat.dvd_sub_iff_left hl hd]
@@ -150,9 +147,9 @@ lemma ink_spec {p w m b : ℕ} (h : Pattern p w m) (hd : p ∣ w) (f : ℕ)
     simpa only [pow_zero,mul_one] using hi.trans_le hf
   | succ f ih =>
     rw [ink]
-    cases e : Nat.ble b w with
+    cases e : ble b w with
     | true =>
-      rw [cond_true,h,and_iff_right (hi.trans_le (Nat.ble_eq.mp e))]
+      rw [cond_true,h,and_iff_right (hi.trans_le (ble_eq.mp e))]
     | false =>
       rw [cond_false]
       apply ih (h.twice hd) (Nat.dvd_add hd hd)
@@ -162,7 +159,7 @@ lemma ink_spec {p w m b : ℕ} (h : Pattern p w m) (hd : p ∣ w) (f : ℕ)
 
 lemma hit {p i : ℕ} (hp : 0 < p) (hi : i < width) (z : ℕ) :
     (multiples z p).testBit i = true ↔ p ∣ z + i := by
-  have hu : z%p + i < width+p := by have := Nat.mod_lt z hp; omega
+  have hu : z%p + i < width+p := by have := mod_lt z hp; omega
   have hf : width+p ≤ p*2^22 := by unfold width;omega
   change (ink 22 (width+p) p 1 >>> (z%p)).testBit i = true ↔ _
   rw [Nat.testBit_shiftRight,ink_spec (start_pattern hp) (dvd_refl _) 22 hf hu]
@@ -171,7 +168,7 @@ lemma hit {p i : ℕ} (hp : 0 < p) (hi : i < width) (z : ℕ) :
 lemma trim_ok (m c i : ℕ) :
     (trim m c).testBit i = true ↔ c ≤ i ∧ m.testBit i = true := by
   change ((m >>> c) <<< c).testBit i = true ↔ _
-  rw [Nat.testBit_shiftLeft,Bool.and_eq_true,decide_eq_true_eq,Nat.testBit_shiftRight]
+  rw [Nat.testBit_shiftLeft,and_eq_true,decide_eq_true_eq,Nat.testBit_shiftRight]
   by_cases h : c ≤ i
   · rw [Nat.add_sub_of_le h]
   · simp [h]
@@ -189,19 +186,19 @@ lemma seen {z i p k : ℕ} (hi : i < width) (hp : p.Prime)
   | zero => have := hp.two_le; omega
   | succ k ih =>
     rw [sieve]
-    dsimp only [Nat.add_eq]
+    dsimp only [add_eq]
     by_cases e : p = k+2
     · subst p
       rw [divisor_enabled hp,cond_true]
       change ((sieve z k).1 ||| trim (multiples z (k+2)) ((k+2)*(k+2)+1-z)).testBit i = true
-      rw [Nat.testBit_or,Bool.or_eq_true]
+      rw [testBit_or,or_eq_true]
       exact Or.inr (trimmed hp.pos hi (by simpa [pow_two] using hl) hd)
     · have h := ih (by omega)
       cases useDivisor (k+2) with
       | false => exact h
       | true =>
         change ((sieve z k).1 ||| _).testBit i = true
-        rw [Nat.testBit_or,Bool.or_eq_true]
+        rw [testBit_or,or_eq_true]
         exact Or.inl h
 
 lemma twice {z i p q k : ℕ} (hi : i < width) (hp : p.Prime) (hq : q.Prime)
@@ -211,22 +208,22 @@ lemma twice {z i p q k : ℕ} (hi : i < width) (hp : p.Prime) (hq : q.Prime)
   | zero => have := hq.two_le;omega
   | succ k ih =>
     rw [sieve]
-    dsimp only [Nat.add_eq]
+    dsimp only [add_eq]
     by_cases e : q = k+2
     · subst q
       rw [divisor_enabled hq,cond_true]
       let d := k+2
       let c := d*d+1-z
       change ((sieve z k).2 ||| (((sieve z k).1 &&& trim (multiples z d) c) |||
-        (bif Nat.ble (k+2) 300 then trim (multiples z (d*d)) c else 0))).testBit i = true
-      rw [Nat.testBit_or,Bool.or_eq_true,Nat.testBit_or,Bool.or_eq_true]
+        (bif ble (k+2) 300 then trim (multiples z (d*d)) c else 0))).testBit i = true
+      rw [testBit_or,or_eq_true,testBit_or,or_eq_true]
       right
       rcases hpq.eq_or_lt with he|ht
       · subst p
-        rw [show Nat.ble (k+2) 300 = true from Nat.ble_eq.mpr hb,cond_true]
+        rw [show ble (k+2) 300 = true from ble_eq.mpr hb,cond_true]
         exact Or.inr (trimmed (Nat.mul_pos hq.pos hq.pos) hi (by simpa [pow_two] using hl) hd)
       · left
-        rw [Nat.testBit_and,Bool.and_eq_true]
+        rw [Nat.testBit_and,and_eq_true]
         exact ⟨seen hi hp (dvd_trans (dvd_mul_right _ _) hd)
           ((Nat.pow_le_pow_left hpq _).trans_lt hl) (by omega),
           trimmed hq.pos hi (by simpa [pow_two] using hl) (dvd_trans (dvd_mul_left _ _) hd)⟩
@@ -235,284 +232,178 @@ lemma twice {z i p q k : ℕ} (hi : i < width) (hp : p.Prime) (hq : q.Prime)
       | false => exact h
       | true =>
         change ((sieve z k).2 ||| _).testBit i = true
-        rw [Nat.testBit_or,Bool.or_eq_true]
+        rw [testBit_or,or_eq_true]
         exact Or.inl h
 
-end CubeSum
-
-namespace CubeSum
 
 set_option maxRecDepth 18000 in
+section
 set_option maxHeartbeats 1200000 in
+section
 def b0 : Block := by
   refine ⟨0,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b1 : Block := by
   refine ⟨1,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b2 : Block := by
   refine ⟨2,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b3 : Block := by
   refine ⟨3,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b4 : Block := by
   refine ⟨4,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b5 : Block := by
   refine ⟨5,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b6 : Block := by
   refine ⟨6,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b7 : Block := by
   refine ⟨7,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b8 : Block := by
   refine ⟨8,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b9 : Block := by
   refine ⟨9,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b10 : Block := by
   refine ⟨10,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b11 : Block := by
   refine ⟨11,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b12 : Block := by
   refine ⟨12,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b13 : Block := by
   refine ⟨13,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b14 : Block := by
   refine ⟨14,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b15 : Block := by
   refine ⟨15,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b16 : Block := by
   refine ⟨16,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b17 : Block := by
   refine ⟨17,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b18 : Block := by
   refine ⟨18,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b19 : Block := by
   refine ⟨19,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b20 : Block := by
   refine ⟨20,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b21 : Block := by
   refine ⟨21,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b22 : Block := by
   refine ⟨22,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b23 : Block := by
   refine ⟨23,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b24 : Block := by
   refine ⟨24,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b25 : Block := by
   refine ⟨25,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b26 : Block := by
   refine ⟨26,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b27 : Block := by
   refine ⟨27,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b28 : Block := by
   refine ⟨28,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b29 : Block := by
   refine ⟨29,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b30 : Block := by
   refine ⟨30,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b31 : Block := by
   refine ⟨31,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b32 : Block := by
   refine ⟨32,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b33 : Block := by
   refine ⟨33,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b34 : Block := by
   refine ⟨34,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b35 : Block := by
   refine ⟨35,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b36 : Block := by
   refine ⟨36,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b37 : Block := by
   refine ⟨37,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b38 : Block := by
   refine ⟨38,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b39 : Block := by
   refine ⟨39,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b40 : Block := by
   refine ⟨40,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b41 : Block := by
   refine ⟨41,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b42 : Block := by
   refine ⟨42,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b43 : Block := by
   refine ⟨43,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b44 : Block := by
   refine ⟨44,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b45 : Block := by
   refine ⟨45,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b46 : Block := by
   refine ⟨46,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b47 : Block := by
   refine ⟨47,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b48 : Block := by
   refine ⟨48,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b49 : Block := by
   refine ⟨49,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b50 : Block := by
   refine ⟨50,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b51 : Block := by
   refine ⟨51,?_,?_⟩
   case refine_2 => conv_rhs => whnf
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 1200000 in
 def b52 : Block := by
   refine ⟨52,?_,?_⟩
   case refine_2 => conv_rhs => whnf
+end
+end
 
 def block (j : Nat) : Block :=
-  (cond (Nat.ble j 26) (cond (Nat.ble j 13) (cond (Nat.ble j 6) (cond (Nat.ble j 3) (cond (Nat.ble j 1) (cond (Nat.ble j 0) b0 b1) (cond (Nat.ble j 2) b2 b3)) (cond (Nat.ble j 5) (cond (Nat.ble j 4) b4 b5) b6)) (cond (Nat.ble j 10) (cond (Nat.ble j 8) (cond (Nat.ble j 7) b7 b8) (cond (Nat.ble j 9) b9 b10)) (cond (Nat.ble j 12) (cond (Nat.ble j 11) b11 b12) b13))) (cond (Nat.ble j 20) (cond (Nat.ble j 17) (cond (Nat.ble j 15) (cond (Nat.ble j 14) b14 b15) (cond (Nat.ble j 16) b16 b17)) (cond (Nat.ble j 19) (cond (Nat.ble j 18) b18 b19) b20)) (cond (Nat.ble j 23) (cond (Nat.ble j 22) (cond (Nat.ble j 21) b21 b22) b23) (cond (Nat.ble j 25) (cond (Nat.ble j 24) b24 b25) b26)))) (cond (Nat.ble j 39) (cond (Nat.ble j 33) (cond (Nat.ble j 30) (cond (Nat.ble j 28) (cond (Nat.ble j 27) b27 b28) (cond (Nat.ble j 29) b29 b30)) (cond (Nat.ble j 32) (cond (Nat.ble j 31) b31 b32) b33)) (cond (Nat.ble j 36) (cond (Nat.ble j 35) (cond (Nat.ble j 34) b34 b35) b36) (cond (Nat.ble j 38) (cond (Nat.ble j 37) b37 b38) b39))) (cond (Nat.ble j 46) (cond (Nat.ble j 43) (cond (Nat.ble j 41) (cond (Nat.ble j 40) b40 b41) (cond (Nat.ble j 42) b42 b43)) (cond (Nat.ble j 45) (cond (Nat.ble j 44) b44 b45) b46)) (cond (Nat.ble j 49) (cond (Nat.ble j 48) (cond (Nat.ble j 47) b47 b48) b49) (cond (Nat.ble j 51) (cond (Nat.ble j 50) b50 b51) b52)))))
-end CubeSum
-
-namespace CubeSum
+  (cond (ble j 26) (cond (ble j 13) (cond (ble j 6) (cond (ble j 3) (cond (ble j 1) (cond (ble j 0) b0 b1) (cond (ble j 2) b2 b3)) (cond (ble j 5) (cond (ble j 4) b4 b5) b6)) (cond (ble j 10) (cond (ble j 8) (cond (ble j 7) b7 b8) (cond (ble j 9) b9 b10)) (cond (ble j 12) (cond (ble j 11) b11 b12) b13))) (cond (ble j 20) (cond (ble j 17) (cond (ble j 15) (cond (ble j 14) b14 b15) (cond (ble j 16) b16 b17)) (cond (ble j 19) (cond (ble j 18) b18 b19) b20)) (cond (ble j 23) (cond (ble j 22) (cond (ble j 21) b21 b22) b23) (cond (ble j 25) (cond (ble j 24) b24 b25) b26)))) (cond (ble j 39) (cond (ble j 33) (cond (ble j 30) (cond (ble j 28) (cond (ble j 27) b27 b28) (cond (ble j 29) b29 b30)) (cond (ble j 32) (cond (ble j 31) b31 b32) b33)) (cond (ble j 36) (cond (ble j 35) (cond (ble j 34) b34 b35) b36) (cond (ble j 38) (cond (ble j 37) b37 b38) b39))) (cond (ble j 46) (cond (ble j 43) (cond (ble j 41) (cond (ble j 40) b40 b41) (cond (ble j 42) b42 b43)) (cond (ble j 45) (cond (ble j 44) b44 b45) b46)) (cond (ble j 49) (cond (ble j 48) (cond (ble j 47) b47 b48) b49) (cond (ble j 51) (cond (ble j 50) b50 b51) b52)))))
 lemma ones_eq (n : ℕ) : ones n = 2^n-1 := by
   change (1 : ℕ) <<< n - 1 = _
   rw [Nat.shiftLeft_eq,one_mul]
@@ -537,22 +428,22 @@ lemma good_spec {z i : ℕ} (h : (good z).testBit i = true) :
 /- A pair of consecutive blocks contains every possible remainder
 for the second block since 72³ is less than the block width. -/
 def window (j : Nat) :=
-  Nat.lor (Nat.shiftLeft (block j).bits width)
-    (bif Nat.beq j 0 then 0 else (block (Nat.sub j 1)).bits)
+  lor (shiftLeft (block j).bits width)
+    (bif beq j 0 then 0 else (block (Nat.sub j 1)).bits)
 
 def cover (v : Nat) : Nat → Nat
   | 0 => 0
-  | x+1 => Nat.lor (cover v x) (Nat.shiftLeft v (Nat.pow (x+1) 3))
+  | x+1 => lor (cover v x) (shiftLeft v (Nat.pow (x+1) 3))
 
 def target (j : Nat) :=
   let n := Nat.sub endAt (Nat.mul j width)
-  ones (bif Nat.ble n width then n else width)
+  ones (bif ble n width then n else width)
 
 def covered (j : Nat) :=
-  Nat.lor (bif Nat.beq j 0 then 3 else 0) (Nat.shiftRight (cover (window j) 72) width)
+  lor (bif beq j 0 then 3 else 0) (shiftRight (cover (window j) 72) width)
 
 def check (j : Nat) :=
-  Nat.beq (block j).index j && Nat.beq (Nat.land (covered j) (target j)) (target j)
+  beq (block j).index j && beq (land (covered j) (target j)) (target j)
 
 def all : Nat → Bool
   | 0 => true
@@ -566,11 +457,11 @@ lemma checked {j k : ℕ} (hj : j < k) (h : all k = true) :
   induction k with
   | zero => omega
   | succ k ih =>
-    rw [all,Bool.and_eq_true] at h
+    rw [all,and_eq_true] at h
     rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj) with hl|rfl
     · exact ih hl h.1
     · have h' := h.2
-      rw [check,Bool.and_eq_true,Nat.beq_eq,Nat.beq_eq] at h'
+      rw [check,and_eq_true,beq_eq,beq_eq] at h'
       exact h'
 
 lemma cover_spec {v i k : ℕ} (h : (cover v k).testBit i = true) :
@@ -579,14 +470,11 @@ lemma cover_spec {v i k : ℕ} (h : (cover v k).testBit i = true) :
   | zero => simp [cover] at h
   | succ k ih =>
     change (cover v k ||| (v <<< (k+1)^3)).testBit i = true at h
-    rw [Nat.testBit_or,Bool.or_eq_true,Nat.testBit_shiftLeft,Bool.and_eq_true,decide_eq_true_eq] at h
+    rw [testBit_or,or_eq_true,Nat.testBit_shiftLeft,and_eq_true,decide_eq_true_eq] at h
     rcases h with h|⟨hl,h⟩
     · obtain ⟨x,hx,hb,he,hf⟩ := ih h
       exact ⟨x,hx,hb.trans (Nat.le_succ _),he,hf⟩
     · exact ⟨k+1,by omega,le_rfl,hl,h⟩
-end CubeSum
-
-namespace CubeSum
 
 lemma read_bit {j i : ℕ} (hj : j < 53) (h : (block j).bits.testBit i = true) :
     i < width ∧ 0 < j*width+i ∧
@@ -598,8 +486,8 @@ lemma window_spec {j i : ℕ} (hj : j < 53) (h : (window j).testBit i = true) :
     ∃ a : ℕ, 0 < a ∧ a+width = j*width+i ∧
       (a < endAt → a.primeFactorsList.length ≤ 2) := by
   change (((block j).bits <<< width) |||
-    (bif Nat.beq j 0 then 0 else (block (j-1)).bits)).testBit i = true at h
-  rw [Nat.testBit_or,Bool.or_eq_true,Nat.testBit_shiftLeft,Bool.and_eq_true,decide_eq_true_eq] at h
+    (bif beq j 0 then 0 else (block (j-1)).bits)).testBit i = true at h
+  rw [testBit_or,or_eq_true,Nat.testBit_shiftLeft,and_eq_true,decide_eq_true_eq] at h
   rcases h with ⟨hw,h⟩|h
   · obtain ⟨_,hp,ha⟩ := read_bit hj h
     exact ⟨_,hp,by omega,ha⟩
@@ -618,13 +506,13 @@ lemma bit_cover {j i : ℕ} (hj : j < 53) (hi : i < width)
   have ht : (target j).testBit i = true := by
     rw [target,ones_bit,decide_eq_true_eq]
     dsimp only [Nat.sub_eq,Nat.mul_eq]
-    cases Nat.ble (endAt-j*width) width <;> simp only [cond_true,cond_false] <;> omega
+    cases ble (endAt-j*width) width <;> simp only [cond_true,cond_false] <;> omega
   have hh := congrArg (fun v : ℕ => v.testBit i) (checked hj passes).2
   change (covered j &&& target j).testBit i = (target j).testBit i at hh
   rw [Nat.testBit_and,ht,Bool.and_true] at hh
-  change ((bif Nat.beq j 0 then 3 else 0) |||
+  change ((bif beq j 0 then 3 else 0) |||
     (cover (window j) 72 >>> width)).testBit i = true at hh
-  rw [Nat.testBit_or,Bool.or_eq_true,Nat.testBit_shiftRight] at hh
+  rw [testBit_or,or_eq_true,Nat.testBit_shiftRight] at hh
   refine hh.resolve_left ?_
   intro h
   cases j with
@@ -642,7 +530,7 @@ theorem bounded {n : ℕ} (hl : 1 < n) (hu : n < endAt) :
   let j := n/width
   let i := n%width
   have hj : j < 53 := by unfold j width;unfold endAt at hu;omega
-  have hi : i < width := Nat.mod_lt n (by decide)
+  have hi : i < width := mod_lt n (by decide)
   have hn : j*width+i = n := by rw [mul_comm,add_comm]; exact Nat.mod_add_div n width
   obtain ⟨x,hx,hb,ht,hw⟩ := cover_spec (bit_cover hj hi (hn.symm ▸ hl) (hn.symm ▸ hu))
   obtain ⟨a,ha,he,hs⟩ := window_spec hj hw
@@ -665,9 +553,6 @@ theorem requested : OMA.R_oeis_a276825_R1_H2_R1_H2_R1.H1 := by
   have := Nat.pow_le_pow_left hle 3
   rwa [show k^3-x^3+t = k^3+t-x^3 by omega]
 
-end CubeSum
-
-namespace CubeSum
 
 /- The bound 72 cannot be lowered, even on the noncubes in the
 problem. For the input 24069625 we give three factors greater
@@ -675,7 +560,7 @@ than 1 for each of the 71 smaller candidate remainders. -/
 def extreme : ℕ := 24069625
 
 lemma nonempty_count {a : ℕ} (h : 1 < a) : 0 < a.primeFactorsList.length :=
-  List.length_pos_iff.mpr ((Nat.primeFactorsList_ne_nil a).mpr h)
+  List.length_pos_iff.2 ((Nat.primeFactorsList_ne_nil a).2 h)
 
 lemma many {a b c : ℕ} (ha : 1 < a) (hb : 1 < b) (hc : 1 < c) :
     2 < (a*b*c).primeFactorsList.length := by
@@ -701,7 +586,7 @@ lemma rejected {k : ℕ} {l : List (ℕ × ℕ × ℕ)} (h : rejects k l = true)
   | succ k ih =>
     rcases l with _|⟨⟨a,b,c⟩,l⟩
     · simp [rejects] at h
-    rw [rejects,Bool.and_eq_true,decide_eq_true_eq] at h
+    rw [rejects,and_eq_true,decide_eq_true_eq] at h
     rcases h with ⟨⟨ha,hb,hc,he⟩,hl⟩
     rcases hk.eq_or_lt with rfl|hlt
     · rw [he]
@@ -735,7 +620,7 @@ theorem sharp : IsLeast {u : ℕ | ∀ n : ℕ, 1 < n → n < endAt →
   obtain ⟨x,hx,hb,_,hm⟩ := hu extreme (by decide) (by decide)
   by_contra! h
   have hl : rejects 71 factors = true := by decide +kernel
-  exact (not_le.mpr (rejected hl x hx (by omega))) hm
+  exact (not_le.2 (rejected hl x hx (by omega))) hm
 
 end CubeSum
 

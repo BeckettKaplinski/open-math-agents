@@ -1,5 +1,8 @@
 import OMAReductions.R_oeis_a399970_R1_H4_R1_H4_R1_H4_R1_H4_R1_H4_R1_H4_R1_H4_R1_H3_R1
 import Mathlib
+open Bool (and_eq_true)
+open List (all_append)
+open Int (toNat_of_nonneg)
 namespace QuadTree
 
 def seq (x c u v : ℤ) : ℕ → ℤ × ℤ
@@ -38,70 +41,53 @@ def test (m fuel : ℕ) : Bool :=
   (List.range (m-1)).all fun i =>
     batch m (m+i+1) 1 fuel && batch m (m+i+1) (-1) fuel
 
+theorem ckd1 (ν0 ν1 ν2 ν3 ν6 ν7 ν8 ν11 : _) (h : ([ν0,ν1] : List ℕ).all (fun i =>
+    batch ν2 (ν3+i+1) 1 ν6 && batch ν7 (ν8+i+1) (-1) ν11) = true := by decide +kernel) :
+    ([ν0,ν1] : List ℕ).all (fun i =>
+    batch ν2 (ν3+i+1) 1 ν6 && batch ν7 (ν8+i+1) (-1) ν11) = true := h
+
 set_option maxRecDepth 8192 in
+section
 set_option maxHeartbeats 6000000 in
-private theorem part13x2 : ([0,1] : List ℕ).all (fun i =>
-    batch 13 (13+i+1) 1 410 && batch 13 (13+i+1) (-1) 410) = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
+section
+private def part13x2 := ckd1 0 1 13 13 410 13 13 410
 private theorem part13x12 : ([2,3,4,5,6,7,8,9,10,11] : List ℕ).all (fun i =>
     batch 13 (13+i+1) 1 410 && batch 13 (13+i+1) (-1) 410) = true := by decide +kernel
 theorem row13 : test 13 410=true := by
   unfold test
   rw [show List.range (13-1)=([0,1] : List ℕ) ++ ([2,3,4,5,6,7,8,9,10,11] : List ℕ) by decide]
-  simp only [List.all_append,part13x2,part13x12, Bool.and_self]
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-private theorem part14x2 : ([0,1] : List ℕ).all (fun i =>
-    batch 14 (14+i+1) 1 490 && batch 14 (14+i+1) (-1) 490) = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
+  simp only [all_append,part13x2,part13x12, Bool.and_self]
+private def part14x2 := ckd1 0 1 14 14 490 14 14 490
 private theorem part14x13 : ([2,3,4,5,6,7,8,9,10,11,12] : List ℕ).all (fun i =>
     batch 14 (14+i+1) 1 490 && batch 14 (14+i+1) (-1) 490) = true := by decide +kernel
 theorem row14 : test 14 490=true := by
   unfold test
   rw [show List.range (14-1)=([0,1] : List ℕ) ++ ([2,3,4,5,6,7,8,9,10,11,12] : List ℕ) by decide]
-  simp only [List.all_append,part14x2,part14x13, Bool.and_self]
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
+  simp only [all_append,part14x2,part14x13, Bool.and_self]
 private theorem part15x1 : ([0] : List ℕ).all (fun i =>
     batch 15 (15+i+1) 1 550 && batch 15 (15+i+1) (-1) 550) = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-private theorem part15x3 : ([1,2] : List ℕ).all (fun i =>
-    batch 15 (15+i+1) 1 550 && batch 15 (15+i+1) (-1) 550) = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
+private def part15x3 := ckd1 1 2 15 15 550 15 15 550
 private theorem part15x7 : ([3,4,5,6] : List ℕ).all (fun i =>
     batch 15 (15+i+1) 1 550 && batch 15 (15+i+1) (-1) 550) = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 private theorem part15x14 : ([7,8,9,10,11,12,13] : List ℕ).all (fun i =>
     batch 15 (15+i+1) 1 550 && batch 15 (15+i+1) (-1) 550) = true := by decide +kernel
 theorem row15 : test 15 550=true := by
   unfold test
   rw [show List.range (15-1)=([0] : List ℕ) ++ ([1,2] : List ℕ) ++ ([3,4,5,6] : List ℕ) ++ ([7,8,9,10,11,12,13] : List ℕ) by decide]
-  simp only [List.all_append,part15x1,part15x3,part15x7,part15x14, Bool.and_self]
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
+  simp only [all_append,part15x1,part15x3,part15x7,part15x14, Bool.and_self]
 private theorem part16x1 : ([0] : List ℕ).all (fun i =>
     batch 16 (16+i+1) 1 600 && batch 16 (16+i+1) (-1) 600) = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
-private theorem part16x3 : ([1,2] : List ℕ).all (fun i =>
-    batch 16 (16+i+1) 1 600 && batch 16 (16+i+1) (-1) 600) = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
+private def part16x3 := ckd1 1 2 16 16 600 16 16 600
 private theorem part16x7 : ([3,4,5,6] : List ℕ).all (fun i =>
     batch 16 (16+i+1) 1 600 && batch 16 (16+i+1) (-1) 600) = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 6000000 in
 private theorem part16x15 : ([7,8,9,10,11,12,13,14] : List ℕ).all (fun i =>
     batch 16 (16+i+1) 1 600 && batch 16 (16+i+1) (-1) 600) = true := by decide +kernel
 theorem row16 : test 16 600=true := by
   unfold test
   rw [show List.range (16-1)=([0] : List ℕ) ++ ([1,2] : List ℕ) ++ ([3,4,5,6] : List ℕ) ++ ([7,8,9,10,11,12,13,14] : List ℕ) by decide]
-  simp only [List.all_append,part16x1,part16x3,part16x7,part16x15, Bool.and_self]
+  simp only [all_append,part16x1,part16x3,part16x7,part16x15, Bool.and_self]
+end
+end
 
 private lemma direction {K M L S A X Y : ℤ} (kp : 0<K) (ap : 0<A) (sp : 0<S)
     (lp : 0<L) (pol : K*S^2-M*S*A-L*A^2=K)
@@ -125,11 +111,11 @@ private lemma direction {K M L S A X Y : ℤ} (kp : 0<K) (ap : 0<A) (sp : 0<S)
   · intro j
     by_contra! h
     linarith only [id,dd,mul_le_mul_of_nonneg_right (show X*A-S*Y≤ -1 by omega) dp.le,
-      mul_nonneg (sq_nonneg A) (sub_nonneg.mpr h)]
+      mul_nonneg (sq_nonneg A) (sub_nonneg.2 h)]
   intro j
   by_contra! h
-  linarith only [id,mul_pos (sub_pos.mpr j) dp,show 0<K*Y^2 by positivity,
-    mul_nonpos_of_nonneg_of_nonpos (sq_nonneg A) (sub_nonpos.mpr h)]
+  linarith only [id,mul_pos (sub_pos.2 j) dp,show 0<K*Y^2 by positivity,
+    mul_nonpos_of_nonneg_of_nonpos (sq_nonneg A) (sub_nonpos.2 h)]
 
 private lemma cutoff {a b c r s : ℤ} {m n : ℕ} (ha : 0<a) (ab : a<b)
     (er : r^2=a*b+1) (hr : 0<r) (sr : s=a+r) (bc : b<c)
@@ -153,7 +139,7 @@ private lemma cutoff {a b c r s : ℤ} {m n : ℕ} (ha : 0<a) (ab : a<b)
     linarith only [grow,mul_le_mul_of_nonneg_right v (show 0≤a^j by positivity)]
   have l : r*(D:ℤ)<a*((R:ℤ)-D) := by
     have t : (s.toNat:ℤ)*D<(R:ℤ)*a.toNat := by exact_mod_cast lt
-    rw [Int.toNat_of_nonneg (show 0≤ s by omega),Int.toNat_of_nonneg ha.le,sr] at t
+    rw [toNat_of_nonneg (show 0≤ s by omega),toNat_of_nonneg ha.le,sr] at t
     linarith only [t]
   have sq : b*(D:ℤ)^2<a*((R:ℤ)-D)^2 := by
     apply lt_of_mul_lt_mul_left _ ha.le
@@ -212,7 +198,7 @@ private lemma sound {k M L A S cap : ℕ} {h j : ℕ} {ok : ℕ → ℕ → Bool
     · have h : k*x*x<(M*x+L*y)*y := by
         rw [mul_assoc,←sq]
         exact_mod_cast neg (by exact_mod_cast l)
-      rw [if_neg h.ne,if_pos h,Bool.and_eq_true] at yes
+      rw [if_neg h.ne,if_pos h,and_eq_true] at yes
       exact ih yes.2 (by unfold y x; nlinarith only [det]) xp sr l right
     · obtain ⟨c,hc⟩:=prim
       have d : (A:ℤ) ∣ (y:ℤ) := by
@@ -227,16 +213,14 @@ private lemma sound {k M L A S cap : ℕ} {h j : ℕ} {ok : ℕ → ℕ → Bool
         rw [ya',xs]
         have w : (k:ℤ)*S*S=((M:ℤ)*S+(L:ℤ)*A)*(A:ℤ)+k := by linarith only [pol]
         exact_mod_cast w
-      rw [if_neg (by omega : ¬ k*x*x=(M*x+L*y)*y),if_pos h,Bool.and_eq_true] at yes
+      rw [if_neg (by omega : ¬ k*x*x=(M*x+L*y)*y),if_pos h,and_eq_true] at yes
       simpa only [ya',xs] using yes.1
     have h : (M*x+L*y)*y< k*x*x := by
       rw [mul_assoc k,←sq]
       exact_mod_cast pos (by exact_mod_cast g)
-    rw [if_neg h.ne',if_neg (not_lt.mpr h.le),Bool.and_eq_true] at yes
+    rw [if_neg h.ne',if_neg (not_lt.2 h.le),and_eq_true] at yes
     exact ih yes.2 (by unfold y x;nlinarith only [det]) pq xp left g
 
-end QuadTree
-namespace QuadTree
 
 private lemma strictRatio {a b m n M : ℤ} (ha : 0<a)
     (hm : 4≤ m) (mn : m<n) (nm : n<2*m) (ratio : a*n^3<b*m^3)
@@ -251,11 +235,11 @@ private lemma strictRatio {a b m n M : ℤ} (ha : 0<a)
       interval_cases n <;> norm_num at low ⊢ <;> omega
     have big : 4*m^2≤3*M := by nlinarith only [h,low,nm]
     have gt : 3*m*(n+m)<2*(n^2+n*m+m^2) := by
-      nlinarith only [mul_pos (sub_pos.mpr mn) (show 0<2*n+m by omega)]
+      nlinarith only [mul_pos (sub_pos.2 mn) (show 0<2*n+m by omega)]
     linarith only [mul_lt_mul_of_pos_left gt (show 0< m^2 by positivity),
       mul_le_mul_of_nonneg_right big (show 0≤n^2+n*m+m^2 by positivity)]
   apply lt_of_mul_lt_mul_left _ (show 0≤ m^3 by positivity)
-  linarith only [mul_lt_mul_of_pos_left strong (mul_pos ha (sub_pos.mpr mn)),mul_lt_mul_of_pos_left ratio mp]
+  linarith only [mul_lt_mul_of_pos_left strong (mul_pos ha (sub_pos.2 mn)),mul_lt_mul_of_pos_left ratio mp]
 
 private lemma seqEq {a c u v : ℤ} {P : ℕ → ℤ}
     (p : P 0=v) (q : P 1=(2*a*c+1)*v+2*c*u)
@@ -307,35 +291,35 @@ private lemma applyTree {a b c r s v : ℤ} {m n fuel : ℕ}
     by_contra! h
     nlinarith only [er,pow_le_pow_left₀ r0.le (show r≤a by omega) 2,mul_lt_mul_of_pos_left ab ha]
   have ln : n^2-m^2=L.toNat := by
-    apply Int.ofNat_inj.mp
-    rw [Int.toNat_of_nonneg lp.le,Int.ofNat_sub (Nat.pow_le_pow_left mn.le 2)]
+    apply Int.ofNat_inj.1
+    rw [toNat_of_nonneg lp.le,Int.ofNat_sub (Nat.pow_le_pow_left mn.le 2)]
     unfold L
     push_cast
     rfl
-  have j:=List.all_eq_true.mp tab (n-m-1) (List.mem_range.mpr (by omega))
+  have j:=List.all_eq_true.mp tab (n-m-1) (List.mem_range.2 (by omega))
   change (batch m (m+(n-m-1)+1) 1 fuel && batch m (m+(n-m-1)+1) (-1) fuel)=true at j
-  rw [show m+(n-m-1)+1=n by omega,Bool.and_eq_true] at j
+  rw [show m+(n-m-1)+1=n by omega,and_eq_true] at j
   have btest : batch m n v fuel=true := by rcases eps with rfl|rfl;exact j.1;exact j.2
   change (List.range ((M.toNat-1)/2)).all (fun i =>
     walk M.toNat (n^2-m^2) (i+1) (30*m^4) (n-m) (m-(n-m)) (check n m v) fuel (M.toNat/(i+1)) 1 1 0)=true at btest
   rw [ln] at btest
-  have mem : k.toNat-1 ∈ List.range ((M.toNat-1)/2) := List.mem_range.mpr (by omega)
+  have mem : k.toNat-1 ∈ List.range ((M.toNat-1)/2) := List.mem_range.2 (by omega)
   have done:=List.all_eq_true.mp btest (k.toNat-1) mem
   change walk _ _ (k.toNat-1+1) _ _ _ _ _ (M.toNat/(k.toNat-1+1)) _ _ _=true at done
   rw [Nat.sub_add_cancel (by omega : 1≤ k.toNat)] at done
-  have ea:=Int.toNat_of_nonneg ha.le
-  have es':=Int.toNat_of_nonneg sp.le
+  have ea:=toNat_of_nonneg ha.le
+  have es':=toNat_of_nonneg sp.le
   have md : 1<M.toNat/k.toNat := by
-    apply (Nat.le_div_iff_mul_le (show 0< k.toNat by omega)).mpr
+    apply (Nat.le_div_iff_mul_le (show 0< k.toNat by omega)).2
     omega
   have d0 : M.toNat/k.toNat*a.toNat<s.toNat*1 := by
     have l : M*a<k*s := by
       apply lt_of_mul_lt_mul_left _ sp.le
       linarith only [ev,kp,mul_pos lp (sq_pos_of_pos ha)]
     have t : M.toNat*a.toNat<k.toNat*s.toNat := by
-      apply Int.ofNat_lt.mp
+      apply Int.ofNat_lt.1
       push_cast
-      rwa [ea,es',Int.toNat_of_nonneg mp.le,Int.toNat_of_nonneg kp.le]
+      rwa [ea,es',toNat_of_nonneg mp.le,toNat_of_nonneg kp.le]
     have j' := Nat.mul_le_mul_right a.toNat (Nat.div_mul_le_self M.toNat k.toNat)
     apply lt_of_mul_lt_mul_left _ (Nat.zero_le k.toNat)
     linarith only [j',t]
@@ -343,7 +327,7 @@ private lemma applyTree {a b c r s v : ℤ} {m n fuel : ℕ}
     apply sound (by omega : 0< k.toNat) (by omega : 0<a.toNat) (by omega : 0<s.toNat)
       (by omega : 0<L.toNat) _ _ _ (cutoff ha ab er r0 sr (by omega : b<c) mn nm grow) done
       (by simp) md (by decide) d0 (by omega)
-    · rw [ea,es',Int.toNat_of_nonneg kp.le,Int.toNat_of_nonneg mp.le,Int.toNat_of_nonneg lp.le]
+    · rw [ea,es',toNat_of_nonneg kp.le,toNat_of_nonneg mp.le,toNat_of_nonneg lp.le]
       exact ev
     · exact ⟨c,by rw [ea,es',es]⟩
     exact_mod_cast (show (a.toNat:ℤ)<30*(m:ℤ)^4 by omega)
@@ -352,8 +336,6 @@ private lemma applyTree {a b c r s v : ℤ} {m n fuel : ℕ}
   simp only [ea,es',show s-a=r by omega,div,←ec,decide_eq_true_eq] at testA
   exact testA.elim (not_le_of_gt ab) (fun w => w.elim (fun h => h er) (fun h => h hit))
 
-end QuadTree
-namespace QuadTree
 theorem regular {a b c r s t v U V : ℤ} {P Q : ℕ → ℤ} {m n : ℕ}
     (ha : 0<a) (ab : a<b) (hr : 0<r) (hs : 0<s) (ht : 0<t)
     (er : r^2=a*b+1) (es : s^2=a*c+1) (et : t^2=b*c+1)
@@ -388,10 +370,7 @@ theorem regular {a b c r s t v U V : ℤ} {P Q : ℕ → ℤ} {m n : ℕ}
     rw [seqEq p q f n,seqEq p' q' g m];exact hit
   obtain ⟨i,tab⟩ : ∃ i, test m i=true := by
     interval_cases m
-    · exact ⟨_,row13⟩
-    · exact ⟨_,row14⟩
-    · exact ⟨_,row15⟩
-    · exact ⟨_,row16⟩
+    exacts [⟨_,row13⟩, ⟨_,row14⟩, ⟨_,row15⟩, ⟨_,row16⟩]
   exact applyTree ha ab hr er es ec sr hb (by omega) mn nm grow ratio (vv.symm ▸ eps) dv coll tab
 
 end QuadTree

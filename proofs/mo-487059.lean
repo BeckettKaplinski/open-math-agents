@@ -43,16 +43,12 @@ def it (h : Bool) (x : Fin 27) : Fin 27 :=
     9 * ((3 - x.val / 9 + if h then x.val % 3 * (x.val / 3 % 3) else 0) % 3))
 
 set_option maxRecDepth 10000 in
+section
 set_option maxHeartbeats 0 in
+section
 def ga : Group (Fin 16) := gm ma ia 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def gq : Group (Fin 16) := gm mq iq 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def gs : Group (Fin 16) := gm ms is 0 (by decide +kernel) (by decide +kernel) (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 def gt (h : Bool) : Group (Fin 27) := gm (mt h) (it h) 0
   (by cases h <;> decide +kernel) (by cases h <;> decide +kernel) (by cases h <;> decide +kernel)
 
@@ -71,7 +67,7 @@ def hist {α : Type*} (s : Finset α) (f : α → ℕ) : Multiset ℕ := s.val.m
 lemma hist_count {α : Type*} (s : Finset α) (f : α → ℕ) (d : ℕ) :
     (hist s f).count d = (s.filter fun x => f x = d).card := by
   rw [hist, Multiset.count_map]
-  simp [Finset.card, Finset.filter_val, eq_comm]
+  simp [card, filter_val, eq_comm]
 
 lemma freq_ord {G : Type*} [Group G] [Fintype G] [DecidableEq G] (n : ℕ)
     (hn : n = 3 ∨ n = 4) (he : ∀ x : G, x ^ n = 1) :
@@ -93,7 +89,7 @@ lemma cs_eq {G : Type*} [Group G] [Fintype G] [DecidableEq G] (x : G) :
   ext y
   simp [cs, isConj_iff]
 lemma cfreq {G : Type*} [Group G] [Fintype G] [DecidableEq G] :
-    conjClassSizeFreq G = fun d => (hist (classes (G := G)) Finset.card).count d := by
+    conjClassSizeFreq G = fun d => (hist (classes (G := G)) card).count d := by
   classical
   funext d
   rw [hist_count, conjClassSizeFreq]
@@ -136,38 +132,38 @@ lemma invs {G H : Type} [Group G] [Fintype G] [Group H] [Fintype H] (e : G ≃* 
   refine ⟨Fintype.card_congr e.toEquiv, abinv e, ?_, ?_, ?_⟩
   · funext d
     unfold orderFreq
-    rw [← Finset.card_map (f := E)]
+    rw [← card_map (f := E)]
     congr 1
     ext y
     simp [E, ← e.orderOf_eq (e.symm y)]
   · rw [cfreq, cfreq]
     funext d
     rw [hist_count, hist_count]
-    apply Finset.card_nbij (Finset.map E)
+    apply card_nbij (Finset.map E)
     · intro C hC
       change C ∈ (classes (G := G)).filter _ at hC
-      obtain ⟨hm, hd⟩ := Finset.mem_filter.mp hC
-      obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp hm
+      obtain ⟨hm, hd⟩ := mem_filter.1 hC
+      obtain ⟨g, _, rfl⟩ := Finset.mem_image.1 hm
       change (cs g).map E ∈ (classes (G := H)).filter _
       rw [hc]
-      apply Finset.mem_filter.mpr
-      refine ⟨Finset.mem_image.mpr ⟨e g, Finset.mem_univ _, rfl⟩, ?_⟩
+      apply mem_filter.2
+      refine ⟨Finset.mem_image.2 ⟨e g, Finset.mem_univ _, rfl⟩, ?_⟩
       rw [← hc]
       simpa using hd
-    · exact fun _ _ _ _ h => Finset.map_injective E h
+    · exact fun _ _ _ _ h => map_injective E h
     · intro C hC
       change C ∈ (classes (G := H)).filter _ at hC
-      obtain ⟨hm, hd⟩ := Finset.mem_filter.mp hC
-      obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp hm
+      obtain ⟨hm, hd⟩ := mem_filter.1 hC
+      obtain ⟨g, _, rfl⟩ := Finset.mem_image.1 hm
       have h := hc (e.symm g)
       simp only [e.apply_symm_apply] at h
       refine ⟨cs (e.symm g), ?_, h⟩
       change cs (e.symm g) ∈ (classes (G := G)).filter _
-      apply Finset.mem_filter.mpr
-      refine ⟨Finset.mem_image.mpr ⟨e.symm g, Finset.mem_univ _, rfl⟩, ?_⟩
-      rw [← Finset.card_map (f := E), h]
+      apply mem_filter.2
+      refine ⟨Finset.mem_image.2 ⟨e.symm g, Finset.mem_univ _, rfl⟩, ?_⟩
+      rw [← card_map (f := E), h]
       exact hd
-  · rw [sq_eq, sq_eq, ← Finset.card_map (f := E)]
+  · rw [sq_eq, sq_eq, ← card_map (f := E)]
     congr 1
     ext y
     simp only [sq, mem_map, mem_image, mem_univ, true_and]
@@ -202,42 +198,34 @@ lemma complete : ∃ f : ∀ (k : ℕ), Group (Fin k) → List ℕ,
   simp only [List.cons.injEq, and_true]
   exact hf.eq_iff.trans Quotient.eq
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma aq : @orderFreq (Fin 16) ga _ = @orderFreq (Fin 16) gq _ := by
   have ha := @freq_ord (Fin 16) ga _ _ 4 (Or.inr rfl) (by decide +kernel)
   have hq := @freq_ord (Fin 16) gq _ _ 4 (Or.inr rfl) (by decide +kernel)
   rw [ha, hq]
   have h : hist univ (@ord (Fin 16) ga _ 4) = hist univ (@ord (Fin 16) gq _ 4) := by decide +kernel
   rw [h]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma qs : @orderFreq (Fin 16) gq _ = @orderFreq (Fin 16) gs _ := by
   have hq := @freq_ord (Fin 16) gq _ _ 4 (Or.inr rfl) (by decide +kernel)
   have hs := @freq_ord (Fin 16) gs _ _ 4 (Or.inr rfl) (by decide +kernel)
   rw [hq, hs]
   have h : hist univ (@ord (Fin 16) gq _ 4) = hist univ (@ord (Fin 16) gs _ 4) := by decide +kernel
   rw [h]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma tt : @orderFreq (Fin 27) (gt false) _ = @orderFreq (Fin 27) (gt true) _ := by
   have ha := @freq_ord (Fin 27) (gt false) _ _ 3 (Or.inl rfl) (by decide +kernel)
   have hb := @freq_ord (Fin 27) (gt true) _ _ 3 (Or.inl rfl) (by decide +kernel)
   rw [ha, hb]
   have h : hist univ (@ord (Fin 27) (gt false) _ 3) = hist univ (@ord (Fin 27) (gt true) _ 3) := by decide +kernel
   rw [h]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cq : @conjClassSizeFreq (Fin 16) gq _ = @conjClassSizeFreq (Fin 16) gs _ := by
   rw [@cfreq (Fin 16) gq _ _, @cfreq (Fin 16) gs _ _]
-  have h : hist (@classes (Fin 16) gq _ _) Finset.card =
-      hist (@classes (Fin 16) gs _ _) Finset.card := by decide +kernel
+  have h : hist (@classes (Fin 16) gq _ _) card =
+      hist (@classes (Fin 16) gs _ _) card := by decide +kernel
   rw [h]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma sqn : @squareCount (Fin 16) gq _ ≠ @squareCount (Fin 16) gs _ := by
   rw [@sq_eq (Fin 16) gq _ _, @sq_eq (Fin 16) gs _ _]
   decide +kernel
+end
+end
 
 end OMA.P_mo_487059
 open OMA.P_mo_487059
@@ -253,10 +241,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_487059.main := by
   refine ⟨fun ⟨e⟩ => invs e, ?_, ?_, ?_, complete⟩
   · refine ⟨Fin 16, Fin 16, ga, inferInstance, gq, inferInstance, by simp, by simp, aq, ha, hq, ⟨?_⟩⟩
     intro e
-    exact hq ((@abinv (Fin 16) (Fin 16) ga gq e).mp ha)
+    exact hq ((@abinv (Fin 16) (Fin 16) ga gq e).1 ha)
   · refine ⟨Fin 27, Fin 27, gt false, inferInstance, gt true, inferInstance, by simp, by simp, tt, ht, hu, ⟨?_⟩⟩
     intro e
-    exact hu ((@abinv (Fin 27) (Fin 27) (gt false) (gt true) e).mp ht)
+    exact hu ((@abinv (Fin 27) (Fin 27) (gt false) (gt true) e).1 ht)
   · refine ⟨Fin 16, Fin 16, gq, inferInstance, gs, inferInstance, by simp, by simp, hq, hs, qs, cq, sqn, ⟨?_⟩⟩
     intro e
     exact sqn ((@invs (Fin 16) (Fin 16) gq _ gs _ e).2.2.2.2)

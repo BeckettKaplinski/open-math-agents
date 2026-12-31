@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a118372
+open Nat (prime_two)
 
 /-!
 The counterexample is `2 ^ 888 * 127`. Its proper divisors in Granville's set
@@ -31,15 +32,15 @@ private theorem dyadic_member (a : ℕ) : inS (2 ^ a) = true := by
   have h : sSum (2 ^ a) ≤ ∑ d ∈ (2 ^ a).properDivisors, d :=
     sum_le_sum (fun d _ => by split <;> omega)
   have h' : sSum (2 ^ a) ≤ ∑ j ∈ range a, 2 ^ j := by
-    simpa [Nat.properDivisors_prime_pow Nat.prime_two] using h
+    simpa [Nat.properDivisors_prime_pow prime_two] using h
   have := dyadic_sum a
   omega
 
 private theorem mixed_factors {a d : ℕ} (h : d ∣ 2 ^ a * 127) :
     ∃ i ≤ a, d = 2 ^ i ∨ d = 2 ^ i * 127 := by
   obtain ⟨u, v, hu, hv, rfl⟩ := exists_dvd_and_dvd_of_dvd_mul h
-  obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hu
-  rcases (Nat.dvd_prime (by norm_num : Nat.Prime 127)).mp hv with rfl | rfl
+  obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow prime_two).1 hu
+  rcases (Nat.dvd_prime (by norm_num : Nat.Prime 127)).1 hv with rfl | rfl
   · exact ⟨i, hi, Or.inl (mul_one _)⟩
   · exact ⟨i, hi, Or.inr rfl⟩
 
@@ -119,13 +120,13 @@ private theorem smallPart {n p : ℕ} (hn : 0 < n) (hp : p.Prime)
     rw [sigma_one_apply] at hsize
     exact lt_of_le_of_lt (sum_le_sum_of_subset (inter_subset_right : s ∩ n.divisors ⊆ _)) hsize
   have hrest : p ∣ ∑ d ∈ s \ (s ∩ n.divisors), d := by
-    apply Finset.dvd_sum
+    apply dvd_sum
     intro d hd
-    obtain ⟨hds, hno⟩ := mem_sdiff.mp hd
+    obtain ⟨hds, hno⟩ := mem_sdiff.1 hd
     by_contra hh
-    have hc := (hp.coprime_iff_not_dvd.mpr hh).symm
+    have hc := (hp.coprime_iff_not_dvd.2 hh).symm
     have hdvd := hc.dvd_of_dvd_mul_right (Nat.dvd_of_mem_divisors (hs hds))
-    exact hno (mem_inter.mpr ⟨hds, Nat.mem_divisors.mpr ⟨hdvd, hn.ne'⟩⟩)
+    exact hno (mem_inter.2 ⟨hds, Nat.mem_divisors.2 ⟨hdvd, hn.ne'⟩⟩)
   rw [← sum_sdiff (inter_subset_left : s ∩ n.divisors ⊆ s), Nat.add_mod,
     Nat.mod_eq_zero_of_dvd hrest, zero_add, Nat.mod_mod, Nat.mod_eq_of_lt hsmall]
 
@@ -135,7 +136,7 @@ private theorem descend {n p : ℕ} (hn : 0 < n) (hp : p.Prime)
   obtain ⟨_, A, hA, hbal⟩ := h
   have hsub : n.divisors ⊆ (n * p).divisors := by
     intro d hd
-    exact Nat.mem_divisors.mpr ⟨(Nat.dvd_of_mem_divisors hd).trans (dvd_mul_right _ _),
+    exact Nat.mem_divisors.2 ⟨(Nat.dvd_of_mem_divisors hd).trans (dvd_mul_right _ _),
       (Nat.mul_pos hn hp.pos).ne'⟩
   refine ⟨hn, A ∩ n.divisors, inter_subset_right, ?_⟩
   have hc : ((n * p).divisors \ A) ∩ n.divisors = n.divisors \ (A ∩ n.divisors) := by
@@ -180,12 +181,12 @@ private theorem modPower_spec (n fuel e a acc : ℕ) (h : e < 2 ^ fuel) :
     · have hb : e % 2 = 1 := by omega
       simp [hb, ZMod.natCast_mod, mul_assoc]
 
-private theorem certifyPrime (n base fuel : ℕ) (factors : List (ℕ × ℕ)) (hn : 1 < n)
-    (bound : n < 2 ^ fuel) (product : (factors.map (fun pe => pe.1 ^ pe.2)).prod = n - 1)
+private theorem certifyPrime (n base fuel : ℕ) (factors : List (ℕ × ℕ)) 
+ 
     (primes : ∀ pe ∈ factors, Nat.Prime pe.1)
     (whole : modPower n fuel (n - 1) base 1 = 1)
     (proper : ∀ pe ∈ factors, modPower n fuel ((n - 1) / pe.1) base 1 < n ∧
-      modPower n fuel ((n - 1) / pe.1) base 1 ≠ 1) : Nat.Prime n := by
+      modPower n fuel ((n - 1) / pe.1) base 1 ≠ 1) (hn : 1 < n := by decide) (bound : n < 2 ^ fuel := by decide +kernel) (product : (factors.map (fun pe => pe.1 ^ pe.2)).prod = n - 1 := by decide +kernel) : Nat.Prime n := by
   apply lucas_primality n (base : ZMod n)
   · have hh := modPower_spec n fuel (n - 1) base 1 (by omega)
     simpa [whole] using hh.symm
@@ -208,301 +209,301 @@ private theorem certifyPrime (n base fuel : ℕ) (factors : List (ℕ × ℕ)) (
 
 /-- The following Lucas certificates build up the prime factors of the predecessor. -/
 private theorem prime1 : Nat.Prime 55619 := by
-  apply certifyPrime _ 2 16 [(2, 1), (27809, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 16 [(2, 1), (27809, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime2 : Nat.Prime 62791 := by
-  apply certifyPrime _ 3 16 [(2, 1), (3, 1), (5, 1), (7, 1), (13, 1), (23, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 3 16 [(2, 1), (3, 1), (5, 1), (7, 1), (13, 1), (23, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime3 : Nat.Prime 70123 := by
-  apply certifyPrime _ 2 17 [(2, 1), (3, 1), (13, 1), (29, 1), (31, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 17 [(2, 1), (3, 1), (13, 1), (29, 1), (31, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime4 : Nat.Prime 76403 := by
-  apply certifyPrime _ 2 17 [(2, 1), (38201, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 17 [(2, 1), (38201, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime5 : Nat.Prime 81173 := by
-  apply certifyPrime _ 2 17 [(2, 2), (7, 1), (13, 1), (223, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 17 [(2, 2), (7, 1), (13, 1), (223, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime6 : Nat.Prime 250027 := by
-  apply certifyPrime _ 3 18 [(2, 1), (3, 1), (7, 1), (5953, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 3 18 [(2, 1), (3, 1), (7, 1), (5953, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime7 : Nat.Prime 345379 := by
-  apply certifyPrime _ 12 19 [(2, 1), (3, 1), (11, 1), (5233, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 12 19 [(2, 1), (3, 1), (11, 1), (5233, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime8 : Nat.Prime 389479 := by
-  apply certifyPrime _ 3 19 [(2, 1), (3, 1), (139, 1), (467, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 3 19 [(2, 1), (3, 1), (139, 1), (467, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime9 : Nat.Prime 399409 := by
-  apply certifyPrime _ 7 19 [(2, 4), (3, 1), (53, 1), (157, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 7 19 [(2, 4), (3, 1), (53, 1), (157, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime10 : Nat.Prime 516991 := by
-  apply certifyPrime _ 6 19 [(2, 1), (3, 1), (5, 1), (19, 1), (907, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 6 19 [(2, 1), (3, 1), (5, 1), (19, 1), (907, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime11 : Nat.Prime 916837 := by
-  apply certifyPrime _ 2 20 [(2, 2), (3, 1), (76403, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 20 [(2, 2), (3, 1), (76403, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, prime4, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime12 : Nat.Prime 1181561 := by
-  apply certifyPrime _ 3 21 [(2, 3), (5, 1), (109, 1), (271, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 3 21 [(2, 3), (5, 1), (109, 1), (271, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime13 : Nat.Prime 1286093 := by
-  apply certifyPrime _ 2 21 [(2, 2), (29, 1), (11087, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 21 [(2, 2), (29, 1), (11087, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime14 : Nat.Prime 1381517 := by
-  apply certifyPrime _ 2 21 [(2, 2), (345379, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 21 [(2, 2), (345379, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, prime7, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime15 : Nat.Prime 1806023 := by
-  apply certifyPrime _ 5 21 [(2, 1), (47, 1), (19213, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 5 21 [(2, 1), (47, 1), (19213, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime16 : Nat.Prime 2831221 := by
-  apply certifyPrime _ 2 22 [(2, 2), (3, 3), (5, 1), (7, 2), (107, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 22 [(2, 2), (3, 3), (5, 1), (7, 2), (107, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime17 : Nat.Prime 7716559 := by
-  apply certifyPrime _ 7 23 [(2, 1), (3, 1), (1286093, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 7 23 [(2, 1), (3, 1), (1286093, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, prime13, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime18 : Nat.Prime 9347497 := by
-  apply certifyPrime _ 7 24 [(2, 3), (3, 1), (389479, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 7 24 [(2, 3), (3, 1), (389479, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, prime8, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime19 : Nat.Prime 15731929 := by
-  apply certifyPrime _ 13 24 [(2, 3), (3, 3), (173, 1), (421, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 13 24 [(2, 3), (3, 3), (173, 1), (421, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime20 : Nat.Prime 23515589 := by
-  apply certifyPrime _ 2 25 [(2, 2), (179, 1), (32843, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 25 [(2, 2), (179, 1), (32843, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime21 : Nat.Prime 57857333 := by
-  apply certifyPrime _ 2 26 [(2, 2), (13, 1), (71, 1), (15671, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 26 [(2, 2), (13, 1), (71, 1), (15671, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime22 : Nat.Prime 243629081 := by
-  apply certifyPrime _ 3 28 [(2, 3), (5, 1), (97, 1), (62791, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 3 28 [(2, 3), (5, 1), (97, 1), (62791, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, prime2, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime23 : Nat.Prime 281417441 := by
-  apply certifyPrime _ 3 29 [(2, 5), (5, 1), (41, 1), (42899, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 3 29 [(2, 5), (5, 1), (41, 1), (42899, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime24 : Nat.Prime 2311709441 := by
-  apply certifyPrime _ 3 32 [(2, 8), (5, 1), (1806023, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 3 32 [(2, 8), (5, 1), (1806023, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, prime15, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime25 : Nat.Prime 4540852709 := by
-  apply certifyPrime _ 2 33 [(2, 2), (7, 1), (7523, 1), (21557, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 33 [(2, 2), (7, 1), (7523, 1), (21557, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime26 : Nat.Prime 8840021321 := by
-  apply certifyPrime _ 3 34 [(2, 3), (5, 1), (13, 1), (19, 1), (47, 1), (19037, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 3 34 [(2, 3), (5, 1), (13, 1), (19, 1), (47, 1), (19037, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime27 : Nat.Prime 210839312459 := by
-  apply certifyPrime _ 2 38 [(2, 1), (6701, 1), (15731929, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 38 [(2, 1), (6701, 1), (15731929, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, prime19, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime28 : Nat.Prime 225904387361 := by
-  apply certifyPrime _ 6 38 [(2, 5), (5, 1), (2731, 1), (516991, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 6 38 [(2, 5), (5, 1), (2731, 1), (516991, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, prime10, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime29 : Nat.Prime 1557672615361 := by
-  apply certifyPrime _ 13 41 [(2, 6), (3, 2), (5, 1), (23, 1), (23515589, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 13 41 [(2, 6), (3, 2), (5, 1), (23, 1), (23515589, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, prime20, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime30 : Nat.Prime 2711683196987 := by
-  apply certifyPrime _ 2 42 [(2, 1), (4159, 1), (4649, 1), (70123, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 42 [(2, 1), (4159, 1), (4649, 1), (70123, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, prime3, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime31 : Nat.Prime 8011893873443 := by
-  apply certifyPrime _ 2 43 [(2, 1), (19, 1), (210839312459, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 43 [(2, 1), (19, 1), (210839312459, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, prime27, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime32 : Nat.Prime 16023787746887 := by
-  apply certifyPrime _ 5 44 [(2, 1), (8011893873443, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 5 44 [(2, 1), (8011893873443, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, prime31, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime33 : Nat.Prime 23884581944413 := by
-  apply certifyPrime _ 2 45 [(2, 2), (3, 2), (7, 1), (41, 1), (2311709441, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 45 [(2, 2), (3, 2), (7, 1), (41, 1), (2311709441, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, prime24, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime34 : Nat.Prime 62608626603917 := by
-  apply certifyPrime _ 2 46 [(2, 2), (55619, 1), (281417441, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 46 [(2, 2), (55619, 1), (281417441, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, prime1, prime23, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime35 : Nat.Prime 1912607161030801 := by
-  apply certifyPrime _ 31 51 [(2, 4), (3, 4), (5, 2), (13, 1), (4540852709, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 31 51 [(2, 4), (3, 4), (5, 2), (13, 1), (4540852709, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, prime25, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime36 : Nat.Prime 3968706888386089387 := by
-  apply certifyPrime _ 2 62 [(2, 1), (3, 1), (59, 1), (28031, 1), (42787, 1), (9347497, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 62 [(2, 1), (3, 1), (59, 1), (28031, 1), (42787, 1), (9347497, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, prime18, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime37 : Nat.Prime 77818739319245967905537 := by
-  apply certifyPrime _ 3 77 [(2, 8), (1381, 1), (81173, 1), (2711683196987, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 3 77 [(2, 8), (1381, 1), (81173, 1), (2711683196987, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, prime5, prime30, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime38 : Nat.Prime 307244805508483354719464910869 := by
-  apply certifyPrime _ 2 98 [(2, 2), (17, 1), (79, 1), (857, 1), (250027, 1), (1181561, 1), (225904387361, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 98 [(2, 2), (17, 1), (79, 1), (857, 1), (250027, 1), (1181561, 1), (225904387361, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, prime6, prime12, prime28, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime39 : Nat.Prime 645689167552035750760037869536229 := by
-  apply certifyPrime _ 14 109 [(2, 2), (3, 1), (7, 1), (19, 1), (167, 1), (916837, 1), (1381517, 1), (1912607161030801, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 14 109 [(2, 2), (3, 1), (7, 1), (19, 1), (167, 1), (916837, 1), (1381517, 1), (1912607161030801, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, prime11, prime14, prime35, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime40 : Nat.Prime 2978159150320720327962566640533683363548121419385905207926479 := by
-  apply certifyPrime _ 3 201 [(2, 1), (3, 1), (17, 1), (23, 1), (43, 1), (399409, 1), (2831221, 1), (7716559, 1), (8840021321, 1), (16023787746887, 1), (23884581944413, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 3 201 [(2, 1), (3, 1), (17, 1), (23, 1), (43, 1), (399409, 1), (2831221, 1), (7716559, 1), (8840021321, 1), (16023787746887, 1), (23884581944413, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, prime9, prime16, prime17, prime26, prime32, prime33, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime41 : Nat.Prime 17168295686186454154727861699971330861442217470343878295429224437 := by
-  apply certifyPrime _ 6 214 [(2, 2), (3, 2), (7, 1), (10099, 1), (57857333, 1), (243629081, 1), (1557672615361, 1), (307244805508483354719464910869, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 6 214 [(2, 2), (3, 2), (7, 1), (10099, 1), (57857333, 1), (243629081, 1), (1557672615361, 1), (307244805508483354719464910869, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, prime21, prime22, prime29, prime38, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem prime42 : Nat.Prime 14613603741768025953117079053662320661135335718834998868479338016547764150172115927652810019487658634151510231637026227413660172243991212993180049807000226808155757 := by
-  apply certifyPrime _ 2 543 [(2, 2), (7, 1), (41081, 1), (62608626603917, 1), (3968706888386089387, 1), (2978159150320720327962566640533683363548121419385905207926479, 1), (17168295686186454154727861699971330861442217470343878295429224437, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 2 543 [(2, 2), (7, 1), (41081, 1), (62608626603917, 1), (3968706888386089387, 1), (2978159150320720327962566640533683363548121419385905207926479, 1), (17168295686186454154727861699971330861442217470343878295429224437, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, prime34, prime36, prime40, prime41, by trivial⟩
   · decide +kernel
   · decide +kernel
 
 private theorem largePrime : Nat.Prime 1504004909926131633188840257128563607541163140104723054723183378190537555932072058265677602337213984792802468007992843498623739068694344880627731976582462714986041644019253711037305513830373917224858668705029882514901678735617 := by
-  apply certifyPrime _ 10 749 [(2, 8), (3, 2), (7, 1), (127, 1), (77818739319245967905537, 1), (645689167552035750760037869536229, 1), (14613603741768025953117079053662320661135335718834998868479338016547764150172115927652810019487658634151510231637026227413660172243991212993180049807000226808155757, 1)] (by decide) (by decide +kernel) (by decide +kernel)
+  apply certifyPrime _ 10 749 [(2, 8), (3, 2), (7, 1), (127, 1), (77818739319245967905537, 1), (645689167552035750760037869536229, 1), (14613603741768025953117079053662320661135335718834998868479338016547764150172115927652810019487658634151510231637026227413660172243991212993180049807000226808155757, 1)]
   · simp only [List.forall_mem_cons]
     exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, prime37, prime39, prime42, by trivial⟩
   · decide +kernel
@@ -526,13 +527,13 @@ private theorem sigma_prime {p : ℕ} (hp : p.Prime) : sigma 1 p = p + 1 := by
 private theorem sigma_block : sigma 1 block = 2064639 := by
   change sigma 1 (2 ^ 6 * 127 ^ 2) = _
   rw [isMultiplicative_sigma.map_mul_of_coprime (by decide : Nat.Coprime (2 ^ 6) (127 ^ 2)),
-      sigma_one_apply_prime_pow Nat.prime_two, sigma_one_apply_prime_pow (by norm_num : Nat.Prime 127)]
+      sigma_one_apply_prime_pow prime_two, sigma_one_apply_prime_pow (by norm_num : Nat.Prime 127)]
   decide +kernel
 
 private theorem half_divisor_sum (a : ℕ) :
     (∑ d ∈ (2 ^ a * 127).divisors, d) / 2 = 64 * (2 ^ (a + 1) - 1) := by
   have hsum : sigma 1 (2 ^ a) = 2 ^ (a + 1) - 1 := by
-    rw [sigma_one_apply_prime_pow Nat.prime_two]
+    rw [sigma_one_apply_prime_pow prime_two]
     have h := dyadic_sum (a + 1)
     omega
   rw [← sigma_one_apply, isMultiplicative_sigma.map_mul_of_coprime
@@ -556,7 +557,7 @@ private theorem unbalanced_of_gaps {b q r s : ℕ} (hb : 0 < b) (hq : q.Prime) (
 private theorem output_unbalanced : ¬ IsZumkeller (block * middlePrime * outerPrime) := by
   have hb : 0 < block := by decide +kernel
   have cop : block.Coprime middlePrime :=
-    (middle_prime.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hb (by decide +kernel))).symm
+    (middle_prime.coprime_iff_not_dvd.2 (Nat.not_dvd_of_pos_of_lt hb (by decide +kernel))).symm
   exact unbalanced_of_gaps hb middle_prime outer_prime cop sigma_block (by decide +kernel)
     (by decide +kernel) (by rintro ⟨t, ht⟩; omega)
 

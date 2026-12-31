@@ -162,12 +162,12 @@ private theorem sound (i j k a w : ℕ) (hi : 1 ≤ i)
         (Nat.Coprime.of_dvd_left (dvd_mul_left _ _) ht) n (by omega) (by omega)
 
 private theorem certify (i j s t : ℕ) (si : sieve i = s) (tj : sieve j = t)
-    (k a w : ℕ) (hi : 1 ≤ i) (hsmall : 2 * (a + 2^k) ≤ (2^i)^2)
-    (hbig : 2 * (a + 2^k) ≤ 2^j) (ho : ok s t (2^i) k a w = true) :
+    (k a w : ℕ) (hi : 1 ≤ i := by decide) (hsmall : 2 * (a + 2^k) ≤ (2^i)^2 := by decide)
+    (hbig : 2 * (a + 2^k) ≤ 2^j := by decide) (ho : ok s t (2^i) k a w = true := by decide +kernel) :
     ∀ n, a ≤ n → n < a + 2^k → hit n := by
   rw [← si, ← tj, ok, Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at ho
-  exact sound i j k a w hi hsmall hbig (Nat.coprime_iff_gcd_eq_one.mpr ho.1)
-    (Nat.coprime_iff_gcd_eq_one.mpr ho.2)
+  exact sound i j k a w hi hsmall hbig (Nat.coprime_iff_gcd_eq_one.2 ho.1)
+    (Nat.coprime_iff_gcd_eq_one.2 ho.2)
 
 
 private theorem combine {a b c : ℕ}
@@ -208,547 +208,321 @@ private def proposals (i s k a : ℕ) : ℕ :=
 
 
 set_option maxRecDepth 8192 in
+section
 set_option maxHeartbeats 300000000 in
+section
 private def mask8 : ℕ := eval% (sieve 8)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
-private theorem tested8 : sieve 8 = mask8 := by decide +kernel
+theorem ckd1 (ν0 ν1 : _) (h : sieve ν0 = ν1 := by decide +kernel) :
+    sieve ν0 = ν1 := h
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
+private def tested8 := ckd1 8 mask8
+
 private def mask15 : ℕ := eval% (sieve 15)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
-private theorem tested15 : sieve 15 = mask15 := by decide +kernel
+private def tested15 := ckd1 15 mask15
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private def mask11 : ℕ := eval% (sieve 11)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
-private theorem tested11 : sieve 11 = mask11 := by decide +kernel
+private def tested11 := ckd1 11 mask11
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private def mask21 : ℕ := eval% (sieve 21)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
-private theorem tested21 : sieve 21 = mask21 := by decide +kernel
+private def tested21 := ckd1 21 mask21
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range644 : ∀ n, 644 ≤ n → n < 8836 → hit n :=
   certify 8 15 mask8 mask15 tested8 tested15 13 644
     (eval% (proposals 8 mask8 13 644))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range8836 : ∀ n, 8836 ≤ n → n < 12932 → hit n :=
   certify 8 15 mask8 mask15 tested8 tested15 12 8836
     (eval% (proposals 8 mask8 12 8836))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range12932 : ∀ n, 12932 ≤ n → n < 14980 → hit n :=
   certify 8 15 mask8 mask15 tested8 tested15 11 12932
     (eval% (proposals 8 mask8 11 12932))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range14980 : ∀ n, 14980 ≤ n → n < 16004 → hit n :=
   certify 8 15 mask8 mask15 tested8 tested15 10 14980
     (eval% (proposals 8 mask8 10 14980))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range16004 : ∀ n, 16004 ≤ n → n < 16260 → hit n :=
   certify 8 15 mask8 mask15 tested8 tested15 8 16004
     (eval% (proposals 8 mask8 8 16004))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range16260 : ∀ n, 16260 ≤ n → n < 16324 → hit n :=
   certify 8 15 mask8 mask15 tested8 tested15 6 16260
     (eval% (proposals 8 mask8 6 16260))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range16324 : ∀ n, 16324 ≤ n → n < 16356 → hit n :=
   certify 8 15 mask8 mask15 tested8 tested15 5 16324
     (eval% (proposals 8 mask8 5 16324))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range16356 : ∀ n, 16356 ≤ n → n < 16372 → hit n :=
   certify 8 15 mask8 mask15 tested8 tested15 4 16356
     (eval% (proposals 8 mask8 4 16356))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range16372 : ∀ n, 16372 ≤ n → n < 16380 → hit n :=
   certify 8 15 mask8 mask15 tested8 tested15 3 16372
     (eval% (proposals 8 mask8 3 16372))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range16380 : ∀ n, 16380 ≤ n → n < 16384 → hit n :=
   certify 8 15 mask8 mask15 tested8 tested15 2 16380
     (eval% (proposals 8 mask8 2 16380))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range16384 : ∀ n, 16384 ≤ n → n < 32768 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 16384
     (eval% (proposals 11 mask11 14 16384))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range32768 : ∀ n, 32768 ≤ n → n < 49152 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 32768
     (eval% (proposals 11 mask11 14 32768))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range49152 : ∀ n, 49152 ≤ n → n < 65536 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 49152
     (eval% (proposals 11 mask11 14 49152))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range65536 : ∀ n, 65536 ≤ n → n < 81920 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 65536
     (eval% (proposals 11 mask11 14 65536))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range81920 : ∀ n, 81920 ≤ n → n < 98304 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 81920
     (eval% (proposals 11 mask11 14 81920))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range98304 : ∀ n, 98304 ≤ n → n < 114688 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 98304
     (eval% (proposals 11 mask11 14 98304))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range114688 : ∀ n, 114688 ≤ n → n < 131072 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 114688
     (eval% (proposals 11 mask11 14 114688))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range131072 : ∀ n, 131072 ≤ n → n < 147456 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 131072
     (eval% (proposals 11 mask11 14 131072))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range147456 : ∀ n, 147456 ≤ n → n < 163840 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 147456
     (eval% (proposals 11 mask11 14 147456))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range163840 : ∀ n, 163840 ≤ n → n < 180224 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 163840
     (eval% (proposals 11 mask11 14 163840))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range180224 : ∀ n, 180224 ≤ n → n < 196608 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 180224
     (eval% (proposals 11 mask11 14 180224))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range196608 : ∀ n, 196608 ≤ n → n < 212992 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 196608
     (eval% (proposals 11 mask11 14 196608))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range212992 : ∀ n, 212992 ≤ n → n < 229376 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 212992
     (eval% (proposals 11 mask11 14 212992))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range229376 : ∀ n, 229376 ≤ n → n < 245760 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 229376
     (eval% (proposals 11 mask11 14 229376))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range245760 : ∀ n, 245760 ≤ n → n < 262144 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 245760
     (eval% (proposals 11 mask11 14 245760))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range262144 : ∀ n, 262144 ≤ n → n < 278528 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 262144
     (eval% (proposals 11 mask11 14 262144))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range278528 : ∀ n, 278528 ≤ n → n < 294912 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 278528
     (eval% (proposals 11 mask11 14 278528))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range294912 : ∀ n, 294912 ≤ n → n < 311296 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 294912
     (eval% (proposals 11 mask11 14 294912))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range311296 : ∀ n, 311296 ≤ n → n < 327680 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 311296
     (eval% (proposals 11 mask11 14 311296))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range327680 : ∀ n, 327680 ≤ n → n < 344064 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 327680
     (eval% (proposals 11 mask11 14 327680))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range344064 : ∀ n, 344064 ≤ n → n < 360448 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 344064
     (eval% (proposals 11 mask11 14 344064))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range360448 : ∀ n, 360448 ≤ n → n < 376832 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 360448
     (eval% (proposals 11 mask11 14 360448))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range376832 : ∀ n, 376832 ≤ n → n < 393216 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 376832
     (eval% (proposals 11 mask11 14 376832))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range393216 : ∀ n, 393216 ≤ n → n < 409600 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 393216
     (eval% (proposals 11 mask11 14 393216))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range409600 : ∀ n, 409600 ≤ n → n < 425984 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 409600
     (eval% (proposals 11 mask11 14 409600))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range425984 : ∀ n, 425984 ≤ n → n < 442368 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 425984
     (eval% (proposals 11 mask11 14 425984))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range442368 : ∀ n, 442368 ≤ n → n < 458752 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 442368
     (eval% (proposals 11 mask11 14 442368))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range458752 : ∀ n, 458752 ≤ n → n < 475136 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 458752
     (eval% (proposals 11 mask11 14 458752))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range475136 : ∀ n, 475136 ≤ n → n < 491520 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 475136
     (eval% (proposals 11 mask11 14 475136))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range491520 : ∀ n, 491520 ≤ n → n < 507904 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 491520
     (eval% (proposals 11 mask11 14 491520))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range507904 : ∀ n, 507904 ≤ n → n < 524288 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 507904
     (eval% (proposals 11 mask11 14 507904))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range524288 : ∀ n, 524288 ≤ n → n < 540672 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 524288
     (eval% (proposals 11 mask11 14 524288))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range540672 : ∀ n, 540672 ≤ n → n < 557056 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 540672
     (eval% (proposals 11 mask11 14 540672))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range557056 : ∀ n, 557056 ≤ n → n < 573440 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 557056
     (eval% (proposals 11 mask11 14 557056))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range573440 : ∀ n, 573440 ≤ n → n < 589824 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 573440
     (eval% (proposals 11 mask11 14 573440))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range589824 : ∀ n, 589824 ≤ n → n < 606208 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 589824
     (eval% (proposals 11 mask11 14 589824))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range606208 : ∀ n, 606208 ≤ n → n < 622592 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 606208
     (eval% (proposals 11 mask11 14 606208))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range622592 : ∀ n, 622592 ≤ n → n < 638976 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 622592
     (eval% (proposals 11 mask11 14 622592))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range638976 : ∀ n, 638976 ≤ n → n < 655360 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 638976
     (eval% (proposals 11 mask11 14 638976))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range655360 : ∀ n, 655360 ≤ n → n < 671744 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 655360
     (eval% (proposals 11 mask11 14 655360))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range671744 : ∀ n, 671744 ≤ n → n < 688128 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 671744
     (eval% (proposals 11 mask11 14 671744))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range688128 : ∀ n, 688128 ≤ n → n < 704512 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 688128
     (eval% (proposals 11 mask11 14 688128))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range704512 : ∀ n, 704512 ≤ n → n < 720896 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 704512
     (eval% (proposals 11 mask11 14 704512))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range720896 : ∀ n, 720896 ≤ n → n < 737280 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 720896
     (eval% (proposals 11 mask11 14 720896))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range737280 : ∀ n, 737280 ≤ n → n < 753664 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 737280
     (eval% (proposals 11 mask11 14 737280))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range753664 : ∀ n, 753664 ≤ n → n < 770048 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 753664
     (eval% (proposals 11 mask11 14 753664))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range770048 : ∀ n, 770048 ≤ n → n < 786432 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 770048
     (eval% (proposals 11 mask11 14 770048))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range786432 : ∀ n, 786432 ≤ n → n < 802816 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 786432
     (eval% (proposals 11 mask11 14 786432))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range802816 : ∀ n, 802816 ≤ n → n < 819200 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 802816
     (eval% (proposals 11 mask11 14 802816))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range819200 : ∀ n, 819200 ≤ n → n < 835584 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 819200
     (eval% (proposals 11 mask11 14 819200))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range835584 : ∀ n, 835584 ≤ n → n < 851968 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 835584
     (eval% (proposals 11 mask11 14 835584))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range851968 : ∀ n, 851968 ≤ n → n < 868352 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 851968
     (eval% (proposals 11 mask11 14 851968))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range868352 : ∀ n, 868352 ≤ n → n < 884736 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 868352
     (eval% (proposals 11 mask11 14 868352))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range884736 : ∀ n, 884736 ≤ n → n < 901120 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 884736
     (eval% (proposals 11 mask11 14 884736))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range901120 : ∀ n, 901120 ≤ n → n < 917504 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 901120
     (eval% (proposals 11 mask11 14 901120))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range917504 : ∀ n, 917504 ≤ n → n < 933888 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 917504
     (eval% (proposals 11 mask11 14 917504))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range933888 : ∀ n, 933888 ≤ n → n < 950272 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 933888
     (eval% (proposals 11 mask11 14 933888))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range950272 : ∀ n, 950272 ≤ n → n < 966656 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 950272
     (eval% (proposals 11 mask11 14 950272))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range966656 : ∀ n, 966656 ≤ n → n < 983040 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 966656
     (eval% (proposals 11 mask11 14 966656))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range983040 : ∀ n, 983040 ≤ n → n < 999424 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 14 983040
     (eval% (proposals 11 mask11 14 983040))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range999424 : ∀ n, 999424 ≤ n → n < 999936 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 9 999424
     (eval% (proposals 11 mask11 9 999424))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range999936 : ∀ n, 999936 ≤ n → n < 1000000 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 6 999936
     (eval% (proposals 11 mask11 6 999936))
-    (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 300000000 in
 private theorem range1000000 : ∀ n, 1000000 ≤ n → n < 1000001 → hit n :=
   certify 11 21 mask11 mask21 tested11 tested21 0 1000000
     (eval% (proposals 11 mask11 0 1000000))
-    (by decide) (by decide) (by decide) (by decide +kernel)
+end
+end
 
 private theorem result : ∀ n, 644 ≤ n → n < 1000001 → hit n :=
   (combine (combine (combine (combine (combine (combine range644

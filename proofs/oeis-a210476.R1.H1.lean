@@ -16,7 +16,6 @@ Then `a n ∈ S n` and `a n ≤ q0`, so `a n` and `a n + 4` are prime (lemma `fi
 Primality of `k < 2001 ^ 2` is decided by `pb`: trial division for `k ≤ 2000`, and otherwise one gcd with `2000!`.
 The `rng` checks run in chunks, each under `decide +kernel`.
 The trial-division test (`td`, `isPr`) and the gcd-with-factorial bound (`big`, `prime_of_bound`) are adapted from
-@mkahugu's earlier proofs.
 -/
 
 namespace OMA.A210476H1
@@ -115,7 +114,7 @@ theorem p3b_sound {k : ℕ} (h : p3b k = true) : P3 k := by
   simp only [p3b, Bool.and_eq_true, beq_iff_eq] at h
   exact ⟨pb_sound h.2, h.1⟩
 
-theorem p3b_complete {k : ℕ} (h : P3 k) (hb : k < 4004001) : p3b k = true := by
+theorem p3b_complete {k : ℕ} (h : P3 k) (hb : k < 4004001 := by omega) : p3b k = true := by
   simp only [p3b, Bool.and_eq_true, beq_iff_eq]
   exact ⟨h.2, pb_complete h.1 hb⟩
 
@@ -164,7 +163,7 @@ theorem nextP3_eq {q r : ℕ} (hqr : q < r) (hr : p3b r = true) (hb : r < 400400
     obtain ⟨hs1, hs2⟩ := hs
     by_contra hlt
     have h := hgap s (by omega) (by omega)
-    rw [p3b_complete hs2 (by omega)] at h
+    rw [p3b_complete hs2] at h
     exact Bool.noConfusion h
 
 /-- The set whose infimum is `a n`. -/
@@ -241,7 +240,7 @@ theorem ups {n s c e : ℕ} (h : Upto n s) (hc : rng n c s = true) (hs : s % 4 =
   · exact rng_sound n c s hc (by omega) q hq (by omega) (by omega) (by rw [hq.1.2, hs])
 
 theorem allm {J : List (ℕ × ℕ × ℕ)} (h : J.all (fun t => rng t.1 t.2.1 t.2.2) = true) {n c s : ℕ}
-    (ht : (n, c, s) ∈ J) : rng n c s = true := by
+    (ht : (n, c, s) ∈ J := by decide) : rng n c s = true := by
   have := List.all_eq_true.1 h _ ht
   simpa using this
 
@@ -279,7 +278,7 @@ theorem top_sound {n q : ℕ} (h : top n q = true) : q ∈ S n ∧ (q + 4).Prime
   simp only [Finset.mem_filter, Finset.mem_Ioo, Finset.mem_singleton]
   constructor
   · rintro ⟨⟨h1, h2⟩, h3⟩
-    have hk := p3b_complete h3 (by omega)
+    have hk := p3b_complete h3
     have hk3 := h3.2
     by_contra hne
     rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
@@ -295,10 +294,9 @@ theorem fin {n q0 e : ℕ} (ht : q0 ∈ S n) (hu : Upto n e) (he : q0 < e := by 
   exact ⟨hm.1.1, hu _ hm (by omega)⟩
 
 theorem topm {J : List (ℕ × ℕ)} (h : J.all (fun t => top t.1 t.2) = true) {n q : ℕ}
-    (ht : (n, q) ∈ J) : q ∈ S n := by
+    (ht : (n, q) ∈ J := by decide) : q ∈ S n := by
   have := List.all_eq_true.1 h _ ht
   exact (top_sound (by simpa using this)).1
-
 
 /-- The values `q0` (found by search to equal `a n`) for `2 ≤ n ≤ 50`, `n ≠ 7`. -/
 def TL : List (ℕ × ℕ) :=
@@ -436,262 +434,262 @@ theorem ck19 : C19.all (fun t => rng t.1 t.2.1 t.2.2) = true := by decide +kerne
 
 theorem R2 : (a 2).Prime ∧ (a 2 + 4).Prime := by
   have u0 : Upto 2 3 := upto3 2
-  have u1 : Upto 2 11 := ups u0 (allm ck0 (n := 2) (c := 2) (s := 3) (by decide))
-  exact fin (topm tops (n := 2) (q := 7) (by decide)) u1
+  have u1 : Upto 2 11 := ups u0 (allm ck0 (n := 2) (c := 2) (s := 3))
+  exact fin (topm tops (n := 2) (q := 7)) u1
 
 theorem R3 : (a 3).Prime ∧ (a 3 + 4).Prime := by
   have u0 : Upto 3 3 := upto3 3
-  have u1 : Upto 3 71 := ups u0 (allm ck0 (n := 3) (c := 17) (s := 3) (by decide))
-  exact fin (topm tops (n := 3) (q := 67) (by decide)) u1
+  have u1 : Upto 3 71 := ups u0 (allm ck0 (n := 3) (c := 17) (s := 3))
+  exact fin (topm tops (n := 3) (q := 67)) u1
 
 theorem R4 : (a 4).Prime ∧ (a 4 + 4).Prime := by
   have u0 : Upto 4 3 := upto3 4
-  have u1 : Upto 4 47 := ups u0 (allm ck0 (n := 4) (c := 11) (s := 3) (by decide))
-  exact fin (topm tops (n := 4) (q := 43) (by decide)) u1
+  have u1 : Upto 4 47 := ups u0 (allm ck0 (n := 4) (c := 11) (s := 3))
+  exact fin (topm tops (n := 4) (q := 43)) u1
 
 theorem R5 : (a 5).Prime ∧ (a 5 + 4).Prime := by
   have u0 : Upto 5 3 := upto3 5
-  have u1 : Upto 5 71 := ups u0 (allm ck0 (n := 5) (c := 17) (s := 3) (by decide))
-  exact fin (topm tops (n := 5) (q := 67) (by decide)) u1
+  have u1 : Upto 5 71 := ups u0 (allm ck0 (n := 5) (c := 17) (s := 3))
+  exact fin (topm tops (n := 5) (q := 67)) u1
 
 theorem R6 : (a 6).Prime ∧ (a 6 + 4).Prime := by
   have u0 : Upto 6 3 := upto3 6
-  have u1 : Upto 6 71 := ups u0 (allm ck0 (n := 6) (c := 17) (s := 3) (by decide))
-  exact fin (topm tops (n := 6) (q := 67) (by decide)) u1
+  have u1 : Upto 6 71 := ups u0 (allm ck0 (n := 6) (c := 17) (s := 3))
+  exact fin (topm tops (n := 6) (q := 67)) u1
 
 theorem R8 : (a 8).Prime ∧ (a 8 + 4).Prime := by
   have u0 : Upto 8 3 := upto3 8
-  have u1 : Upto 8 887 := ups u0 (allm ck0 (n := 8) (c := 221) (s := 3) (by decide))
-  exact fin (topm tops (n := 8) (q := 883) (by decide)) u1
+  have u1 : Upto 8 887 := ups u0 (allm ck0 (n := 8) (c := 221) (s := 3))
+  exact fin (topm tops (n := 8) (q := 883)) u1
 
 theorem R9 : (a 9).Prime ∧ (a 9 + 4).Prime := by
   have u0 : Upto 9 3 := upto3 9
-  have u1 : Upto 9 47 := ups u0 (allm ck0 (n := 9) (c := 11) (s := 3) (by decide))
-  exact fin (topm tops (n := 9) (q := 43) (by decide)) u1
+  have u1 : Upto 9 47 := ups u0 (allm ck0 (n := 9) (c := 11) (s := 3))
+  exact fin (topm tops (n := 9) (q := 43)) u1
 
 theorem R10 : (a 10).Prime ∧ (a 10 + 4).Prime := by
   have u0 : Upto 10 3 := upto3 10
-  have u1 : Upto 10 647 := ups u0 (allm ck0 (n := 10) (c := 161) (s := 3) (by decide))
-  exact fin (topm tops (n := 10) (q := 643) (by decide)) u1
+  have u1 : Upto 10 647 := ups u0 (allm ck0 (n := 10) (c := 161) (s := 3))
+  exact fin (topm tops (n := 10) (q := 643)) u1
 
 theorem R11 : (a 11).Prime ∧ (a 11 + 4).Prime := by
   have u0 : Upto 11 3 := upto3 11
-  have u1 : Upto 11 383 := ups u0 (allm ck0 (n := 11) (c := 95) (s := 3) (by decide))
-  exact fin (topm tops (n := 11) (q := 379) (by decide)) u1
+  have u1 : Upto 11 383 := ups u0 (allm ck0 (n := 11) (c := 95) (s := 3))
+  exact fin (topm tops (n := 11) (q := 379)) u1
 
 theorem R12 : (a 12).Prime ∧ (a 12 + 4).Prime := by
   have u0 : Upto 12 3 := upto3 12
-  have u1 : Upto 12 743 := ups u0 (allm ck0 (n := 12) (c := 185) (s := 3) (by decide))
-  exact fin (topm tops (n := 12) (q := 739) (by decide)) u1
+  have u1 : Upto 12 743 := ups u0 (allm ck0 (n := 12) (c := 185) (s := 3))
+  exact fin (topm tops (n := 12) (q := 739)) u1
 
 theorem R13 : (a 13).Prime ∧ (a 13 + 4).Prime := by
   have u0 : Upto 13 3 := upto3 13
-  have u1 : Upto 13 107 := ups u0 (allm ck0 (n := 13) (c := 26) (s := 3) (by decide))
-  exact fin (topm tops (n := 13) (q := 103) (by decide)) u1
+  have u1 : Upto 13 107 := ups u0 (allm ck0 (n := 13) (c := 26) (s := 3))
+  exact fin (topm tops (n := 13) (q := 103)) u1
 
 theorem R14 : (a 14).Prime ∧ (a 14 + 4).Prime := by
   have u0 : Upto 14 3 := upto3 14
-  have u1 : Upto 14 467 := ups u0 (allm ck0 (n := 14) (c := 116) (s := 3) (by decide))
-  exact fin (topm tops (n := 14) (q := 463) (by decide)) u1
+  have u1 : Upto 14 467 := ups u0 (allm ck0 (n := 14) (c := 116) (s := 3))
+  exact fin (topm tops (n := 14) (q := 463)) u1
 
 theorem R15 : (a 15).Prime ∧ (a 15 + 4).Prime := by
   have u0 : Upto 15 3 := upto3 15
-  have u1 : Upto 15 647 := ups u0 (allm ck0 (n := 15) (c := 161) (s := 3) (by decide))
-  exact fin (topm tops (n := 15) (q := 643) (by decide)) u1
+  have u1 : Upto 15 647 := ups u0 (allm ck0 (n := 15) (c := 161) (s := 3))
+  exact fin (topm tops (n := 15) (q := 643)) u1
 
 theorem R16 : (a 16).Prime ∧ (a 16 + 4).Prime := by
   have u0 : Upto 16 3 := upto3 16
-  have u1 : Upto 16 491 := ups u0 (allm ck0 (n := 16) (c := 122) (s := 3) (by decide))
-  exact fin (topm tops (n := 16) (q := 487) (by decide)) u1
+  have u1 : Upto 16 491 := ups u0 (allm ck0 (n := 16) (c := 122) (s := 3))
+  exact fin (topm tops (n := 16) (q := 487)) u1
 
 theorem R17 : (a 17).Prime ∧ (a 17 + 4).Prime := by
   have u0 : Upto 17 3 := upto3 17
-  have u1 : Upto 17 887 := ups u0 (allm ck0 (n := 17) (c := 221) (s := 3) (by decide))
-  exact fin (topm tops (n := 17) (q := 883) (by decide)) u1
+  have u1 : Upto 17 887 := ups u0 (allm ck0 (n := 17) (c := 221) (s := 3))
+  exact fin (topm tops (n := 17) (q := 883)) u1
 
 theorem R18 : (a 18).Prime ∧ (a 18 + 4).Prime := by
   have u0 : Upto 18 3 := upto3 18
-  have u1 : Upto 18 1307 := ups u0 (allm ck0 (n := 18) (c := 326) (s := 3) (by decide))
-  exact fin (topm tops (n := 18) (q := 1303) (by decide)) u1
+  have u1 : Upto 18 1307 := ups u0 (allm ck0 (n := 18) (c := 326) (s := 3))
+  exact fin (topm tops (n := 18) (q := 1303)) u1
 
 theorem R19 : (a 19).Prime ∧ (a 19 + 4).Prime := by
   have u0 : Upto 19 3 := upto3 19
-  have u1 : Upto 19 3851 := ups u0 (allm ck0 (n := 19) (c := 962) (s := 3) (by decide))
-  exact fin (topm tops (n := 19) (q := 3847) (by decide)) u1
+  have u1 : Upto 19 3851 := ups u0 (allm ck0 (n := 19) (c := 962) (s := 3))
+  exact fin (topm tops (n := 19) (q := 3847)) u1
 
 theorem R20 : (a 20).Prime ∧ (a 20 + 4).Prime := by
   have u0 : Upto 20 3 := upto3 20
-  have u1 : Upto 20 1451 := ups u0 (allm ck0 (n := 20) (c := 362) (s := 3) (by decide))
-  exact fin (topm tops (n := 20) (q := 1447) (by decide)) u1
+  have u1 : Upto 20 1451 := ups u0 (allm ck0 (n := 20) (c := 362) (s := 3))
+  exact fin (topm tops (n := 20) (q := 1447)) u1
 
 theorem R21 : (a 21).Prime ∧ (a 21 + 4).Prime := by
   have u0 : Upto 21 3 := upto3 21
-  have u1 : Upto 21 13967 := ups u0 (allm ck0 (n := 21) (c := 3491) (s := 3) (by decide))
-  exact fin (topm tops (n := 21) (q := 13963) (by decide)) u1
+  have u1 : Upto 21 13967 := ups u0 (allm ck0 (n := 21) (c := 3491) (s := 3))
+  exact fin (topm tops (n := 21) (q := 13963)) u1
 
 theorem R22 : (a 22).Prime ∧ (a 22 + 4).Prime := by
   have u0 : Upto 22 3 := upto3 22
-  have u1 : Upto 22 1091 := ups u0 (allm ck0 (n := 22) (c := 272) (s := 3) (by decide))
-  exact fin (topm tops (n := 22) (q := 1087) (by decide)) u1
+  have u1 : Upto 22 1091 := ups u0 (allm ck0 (n := 22) (c := 272) (s := 3))
+  exact fin (topm tops (n := 22) (q := 1087)) u1
 
 theorem R23 : (a 23).Prime ∧ (a 23 + 4).Prime := by
   have u0 : Upto 23 3 := upto3 23
-  have u1 : Upto 23 8239 := ups u0 (allm ck0 (n := 23) (c := 2059) (s := 3) (by decide))
-  have u2 : Upto 23 8867 := ups u1 (allm ck1 (n := 23) (c := 157) (s := 8239) (by decide))
-  exact fin (topm tops (n := 23) (q := 8863) (by decide)) u2
+  have u1 : Upto 23 8239 := ups u0 (allm ck0 (n := 23) (c := 2059) (s := 3))
+  have u2 : Upto 23 8867 := ups u1 (allm ck1 (n := 23) (c := 157) (s := 8239))
+  exact fin (topm tops (n := 23) (q := 8863)) u2
 
 theorem R24 : (a 24).Prime ∧ (a 24 + 4).Prime := by
   have u0 : Upto 24 3 := upto3 24
-  have u1 : Upto 24 2003 := ups u0 (allm ck1 (n := 24) (c := 500) (s := 3) (by decide))
-  exact fin (topm tops (n := 24) (q := 1999) (by decide)) u1
+  have u1 : Upto 24 2003 := ups u0 (allm ck1 (n := 24) (c := 500) (s := 3))
+  exact fin (topm tops (n := 24) (q := 1999)) u1
 
 theorem R25 : (a 25).Prime ∧ (a 25 + 4).Prime := by
   have u0 : Upto 25 3 := upto3 25
-  have u1 : Upto 25 8171 := ups u0 (allm ck1 (n := 25) (c := 2042) (s := 3) (by decide))
-  exact fin (topm tops (n := 25) (q := 8167) (by decide)) u1
+  have u1 : Upto 25 8171 := ups u0 (allm ck1 (n := 25) (c := 2042) (s := 3))
+  exact fin (topm tops (n := 25) (q := 8167)) u1
 
 theorem R26 : (a 26).Prime ∧ (a 26 + 4).Prime := by
   have u0 : Upto 26 3 := upto3 26
-  have u1 : Upto 26 7691 := ups u0 (allm ck1 (n := 26) (c := 1922) (s := 3) (by decide))
-  exact fin (topm tops (n := 26) (q := 7687) (by decide)) u1
+  have u1 : Upto 26 7691 := ups u0 (allm ck1 (n := 26) (c := 1922) (s := 3))
+  exact fin (topm tops (n := 26) (q := 7687)) u1
 
 theorem R27 : (a 27).Prime ∧ (a 27 + 4).Prime := by
   have u0 : Upto 27 3 := upto3 27
-  have u1 : Upto 27 8447 := ups u0 (allm ck1 (n := 27) (c := 2111) (s := 3) (by decide))
-  exact fin (topm tops (n := 27) (q := 8443) (by decide)) u1
+  have u1 : Upto 27 8447 := ups u0 (allm ck1 (n := 27) (c := 2111) (s := 3))
+  exact fin (topm tops (n := 27) (q := 8443)) u1
 
 theorem R28 : (a 28).Prime ∧ (a 28 + 4).Prime := by
   have u0 : Upto 28 3 := upto3 28
-  have u1 : Upto 28 2711 := ups u0 (allm ck1 (n := 28) (c := 677) (s := 3) (by decide))
-  exact fin (topm tops (n := 28) (q := 2707) (by decide)) u1
+  have u1 : Upto 28 2711 := ups u0 (allm ck1 (n := 28) (c := 677) (s := 3))
+  exact fin (topm tops (n := 28) (q := 2707)) u1
 
 theorem R29 : (a 29).Prime ∧ (a 29 + 4).Prime := by
   have u0 : Upto 29 3 := upto3 29
-  have u1 : Upto 29 2207 := ups u0 (allm ck1 (n := 29) (c := 551) (s := 3) (by decide))
-  exact fin (topm tops (n := 29) (q := 2203) (by decide)) u1
+  have u1 : Upto 29 2207 := ups u0 (allm ck1 (n := 29) (c := 551) (s := 3))
+  exact fin (topm tops (n := 29) (q := 2203)) u1
 
 theorem R30 : (a 30).Prime ∧ (a 30 + 4).Prime := by
   have u0 : Upto 30 3 := upto3 30
-  have u1 : Upto 30 3583 := ups u0 (allm ck1 (n := 30) (c := 895) (s := 3) (by decide))
-  have u2 : Upto 30 11087 := ups u1 (allm ck2 (n := 30) (c := 1876) (s := 3583) (by decide))
-  exact fin (topm tops (n := 30) (q := 11083) (by decide)) u2
+  have u1 : Upto 30 3583 := ups u0 (allm ck1 (n := 30) (c := 895) (s := 3))
+  have u2 : Upto 30 11087 := ups u1 (allm ck2 (n := 30) (c := 1876) (s := 3583))
+  exact fin (topm tops (n := 30) (q := 11083)) u2
 
 theorem R31 : (a 31).Prime ∧ (a 31 + 4).Prime := by
   have u0 : Upto 31 3 := upto3 31
-  have u1 : Upto 31 3467 := ups u0 (allm ck2 (n := 31) (c := 866) (s := 3) (by decide))
-  exact fin (topm tops (n := 31) (q := 3463) (by decide)) u1
+  have u1 : Upto 31 3467 := ups u0 (allm ck2 (n := 31) (c := 866) (s := 3))
+  exact fin (topm tops (n := 31) (q := 3463)) u1
 
 theorem R32 : (a 32).Prime ∧ (a 32 + 4).Prime := by
   have u0 : Upto 32 3 := upto3 32
-  have u1 : Upto 32 7691 := ups u0 (allm ck2 (n := 32) (c := 1922) (s := 3) (by decide))
-  exact fin (topm tops (n := 32) (q := 7687) (by decide)) u1
+  have u1 : Upto 32 7691 := ups u0 (allm ck2 (n := 32) (c := 1922) (s := 3))
+  exact fin (topm tops (n := 32) (q := 7687)) u1
 
 theorem R33 : (a 33).Prime ∧ (a 33 + 4).Prime := by
   have u0 : Upto 33 3 := upto3 33
-  have u1 : Upto 33 16767 := ups u0 (allm ck2 (n := 33) (c := 4191) (s := 3) (by decide))
-  have u2 : Upto 33 31391 := ups u1 (allm ck3 (n := 33) (c := 3656) (s := 16767) (by decide))
-  exact fin (topm tops (n := 33) (q := 31387) (by decide)) u2
+  have u1 : Upto 33 16767 := ups u0 (allm ck2 (n := 33) (c := 4191) (s := 3))
+  have u2 : Upto 33 31391 := ups u1 (allm ck3 (n := 33) (c := 3656) (s := 16767))
+  exact fin (topm tops (n := 33) (q := 31387)) u2
 
 theorem R34 : (a 34).Prime ∧ (a 34 + 4).Prime := by
   have u0 : Upto 34 3 := upto3 34
-  have u1 : Upto 34 8423 := ups u0 (allm ck3 (n := 34) (c := 2105) (s := 3) (by decide))
-  exact fin (topm tops (n := 34) (q := 8419) (by decide)) u1
+  have u1 : Upto 34 8423 := ups u0 (allm ck3 (n := 34) (c := 2105) (s := 3))
+  exact fin (topm tops (n := 34) (q := 8419)) u1
 
 theorem R35 : (a 35).Prime ∧ (a 35 + 4).Prime := by
   have u0 : Upto 35 3 := upto3 35
-  have u1 : Upto 35 12379 := ups u0 (allm ck3 (n := 35) (c := 3094) (s := 3) (by decide))
-  have u2 : Upto 35 15923 := ups u1 (allm ck4 (n := 35) (c := 886) (s := 12379) (by decide))
-  exact fin (topm tops (n := 35) (q := 15919) (by decide)) u2
+  have u1 : Upto 35 12379 := ups u0 (allm ck3 (n := 35) (c := 3094) (s := 3))
+  have u2 : Upto 35 15923 := ups u1 (allm ck4 (n := 35) (c := 886) (s := 12379))
+  exact fin (topm tops (n := 35) (q := 15919)) u2
 
 theorem R36 : (a 36).Prime ∧ (a 36 + 4).Prime := by
   have u0 : Upto 36 3 := upto3 36
-  have u1 : Upto 36 12983 := ups u0 (allm ck4 (n := 36) (c := 3245) (s := 3) (by decide))
-  exact fin (topm tops (n := 36) (q := 12979) (by decide)) u1
+  have u1 : Upto 36 12983 := ups u0 (allm ck4 (n := 36) (c := 3245) (s := 3))
+  exact fin (topm tops (n := 36) (q := 12979)) u1
 
 theorem R37 : (a 37).Prime ∧ (a 37 + 4).Prime := by
   have u0 : Upto 37 3 := upto3 37
-  have u1 : Upto 37 10103 := ups u0 (allm ck4 (n := 37) (c := 2525) (s := 3) (by decide))
-  exact fin (topm tops (n := 37) (q := 10099) (by decide)) u1
+  have u1 : Upto 37 10103 := ups u0 (allm ck4 (n := 37) (c := 2525) (s := 3))
+  exact fin (topm tops (n := 37) (q := 10099)) u1
 
 theorem R38 : (a 38).Prime ∧ (a 38 + 4).Prime := by
   have u0 : Upto 38 3 := upto3 38
-  have u1 : Upto 38 8799 := ups u0 (allm ck4 (n := 38) (c := 2199) (s := 3) (by decide))
-  have u2 : Upto 38 26687 := ups u1 (allm ck5 (n := 38) (c := 4472) (s := 8799) (by decide))
-  exact fin (topm tops (n := 38) (q := 26683) (by decide)) u2
+  have u1 : Upto 38 8799 := ups u0 (allm ck4 (n := 38) (c := 2199) (s := 3))
+  have u2 : Upto 38 26687 := ups u1 (allm ck5 (n := 38) (c := 4472) (s := 8799))
+  exact fin (topm tops (n := 38) (q := 26683)) u2
 
 theorem R39 : (a 39).Prime ∧ (a 39 + 4).Prime := by
   have u0 : Upto 39 3 := upto3 39
-  have u1 : Upto 39 17535 := ups u0 (allm ck5 (n := 39) (c := 4383) (s := 3) (by decide))
-  have u2 : Upto 39 22031 := ups u1 (allm ck6 (n := 39) (c := 1124) (s := 17535) (by decide))
-  exact fin (topm tops (n := 39) (q := 22027) (by decide)) u2
+  have u1 : Upto 39 17535 := ups u0 (allm ck5 (n := 39) (c := 4383) (s := 3))
+  have u2 : Upto 39 22031 := ups u1 (allm ck6 (n := 39) (c := 1124) (s := 17535))
+  exact fin (topm tops (n := 39) (q := 22027)) u2
 
 theorem R40 : (a 40).Prime ∧ (a 40 + 4).Prime := by
   have u0 : Upto 40 3 := upto3 40
-  have u1 : Upto 40 30927 := ups u0 (allm ck6 (n := 40) (c := 7731) (s := 3) (by decide))
-  have u2 : Upto 40 46691 := ups u1 (allm ck7 (n := 40) (c := 3941) (s := 30927) (by decide))
-  exact fin (topm tops (n := 40) (q := 46687) (by decide)) u2
+  have u1 : Upto 40 30927 := ups u0 (allm ck6 (n := 40) (c := 7731) (s := 3))
+  have u2 : Upto 40 46691 := ups u1 (allm ck7 (n := 40) (c := 3941) (s := 30927))
+  exact fin (topm tops (n := 40) (q := 46687)) u2
 
 theorem R41 : (a 41).Prime ∧ (a 41 + 4).Prime := by
   have u0 : Upto 41 3 := upto3 41
-  have u1 : Upto 41 19659 := ups u0 (allm ck7 (n := 41) (c := 4914) (s := 3) (by decide))
-  have u2 : Upto 41 55079 := ups u1 (allm ck8 (n := 41) (c := 8855) (s := 19659) (by decide))
-  have u3 : Upto 41 79691 := ups u2 (allm ck9 (n := 41) (c := 6153) (s := 55079) (by decide))
-  exact fin (topm tops (n := 41) (q := 79687) (by decide)) u3
+  have u1 : Upto 41 19659 := ups u0 (allm ck7 (n := 41) (c := 4914) (s := 3))
+  have u2 : Upto 41 55079 := ups u1 (allm ck8 (n := 41) (c := 8855) (s := 19659))
+  have u3 : Upto 41 79691 := ups u2 (allm ck9 (n := 41) (c := 6153) (s := 55079))
+  exact fin (topm tops (n := 41) (q := 79687)) u3
 
 theorem R42 : (a 42).Prime ∧ (a 42 + 4).Prime := by
   have u0 : Upto 42 3 := upto3 42
-  have u1 : Upto 42 10811 := ups u0 (allm ck9 (n := 42) (c := 2702) (s := 3) (by decide))
-  have u2 : Upto 42 15443 := ups u1 (allm ck10 (n := 42) (c := 1158) (s := 10811) (by decide))
-  exact fin (topm tops (n := 42) (q := 15439) (by decide)) u2
+  have u1 : Upto 42 10811 := ups u0 (allm ck9 (n := 42) (c := 2702) (s := 3))
+  have u2 : Upto 42 15443 := ups u1 (allm ck10 (n := 42) (c := 1158) (s := 10811))
+  exact fin (topm tops (n := 42) (q := 15439)) u2
 
 theorem R43 : (a 43).Prime ∧ (a 43 + 4).Prime := by
   have u0 : Upto 43 3 := upto3 43
-  have u1 : Upto 43 30791 := ups u0 (allm ck10 (n := 43) (c := 7697) (s := 3) (by decide))
-  have u2 : Upto 43 65843 := ups u1 (allm ck11 (n := 43) (c := 8763) (s := 30791) (by decide))
-  exact fin (topm tops (n := 43) (q := 65839) (by decide)) u2
+  have u1 : Upto 43 30791 := ups u0 (allm ck10 (n := 43) (c := 7697) (s := 3))
+  have u2 : Upto 43 65843 := ups u1 (allm ck11 (n := 43) (c := 8763) (s := 30791))
+  exact fin (topm tops (n := 43) (q := 65839)) u2
 
 theorem R44 : (a 44).Prime ∧ (a 44 + 4).Prime := by
   have u0 : Upto 44 3 := upto3 44
-  have u1 : Upto 44 371 := ups u0 (allm ck11 (n := 44) (c := 92) (s := 3) (by decide))
-  have u2 : Upto 44 35791 := ups u1 (allm ck12 (n := 44) (c := 8855) (s := 371) (by decide))
-  have u3 : Upto 44 46727 := ups u2 (allm ck13 (n := 44) (c := 2734) (s := 35791) (by decide))
-  exact fin (topm tops (n := 44) (q := 46723) (by decide)) u3
+  have u1 : Upto 44 371 := ups u0 (allm ck11 (n := 44) (c := 92) (s := 3))
+  have u2 : Upto 44 35791 := ups u1 (allm ck12 (n := 44) (c := 8855) (s := 371))
+  have u3 : Upto 44 46727 := ups u2 (allm ck13 (n := 44) (c := 2734) (s := 35791))
+  exact fin (topm tops (n := 44) (q := 46723)) u3
 
 theorem R45 : (a 45).Prime ∧ (a 45 + 4).Prime := by
   have u0 : Upto 45 3 := upto3 45
-  have u1 : Upto 45 24487 := ups u0 (allm ck13 (n := 45) (c := 6121) (s := 3) (by decide))
-  have u2 : Upto 45 44687 := ups u1 (allm ck14 (n := 45) (c := 5050) (s := 24487) (by decide))
-  exact fin (topm tops (n := 45) (q := 44683) (by decide)) u2
+  have u1 : Upto 45 24487 := ups u0 (allm ck13 (n := 45) (c := 6121) (s := 3))
+  have u2 : Upto 45 44687 := ups u1 (allm ck14 (n := 45) (c := 5050) (s := 24487))
+  exact fin (topm tops (n := 45) (q := 44683)) u2
 
 theorem R46 : (a 46).Prime ∧ (a 46 + 4).Prime := by
   have u0 : Upto 46 3 := upto3 46
-  have u1 : Upto 46 14891 := ups u0 (allm ck14 (n := 46) (c := 3722) (s := 3) (by decide))
-  exact fin (topm tops (n := 46) (q := 14887) (by decide)) u1
+  have u1 : Upto 46 14891 := ups u0 (allm ck14 (n := 46) (c := 3722) (s := 3))
+  exact fin (topm tops (n := 46) (q := 14887)) u1
 
 theorem R47 : (a 47).Prime ∧ (a 47 + 4).Prime := by
   have u0 : Upto 47 3 := upto3 47
-  have u1 : Upto 47 335 := ups u0 (allm ck14 (n := 47) (c := 83) (s := 3) (by decide))
-  have u2 : Upto 47 35755 := ups u1 (allm ck15 (n := 47) (c := 8855) (s := 335) (by decide))
-  have u3 : Upto 47 58967 := ups u2 (allm ck16 (n := 47) (c := 5803) (s := 35755) (by decide))
-  exact fin (topm tops (n := 47) (q := 58963) (by decide)) u3
+  have u1 : Upto 47 335 := ups u0 (allm ck14 (n := 47) (c := 83) (s := 3))
+  have u2 : Upto 47 35755 := ups u1 (allm ck15 (n := 47) (c := 8855) (s := 335))
+  have u3 : Upto 47 58967 := ups u2 (allm ck16 (n := 47) (c := 5803) (s := 35755))
+  exact fin (topm tops (n := 47) (q := 58963)) u3
 
 theorem R48 : (a 48).Prime ∧ (a 48 + 4).Prime := by
   have u0 : Upto 48 3 := upto3 48
-  have u1 : Upto 48 12211 := ups u0 (allm ck16 (n := 48) (c := 3052) (s := 3) (by decide))
-  have u2 : Upto 48 13883 := ups u1 (allm ck17 (n := 48) (c := 418) (s := 12211) (by decide))
-  exact fin (topm tops (n := 48) (q := 13879) (by decide)) u2
+  have u1 : Upto 48 12211 := ups u0 (allm ck16 (n := 48) (c := 3052) (s := 3))
+  have u2 : Upto 48 13883 := ups u1 (allm ck17 (n := 48) (c := 418) (s := 12211))
+  exact fin (topm tops (n := 48) (q := 13879)) u2
 
 theorem R49 : (a 49).Prime ∧ (a 49 + 4).Prime := by
   have u0 : Upto 49 3 := upto3 49
-  have u1 : Upto 49 26951 := ups u0 (allm ck17 (n := 49) (c := 6737) (s := 3) (by decide))
-  exact fin (topm tops (n := 49) (q := 26947) (by decide)) u1
+  have u1 : Upto 49 26951 := ups u0 (allm ck17 (n := 49) (c := 6737) (s := 3))
+  exact fin (topm tops (n := 49) (q := 26947)) u1
 
 theorem R50 : (a 50).Prime ∧ (a 50 + 4).Prime := by
   have u0 : Upto 50 3 := upto3 50
-  have u1 : Upto 50 6803 := ups u0 (allm ck17 (n := 50) (c := 1700) (s := 3) (by decide))
-  have u2 : Upto 50 42223 := ups u1 (allm ck18 (n := 50) (c := 8855) (s := 6803) (by decide))
-  have u3 : Upto 50 77591 := ups u2 (allm ck19 (n := 50) (c := 8842) (s := 42223) (by decide))
-  exact fin (topm tops (n := 50) (q := 77587) (by decide)) u3
+  have u1 : Upto 50 6803 := ups u0 (allm ck17 (n := 50) (c := 1700) (s := 3))
+  have u2 : Upto 50 42223 := ups u1 (allm ck18 (n := 50) (c := 8855) (s := 6803))
+  have u3 : Upto 50 77591 := ups u2 (allm ck19 (n := 50) (c := 8842) (s := 42223))
+  exact fin (topm tops (n := 50) (q := 77587)) u3
 
 end OMA.A210476H1
 

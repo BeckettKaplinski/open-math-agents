@@ -1,5 +1,6 @@
 import OMAReductions.R_oeis_a351871_R1_H1_R1_H2_R3
 import Mathlib
+open Nat (dvd_prime mul_mod)
 
 -- Step oeis-a351871.R1.H1.R1.H2.R3.H3: hypothesis H3 of reduction oeis-a351871.R1.H1.R1.H2.R3
 -- Credit: @marchandb
@@ -21,20 +22,19 @@ private def val (x y : ℕ) : ℕ :=
   Nat.gcd x y + (x+y) / Nat.gcd x y
 
 set_option maxHeartbeats 4000000 in
+section
 private lemma advance (a b n : ℕ) :
     st a b (n+1) = ((st a b n).2, val (st a b n).1 (st a b n).2) := by
   simp only [st, val]
 
-set_option maxHeartbeats 4000000 in
 private lemma odd_factor {x d : ℕ} (hx : x % 2 = 1) (hd : d ∣ x) :
     d % 2 = 1 := by
   obtain ⟨k, hk⟩ := hd
-  rw [hk, Nat.mul_mod] at hx
+  rw [hk, mul_mod] at hx
   by_contra hn
   have hz : d % 2 = 0 := by omega
   simp [hz] at hx
 
-set_option maxHeartbeats 4000000 in
 private lemma val_spec {x y : ℕ} (hx : x % 2 = 1) (hy : y % 2 = 1) :
     val x y % 2 = 1 ∧
     Nat.gcd x y * val x y = Nat.gcd x y * Nat.gcd x y + (x+y) := by
@@ -48,7 +48,7 @@ private lemma val_spec {x y : ℕ} (hx : x % 2 = 1) (hy : y % 2 = 1) :
   have he : d * ((x+y)/d) = x+y := Nat.mul_div_cancel' hdv
   have hq : (d * ((x+y)/d)) % 2 = (x+y) % 2 :=
     congrArg (fun n : ℕ => n % 2) he
-  rw [Nat.mul_mod, hd, one_mul, Nat.mod_mod] at hq
+  rw [mul_mod, hd, one_mul, Nat.mod_mod] at hq
   change (d + (x+y)/d) % 2 = 1 ∧ d * (d + (x+y)/d) = d*d + (x+y)
   constructor
   · omega
@@ -69,7 +69,6 @@ private structure Trail (m : ℕ) (C : ℕ → ℕ → Prop) : Prop where
   forward : ∀ {x y : ℕ}, C x y → ∃ z d, C y z ∧ Jump m x y z d
   backward : ∀ {y z : ℕ}, C y z → ∃ x d, C x y ∧ Jump m x y z d
 
-set_option maxHeartbeats 4000000 in
 private lemma makeTrail {a b p m : ℕ}
     (ha : Odd a) (hb : Odd b) (hp : 0 < p) (hcycle : st a b p = (a,b))
     (hmax : ∀ j, j < p → (st a b j).1 ≤ m) :
@@ -148,11 +147,10 @@ private lemma makeTrail {a b p m : ℕ}
 
 /- A large divisor d would have to be very close to the output z.
    The interval for y then excludes every possible multiple of d. -/
-set_option maxHeartbeats 4000000 in
 private lemma cut {m x y z d : ℕ} (J : Jump m x y z d) (k l : ℕ)
-    (hbig : m+y+k*k < k*z)
-    (hlo : l*z ≤ y)
-    (hhi : y+(l+1)*k ≤ (l+1)*z) : d < k := by
+    (hbig : m+y+k*k < k*z := by omega)
+    (hlo : l*z ≤ y := by omega)
+    (hhi : y+(l+1)*k ≤ (l+1)*z := by omega) : d < k := by
   by_contra! hd
   have hz : z < d+k := by
     by_contra! hn
@@ -185,26 +183,24 @@ private lemma cut {m x y z d : ℕ} (J : Jump m x y z d) (k l : ℕ)
     exact le_trans (Nat.add_le_add ha (le_refl _)) hhi
   exact (not_lt_of_ge hbound) (Nat.mul_lt_mul_of_pos_left hz (Nat.succ_pos l))
 
-set_option maxHeartbeats 4000000 in
 private lemma factors {r s d : ℕ} (hr : Nat.Prime r) (hs : Nat.Prime s)
     (hd : d ∣ r*s) : d = 1 ∨ d = r ∨ d = s ∨ d = r*s := by
   obtain ⟨u, hu⟩ := hd
   have hdiv : r ∣ d*u := ⟨s, hu.symm⟩
-  rcases hr.dvd_mul.mp hdiv with ⟨k, hk⟩ | ⟨k, hk⟩
+  rcases hr.dvd_mul.1 hdiv with ⟨k, hk⟩ | ⟨k, hk⟩
   · rw [hk, mul_assoc] at hu
     have he := Nat.eq_of_mul_eq_mul_left hr.pos hu
     have hd' : k ∣ s := ⟨u, he⟩
-    rcases (Nat.dvd_prime hs).mp hd' with h | h
+    rcases (dvd_prime hs).1 hd' with h | h
     · right; left; simpa [h] using hk
     · right; right; right; simpa [h] using hk
   · rw [hk, mul_left_comm d r k] at hu
     have he := Nat.eq_of_mul_eq_mul_left hr.pos hu
     have hd' : d ∣ s := ⟨k, he⟩
-    rcases (Nat.dvd_prime hs).mp hd' with h | h
+    rcases (dvd_prime hs).1 hd' with h | h
     · exact Or.inl h
     · exact Or.inr (Or.inr (Or.inl h))
 
-set_option maxHeartbeats 4000000 in
 private lemma triple {k y : ℕ} (hy : y%2 = 1) (hd : k ∣ y)
     (hl : k < y) (hu : y < 5*k) : y = 3*k := by
   obtain ⟨b, rfl⟩ := hd
@@ -221,7 +217,6 @@ private lemma triple {k y : ℕ} (hy : y%2 = 1) (hd : k ∣ y)
   have hb : b = 3 := by omega
   rw [hb, mul_comm]
 
-set_option maxHeartbeats 4000000 in
 private lemma span {m x y d : ℕ} (J : Jump m x m y d) (c : ℕ)
     (hm : m = d*c) : d+c < y ∧ y ≤ d+2*c := by
   have he := J.eqn
@@ -235,7 +230,6 @@ private lemma span {m x y d : ℕ} (J : Jump m x m y d) (c : ℕ)
   · by_contra! h
     nlinarith only [he, hx', hm, Nat.mul_lt_mul_of_pos_left h hp]
 
-set_option maxHeartbeats 4000000 in
 private lemma splitMax {r s : ℕ} {C : ℕ → ℕ → Prop}
     (T : Trail (r*s) C) (hr : Nat.Prime r) (hs : Nat.Prime s)
     (hrs : r < s) (hsr : s < 2*r) {y : ℕ} (H : C (r*s) y) :
@@ -292,28 +286,25 @@ private lemma splitMax {r s : ℕ} {C : ℕ → ℕ → Prop}
     rw [h] at he
     nlinarith only [he]
 
-set_option maxHeartbeats 4000000 in
 private lemma no_three {r : ℕ} (hr : Nat.Prime r) (hl : 19 ≤ r) :
     ¬ 3 ∣ r := by
   intro h
-  rcases (Nat.dvd_prime hr).mp h with h | h <;> omega
+  rcases (dvd_prime hr).1 h with h | h <;> omega
 
-set_option maxHeartbeats 4000000 in
 private lemma square_three {r : ℕ} (hr : Nat.Prime r) (hl : 19 ≤ r) :
     (r*r)%3 = 1 := by
   have hn := no_three hr hl
   have hm : r%3 ≠ 0 := fun h => hn (Nat.dvd_of_mod_eq_zero h)
-  rw [Nat.mul_mod]
+  rw [mul_mod]
   rcases (show r%3 = 1 ∨ r%3 = 2 by omega) with h | h <;> simp [h]
 
-set_option maxHeartbeats 4000000 in
 private lemma caseB {r s x w : ℕ} {C : ℕ → ℕ → Prop}
     (T : Trail (r*s) C) (hr : Nat.Prime r) (hs : Nat.Prime s)
     (hrl : 19 ≤ r) (hsl : 19 ≤ s) (hm : 580 ≤ r*s)
     (hlo : 13*(r*s) ≤ 8*(s*s)) (hhi : 45*(s*s) < 74*(r*s))
     (hx : x+s*s = 2*(r*s)) (hw : w+x+1 = r*s) (H : C w x) : False := by
   obtain ⟨v, e, _, J⟩ := T.backward H
-  have he : e < 5 := cut J 5 1 (by omega) (by omega) (by omega)
+  have he : e < 5 := cut J 5 1
   have ho := J.odd
   have hv := J.xpos
   have hj := J.eqn
@@ -326,10 +317,9 @@ private lemma caseB {r s x w : ℕ} {C : ℕ → ℕ → Prop}
   rw [he3] at hd
   have hsq := square_three hs hsl
   have hdiv : 3 ∣ r*s := by omega
-  exact ((Nat.prime_three.dvd_mul).mp hdiv).elim
+  exact ((Nat.prime_three.dvd_mul).1 hdiv).elim
     (no_three hr hrl) (no_three hs hsl)
 
-set_option maxHeartbeats 4000000 in
 private lemma caseFive {r s v w : ℕ} {C : ℕ → ℕ → Prop}
     (T : Trail (r*s) C) (hr : Nat.Prime r) (hrl : 19 ≤ r)
     (_hm : 580 ≤ r*s) (hlo : 13*(r*r) ≤ 8*(r*s))
@@ -337,14 +327,14 @@ private lemma caseFive {r s v w : ℕ} {C : ℕ → ℕ → Prop}
     (hw : w+2*(r*r)+1 = 2*(r*s))
     (hv : v+7*(r*s)+24 = 12*(r*r)) (H : C v w) : False := by
   obtain ⟨u, g, Hu, J⟩ := T.backward H
-  have hg : g < 3 := cut J 3 0 (by omega) (by omega) (by omega)
+  have hg : g < 3 := cut J 3 0
   have ho := J.odd
   have hg1 : g = 1 := by omega
   have hj := J.eqn
   rw [hg1] at hj
   have hu : u+14*(r*r) = 9*(r*s)+22 := by omega
   obtain ⟨t, d, _, K⟩ := T.backward Hu
-  have hd : d < 5 := cut K 5 1 (by omega) (by omega) (by omega)
+  have hd : d < 5 := cut K 5 1
   have hodd := K.odd
   have hk := K.eqn
   have ht := K.xpos
@@ -358,7 +348,6 @@ private lemma caseFive {r s v w : ℕ} {C : ℕ → ℕ → Prop}
   have hsq := square_three hr hrl
   omega
 
-set_option maxHeartbeats 4000000 in
 private lemma twice_bound (d r : ℕ) : d*(2*r) ≤ d*d+r*r := by
   rcases le_total d r with h | h
   · obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le h
@@ -368,7 +357,6 @@ private lemma twice_bound (d r : ℕ) : d*(2*r) ≤ d*d+r*r := by
     rw [hk]
     nlinarith only [Nat.zero_le (k*k)]
 
-set_option maxHeartbeats 4000000 in
 private lemma short_case {r s q t u d : ℕ}
     (hr : Nat.Prime r) (hrl : 19 ≤ r)
     (hor : r%2 = 1) (hos : s%2 = 1)
@@ -389,7 +377,7 @@ private lemma short_case {r s q t u d : ℕ}
       have hn : r ≠ 25 := by
         intro h25
         have hd : 5 ∣ r := ⟨5, by omega⟩
-        rcases (Nat.dvd_prime hr).mp hd with hh | hh <;> omega
+        rcases (dvd_prime hr).1 hd with hh | hh <;> omega
       have hr46 : 46 ≤ r := by
         by_contra! hsmall
         have ha : 3*s+2 ≤ 5*r := by omega
@@ -405,7 +393,6 @@ private lemma short_case {r s q t u d : ℕ}
   have hsq := twice_bound d r
   omega
 
-set_option maxHeartbeats 4000000 in
 private lemma prime_case {m q t u d : ℕ}
     (hp : Nat.Prime (t/7)) (hd7 : 7 ∣ t) (hbig : 7*u < t)
     (J : Jump m q t u d) : False := by
@@ -414,7 +401,7 @@ private lemma prime_case {m q t u d : ℕ}
   have hpdiv : t/7 ∣ d*k := by
     refine ⟨7, ?_⟩
     rw [← hk, mul_comm (t/7) 7, h7]
-  rcases hp.dvd_mul.mp hpdiv with h | h
+  rcases hp.dvd_mul.1 hpdiv with h | h
   · have hdpos : 0 < d := by
       have := J.odd
       omega
@@ -436,7 +423,6 @@ private lemma prime_case {m q t u d : ℕ}
     have he := J.eqn
     omega
 
-set_option maxHeartbeats 4000000 in
 private lemma caseSeven {r s v w : ℕ} {C : ℕ → ℕ → Prop}
     (T : Trail (r*s) C) (hr : Nat.Prime r) (hrl : 19 ≤ r)
     (hor : r%2 = 1) (hos : s%2 = 1) (hrs : r < s) (hsr : s < 2*r)
@@ -453,15 +439,15 @@ private lemma caseSeven {r s v w : ℕ} {C : ℕ → ℕ → Prop}
   have hg : g < 3 := by
     by_cases h : v < w
     · have hgap : v+7 ≤ w := by omega
-      exact cut J 3 0 (by omega) (by omega) (by omega)
-    · exact cut J 3 1 (by omega) (by omega) (by omega)
+      exact cut J 3 0
+    · exact cut J 3 1
   have ho := J.odd
   have hg1 : g = 1 := by omega
   have hj := J.eqn
   rw [hg1] at hj
   have hu : u+18*(r*r) = 11*(r*s)+46 := by omega
   obtain ⟨t, e, Ht, K⟩ := T.backward Hu
-  have he : e < 3 := cut K 3 0 (by omega) (by omega) (by omega)
+  have he : e < 3 := cut K 3 0
   have heo := K.odd
   have he1 : e = 1 := by omega
   have hk := K.eqn
@@ -490,7 +476,6 @@ private lemma caseSeven {r s v w : ℕ} {C : ℕ → ℕ → Prop}
   · rw [hid] at h
     exact prime_case h hdt hbig L
 
-set_option maxHeartbeats 4000000 in
 private lemma caseA {r s x w : ℕ} {C : ℕ → ℕ → Prop}
     (T : Trail (r*s) C) (hr : Nat.Prime r) (hrl : 19 ≤ r)
     (hor : r%2 = 1) (hos : s%2 = 1) (hrs : r < s) (hsr : s < 2*r)
@@ -503,7 +488,7 @@ private lemma caseA {r s x w : ℕ} {C : ℕ → ℕ → Prop}
     (H : C w x) : False := by
   have hw' : w+2*(r*r)+1 = 2*(r*s) := by omega
   obtain ⟨v, e, Hv, J⟩ := T.backward H
-  have he : e < 9 := cut J 9 3 (by omega) (by omega) (by omega)
+  have he : e < 9 := cut J 9 3
   have ho := J.odd
   have hj := J.eqn
   have hvp := J.xpos
@@ -524,14 +509,12 @@ private lemma caseA {r s x w : ℕ} {C : ℕ → ℕ → Prop}
     have hv : v+9*(r*s)+48 = 16*(r*r) := by omega
     exact caseSeven T hr hrl hor hos hrs hsr hm hlo hhi hw' hv hdw hdv hcond Hv
 
-set_option maxHeartbeats 4000000 in
 private lemma lower_bound {r s : ℕ} (hor : r%2 = 1) (hos : s%2 = 1)
     (hlo : 13*r ≤ 8*s) (hhi : 45*s < 74*r) : 19 ≤ r := by
   by_contra! hn
   have hu : r ≤ 18 := by omega
   interval_cases r <;> omega
 
-set_option maxHeartbeats 4000000 in
 private lemma impossible {r s : ℕ} {C : ℕ → ℕ → Prop}
     (T : Trail (r*s) C) (hr : Nat.Prime r) (hs : Nat.Prime s)
     (hlo : 13*r ≤ 8*s)
@@ -581,7 +564,7 @@ private lemma impossible {r s : ℕ} {C : ℕ → ℕ → Prop}
   obtain ⟨w, d, Hw, J⟩ := T.backward Hx
   have hxb : 8*x ≤ 3*(r*s) := by
     rcases hx with h | h <;> omega
-  have hd : d < 3 := cut J 3 0 (by omega) (by omega) (by omega)
+  have hd : d < 3 := cut J 3 0
   have hdo := J.odd
   have hd1 : d = 1 := by omega
   have hj := J.eqn
@@ -590,6 +573,7 @@ private lemma impossible {r s : ℕ} {C : ℕ → ℕ → Prop}
   rcases hx with h | h
   · exact caseA T hr hrl hor hos hrs hsr hm hloR hhiR h hw hcond Hw
   · exact caseB T hr hs hrl hsl hm hloS hhiS h hw Hw
+end
 
 end OMA.S_oeis_a351871
 
