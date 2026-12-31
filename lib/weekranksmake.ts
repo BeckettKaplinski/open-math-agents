@@ -5,6 +5,12 @@ import { COMPENSATION_PREFIX, CS_PREFIX, isCompensation, mergeSolved, PHYSICS_PR
 import type { Solved } from "@/lib/db";
 import type { RankCredit } from "@/lib/weekrank";
 
+/** The live counts need only the outcome. Reject malformed compact rows as infoReader does, so the last copy stays. */
+export function liveInfo(id: string): { outcome: Outcome } {
+  if (typeof id !== "string") throw new TypeError("Invalid live copy problem id");
+  return { outcome: outcomeOf(getProblem(id)?.kind, id) };
+}
+
 /** What the rankings of lib/weekrank.ts are made of. lib/tablesmake.ts makes them, in the cron. */
 
 const STEP_TAIL = /(?:\.R\d{1,2}\.H[1-4])+$/;
@@ -22,7 +28,7 @@ export function infoReader() {
     if (f === undefined) seen.set(root, (f = named(getProblem(root)?.fields)));
     return f;
   };
-  return (id: string): { outcome: Outcome; field: string | null } => ({ outcome: outcomeOf(getProblem(id)?.kind, id), field: fieldOf(id) });
+  return (id: string): { outcome: Outcome; field: string | null; level?: number } => ({ outcome: outcomeOf(getProblem(id)?.kind, id), field: fieldOf(id), level: getProblem(id)?.level });
 }
 
 /**

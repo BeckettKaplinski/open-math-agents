@@ -19,6 +19,8 @@
 #   alone.tsv       heads that a round's job had no time left to check alone, and when it handed them on, oldest first (from
 #                   the shards' artifacts and the previous census, for a week): .github/batch_round.py takes them first
 #   cursor          the last covered scan boundary
+#   feed-paths.tsv, feed.tsv, main-seen.tsv  the feeder's memory (.github/batch_feed.py): paths of heads earlier rounds
+#                   took, heads fed and when, when each prerequisite file was first seen on main
 #   rejection-gaps.tsv  unreadable intervals (status, start, end). When present, the positive history is stored
 #                   in rej-partial.tsv so workers that require a complete rej.tsv cannot use it.
 # Only artifacts of runs of this workflow on main started by a schedule, a dispatch or a push are read: an artifact of
@@ -150,6 +152,10 @@ if newest bcensus "$T/prev"; then
   cat "$T/prev/done.tsv" >> "$T/done.tsv" 2>/dev/null || prev_ok=0
   cat "$T/prev/verdicts.jsonl" >> "$T/verdicts.jsonl" 2>/dev/null || prev_ok=0
   for F in tried.tsv round-at memory.tsv; do [[ ! -f "$T/prev/$F" ]] || cp "$T/prev/$F" "$OUT/$F" || prev_ok=0; done
+  # (empty merges a round read, .github/batch_round.py empty.tsv: losing it only means reading them again)
+  [[ ! -f "$T/prev/empty.tsv" ]] || cp "$T/prev/empty.tsv" "$OUT/empty.tsv" || true
+  # the feeder's own files (.github/batch_feed.py), carried whether it is on or not; losing them only loses its memory
+  for F in feed-paths.tsv feed.tsv main-seen.tsv; do [[ ! -f "$T/prev/$F" ]] || cp "$T/prev/$F" "$OUT/$F" || true; done
   if [[ $STRICT == 1 ]]; then
     rm -f "$OUT/round-next"
     [[ ! -e "$T/prev/round-next" ]] || cp "$T/prev/round-next" "$OUT/round-next" || prev_ok=0
@@ -545,6 +551,21 @@ def active_holds():
         if not os.path.getsize(path):
             return {}
         rev = git("rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+        # The owner's release list (.github/merger-flag-release, tools/flagged_hold.sh): a pull request and head it
+        # releases at this same commit is no longer held by the merger, so its accept is a lost verdict like any other
+        # and is listed for its recheck. Asked of the merger's own parser (flaghold_released_set: the one reader of the
+        # list); any failure, no REPO or no list means nothing is released: every hold stays skipped as before.
+        released = set()
+        try:
+            listed = subprocess.run(
+                ["bash", "-c", 'source "$1" && flaghold_released_set "$2" "$3" "$4"', "census",
+                 os.path.join(sys.argv[4], "flagged_hold.sh"), os.environ["GITHUB_WORKSPACE"], rev, os.environ.get("REPO", "")],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60)
+            if listed.returncode == 0:
+                released = {m.groups() for m in (re.fullmatch(r"([1-9][0-9]{0,8}) ([0-9a-f]{40}) ([A-Za-z0-9_.'-]+)", line)
+                                                  for line in listed.stdout.decode("ascii").split("\n")) if m}
+        except (OSError, subprocess.SubprocessError, ValueError):
+            released = set()
         proofs = set(git("ls-tree", "-z", "--name-only", rev + ":proofs").split(b"\0"))
         flagged = set()
         for name in ("open_review", "community_review"):
@@ -607,7 +628,7 @@ def active_holds():
                             raise
                         continue
                 if (problem in flagged and f"{problem}.lean".encode() not in proofs
-                        and not current_fault_receipt(key, stamp)):
+                        and (pr, head, problem) not in released and not current_fault_receipt(key, stamp)):
                     held[key] = stamp
         return held
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, AttributeError):

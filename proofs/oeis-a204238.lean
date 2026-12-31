@@ -17,9 +17,9 @@ lemma entry {n : ℕ} (i j : Fin n) :
   unfold principalMatrix
   split_ifs with h
   · have : (i.val : ℚ) ≤ j.val := by exact_mod_cast h
-    rw [max_eq_right (by linarith)]; ring
+    grind
   · have : (j.val : ℚ) ≤ i.val := by exact_mod_cast (by omega : j.val ≤ i.val)
-    rw [max_eq_left (by linarith)]; ring
+    grind
 
 def G (m : ℕ) (u v : Fin (m + 2) → ℚ) : Matrix (Fin (m + 2)) (Fin (m + 2)) ℚ := fun i j =>
   if i.val = 0 then u j else if i.val = 1 then v j else if j.val + 1 = i.val then 4 else 0
@@ -44,9 +44,7 @@ lemma det_G (m : ℕ) : ∀ u v : Fin (m + 2) → ℚ,
           unfold Fin.succAbove
           split_ifs with h
           · simp
-          · simp only [Fin.lt_def, Fin.val_castSucc, hp] at h
-            simp only [Fin.val_succ]
-            omega
+          · grind
         simp only [Matrix.submatrix_apply, G, Fin.succAbove_last, Fin.val_castSucc, hk]
       rw [hsub, ih]
       have h0 : p.succAbove 0 = 0 := Fin.succAbove_ne_zero_zero (by simp [hp, Fin.ext_iff])
@@ -61,7 +59,7 @@ lemma det_G (m : ℕ) : ∀ u v : Fin (m + 2) → ℚ,
     · intro j _ hj
       have hj' : j.val ≠ m + 1 := fun h => hj (Fin.ext (by simp [hp, h]))
       simp [G, hj']
-    · intro h; exact absurd (Finset.mem_univ p) h
+    · simp
 
 def B1 (m : ℕ) : Matrix (Fin (m + 1)) (Fin (m + 1)) ℚ := fun i j =>
   if i.val = 0 then 3 * (j.val : ℚ) + 2 else if i.val ≤ j.val then -1 else 3
@@ -84,10 +82,10 @@ lemma det_B1 (m : ℕ) :
     simp [G, B1]
   · intro i j
     simp only [G, B1, Fin.val_succ, Fin.val_castSucc]
-    split_ifs <;> first | (exfalso; omega) | norm_num
+    grind
 
 lemma closed (n : ℕ) (hn : 1 ≤ n) : 16 * a n = (-4) ^ n * (1 - 9 * n) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rcases m with _ | m
   · simp [a, entry]
     norm_num
@@ -99,36 +97,26 @@ lemma closed (n : ℕ) (hn : 1 ≤ n) : 16 * a n = (-4) ^ n * (1 - 9 * n) := by
     ring
 
 lemma rec (n : ℕ) (hn : 3 ≤ n) : a n = -8 * a (n - 1) - 16 * a (n - 2) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have h3 := closed (k + 3) (by omega)
   have h2 := closed (k + 2) (by omega)
   have h1 := closed (k + 1) (by omega)
-  simp only [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega]
+  simp only [Nat.reduceSubDiff]
   push_cast at h1 h2 h3
-  linear_combination (1 / 16 : ℚ) * h3 + (1 / 2 : ℚ) * h2 + h1
+  grind
 
 lemma gf : generatingFunction = -(X * (X - C 2)) * ((C 4 * X + 1) ^ 2)⁻¹ := by
-  have hc : constantCoeff ((C 4 * X + 1 : PowerSeries ℚ) ^ 2) ≠ 0 := by simp
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq hc]
-  have e1 : generatingFunction * (C 4 * X + 1 : PowerSeries ℚ) ^ 2 =
-      C 16 * (X * (X * generatingFunction)) + C 8 * (X * generatingFunction) +
-        generatingFunction := by
-    simp only [map_ofNat]; ring
-  have e2 : -(X * (X - C 2) : PowerSeries ℚ) = C 2 * X - X ^ 2 := by
-    simp only [map_ofNat]; ring
+  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
   have a1 : a 1 = 2 := by have := closed 1 le_rfl; norm_num at this; linarith
   have a2 : a 2 = -17 := by have := closed 2 (by norm_num); norm_num at this; linarith
-  rw [e1, e2]
-  ext n
-  rcases n with _ | _ | _ | k
-  · simp [generatingFunction]
-  · simp [generatingFunction, a1]
-  · simp [generatingFunction, coeff_X_pow, a1, a2]
-    norm_num
-  · have hr := rec (k + 3) (by omega)
-    simp only [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega] at hr
-    simp [generatingFunction, coeff_X_pow]
-    linarith
+  simp only [map_ofNat]
+  ring_nf
+  ext (_ | _ | _ | k) <;>
+    simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X,
+      coeff_X, generatingFunction, a1, a2] <;> try norm_num
+  have hr := rec (k + 3) (by omega)
+  simp only [Nat.reduceSubDiff] at hr
+  linarith
 
 end OMA.A204238
 
