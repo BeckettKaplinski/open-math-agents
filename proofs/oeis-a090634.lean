@@ -27,15 +27,18 @@ theorem gc (m : ℕ) : ∀ j : ℕ, g m j = (∑ i ∈ range (m + 1), (m.choose 
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a090634.main := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have hs := Nat.sum_range_choose (m + 1)
   rw [sum_range_succ'] at hs
-  rw [a, F, add_tsub_cancel_right, start, show (List.range (m + 1)).map _ = (List.range (1 + m)).map (g 0) by simp [add_comm, g], iter m 1, List.range_one, List.map_cons, List.map_nil, List.headD_cons, gc,
+  simp at hs
+  qify at hs
+  have h := iter m 1
+  rw [Nat.add_comm 1] at h
+  simp only [g] at h
+  rw [a, F, add_tsub_cancel_right, start, h, List.range_one, List.map_cons, List.map_nil, List.headD_cons, gc,
     sum_congr rfl fun i _ => show (m.choose i : ℚ) / ((0:ℕ) + i + 1) = ((m + 1).choose (i + 1) : ℚ) / (m + 1) by
       rw [div_eq_div_iff (by positivity) (by positivity), Nat.cast_zero, zero_add]; exact_mod_cast (mul_comm _ _).trans (Nat.add_one_mul_choose_eq m i)]
-  rw [← sum_div]
-  simp at hs
-  rw [← Nat.cast_sum, show ((∑ k ∈ range (m + 1), (m + 1).choose (k + 1) : ℕ) : ℚ) = 2 ^ (m + 1) - 1 by rw [eq_sub_iff_add_eq]; exact_mod_cast hs]
+  rw [← sum_div, eq_sub_of_add_eq hs]
   congr 1
   push_cast
   field_simp

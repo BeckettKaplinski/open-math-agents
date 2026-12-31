@@ -12,7 +12,7 @@ open OMA.S_oeis_a009101
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/7e2233e221f062002bbe4773af570aa12a401177/proofs/oeis-a009101.lean#L11-L17 (via LTS Wiki)
 private lemma smallJump (x d : ℕ) (hx : x < 10 ^ d) : digitProd x ≤ 9 ^ d := by
   unfold digitProd
-  split_ifs
+  split
   · exact Nat.zero_le _
   · refine (List.prod_le_pow_card _ 9 (fun a h => ?_)).trans
       (Nat.pow_le_pow_right (by decide) ((Nat.digits_length_le_iff (by decide) x).2 hx))
@@ -33,7 +33,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a009101.main := by
     omega
   | succ k ih =>
     let x := step^[k] n
-    change k ≤ x ∧ x < 11 * 10 ^ e at ih
     have h : step x ≠ x := never k
     have small : x < 10 * 10 ^ e := by
       by_contra! lo
@@ -43,15 +42,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a009101.main := by
       rw [List.getD_eq_getElem _ _ ix, Nat.div_eq_of_lt_le lo ih.2] at hd
       have hz := List.getElem_mem ix
       rw [hd] at hz
-      change 0 ∈ Nat.digits 10 x at hz
+      norm_num at hz
       exact h (by simp [step, digitProd, List.prod_eq_zero hz])
-    have jump := smallJump x (e+1) (by rw [pow_succ, mul_comm]; exact small)
+    have jump := smallJump x (e+1) (by simpa [pow_succ, mul_comm] using small)
     have gap : 9 ^ (n+23) ≤ 10 ^ (n+22) := by
       rw [pow_add, pow_add 10]
-      exact Nat.mul_le_mul (Nat.pow_le_pow_left (by decide : 9 ≤ 10) n)
-        (by norm_num : 9 ^ 23 ≤ 10 ^ 22)
-    change 9 ^ (e+1) ≤ 10 ^ e at gap
+      exact Nat.mul_le_mul (Nat.pow_le_pow_left (by decide) n) (by decide)
     rw [Function.iterate_succ_apply']
-    change k+1 ≤ step x ∧ step x < 11 * 10 ^ e
-    unfold step at h ⊢
+    change 9 ^ (e+1) ≤ 10 ^ e at gap
+    unfold step at h
+    rw [step]
+    dsimp [x] at *
     omega

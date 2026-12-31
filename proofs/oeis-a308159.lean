@@ -156,27 +156,17 @@ lemma F_eval (q k : ℕ) (hk : 1 ≤ k) : F (12 * q + k) =
 lemma F_rec (q r : ℕ) (hr : r < 12) :
     F (12 * q + (r + 12)) = F (12 * q + (r + 9)) + 2 * F (12 * q + (r + 8)) -
       2 * F (12 * q + (r + 5)) - F (12 * q + (r + 4)) + F (12 * q + (r + 1)) := by
-  rw [F_eval q (r + 12) (by omega), F_eval q (r + 9) (by omega), F_eval q (r + 8) (by omega),
-    F_eval q (r + 5) (by omega), F_eval q (r + 4) (by omega), F_eval q (r + 1) (by omega)]
+  simp (disch := omega) only [F_eval]
   interval_cases r <;> norm_num <;> push_cast <;> ring
 
 /-- Barker's recurrence. -/
 theorem recurrence (n : ℕ) (hn : 11 < n) :
     (a n : ℤ) = a (n - 3) + 2 * a (n - 4) - 2 * a (n - 7) - a (n - 8) + a (n - 11) := by
-  have hq : (a n : ℚ) = a (n - 3) + 2 * a (n - 4) - 2 * a (n - 7) - a (n - 8) + a (n - 11) := by
-    obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 12 ∧ n = 12 * q + (r + 12) :=
-      ⟨(n - 12) / 12, (n - 12) % 12, Nat.mod_lt _ (by norm_num), by omega⟩
-    rw [a_eq_F _ (by omega), a_eq_F _ (by omega), a_eq_F _ (by omega), a_eq_F _ (by omega),
-      a_eq_F _ (by omega), a_eq_F _ (by omega)]
-    rw [show 12 * q + (r + 12) - 3 = 12 * q + (r + 9) by omega,
-      show 12 * q + (r + 12) - 4 = 12 * q + (r + 8) by omega,
-      show 12 * q + (r + 12) - 7 = 12 * q + (r + 5) by omega,
-      show 12 * q + (r + 12) - 8 = 12 * q + (r + 4) by omega,
-      show 12 * q + (r + 12) - 11 = 12 * q + (r + 1) by omega, F_rec q r hr]
-  exact_mod_cast hq
-
-
-
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 12 ∧ n = 12 * q + (r + 12) :=
+    ⟨(n - 12) / 12, (n - 12) % 12, by omega⟩
+  qify
+  simp (disch := omega) only [a_eq_F]
+  exact F_rec q r hr
 
 lemma den_eq : den = 1 - X ^ 3 - X ^ 4 - X ^ 4 + X ^ 7 + X ^ 7 + X ^ 8 - X ^ 11 := by
   unfold den; ring
@@ -184,25 +174,15 @@ lemma den_eq : den = 1 - X ^ 3 - X ^ 4 - X ^ 4 + X ^ 7 + X ^ 7 + X ^ 8 - X ^ 11 
 lemma num_eq : num = X ^ 3 + X ^ 5 + X ^ 5 + X ^ 6 + X ^ 7 + X ^ 7 + X ^ 7 + X ^ 7 + X ^ 8 + X ^ 9 := by
   unfold num; ring
 
-lemma a_small : a 0 = 0 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 1 ∧ a 4 = 0 ∧ a 5 = 2 ∧ a 6 = 2 ∧ a 7 = 6 ∧
-    a 8 = 3 ∧ a 9 = 7 ∧ a 10 = 8 ∧ a 11 = 14 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
-
 lemma mul_den : A * den = num := by
   rw [den_eq, num_eq]
   ext n
-  have e : A * (1 - X ^ 3 - X ^ 4 - X ^ 4 + X ^ 7 + X ^ 7 + X ^ 8 - X ^ 11) =
-      A - A * X ^ 3 - A * X ^ 4 - A * X ^ 4 + A * X ^ 7 + A * X ^ 7 + A * X ^ 8 - A * X ^ 11 := by
-    ring
-  rw [e]
-  simp [coeff_mul_X_pow', coeff_X_pow, A, coeff_mk]
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := a_small
-  rcases Nat.lt_or_ge n 12 with hn | hn
-  · interval_cases n <;> simp [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11] <;> norm_num
+  simp [mul_sub, mul_add, coeff_mul_X_pow', coeff_X_pow, A, coeff_mk]
+  obtain hn | hn := lt_or_ge n 12
+  · interval_cases n <;> decide +kernel
   · have hr := recurrence n (by omega)
-    simp [show 3 ≤ n by omega, show 4 ≤ n by omega, show 7 ≤ n by omega, show 8 ≤ n by omega, show 11 ≤ n by omega, show ¬ (n = 3) by omega, show ¬ (n = 5) by omega, show ¬ (n = 6) by omega, show ¬ (n = 7) by omega, show ¬ (n = 8) by omega, show ¬ (n = 9) by omega]
-    have hq : (a n : ℚ) = a (n - 3) + 2 * a (n - 4) - 2 * a (n - 7) - a (n - 8) + a (n - 11) := by
-      exact_mod_cast hr
+    qify at hr
+    simp (disch := omega) only [if_pos, if_neg]
     linarith
 
 /-- Barker's two conjectures. -/
