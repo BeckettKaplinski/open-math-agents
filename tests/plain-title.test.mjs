@@ -28,7 +28,8 @@ test("nothing of the mathematics is lost", () => {
     ["distributed as $\\frac n{2\\ln(n)}$?", "distributed as (n)/(2ln(n))?"],
     ["Is $\\sqrt[3]{x+1}$ small?", "Is √[3](x+1) small?"],
   ]) assert.equal(plainTitle(t), want);
-  const nested = "Estimates for $\\frac{\\operatorname{Tr}(AB)}{\\operatorname{Tr}(A)}$";   // no faithful one-line form: left as it is written
+  assert.equal(plainTitle("Estimates for $\\frac{\\operatorname{Tr}(AB)}{\\operatorname{Tr}(A)}$"), "Estimates for (Tr(AB))/(Tr(A))");
+  const nested = "Estimates for $\\frac{\\hat{ab}(x)}{\\overline{cd}(y)}$";   // no faithful one-line form: left as it is written
   assert.equal(plainTitle(nested), nested);
   assert.equal(plainTitle("A prize of $500 or $1,000"), "A prize of $500 or $1,000");
 });
@@ -39,6 +40,8 @@ test("\\hat and \\bar go on one letter only; a longer argument keeps its words",
 });
 
 test("the pages that list problems by their title use it", () => {
-  for (const f of ["page.tsx", "live/page.tsx", "feed/page.tsx", "graveyard/page.tsx", "status/page.tsx", "impact/page.tsx", "programs/[source]/page.tsx", "contributors/hardest/page.tsx", "proposed/page.tsx"])
+  for (const f of ["page.tsx", "live/page.tsx", "feed/page.tsx", "graveyard/page.tsx", "status/page.tsx", "programs/[source]/page.tsx", "contributors/hardest/page.tsx", "proposed/page.tsx"])
     assert.match(readFileSync(new URL(`../app/${f}`, import.meta.url), "utf8"), /plainTitle\(/, f);
+  for (const f of ["UsefulProblems.tsx", "ImpactWorld.tsx"])  // what /impact shows, by NEXT_PUBLIC_IMPACT_WORLD
+    assert.match(readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8"), /plainTitle\(/, f);
 });

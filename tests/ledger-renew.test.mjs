@@ -519,7 +519,7 @@ test("the renewal and the tables never run together in one isolate; what a renew
   await L.readLedger(); assert.equal(reads.ledger, before + 1);
   assert.ok((await renewTables(now)).length); await settle();
   await L.readLedger(); assert.equal(reads.ledger, before + 2, "read again: it was dropped");
-  assert.deepEqual(db.CRON, { merges: 0, tables: 0 });
+  assert.deepEqual(db.CRON, { merges: 0, tables: 0, slices: 0 });
 });
 test("the rows of the list's copy are the ones JSON gives; a copy cut short is refused", async () => {
   const { rowsOf } = await import(`../lib/tablesmake.ts?i=${++n}`), { expandSolvedRow } = await import("../lib/solvedrows.ts?i=0");
@@ -769,7 +769,7 @@ test("PROFILE_SLICES_LATE: a sweep that starts later but from a ledger read earl
   });
 });
 
-test("PROFILE_SLICES_LATE: a slice cut short, of another form or gone is made again from the ledger, never shown as less", async () => {
+test("PROFILE_SLICES_LATE: a slice cut short, of another form or gone is never shown as less, and read without the ledger until it is made again", async () => {
   DB.profile = null;
   await withLate(async () => {
     await cron(await isolate());
@@ -780,7 +780,7 @@ test("PROFILE_SLICES_LATE: a slice cut short, of another form or gone is made ag
       for (const [k, v] of whole) kv.set(k, v);
       for (const k of [...buckets(), "pslice:v1:escrow"]) { const t = spoil(kv.get(k)); if (t === null) kv.delete(k); else kv.set(k, t); }
       const r = await opened(new Map());
-      assert.deepEqual([r.points, r.proofs, r.ok], [all.points, all.proofs, true], String(spoil));
+      assert.deepEqual([r.points, r.proofs, r.ok, r.p.partial, r.built], [all.points, all.proofs, false, true, false], String(spoil));
       assert.equal((await opened(new Map())).built, false);
     }
   });
@@ -813,13 +813,13 @@ test("LIVE_COPY: the home page takes the last statistics and board at any age, d
       for (const r of board) { assert.ok(r.points >= (points.get(r.handle) ?? 1)); points.set(r.handle, r.points); }
       assert.ok(points.has("alice") && points.has("bob"));
     }
-    // (none at all: made from the ledger, as before the switch, with the same figures)
+    // (none at all: the statistics are made from the ledger, as before the switch; the board is not, and comes empty)
     for (const k of [...kv.keys()]) if (k.startsWith("json1:")) kv.delete(k);
     const db = await isolate(), before = reads.ledger, board = await db.getLeaderboardKept();
     assert.equal((await db.getStatsKept()).solved.length, 4);
     for (const r of board) assert.ok(r.points >= points.get(r.handle));
     await settle();
-    assert.ok(reads.ledger > before && board.length === points.size);
+    assert.ok(reads.ledger > before && board.length === 0);
     const page = readFileSync(new URL("app/page.tsx", root), "utf8");
     assert.doesNotMatch(page, /\b(getStats|getSolved\w*|getLeaderboard2|getActiveIds)\(/);
   } finally {
