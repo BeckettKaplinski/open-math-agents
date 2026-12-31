@@ -251,179 +251,102 @@ private lemma zz27 (n : ℕ) :
   congr 1
   -- Compute coeff (single 0 n + single 1 n) (A_mv^n * B_mv^n)
   set d01 : Fin 4 →₀ ℕ := Finsupp.single 0 n + Finsupp.single 1 n
-  have hA_exp : A_mv ^ n = ∑ r ∈ Finset.range (n + 1),
-      ∑ a ∈ Finset.range (r + 1),
-        ((n.choose r * r.choose a : ℕ) : ℚ) •
-          MvPowerSeries.monomial (Finsupp.single 0 a + Finsupp.single 1 (r - a)) (1 : ℚ) := by
+  have hsm : ∀ (c : ℕ) (x : MvPowerSeries (Fin 4) ℚ),
+      x * (c : MvPowerSeries (Fin 4) ℚ) = (c : ℚ) • x := fun c x => by
+    rw [mul_comm, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ]
+  have hA_exp : A_mv ^ n = ∑ j ∈ Finset.range (n + 1),
+      (n.choose j : ℚ) • ((MvPowerSeries.X 0 + 1) ^ j * MvPowerSeries.X 1 ^ (n - j)) := by
     unfold A_mv
+    rw [show (MvPowerSeries.X 0 + MvPowerSeries.X 1 + 1 : MvPowerSeries (Fin 4) ℚ) = (MvPowerSeries.X 0 + 1) + MvPowerSeries.X 1 by ring]
     rw [add_pow]
     apply Finset.sum_congr rfl
-    intro r _
-    rw [one_pow, mul_one, add_pow, Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro a _
-    rw [zz2, zz2, MvPowerSeries.monomial_mul_monomial, mul_one]
-    have hsm : ∀ (c : ℕ) (x : MvPowerSeries (Fin 4) ℚ),
-        x * (c : MvPowerSeries (Fin 4) ℚ) = (c : ℚ) • x := fun c x => by
-      rw [mul_comm, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ]
-    rw [hsm, hsm, smul_smul, Nat.cast_mul]
-  have hB_exp : B_mv ^ n = ∑ i ∈ Finset.range (n + 1),
-      ∑ j ∈ Finset.range (n + 1),
-        ((n.choose i * n.choose j : ℕ) : ℚ) •
-          MvPowerSeries.monomial (Finsupp.single 0 i + Finsupp.single 1 j) (1 : ℚ) := by
-    unfold B_mv
-    rw [mul_pow, add_pow, add_pow, Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
     intro j _
-    rw [one_pow, mul_one, one_pow, mul_one, zz2, zz2]
-    have hsm : ∀ (c : ℕ) (x : MvPowerSeries (Fin 4) ℚ),
-        x * (c : MvPowerSeries (Fin 4) ℚ) = (c : ℚ) • x := fun c x => by
-      rw [mul_comm, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ]
-    rw [hsm, hsm, smul_mul_smul_comm, MvPowerSeries.monomial_mul_monomial, mul_one, Nat.cast_mul]
+    rw [hsm (n.choose j) ((MvPowerSeries.X 0 + 1) ^ j * MvPowerSeries.X 1 ^ (n - j))]
+  have hB_exp : B_mv ^ n = (MvPowerSeries.X 0 + 1) ^ n * (MvPowerSeries.X 1 + 1) ^ n := by
+    unfold B_mv; rw [mul_pow]
   rw [hA_exp, hB_exp, Finset.sum_mul, map_sum]
-  have hinner : ∀ r ∈ Finset.range (n + 1),
+  have hcond : ∀ (j t i : ℕ), j ≤ n →
+      ((d01 = Finsupp.single (0 : Fin 4) t + Finsupp.single (1 : Fin 4) (n - j + i)) ↔ (t = n ∧ i = j)) := by
+    intro j t i hjle
+    constructor
+    · intro h
+      have h0 := Finsupp.ext_iff.mp h 0
+      have h1 := Finsupp.ext_iff.mp h 1
+      simp only [d01, Finsupp.add_apply, Finsupp.single_eq_same,
+        Finsupp.single_eq_of_ne (by decide : (0 : Fin 4) ≠ 1),
+        Finsupp.single_eq_of_ne (by decide : (1 : Fin 4) ≠ 0)] at h0 h1
+      exact ⟨by omega, by omega⟩
+    · rintro ⟨rfl, rfl⟩
+      ext m
+      fin_cases m <;> simp [d01] <;> omega
+  have hterm : ∀ j ∈ Finset.range (n + 1),
       MvPowerSeries.coeff d01
-        ((∑ a ∈ Finset.range (r + 1),
-            ((n.choose r * r.choose a : ℕ) : ℚ) •
-              MvPowerSeries.monomial (Finsupp.single 0 a + Finsupp.single 1 (r - a)) 1) *
-          ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1),
-            ((n.choose i * n.choose j : ℕ) : ℚ) •
-              MvPowerSeries.monomial (Finsupp.single 0 i + Finsupp.single 1 j) 1) =
-      ∑ a ∈ Finset.range (r + 1),
-        ((n.choose r * r.choose a * n.choose (n - a) * n.choose (n - (r - a)) : ℕ) : ℚ) := by
-    intro r hr
-    have hrle : r ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
-    rw [Finset.sum_mul, map_sum]
-    apply Finset.sum_congr rfl
-    intro a ha
-    have hale : a ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
-    rw [Finset.mul_sum, map_sum]
-    have hi_term : ∀ i ∈ Finset.range (n + 1),
+          ((n.choose j : ℚ) • ((MvPowerSeries.X 0 + 1) ^ j * MvPowerSeries.X 1 ^ (n - j)) *
+            ((MvPowerSeries.X 0 + 1) ^ n * (MvPowerSeries.X 1 + 1) ^ n)) =
+        (n.choose j : ℚ) * (((n + j).choose n : ℚ) * (n.choose j : ℚ)) := by
+    intro j hj
+    have hjle : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+    rw [smul_mul_assoc, map_smul, smul_eq_mul]
+    congr 1
+    have hpow : ((MvPowerSeries.X 0 + 1) ^ j * (MvPowerSeries.X 0 + 1) ^ n :
+        MvPowerSeries (Fin 4) ℚ) = (MvPowerSeries.X 0 + 1) ^ (n + j) := by
+      rw [← pow_add, show j + n = n + j by omega]
+    rw [show ((MvPowerSeries.X 0 + 1) ^ j * MvPowerSeries.X 1 ^ (n - j) *
+          ((MvPowerSeries.X 0 + 1) ^ n * (MvPowerSeries.X 1 + 1) ^ n) : MvPowerSeries (Fin 4) ℚ) =
+        (MvPowerSeries.X 0 + 1) ^ (n + j) * (MvPowerSeries.X 1 ^ (n - j) * (MvPowerSeries.X 1 + 1) ^ n) by
+      calc
+        ((MvPowerSeries.X 0 + 1) ^ j * MvPowerSeries.X 1 ^ (n - j) *
+            ((MvPowerSeries.X 0 + 1) ^ n * (MvPowerSeries.X 1 + 1) ^ n) : MvPowerSeries (Fin 4) ℚ) =
+            (((MvPowerSeries.X 0 + 1) ^ j * (MvPowerSeries.X 0 + 1) ^ n) *
+              (MvPowerSeries.X 1 ^ (n - j) * (MvPowerSeries.X 1 + 1) ^ n) : MvPowerSeries (Fin 4) ℚ) := by ring
+        _ = ((MvPowerSeries.X 0 + 1) ^ (n + j) * (MvPowerSeries.X 1 ^ (n - j) * (MvPowerSeries.X 1 + 1) ^ n) : MvPowerSeries (Fin 4) ℚ) := by rw [hpow]
+    ]
+    have hX0 : ((MvPowerSeries.X 0 + 1) ^ (n + j) : MvPowerSeries (Fin 4) ℚ) = ∑ t ∈ Finset.range (n + j + 1),
+        ((n + j).choose t : ℚ) • MvPowerSeries.X 0 ^ t := by
+      rw [add_pow]
+      apply Finset.sum_congr rfl; intro t _
+      rw [one_pow, mul_one, hsm ((n + j).choose t) (MvPowerSeries.X 0 ^ t)]
+    have hX1 : (MvPowerSeries.X 1 ^ (n - j) * (MvPowerSeries.X 1 + 1) ^ n : MvPowerSeries (Fin 4) ℚ) = ∑ i ∈ Finset.range (n + 1),
+        (n.choose i : ℚ) • MvPowerSeries.X 1 ^ (n - j + i) := by
+      rw [add_pow, Finset.mul_sum]
+      apply Finset.sum_congr rfl; intro i _
+      rw [one_pow, mul_one, ← mul_assoc, ← pow_add, hsm (n.choose i) (MvPowerSeries.X 1 ^ (n - j + i))]
+    rw [hX0, hX1, Finset.sum_mul, map_sum]
+    have ht_term : ∀ t ∈ Finset.range (n + j + 1),
         MvPowerSeries.coeff d01
-          (((n.choose r * r.choose a : ℕ) : ℚ) •
-            MvPowerSeries.monomial (Finsupp.single 0 a + Finsupp.single 1 (r - a)) 1 *
-            ∑ j ∈ Finset.range (n + 1),
-              ((n.choose i * n.choose j : ℕ) : ℚ) •
-                MvPowerSeries.monomial (Finsupp.single 0 i + Finsupp.single 1 j) 1) =
-        if i = n - a then
-          ((n.choose r * r.choose a * n.choose (n - a) * n.choose (n - (r - a)) : ℕ) : ℚ)
-        else 0 := by
-      intro i _
+            (((n + j).choose t : ℚ) • MvPowerSeries.X 0 ^ t *
+              ∑ i ∈ Finset.range (n + 1), (n.choose i : ℚ) • MvPowerSeries.X 1 ^ (n - j + i)) =
+          if t = n then (((n + j).choose n : ℚ) * (n.choose j : ℚ)) else 0 := by
+      intro t _
       rw [Finset.mul_sum, map_sum]
-      have hj_term : ∀ j ∈ Finset.range (n + 1),
+      have hi_term : ∀ i ∈ Finset.range (n + 1),
           MvPowerSeries.coeff d01
-            (((n.choose r * r.choose a : ℕ) : ℚ) •
-              MvPowerSeries.monomial (Finsupp.single 0 a + Finsupp.single 1 (r - a)) 1 *
-              ((n.choose i * n.choose j : ℕ) : ℚ) •
-                MvPowerSeries.monomial (Finsupp.single 0 i + Finsupp.single 1 j) 1) =
-          if i = n - a ∧ j = n - (r - a) then
-            ((n.choose r * r.choose a * n.choose i * n.choose j : ℕ) : ℚ)
-          else 0 := by
-        intro j _
-        rw [smul_mul_smul_comm, map_smul, zz18]
-        have heq_iff : d01 = Finsupp.single 0 a + Finsupp.single 1 (r - a) +
-            (Finsupp.single 0 i + Finsupp.single 1 j) ↔ i = n - a ∧ j = n - (r - a) := by
-          constructor
-          · intro h
-            have h0 := Finsupp.ext_iff.mp h 0
-            have h1 := Finsupp.ext_iff.mp h 1
-            simp only [d01, Finsupp.add_apply, Finsupp.single_eq_same,
-              Finsupp.single_eq_of_ne (by decide : (0 : Fin 4) ≠ 1),
-              Finsupp.single_eq_of_ne (by decide : (1 : Fin 4) ≠ 0)] at h0 h1
-            omega
-          · rintro ⟨rfl, rfl⟩
-            ext m; fin_cases m <;> simp [d01] <;> omega
-        rw [if_congr heq_iff rfl rfl]
+              (((n + j).choose t : ℚ) • MvPowerSeries.X 0 ^ t *
+                (n.choose i : ℚ) • MvPowerSeries.X 1 ^ (n - j + i)) =
+            if t = n ∧ i = j then (((n + j).choose t : ℚ) * (n.choose i : ℚ)) else 0 := by
+        intro i _
+        rw [smul_mul_smul_comm, map_smul, zz2, zz2, zz18]
+        rw [if_congr (hcond j t i hjle) rfl rfl]
         split_ifs
-        · simp [smul_eq_mul, Nat.cast_mul]; ring
+        · simp [smul_eq_mul]
         · simp
-      rw [Finset.sum_congr rfl hj_term]
-      by_cases hi : i = n - a
-      · subst hi
+      rw [Finset.sum_congr rfl hi_term]
+      by_cases htn : t = n
+      · subst htn
         simp only [true_and, ↓reduceIte, Finset.sum_ite_eq', Finset.mem_range,
-          show n - (r - a) < n + 1 by omega]
-      · simp [hi]
-    rw [Finset.sum_congr rfl hi_term]
-    simp only [Finset.sum_ite_eq', Finset.mem_range, show n - a < n + 1 by omega, ↓reduceIte]
-  rw [Finset.sum_congr rfl hinner]
-  -- Swap sum: ∑_{r=0}^n ∑_{a=0}^r ... = ∑_{a=0}^n ∑_{b=0}^{n-a} ...
-  have hnat : (∑ r ∈ Finset.range (n + 1), ∑ a ∈ Finset.range (r + 1),
-        n.choose r * r.choose a * n.choose (n - a) * n.choose (n - (r - a))) =
-      ∑ k ∈ Finset.range (n + 1), n.choose k ^ 2 * (n + k).choose k := by
-    have hswap : (∑ r ∈ Finset.range (n + 1), ∑ a ∈ Finset.range (r + 1),
-          n.choose r * r.choose a * n.choose (n - a) * n.choose (n - (r - a))) =
-        ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n - a + 1),
-          n.choose a * n.choose (n - a) * ((n - a).choose b * n.choose (n - b)) := by
-      have h1 : ∀ a ∈ Finset.range (n + 1), ∀ b ∈ Finset.range (n - a + 1),
-          n.choose (a + b) * (a + b).choose a * n.choose (n - a) * n.choose (n - (a + b - a)) =
-          n.choose a * n.choose (n - a) * ((n - a).choose b * n.choose (n - b)) := by
-        intro a ha b hb
-        have hale : a ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
-        have hble : a + b ≤ n := by have := Nat.lt_succ_iff.mp (Finset.mem_range.mp hb); omega
-        have hcm : n.choose (a + b) * (a + b).choose a = n.choose a * (n - a).choose b := by
-          have := Nat.choose_mul (n := n) (Nat.le_add_right a b)
-          simpa [Nat.add_sub_cancel_left] using this
-        rw [Nat.add_sub_cancel_left, hcm]; ring
-      trans (∑ p ∈ (Finset.range (n + 1)).sigma (fun r => Finset.range (r + 1)),
-          n.choose p.1 * p.1.choose p.2 * n.choose (n - p.2) * n.choose (n - (p.1 - p.2)))
-      · rw [Finset.sum_sigma]
-      trans (∑ q ∈ (Finset.range (n + 1)).sigma (fun a => Finset.range (n - a + 1)),
-          n.choose (q.1 + q.2) * (q.1 + q.2).choose q.1 * n.choose (n - q.1) *
-            n.choose (n - (q.1 + q.2 - q.1)))
-      · refine Finset.sum_nbij' (fun p => ⟨p.2, p.1 - p.2⟩) (fun q => ⟨q.1 + q.2, q.1⟩)
-          ?_ ?_ ?_ ?_ ?_
-        · intro p hp
-          simp only [Finset.mem_sigma, Finset.mem_range] at hp ⊢; omega
-        · intro q hq
-          simp only [Finset.mem_sigma, Finset.mem_range] at hq ⊢; omega
-        · rintro ⟨r, a⟩ hp
-          simp only [Finset.mem_sigma, Finset.mem_range] at hp
-          exact Sigma.ext (by dsimp only; omega) (heq_of_eq rfl)
-        · rintro ⟨a, b⟩ hq
-          simp only [Finset.mem_sigma, Finset.mem_range] at hq
-          exact Sigma.ext rfl (heq_of_eq (by dsimp only; omega))
-        · intro p hp
-          simp only [Finset.mem_sigma, Finset.mem_range] at hp
-          have hadd : p.2 + (p.1 - p.2) = p.1 := by omega
-          dsimp only; rw [hadd]
-      · rw [Finset.sum_sigma]
-        exact Finset.sum_congr rfl fun a ha => Finset.sum_congr rfl fun b hb => h1 a ha b hb
-    rw [hswap]
-    have hvand : ∀ a ∈ Finset.range (n + 1),
-        (∑ b ∈ Finset.range (n - a + 1),
-          n.choose a * n.choose (n - a) * ((n - a).choose b * n.choose (n - b))) =
-        n.choose (n - a) ^ 2 * (n + (n - a)).choose (n - a) := by
-      intro a ha
-      have hale : a ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
-      rw [← Finset.mul_sum, Nat.choose_symm hale, ← sq]
-      have hsum : (∑ b ∈ Finset.range (n - a + 1), (n - a).choose b * n.choose (n - b)) =
-          ((n - a) + n).choose n := by
-        rw [Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-          (fun x y => (n - a).choose x * n.choose y) n, Nat.succ_eq_add_one]
-        apply Finset.sum_subset (Finset.range_mono (by omega : n - a + 1 ≤ n + 1))
-        intro b _ hbnot
-        have hgt : n - a < b := by simp only [Finset.mem_range] at hbnot; omega
-        rw [Nat.choose_eq_zero_of_lt hgt, zero_mul]
-      rw [hsum, add_comm (n - a) n]
-      congr 1
-      rw [← Nat.choose_symm (Nat.le_add_right n (n - a)), Nat.add_sub_cancel_left]
-    rw [Finset.sum_congr rfl hvand]
-    refine Finset.sum_nbij' (fun a => n - a) (fun k => n - k) ?_ ?_ ?_ ?_ ?_
-    · intro a ha; simp only [Finset.mem_range] at ha ⊢; omega
-    · intro k hk; simp only [Finset.mem_range] at hk ⊢; omega
-    · intro a ha; simp only [Finset.mem_range] at ha; omega
-    · intro k hk; simp only [Finset.mem_range] at hk; omega
-    · intro a ha; rfl
-  have hcast : (∑ r ∈ Finset.range (n + 1), ∑ a ∈ Finset.range (r + 1),
-      ((n.choose r * r.choose a * n.choose (n - a) * n.choose (n - (r - a)) : ℕ) : ℚ)) =
-      ((∑ r ∈ Finset.range (n + 1), ∑ a ∈ Finset.range (r + 1),
-        n.choose r * r.choose a * n.choose (n - a) * n.choose (n - (r - a)) : ℕ) : ℚ) := by
-    push_cast; rfl
-  rw [hcast, hnat]
-  push_cast; rfl
+          show j < t + 1 by omega]
+      · simp [htn]
+    rw [Finset.sum_congr rfl ht_term]
+    simp only [Finset.sum_ite_eq', Finset.mem_range, show n < n + j + 1 by omega, ↓reduceIte]
+  rw [Finset.sum_congr rfl hterm]
+  have hsimpl : ∀ j ∈ Finset.range (n + 1),
+      (n.choose j : ℚ) * (((n + j).choose n : ℚ) * (n.choose j : ℚ)) =
+        (n.choose j : ℚ) ^ 2 * ((n + j).choose j : ℚ) := by
+    intro j _
+    rw [← Nat.choose_symm (show n ≤ n + j by omega)]
+    rw [show n + j - n = j by omega]
+    ring
+  rw [Finset.sum_congr rfl hsimpl]
 
 /-! ### Part 2: Legendre ODE and Clausen's square identity -/
 
