@@ -23,11 +23,7 @@ private theorem agreements_eq_fixedCount {G : Type*} [Group G] {m : ℕ}
   refine Equiv.subtypeEquivRight fun i => ?_
   rw [map_mul, map_inv]
   change ρ g i = ρ h i ↔ (ρ h).symm (ρ g i) = i
-  constructor
-  · intro hi
-    rw [hi, Equiv.symm_apply_apply]
-  · intro hi
-    exact (ρ h).symm.injective (hi.trans ((ρ h).symm_apply_apply i).symm)
+  exact (Equiv.symm_apply_eq _).symm
 
 private def classValue {G : Type*} [Group G] {m : ℕ}
     (ρ : G →* Equiv.Perm (Fin m)) (g : G) : ℚ :=
@@ -77,11 +73,17 @@ private theorem jaccard_is_left_mul {G : Type*} [Group G] [Fintype G] [Decidable
     classValue_mul_comm ρ g h⁻¹]
   simp only [jaccardMatrix, agreements_eq_fixedCount, classValue]
 
-private theorem scalar_blocks {G : Type*} [Group G] [Fintype G] {m r : ℕ}
-    (ρ : G →* Equiv.Perm (Fin m)) (d : Fin r → ℕ)
-    (e : MonoidAlgebra ℂ G ≃ₐ[ℂ] Π i, Matrix (Fin (d i)) (Fin (d i)) ℂ) :
-    ∃ a : Fin r → ℂ, ∀ i, e (classElement ρ) i = Matrix.scalar (Fin (d i)) (a i) := by
+end OMA.P_mo_362363
+
+open OMA.S_mo_362363 OMA.P_mo_362363
+
+set_option maxHeartbeats 2200000 in
+theorem OMA.solution : type_of% @OMA.S_mo_362363.main := by
+  intro G _ _ _ m ρ _ _
   classical
+  letI : NeZero (Nat.card G : ℂ) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
+  obtain ⟨r, d, hd, ⟨e⟩⟩ :=
+    IsSemisimpleRing.exists_algEquiv_pi_matrix_of_isAlgClosed ℂ (MonoidAlgebra ℂ G)
   have hs (i : Fin r) : e (classElement ρ) i ∈ Set.center (Matrix (Fin (d i)) (Fin (d i)) ℂ) := by
     refine Semigroup.mem_center_iff.mpr fun y => ?_
     have h := congrArg (fun v : MonoidAlgebra ℂ G => e v i)
@@ -92,15 +94,9 @@ private theorem scalar_blocks {G : Type*} [Group G] [Fintype G] {m r : ℕ}
     rw [Matrix.center_eq_scalar_image] at hi
     obtain ⟨a, -, ha⟩ := hi
     exact ⟨a, ha.symm⟩
-  exact ⟨fun i => Classical.choose (hx i), fun i => Classical.choose_spec (hx i)⟩
-
-private theorem diagonal_charpoly {G : Type*} [Group G] [Fintype G] {m r : ℕ}
-    (ρ : G →* Equiv.Perm (Fin m)) (d : Fin r → ℕ)
-    (e : MonoidAlgebra ℂ G ≃ₐ[ℂ] Π i, Matrix (Fin (d i)) (Fin (d i)) ℂ)
-    (a : Fin r → ℂ) (ha : ∀ i, e (classElement ρ) i = Matrix.scalar (Fin (d i)) (a i)) :
-    (LinearMap.mulLeft ℂ (classElement ρ)).charpoly =
-      ∏ i, (Polynomial.X - Polynomial.C (a i)) ^ (d i ^ 2) := by
-  classical
+  choose a ha using hx
+  refine ⟨r, d, fun i => Nat.pos_of_ne_zero (hd i).out, ⟨e⟩, a, ?_⟩
+  rw [← Matrix.charpoly_map, ← jaccard_is_left_mul, LinearMap.charpoly_toMatrix]
   let b := (Pi.basis fun i : Fin r => Matrix.stdBasis ℂ (Fin (d i)) (Fin (d i))).map
     e.symm.toLinearEquiv
   have hEigen (i : Σ i : Fin r, Fin (d i) × Fin (d i)) :
@@ -124,17 +120,3 @@ private theorem diagonal_charpoly {G : Type*} [Group G] [Fintype G] {m r : ℕ}
   rw [← LinearMap.charpoly_toMatrix _ b, hm, Matrix.charpoly_diagonal, Fintype.prod_sigma]
   simp [Fintype.card_prod, pow_two]
 
-end OMA.P_mo_362363
-
-open OMA.S_mo_362363 OMA.P_mo_362363
-
-theorem OMA.solution : type_of% @OMA.S_mo_362363.main := by
-  intro G _ _ _ m ρ _ _
-  classical
-  letI : NeZero (Nat.card G : ℂ) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
-  obtain ⟨r, d, hd, ⟨e⟩⟩ :=
-    IsSemisimpleRing.exists_algEquiv_pi_matrix_of_isAlgClosed ℂ (MonoidAlgebra ℂ G)
-  obtain ⟨a, ha⟩ := scalar_blocks ρ d e
-  refine ⟨r, d, fun i => Nat.pos_of_ne_zero (hd i).out, ⟨e⟩, a, ?_⟩
-  rw [← Matrix.charpoly_map, ← jaccard_is_left_mul, LinearMap.charpoly_toMatrix]
-  exact diagonal_charpoly ρ d e a ha

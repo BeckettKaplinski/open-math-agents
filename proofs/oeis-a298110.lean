@@ -31,29 +31,15 @@ theorem a1 : a 1 = 2 := rfl
 theorem a_ss (n : ℕ) : a (n + 2) = 2 * b (n + 2) + (n + 2) - b (n + 1) := rfl
 
 theorem A_mem (k m : ℕ) : m ∈ (st k).2.2 ↔ ∃ i, i < k + 2 ∧ a i = m := by
-  induction k generalizing m with
-  | zero =>
-    show m ∈ ({1, 2} : Finset ℕ) ↔ _
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · rintro (rfl | rfl)
-      · exact ⟨0, by norm_num, rfl⟩
-      · exact ⟨1, by norm_num, rfl⟩
-    · rintro ⟨i, hi, rfl⟩
-      interval_cases i
-      · left; rfl
-      · right; rfl
-  | succ k ih =>
-    have e : (st (k + 1)).2.2 = insert (a (k + 2)) (st k).2.2 := rfl
-    rw [e, Finset.mem_insert, ih]
-    constructor
-    · rintro (rfl | ⟨i, hi, rfl⟩)
-      · grind
-      · grind
-    · rintro ⟨i, hi, rfl⟩
-      rcases Nat.lt_or_ge i (k + 2) with h | h
-      · grind
-      · grind
+  have h : (st k).2.2 = (Finset.range (k+2)).image a := by
+    induction k with
+    | zero =>
+      change ({1,2} : Finset ℕ) = (Finset.range 2).image a
+      simp [show Finset.range 2 = {0,1} by decide,a0,a1]
+    | succ k ih =>
+      change insert (a (k+2)) (st k).2.2 = (Finset.range (k+2+1)).image a
+      rw [ih,@Finset.range_add_one (k+2),Finset.image_insert]
+  simp [h]
 
 theorem b_sInf (k : ℕ) :
     b (k + 2) = sInf {m : ℕ | b (k + 1) < m ∧ m ∉ (st k).2.2} := rfl
@@ -91,7 +77,7 @@ theorem hlt (k : ℕ) : b k < b (k + 1) := (char k).1
 
 theorem hnot (k i : ℕ) (hi : i < k + 1) : a i ≠ b (k + 1) := (char k).2.1 i hi
 
-theorem hcov (k m : ℕ) (h1 : b k < m := by omega) (h2 : m < b (k + 1) := by omega) : ∃ i, i < k + 1 ∧ a i = m :=
+theorem hcov (k m : ℕ) (h1 : b k < m) (h2 : m < b (k + 1)) : ∃ i, i < k + 1 ∧ a i = m :=
   (char k).2.2 m h1 h2
 
 theorem bmono : StrictMono b := strictMono_nat_of_lt_succ hlt
@@ -107,7 +93,7 @@ theorem aZ (n : ℕ) : (a (n + 2) : ℤ) = 2 * b (n + 2) + (n + 2) - b (n + 1) :
   push_cast
   ring
 
-theorem ltI (k k1 : ℕ) (h : k1 = k + 1 := by omega) : b k < b k1 := by
+theorem ltI (k k1 : ℕ) (h : k1 = k + 1) : b k < b k1 := by
   subst h
   exact hlt k
 
@@ -128,82 +114,49 @@ theorem gapI (n1 n2 n3 : ℕ) (h2 : n2 = n1 + 1) (h3 : n3 = n2 + 1) (hn : 2 ≤ 
   rw [e1, e2, e3]
   ring
 
-theorem D3 (k : ℕ) : b (k + 1) ≤ b k + 3 := by
-  suffices H : ∀ K, ∀ k ≤ K, b (k + 1) ≤ b k + 3 from H k k le_rfl
-  intro K
-  induction K with
-  | zero =>
-    intro k hk
-    obtain rfl : k = 0 := by omega
-    rw [b0, b1]
-    norm_num
-  | succ K ih =>
-    intro k hk
-    rcases Nat.lt_or_ge k (K + 1) with hk' | hk'
-    · exact ih k (by omega)
-    obtain rfl : k = K + 1 := by omega
-    by_contra hcon
-    push_neg at hcon
-    have ihI : ∀ k k1, k1 = k + 1 → k ≤ K → b k1 ≤ b k + 3 := by grind
-    have G1 : ∀ n, 2 ≤ n → n + 1 ≤ K + 1 → a n ≤ a (n + 1) := by
-      intro n hn hK
-      have g := gapI (n - 1) n (n + 1) (by omega) (by omega) hn
-      have d0 := ihI (n - 1) n (by omega) (by omega)
-      have d1 := ltI n (n + 1)
-      have d2 := ltI (n - 1) n
-      omega
-    have G2 : ∀ n, 2 ≤ n → n + 2 ≤ K + 1 → a n + 2 ≤ a (n + 2) := by
-      intro n hn hK
-      have g1 := gapI (n - 1) n (n + 1) (by omega) (by omega) hn
-      have g2 := gapI n (n + 1) (n + 2) (by omega) (by omega) (by omega)
-      have d0 := ihI (n - 1) n (by omega) (by omega)
-      have d1 := ltI n (n + 1)
-      have d2 := ltI (n - 1) n
-      have d3 := ltI (n + 1) (n + 2)
-      omega
-    have G11 : ∀ n, 2 ≤ n → n + 2 ≤ K + 1 → a (n + 1) = a n + 1 →
-        a (n + 2) = a (n + 1) + 1 → False := by
-      intro n hn hK e1 e2
-      have g1 := gapI (n - 1) n (n + 1) (by omega) (by omega) hn
-      have g2 := gapI n (n + 1) (n + 2) (by omega) (by omega) (by omega)
-      have d0 := ihI (n - 1) n (by omega) (by omega)
-      have d1 := ltI n (n + 1)
-      have d2 := ltI (n - 1) n
-      have d3 := ltI (n + 1) (n + 2)
-      omega
-    have MR : ∀ p q, 2 ≤ p → p ≤ q → q ≤ K + 1 → a p ≤ a q := by
-      intro p q hp hpq
-      induction q, hpq using Nat.le_induction with
-      | base => intro _; exact le_rfl
-      | succ q hq ih' =>
-        intro hq2
-        exact le_trans (ih' (by omega)) (G1 q (by omega) (by omega))
-    have hb := b_ge (K + 1)
-    obtain ⟨i, hi, hai⟩ := hcov (K + 1) (b (K + 1) + 1)
-    obtain ⟨j, hj, haj⟩ := hcov (K + 1) (b (K + 1) + 2)
-    obtain ⟨l, hl, hal⟩ := hcov (K + 1) (b (K + 1) + 3)
-    have two : ∀ p, 5 ≤ a p → 2 ≤ p := by
-      intro p hp
-      by_contra hlt2
-      interval_cases p
-      · rw [a0] at hp; omega
-      · rw [a1] at hp; omega
-    have hi2 := two i (by omega)
-    have hj2 := two j (by omega)
-    have hl2 := two l (by omega)
-    have hij : i < j := by grind
-    have hjl : j < l := by grind
-    have hj' : j = i + 1 := by
-      by_contra hc
-      have h1 := MR (i + 2) j (by omega) (by omega) (by omega)
-      have h2 := G2 i hi2 (by omega)
-      omega
-    have hl' : l = j + 1 := by grind
-    subst hj' hl'
-    have hal' : a (i + 2) = b (K + 1) + 3 := hal
-    exact G11 i hi2 (by omega) (by omega) (by omega)
+-- Each covered value in a long gap has the form b(i+1+1)+i+2+δ,
+-- with 1 ≤ δ ≤ 3 by induction. Neighbouring values force neighbouring indices.
+theorem D3 (k : ℕ) : b (k+1) ≤ b k+3 := by
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    by_contra! H
+    have hb := b_ge k
+    have covered (m : ℕ) (u : b k < m) (v : m < b (k+1)) :
+        ∃ i, i+1 < k ∧ a (i+2) = m := by
+      obtain ⟨_|_|i,hi,e⟩ := hcov k m u v
+      · rw [a0] at e; omega
+      · rw [a1] at e; omega
+      exact ⟨i,by omega,e⟩
+    have val (i : ℕ) : a (i+2) = 2*b (i+1+1) + (i+2) - b (i+1) := rfl
+    have near (i j : ℕ) (hi : i+1 < k) (hj : j+1 < k)
+        (e : a (j+2) = a (i+2)+1) : j = i+1 := by
+      rw [val,val] at e
+      have := ih (i+1) hi
+      have := ih (j+1) hj
+      have := hlt (i+1)
+      have := hlt (j+1)
+      rcases lt_trichotomy j i with h|rfl|h
+      · have := bmono (show j+1+1 < i+1+1 by omega)
+        omega
+      · omega
+      · by_contra r
+        have := hlt (i+1+1)
+        have := bmono (show i+1+1+1 < j+1+1 by omega)
+        omega
+    obtain ⟨i,hi,e⟩ := covered (b k+1) (by omega) (by omega)
+    obtain ⟨j,hj,f⟩ := covered (b k+2) (by omega) (by omega)
+    obtain ⟨l,hl,g⟩ := covered (b k+3) (by omega) (by omega)
+    obtain rfl := near i j hi hj (by omega)
+    obtain rfl := near (i+1) l hj hl (by omega)
+    rw [val] at e f g
+    have w := ih (i+1) hi
+    have u := hlt (i+1)
+    have v := hlt (i+1+1)
+    have z := hlt (i+1+1+1)
+    simp only [Nat.add_assoc,Nat.reduceAdd] at w u v z e f g
+    omega
 
-theorem D3I (k k1 : ℕ) (h : k1 = k + 1 := by omega) : b k1 ≤ b k + 3 := by
+theorem D3I (k k1 : ℕ) (h : k1 = k + 1) : b k1 ≤ b k + 3 := by
   subst h
   exact D3 k
 
@@ -215,8 +168,8 @@ theorem astep (n : ℕ) (hn : 1 ≤ n) : a n ≤ a (n + 1) := by
     rw [a1, e]
     omega
   · have g := gapI (n - 1) n (n + 1) (by omega) (by omega) hn2
-    have d0 := D3I (n - 1) n
-    have d1 := ltI n (n + 1)
+    have d0 := D3I (n - 1) n (by omega)
+    have d1 := ltI n (n + 1) (by omega)
     omega
 
 theorem amono (p q : ℕ) (hp : 1 ≤ p) (hpq : p ≤ q) : a p ≤ a q := by
@@ -226,7 +179,7 @@ theorem amono (p q : ℕ) (hp : 1 ≤ p) (hpq : p ≤ q) : a p ≤ a q := by
 
 theorem ab (n : ℕ) (hn : 2 ≤ n) : b n + n ≤ a n := by
   have e := aI (n - 1) n (by omega) hn
-  have d1 := ltI (n - 1) n
+  have d1 := ltI (n - 1) n (by omega)
   omega
 
 theorem apos (n : ℕ) : 1 ≤ a n := by
@@ -237,7 +190,7 @@ theorem apos (n : ℕ) : 1 ≤ a n := by
   · have := ab n h
     omega
 
-theorem idx (M i : ℕ) (h : a M < a i := by omega) : M < i := by
+theorem idx (M i : ℕ) (h : a M < a i) : M < i := by
   by_contra hle
   push_neg at hle
   rcases Nat.eq_zero_or_pos i with rfl | hpos
@@ -290,7 +243,7 @@ theorem io1 (N : ℕ) : ∃ k, N ≤ k ∧ b (k + 1) = b k + 1 := by
   have A1 : ∀ n, N + 2 ≤ n → a n + 2 ≤ a (n + 1) := by
     intro n hn
     have g := gapI (n - 1) n (n + 1) (by omega) (by omega) (by omega)
-    have d0 := D3I (n - 1) n
+    have d0 := D3I (n - 1) n (by omega)
     have d1 := h2I n (n + 1) (by omega) (by omega)
     omega
   have A2 : ∀ p q, N + 2 ≤ p → p + 1 ≤ q → a p + 2 ≤ a q := by
@@ -306,17 +259,22 @@ theorem io1 (N : ℕ) : ∃ k, N ≤ k ∧ b (k + 1) = b k + 1 := by
     have hd3 := D3 k
     have hd2 := h2I k (k + 1) rfl (by omega)
     by_contra hne
-    obtain ⟨i, -, hai⟩ := hcov k (b k + 1)
-    obtain ⟨j, -, haj⟩ := hcov k (b k + 2)
+    obtain ⟨i, -, hai⟩ := hcov k (b k + 1) (by omega) (by omega)
+    obtain ⟨j, -, haj⟩ := hcov k (b k + 2) (by omega) (by omega)
     have hbk := b_ge k
-    have hi := idx (N + 2) i
-    have hj := idx (N + 2) j
+    have hi := idx (N + 2) i (by omega)
+    have hj := idx (N + 2) j (by omega)
     rcases lt_trichotomy i j with hij | hij | hij
-    · grind
+    · have := A2 i j (by omega) hij
+      omega
     · subst hij
       omega
-    · grind
-  have BI : ∀ k k1, k1 = k + 1 → K1 ≤ k → b k1 = b k + 2 := by grind
+    · have := A2 j i (by omega) hij
+      omega
+  have BI : ∀ k k1, k1 = k + 1 → K1 ≤ k → b k1 = b k + 2 := by
+    intro k k1 e hk
+    subst e
+    exact B k hk
   have C1 : ∀ n, K1 + 2 ≤ n → a (n + 1) = a n + 3 := by
     intro n hn
     have g := gapI (n - 1) n (n + 1) (by omega) (by omega) (by omega)
@@ -333,15 +291,16 @@ theorem io1 (N : ℕ) : ∃ k, N ≤ k ∧ b (k + 1) = b k + 1 := by
   obtain ⟨k, hk⟩ : ∃ k, k = K1 + a (K1 + 2) := ⟨_, rfl⟩
   have e1 := B k (by omega)
   have e2 := B (k + 1) (by omega)
-  obtain ⟨i, -, hai⟩ := hcov k (b k + 1)
-  obtain ⟨j, -, haj⟩ := hcov (k + 1) (b (k + 1) + 1)
+  obtain ⟨i, -, hai⟩ := hcov k (b k + 1) (by omega) (by omega)
+  obtain ⟨j, -, haj⟩ := hcov (k + 1) (b (k + 1) + 1) (by omega) (by omega)
   have hbk := b_ge k
-  have hi := idx (K1 + 2) i
+  have hi := idx (K1 + 2) i (by omega)
   rcases lt_trichotomy i j with hij | hij | hij
-  · grind
+  · have := C2 i j (by omega) hij
+    omega
   · subst hij
     omega
-  · have := C2 j i (by have := idx (K1 + 2) j; omega) hij
+  · have := C2 j i (by have := idx (K1 + 2) j (by omega); omega) hij
     omega
 
 theorem io2 (N : ℕ) : ∃ k, N ≤ k ∧ b (k + 1) = b k + 2 := by
@@ -371,11 +330,11 @@ theorem io2 (N : ℕ) : ∃ k, N ≤ k ∧ b (k + 1) = b k + 2 := by
     rcases hodd k (k + 1) rfl (by omega) with e | e
     · exact e
     · exfalso
-      obtain ⟨i, -, hai⟩ := hcov k (b k + 1)
-      obtain ⟨j, -, haj⟩ := hcov k (b k + 2)
+      obtain ⟨i, -, hai⟩ := hcov k (b k + 1) (by omega) (by omega)
+      obtain ⟨j, -, haj⟩ := hcov k (b k + 2) (by omega) (by omega)
       have hbk := b_ge k
-      have hi := P2 i (by have := idx (N + 2) i; omega)
-      have hj := P2 j (by have := idx (N + 2) j; omega)
+      have hi := P2 i (by have := idx (N + 2) i (by omega); omega)
+      have hj := P2 j (by have := idx (N + 2) j (by omega); omega)
       omega
   obtain ⟨k, hk, hne⟩ := E1 K1
   exact hne (B k hk)
