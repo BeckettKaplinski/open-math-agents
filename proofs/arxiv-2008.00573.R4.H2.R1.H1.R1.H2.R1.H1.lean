@@ -1617,13 +1617,45 @@ instance (B : List New) (R : List Ticket) (p : ℕ × ℕ) : Decidable (evidence
   unfold evidence; infer_instance
 instance (Q : List (ℕ × ℕ)) (B : List New) (R : List Ticket) : Decidable (hits Q B R) := by
   unfold hits; infer_instance
+def increasing : ℕ → List ℕ → Bool
+  | _, [] => true
+  | k, i :: l => decide (k ≤ i) && increasing (i+1) l
+theorem increasing_ok {k : ℕ} {l : List ℕ} (h : increasing k l = true) :
+    l.Nodup ∧ ∀ j ∈ l, k ≤ j := by
+  induction l generalizing k with
+  | nil => simp
+  | cons i l ih =>
+    obtain ⟨u,v⟩ := Bool.and_eq_true_iff.mp h
+    have lo : k ≤ i := of_decide_eq_true u
+    obtain ⟨nd,hb⟩ := ih v
+    refine ⟨List.nodup_cons.mpr ⟨fun e => ?_,nd⟩,fun j hj => ?_⟩
+    · have := hb i e
+      omega
+    rcases List.mem_cons.mp hj with rfl|e
+    · exact lo
+    have := hb j e
+    omega
+def fast (B : List New) (R : List Ticket) :=
+  blacks B ≠ [] ∧ whites B ≠ [] ∧
+  increasing 1 ((blacks B).map New.name) = true ∧
+  increasing 1 ((whites B).map New.name) = true ∧ increasing 2 (numbers R) = true
+instance (B : List New) (R : List Ticket) : Decidable (fast B R) := by
+  unfold fast
+  infer_instance
+theorem fast_ok {B : List New} {R : List Ticket} (h : fast B R) : ready B R := by
+  obtain ⟨b,w,x,y,z⟩ := h
+  obtain ⟨bn,bp⟩ := increasing_ok x
+  obtain ⟨wn,wp⟩ := increasing_ok y
+  exact ⟨b,w,bn,fun h => Nat.not_succ_le_zero 0 (bp 0 h),
+    wn,fun h => Nat.not_succ_le_zero 0 (wp 0 h),increasing_ok z⟩
+
 def accepts (I J : List ℕ) (Q : List (ℕ × ℕ)) (a : Result) :=
   match a.dst with
   | [b,c] =>
     let s := b.r.2
     let t := b.l.2
     decide (b.name ≠ 0 ∧ c.name ≠ 0 ∧ 2 ≤ s ∧ 2 ≤ t ∧ s ≠ t ∧
-      [b,c] = cc b.name c.name s t ∧ ready a.add a.emit ∧
+      [b,c] = cc b.name c.name s t ∧ fast a.add a.emit ∧
       (blacks a.add).map New.deg = I ∧ (whites a.add).map New.deg = J ∧ hits Q a.add a.emit)
   | _ => false
 def check (I J : List ℕ) (Q : List (ℕ × ℕ)) (p : List ℕ) :=
@@ -1644,7 +1676,7 @@ theorem check_sound {I J : List ℕ} {Q : List (ℕ × ℕ)} (p : List ℕ)
       rw [l,eq] at run
       rw [← hi,← hj]
       intro V F _ _ d t
-      exact realizeCC (Q:={q | q ∈ Q}) run hb hc hs ht st hv hm d t
+      exact realizeCC (Q:={q | q ∈ Q}) run hb hc hs ht st (fast_ok hv) hm d t
     · contradiction
 end Tape
 end Flux
@@ -1704,6 +1736,27 @@ theorem complete3 {p a b e q : ℕ} {I J K L M N : List ℕ} {Q R T : List (ℕ 
   · exact ⟨_,g,r⟩
   · exact ⟨_,i,v⟩
 
+def row (p : ℕ) : Prop :=
+  ∀ a ∈ List.range 6, ∀ b ∈ List.range 4, ∀ e ∈ List.range 7,
+    let q := e+2*a-(2*b+p)
+    0 < p+a → 0 < p+b → e+2*a=q+2*b+p →
+    ¬ (2 ≤ e ∧ 2 ≤ q) → ¬ (2 ≤ a ∧ 2 ≤ b) →
+    ¬ (2 ≤ p ∧ 2 ≤ e) → ¬ (5 ≤ p ∧ 3 ≤ a) →
+    ¬ (3 ≤ b ∧ 5 ≤ e) → ¬ (3 ≤ a ∧ 5 ≤ q) →
+    (p,a,b,e,q) ∈ bad ∨ (p,a,b,e,q) ∈ seeds
+set_option maxHeartbeats 2000000 in
+theorem row0 : row 0 := by unfold row; decide +kernel
+set_option maxHeartbeats 2000000 in
+theorem row1 : row 1 := by unfold row; decide +kernel
+set_option maxHeartbeats 2000000 in
+theorem row2 : row 2 := by unfold row; decide +kernel
+set_option maxHeartbeats 2000000 in
+theorem row3 : row 3 := by unfold row; decide +kernel
+set_option maxHeartbeats 2000000 in
+theorem row4 : row 4 := by unfold row; decide +kernel
+set_option maxHeartbeats 2000000 in
+theorem row5 : row 5 := by unfold row; decide +kernel
+
 set_option maxHeartbeats 10000000 in
 theorem small (p a b e q : ℕ) (x : 0 < p+a) (y : 0 < p+b) (s : e+2*a=q+2*b+p)
     (n0 : ¬ (2 ≤ e ∧ 2 ≤ q))
@@ -1713,290 +1766,21 @@ theorem small (p a b e q : ℕ) (x : 0 < p+a) (y : 0 < p+b) (s : e+2*a=q+2*b+p)
     (n4 : ¬ (3 ≤ b ∧ 5 ≤ e))
     (n5 : ¬ (3 ≤ a ∧ 5 ≤ q)) :
     (p,a,b,e,q) ∈ bad ∨ (p,a,b,e,q) ∈ seeds := by
-  by_cases h : q ≤ 1
-  · by_cases h : q ≤ 0
-    · by_cases h : p ≤ 1
-      · by_cases h : b ≤ 1
-        · by_cases h : a ≤ 0
-          · by_cases h : b ≤ 0
-            · have z : (p,a,b,e,q) = (1, 0, 0, 1, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (1, 0, 1, 3, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · by_cases h : p ≤ 0
-            · have z : (p,a,b,e,q) = (0, 1, 1, 0, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (1, 1, 1, 1, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-        · by_cases h : p ≤ 0
-          · by_cases h : b ≤ 2
-            · have z : (p,a,b,e,q) = (0, 1, 2, 2, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (0, 1, 3, 4, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · by_cases h : a ≤ 0
-            · have z : (p,a,b,e,q) = (1, 0, 2, 5, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (1, 1, 2, 3, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-      · by_cases h : p ≤ 3
-        · by_cases h : p ≤ 2
-          · by_cases h : a ≤ 1
-            · have z : (p,a,b,e,q) = (2, 1, 0, 0, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (2, 2, 1, 0, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · by_cases h : a ≤ 1
-            · have z : (p,a,b,e,q) = (3, 1, 0, 1, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (3, 2, 1, 1, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-        · by_cases h : p ≤ 4
-          · by_cases h : a ≤ 2
-            · have z : (p,a,b,e,q) = (4, 2, 0, 0, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (4, 3, 1, 0, 0) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · have z : (p,a,b,e,q) = (5, 2, 0, 1, 0) := by
-              simp only [Prod.mk.injEq]; omega
-            rw [z]
-            decide
-    · by_cases h : p ≤ 1
-      · by_cases h : e ≤ 2
-        · by_cases h : b ≤ 0
-          · by_cases h : a ≤ 0
-            · have z : (p,a,b,e,q) = (1, 0, 0, 2, 1) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (1, 1, 0, 0, 1) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · by_cases h : p ≤ 0
-            · have z : (p,a,b,e,q) = (0, 1, 1, 1, 1) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · by_cases h : a ≤ 1
-              · have z : (p,a,b,e,q) = (1, 1, 1, 2, 1) := by
-                  simp only [Prod.mk.injEq]; omega
-                rw [z]
-                decide
-              · have z : (p,a,b,e,q) = (1, 2, 1, 0, 1) := by
-                  simp only [Prod.mk.injEq]; omega
-                rw [z]
-                decide
-        · by_cases h : a ≤ 0
-          · by_cases h : b ≤ 1
-            · have z : (p,a,b,e,q) = (1, 0, 1, 4, 1) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (1, 0, 2, 6, 1) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · by_cases h : p ≤ 0
-            · have z : (p,a,b,e,q) = (0, 1, 2, 3, 1) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (1, 1, 2, 4, 1) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-      · by_cases h : b ≤ 0
-        · by_cases h : p ≤ 2
-          · have z : (p,a,b,e,q) = (2, 1, 0, 1, 1) := by
-              simp only [Prod.mk.injEq]; omega
-            rw [z]
-            decide
-          · by_cases h : p ≤ 3
-            · have z : (p,a,b,e,q) = (3, 2, 0, 0, 1) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (4, 2, 0, 1, 1) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-        · by_cases h : p ≤ 2
-          · have z : (p,a,b,e,q) = (2, 2, 1, 1, 1) := by
-              simp only [Prod.mk.injEq]; omega
-            rw [z]
-            decide
-          · by_cases h : p ≤ 3
-            · have z : (p,a,b,e,q) = (3, 3, 1, 0, 1) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (4, 3, 1, 1, 1) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-  · by_cases h : e ≤ 0
-    · by_cases h : p ≤ 2
-      · by_cases h : p ≤ 1
-        · by_cases h : p ≤ 0
-          · by_cases h : a ≤ 2
-            · have z : (p,a,b,e,q) = (0, 2, 1, 0, 2) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (0, 3, 1, 0, 4) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · by_cases h : a ≤ 2
-            · have z : (p,a,b,e,q) = (1, 2, 0, 0, 3) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (1, 3, 1, 0, 3) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-        · by_cases h : b ≤ 0
-          · by_cases h : a ≤ 2
-            · have z : (p,a,b,e,q) = (2, 2, 0, 0, 2) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (2, 3, 0, 0, 4) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · by_cases h : a ≤ 3
-            · have z : (p,a,b,e,q) = (2, 3, 1, 0, 2) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (2, 4, 1, 0, 4) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-      · by_cases h : b ≤ 0
-        · by_cases h : p ≤ 3
-          · have z : (p,a,b,e,q) = (3, 3, 0, 0, 3) := by
-              simp only [Prod.mk.injEq]; omega
-            rw [z]
-            decide
-          · by_cases h : a ≤ 3
-            · have z : (p,a,b,e,q) = (4, 3, 0, 0, 2) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (4, 4, 0, 0, 4) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-        · by_cases h : p ≤ 3
-          · have z : (p,a,b,e,q) = (3, 4, 1, 0, 3) := by
-              simp only [Prod.mk.injEq]; omega
-            rw [z]
-            decide
-          · by_cases h : a ≤ 4
-            · have z : (p,a,b,e,q) = (4, 4, 1, 0, 2) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (4, 5, 1, 0, 4) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-    · by_cases h : p ≤ 2
-      · by_cases h : b ≤ 0
-        · by_cases h : p ≤ 1
-          · by_cases h : a ≤ 1
-            · have z : (p,a,b,e,q) = (1, 1, 0, 1, 2) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (1, 2, 0, 1, 4) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · have z : (p,a,b,e,q) = (2, 2, 0, 1, 3) := by
-              simp only [Prod.mk.injEq]; omega
-            rw [z]
-            decide
-        · by_cases h : a ≤ 2
-          · by_cases h : p ≤ 0
-            · have z : (p,a,b,e,q) = (0, 2, 1, 1, 3) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (1, 2, 1, 1, 2) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · by_cases h : p ≤ 1
-            · have z : (p,a,b,e,q) = (1, 3, 1, 1, 4) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (2, 3, 1, 1, 3) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-      · by_cases h : b ≤ 0
-        · by_cases h : p ≤ 3
-          · by_cases h : a ≤ 2
-            · have z : (p,a,b,e,q) = (3, 2, 0, 1, 2) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (3, 3, 0, 1, 4) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · have z : (p,a,b,e,q) = (4, 3, 0, 1, 3) := by
-              simp only [Prod.mk.injEq]; omega
-            rw [z]
-            decide
-        · by_cases h : p ≤ 3
-          · by_cases h : a ≤ 3
-            · have z : (p,a,b,e,q) = (3, 3, 1, 1, 2) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-            · have z : (p,a,b,e,q) = (3, 4, 1, 1, 4) := by
-                simp only [Prod.mk.injEq]; omega
-              rw [z]
-              decide
-          · have z : (p,a,b,e,q) = (4, 4, 1, 1, 3) := by
-              simp only [Prod.mk.injEq]; omega
-            rw [z]
-            decide
+  have bounds : p < 6 ∧ a < 6 ∧ b < 4 ∧ e < 7 := by omega
+  have all : row p := by
+    have hp := bounds.1
+    interval_cases p
+    · exact row0
+    · exact row1
+    · exact row2
+    · exact row3
+    · exact row4
+    · exact row5
+  have z := all a (List.mem_range.mpr bounds.2.1) b (List.mem_range.mpr bounds.2.2.1)
+    e (List.mem_range.mpr bounds.2.2.2)
+  dsimp only at z
+  rw [show e+2*a-(2*b+p)=q by omega] at z
+  exact z x y s n0 n1 n2 n3 n4 n5
 
 set_option maxHeartbeats 3000000 in
 theorem seed0 : Sol 0 1 1 1 1 :=
