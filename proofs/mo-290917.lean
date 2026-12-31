@@ -1,23 +1,22 @@
 import OMAStatements.S_mo_290917
 
-open OMA.S_mo_290917 CategoryTheory
+open CategoryTheory Limits
 
 theorem OMA.solution : type_of% @OMA.S_mo_290917.main := by
   intro A B C _ _ _ f g h η
   constructor
-  · intro hkan k
-    exact (h.homEquivOfIsLeftKanExtension η k).bijective
-  · intro hbij
-    refine ⟨⟨Limits.IsInitial.ofUniqueHom
-      (fun y => StructuredArrow.homMk ((hbij y.right).surjective y.hom).choose
-        ((hbij y.right).surjective y.hom).choose_spec) ?_⟩⟩
-    intro y m
-    ext x
-    have hmeq : m.right = ((hbij y.right).surjective y.hom).choose := by
-      apply (hbij y.right).injective
-      have hm : η ≫ Functor.whiskerLeft g m.right = y.hom := by
-        have hw := m.w
-        dsimp at hw
-        exact hw
-      exact hm.trans ((hbij y.right).surjective y.hom).choose_spec.symm
-    exact congr_arg (fun t : h ⟶ y.right => t.app x) hmeq
+  · intro hK k
+    convert (Functor.homEquivOfIsLeftKanExtension h η k).bijective using 1
+    funext β
+    ext a
+    simp [Functor.homEquivOfIsLeftKanExtension_apply_app]
+  · intro H
+    refine ⟨⟨IsInitial.ofUniqueHom (fun Y => StructuredArrow.homMk ((H Y.right).2 Y.hom).choose
+      ((H Y.right).2 Y.hom).choose_spec) ?_⟩⟩
+    intro Y m
+    ext1
+    apply (H Y.right).1
+    have h1 := ((H Y.right).2 Y.hom).choose_spec
+    have h2 := StructuredArrow.w m
+    simp only [StructuredArrow.homMk_right]
+    exact h2.trans h1.symm
