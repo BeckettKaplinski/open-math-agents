@@ -2,247 +2,251 @@ import OMAStatements.S_mo_291809_c2
 
 open Set Cardinal Topology OMA.S_mo_291809_c2
 
+namespace OMA291809
 universe u
+variable {X : Type u}
 
-private theorem antibase {X : Type u} [TopologicalSpace X] {U : X → ℕ → Set X}
-    (h : LocalBase U) (x : X) : Antitone (fun n => U x (n + 1)) :=
-  antitone_nat_of_succ_le fun n => subset_trans subset_closure (h.1 x n).2.2
+lemma exists_base (X : Type u) [TopologicalSpace X] [RegularSpace X] [FirstCountableTopology X] :
+    ∃ U : X → ℕ → Set X, LocalBase U := by
+  have h1 : ∀ x : X, ∃ W : ℕ → Set X, (∀ n, IsOpen (W n) ∧ x ∈ W n ∧ closure (W (n + 1)) ⊆ W n) ∧
+      ∀ O, IsOpen O → x ∈ O → ∃ n, W n ⊆ O := by
+    intro x
+    obtain ⟨V, hV⟩ := (nhds x).exists_antitone_basis
+    have step : ∀ (n : ℕ) (S : {S : Set X // IsOpen S ∧ x ∈ S}),
+        ∃ S' : {S : Set X // IsOpen S ∧ x ∈ S}, closure S'.1 ⊆ S.1 ∩ V n := by
+      rintro n ⟨S, hS, hx⟩
+      obtain ⟨t, ht, htc, hts⟩ := exists_mem_nhds_isClosed_subset
+        (Filter.inter_mem (hS.mem_nhds hx) (hV.1.mem_of_mem (i := n) trivial))
+      exact ⟨⟨interior t, isOpen_interior, mem_interior_iff_mem_nhds.2 ht⟩,
+        (closure_minimal interior_subset htc).trans hts⟩
+    choose g hg using step
+    let W : ℕ → {S : Set X // IsOpen S ∧ x ∈ S} :=
+      fun n => Nat.rec ⟨univ, isOpen_univ, trivial⟩ (fun n S => g n S) n
+    refine ⟨fun n => (W n).1, fun n => ⟨(W n).2.1, (W n).2.2, fun y hy => (hg n (W n) hy).1⟩, ?_⟩
+    intro O hO hxO
+    obtain ⟨n, -, hn⟩ := hV.1.mem_iff.1 (hO.mem_nhds hxO)
+    exact ⟨n + 1, fun y hy => hn (hg n (W n) (subset_closure hy)).2⟩
+  choose W hW using h1
+  refine ⟨fun x n => W x (n - 1), fun x n => ?_, fun x O hO hx => ?_⟩
+  · exact ⟨((hW x).1 n).1, ((hW x).1 n).2.1, ((hW x).1 n).2.2⟩
+  · obtain ⟨n, hn⟩ := (hW x).2 O hO hx
+    exact ⟨n, hn⟩
 
-private theorem shrink {X : Type u} [TopologicalSpace X] {U : X → ℕ → Set X}
-    (h : LocalBase U) {O : Set X} (ho : IsOpen O) {x : X} (hx : x ∈ O) :
-    ∃ j, ∀ k, j ≤ k → U x (k + 1) ⊆ O := by
-  obtain ⟨j, hj⟩ := h.2 x O ho hx
-  exact ⟨j, fun k hk => (antibase h x hk).trans hj⟩
+section
+variable [T : TopologicalSpace X] {U : X → ℕ → Set X} (hU : LocalBase U)
+include hU
 
-private theorem basic_anti {X : Type u} [TopologicalSpace X] {U : X → ℕ → Set X}
-    (h : LocalBase U) (p : X × List ℕ) : Antitone (fun j => basic U j p) := by
-  intro a b hab q hq
-  rcases hq with hq | ⟨x, t, ht, hk, hx, he⟩
-  · exact Or.inl hq
-  · exact Or.inr ⟨x, t, ht, fun k hk' => hab.trans (hk k hk'),
-      antibase h p.1 (show t.head! + a + 1 ≤ t.head! + b + 1 by omega) hx, he⟩
+lemma anti (x : X) {m n : ℕ} (h : m ≤ n) : U x (n + 1) ⊆ U x (m + 1) := by
+  induction n, h using Nat.le_induction with
+  | base => exact subset_rfl
+  | succ n _ ih => exact (subset_closure.trans (hU.1 x n).2.2).trans ih
 
-private theorem basic_inside {X : Type u} [TopologicalSpace X] {U : X → ℕ → Set X}
-    (h : LocalBase U) {j : ℕ} {p q : X × List ℕ} (hq : q ∈ basic U j p) :
-    ∃ k, basic U k q ⊆ basic U j p := by
-  rcases hq with rfl | ⟨x, t, ht, hall, hx, rfl⟩
-  · exact ⟨j, Subset.rfl⟩
-  obtain ⟨m, hm⟩ := shrink h (h.1 p.1 (t.head! + j + 1)).1 hx
-  refine ⟨max m j, ?_⟩
-  rintro r (rfl | ⟨y, s, hs, hsall, hy, rfl⟩)
-  · exact Or.inr ⟨x, t, ht, hall, hx, rfl⟩
-  refine Or.inr ⟨y, t ++ s, by simp [ht], ?_, ?_, by simp [List.append_assoc]⟩
-  · intro k hk
-    rcases List.mem_append.mp hk with hk | hk
-    · exact hall k hk
-    · exact (le_max_right m j).trans (hsall k hk)
-  · cases t with
-    | nil => exact (ht rfl).elim
-    | cons a t =>
-      exact hm _ (by omega) hy
+lemma basic_anti (p : X × List ℕ) {i j : ℕ} (h : i ≤ j) : basic U j p ⊆ basic U i p := by
+  rintro q (rfl | ⟨x, t, h1, h2, h3, rfl⟩)
+  · exact Or.inl rfl
+  · exact Or.inr ⟨x, t, h1, fun k hk => h.trans (h2 k hk),
+      anti hU p.1 (show t.head! + i + 1 ≤ t.head! + j + 1 by omega) h3, rfl⟩
 
-private theorem open_inside {X : Type u} [TopologicalSpace X] {U : X → ℕ → Set X}
-    (h : LocalBase U) {O : Set (X × List ℕ)} (ho : IsOpen[reedTopology U] O) :
-    ∀ p ∈ O, ∃ j, basic U j p ⊆ O := by
-  change TopologicalSpace.GenerateOpen _ O at ho
-  induction ho with
-  | basic s hs =>
-    obtain ⟨j, q, rfl⟩ := hs
-    exact fun p hp => basic_inside h hp
-  | univ => exact fun p _ => ⟨0, subset_univ _⟩
-  | inter s t _ _ ihs iht =>
-    intro p hp
-    obtain ⟨a, ha⟩ := ihs p hp.1
-    obtain ⟨b, hb⟩ := iht p hp.2
-    exact ⟨max a b, subset_inter ((basic_anti h p (le_max_left a b)).trans ha)
-      ((basic_anti h p (le_max_right a b)).trans hb)⟩
-  | sUnion S _ ih =>
-    intro p hp
-    obtain ⟨s, hs, hp⟩ := mem_sUnion.mp hp
-    obtain ⟨j, hj⟩ := ih s hs p hp
-    exact ⟨j, hj.trans (subset_sUnion_of_mem hs)⟩
+lemma basic_step {j : ℕ} {p q : X × List ℕ} (h : q ∈ basic U j p) :
+    ∃ l, basic U l q ⊆ basic U j p := by
+  rcases h with rfl | ⟨x, t, h1, h2, h3, rfl⟩
+  · exact ⟨j, subset_rfl⟩
+  · obtain ⟨n, hn⟩ := hU.2 x _ (hU.1 p.1 (t.head! + j + 1)).1 h3
+    refine ⟨max j n, ?_⟩
+    rintro q (rfl | ⟨y, s, g1, g2, g3, rfl⟩)
+    · exact Or.inr ⟨x, t, h1, h2, h3, rfl⟩
+    · refine Or.inr ⟨y, t ++ s, by simp [h1], ?_, ?_, by simp⟩
+      · intro k hk
+        rcases List.mem_append.1 hk with hk | hk
+        · exact h2 k hk
+        · exact (le_max_left _ _).trans (g2 k hk)
+      · have : (t ++ s).head! = t.head! := by
+          cases t with
+          | nil => exact absurd rfl h1
+          | cons a t => rfl
+        rw [this]
+        exact hn (anti hU x (show n ≤ s.head! + max j n + 1 by omega) g3)
 
-private theorem reed_basic_open {X : Type u} (U : X → ℕ → Set X) (j : ℕ)
-    (p : X × List ℕ) : IsOpen[reedTopology U] (basic U j p) :=
-  TopologicalSpace.isOpen_generateFrom_of_mem ⟨j, p, rfl⟩
-
-private theorem projection_open {X : Type u} [TopologicalSpace X] {U : X → ℕ → Set X}
-    (h : LocalBase U) {O : Set X} (ho : IsOpen O) :
-    IsOpen[reedTopology U] (Prod.fst ⁻¹' O) := by
-  classical
-  have hp (p : X × List ℕ) (hx : p.1 ∈ O) :
-      ∃ j, basic U j p ⊆ Prod.fst ⁻¹' O := by
-    obtain ⟨j, hj⟩ := shrink h ho hx
-    refine ⟨j, ?_⟩
-    rintro q (rfl | ⟨x, t, ht, hk, hy, rfl⟩)
-    · exact hx
-    · exact hj _ (by omega) hy
-  letI := reedTopology U
-  rw [show Prod.fst ⁻¹' O = ⋃ p : {p : X × List ℕ // p.1 ∈ O},
-    basic U (Classical.choose (hp p.1 p.2)) p.1 by
+lemma open_iff (s : Set (X × List ℕ)) :
+    IsOpen[reedTopology U] s ↔ ∀ p ∈ s, ∃ j, basic U j p ⊆ s := by
+  constructor
+  · intro h
+    induction h with
+    | basic s hs =>
+      obtain ⟨j, p, rfl⟩ := hs
+      exact fun q hq => basic_step hU hq
+    | univ => exact fun p _ => ⟨0, subset_univ _⟩
+    | inter s t _ _ h1 h2 =>
+      intro p hp
+      obtain ⟨i, hi⟩ := h1 p hp.1
+      obtain ⟨j, hj⟩ := h2 p hp.2
+      exact ⟨max i j, subset_inter ((basic_anti hU p (le_max_left _ _)).trans hi)
+        ((basic_anti hU p (le_max_right _ _)).trans hj)⟩
+    | sUnion S _ h1 =>
+      rintro p ⟨s, hs, hp⟩
+      obtain ⟨j, hj⟩ := h1 s hs p hp
+      exact ⟨j, hj.trans (subset_sUnion_of_mem hs)⟩
+  · intro h
+    have : s = ⋃₀ {t | (∃ j p, t = basic U j p) ∧ t ⊆ s} := by
       ext p
-      exact ⟨fun hmem => mem_iUnion.mpr ⟨⟨p, hmem⟩, Or.inl rfl⟩,
-        fun hmem => by
-          obtain ⟨q, hq⟩ := mem_iUnion.mp hmem
-          exact Classical.choose_spec (hp q.1 q.2) hq⟩]
-  exact isOpen_iUnion fun p => reed_basic_open U _ _
+      constructor
+      · intro hp
+        obtain ⟨j, hj⟩ := h p hp
+        exact ⟨_, ⟨⟨j, p, rfl⟩, hj⟩, Or.inl rfl⟩
+      · rintro ⟨t, ht, hp⟩
+        exact ht.2 hp
+    rw [this]
+    exact @isOpen_sUnion _ (reedTopology U) _ fun t ht => TopologicalSpace.isOpen_generateFrom_of_mem ht.1
 
-private theorem cell_bdd {Z : Type u} (T : TopologicalSpace Z) :
-    BddAbove (range fun F : {F : Set (Set Z) // IsCellular T F} => #F.1) := by
-  exact ⟨#(Set Z), by rintro _ ⟨F, rfl⟩; exact mk_subtype_le _⟩
+end
 
-private instance cellular_index_nonempty {Z : Type u} (T : TopologicalSpace Z) :
-    Nonempty {F : Set (Set Z) // IsCellular T F} :=
-  ⟨⟨∅, by simp [IsCellular]⟩⟩
+lemma le_cell {Z : Type u} {T : TopologicalSpace Z} {F : Set (Set Z)} (h : IsCellular T F) :
+    #F ≤ cellularity T :=
+  le_ciSup (f := fun F : {F : Set (Set Z) // IsCellular T F} => #F.1)
+    Cardinal.bddAbove_of_small ⟨F, h⟩
 
-private theorem family_le {Z : Type u} {T : TopologicalSpace Z} {F : Set (Set Z)}
-    (hF : IsCellular T F) : #F ≤ cellularity T :=
-  le_ciSup (cell_bdd T) ⟨F, hF⟩
+lemma cell_le {Z : Type u} {T : TopologicalSpace Z} {κ : Cardinal.{u}}
+    (h : ∀ F, IsCellular T F → #F ≤ κ) : cellularity T ≤ κ := by
+  have : Nonempty {F : Set (Set Z) // IsCellular T F} := ⟨⟨∅, by simp [IsCellular]⟩⟩
+  exact ciSup_le fun F => h F.1 F.2
 
-private theorem indexed_le {I Z : Type u} {T : TopologicalSpace Z} (f : I → Set Z)
-    (hf : ∀ i, IsOpen[T] (f i) ∧ (f i).Nonempty)
-    (hd : Pairwise fun i j => Disjoint (f i) (f j)) : #I ≤ cellularity T := by
-  have hi : Function.Injective f := by
-    intro i j he
-    by_contra hn
-    obtain ⟨x, hx⟩ := (hf i).2
-    exact Set.disjoint_left.mp (hd hn) hx (he ▸ hx)
-  refine (mk_le_of_injective (f := fun i => (⟨f i, mem_range_self i⟩ : range f))
-    (fun _ _ he => hi (congrArg Subtype.val he))).trans (family_le ?_)
-  constructor
-  · rintro _ ⟨i, rfl⟩
-    exact hf i
-  · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
-    exact hd (ne_of_apply_ne f hij)
+lemma lower [T : TopologicalSpace X] {U : X → ℕ → Set X} (hU : LocalBase U) :
+    cellularity T ≤ cellularity (reedTopology U) := by
+  refine cell_le fun F hF => ?_
+  let φ : Set X → Set (X × List ℕ) := fun s => {p | p.1 ∈ s}
+  have hφ : Function.Injective φ := by
+    intro s t h
+    ext x
+    exact (Set.ext_iff.1 h (x, []))
+  rw [← mk_image_eq hφ]
+  refine le_cell ⟨?_, ?_⟩
+  · rintro _ ⟨s, hs, rfl⟩
+    obtain ⟨h1, x, hx⟩ := hF.1 s hs
+    refine ⟨(open_iff hU _).2 ?_, (x, []), hx⟩
+    intro p hp
+    obtain ⟨n, hn⟩ := hU.2 p.1 s h1 hp
+    refine ⟨n, ?_⟩
+    rintro q (rfl | ⟨y, t, -, -, g3, rfl⟩)
+    · exact hp
+    · exact hn (anti hU p.1 (show n ≤ t.head! + n + 1 by omega) g3)
+  · rintro _ ⟨s, hs, rfl⟩ _ ⟨t, ht, rfl⟩ hne
+    have := hF.2 hs ht (fun h => hne (by rw [h]))
+    rw [disjoint_left] at this ⊢
+    exact fun p h1 h2 => this h1 h2
 
-private theorem cell_lower {X : Type u} [T : TopologicalSpace X] {U : X → ℕ → Set X}
-    (h : LocalBase U) : cellularity T ≤ cellularity (reedTopology U) := by
-  apply ciSup_le
-  intro F
-  refine indexed_le (fun s : F.1 => Prod.fst ⁻¹' s.1) (fun s => ?_) (fun s t hst => ?_)
-  · obtain ⟨hs, x, hx⟩ := F.2.1 s.1 s.2
-    exact ⟨projection_open h hs, ⟨(x, []), hx⟩⟩
-  · exact (F.2.2 s.2 t.2 (fun he => hst (Subtype.ext he))).preimage Prod.fst
+lemma upper [T : TopologicalSpace X] {U : X → ℕ → Set X} (hU : LocalBase U) :
+    cellularity (reedTopology U) ≤ ℵ₀ * cellularity T := by
+  refine cell_le fun F hF => ?_
+  have h1 : ∀ s : F, ∃ (t : List ℕ) (V : Set X), (IsOpen V ∧ V.Nonempty) ∧ ∀ y ∈ V, (y, t) ∈ s.1 := by
+    rintro ⟨s, hs⟩
+    obtain ⟨h2, p, hp⟩ := hF.1 s hs
+    obtain ⟨j, hj⟩ := (open_iff hU s).1 h2 p hp
+    refine ⟨p.2 ++ [j], U p.1 (j + j + 2), ⟨(hU.1 p.1 (j + j + 1)).1, p.1, (hU.1 p.1 (j + j + 1)).2.1⟩,
+      fun y hy => hj (Or.inr ⟨y, [j], by simp, by simp, hy, rfl⟩)⟩
+  choose t V hV hs using h1
+  have key : ∀ s s' : F, t s = t s' → (V s ∩ V s').Nonempty → s = s' := by
+    rintro s s' h2 ⟨y, h3, h4⟩
+    by_contra hne
+    have := hF.2 s.2 s'.2 (fun h => hne (Subtype.ext h))
+    exact disjoint_left.1 this (hs s y h3) (h2 ▸ hs s' y h4)
+  let G : List ℕ → Set (Set X) := fun l => {W | ∃ s : F, t s = l ∧ V s = W}
+  have hG : ∀ l, #(G l) ≤ cellularity T := by
+    intro l
+    refine le_cell ⟨?_, ?_⟩
+    · rintro _ ⟨s, -, rfl⟩
+      exact hV s
+    · rintro _ ⟨s, h2, rfl⟩ _ ⟨s', h3, rfl⟩ hne
+      rw [Set.disjoint_iff_inter_eq_empty]
+      by_contra h
+      exact hne (by rw [key s s' (h2.trans h3.symm) (nonempty_iff_ne_empty.2 h)])
+  let ψ : F → Σ l, G l := fun s => ⟨t s, V s, s, rfl, rfl⟩
+  have hψ : Function.Injective ψ := by
+    intro s s' h
+    have h2 : t s = t s' := congrArg Sigma.fst h
+    have h3 : V s = V s' := congrArg (fun z : Σ l, G l => z.2.1) h
+    refine key s s' h2 ?_
+    rw [← h3, inter_self]
+    exact (hV s).2
+  calc #F ≤ #(Σ l, G l) := mk_le_of_injective hψ
+    _ = Cardinal.sum fun l => #(G l) := mk_sigma _
+    _ ≤ Cardinal.sum fun _ : List ℕ => cellularity T := Cardinal.sum_le_sum _ _ hG
+    _ = ℵ₀ * cellularity T := by simp [Cardinal.sum_const]
 
-private theorem reed_aleph {X : Type u} (U : X → ℕ → Set X) (x : X) :
+lemma infinite_cell [T : TopologicalSpace X] [Nonempty X] {U : X → ℕ → Set X} (hU : LocalBase U) :
     ℵ₀ ≤ cellularity (reedTopology U) := by
-  have hc : #(ULift.{u} ℕ) = ℵ₀ := by simp
-  rw [← hc]
-  refine indexed_le (fun n : ULift.{u} ℕ => basic U 0 (x, [n.down]))
-    (fun n => ⟨reed_basic_open U 0 _, ⟨_, Or.inl rfl⟩⟩) ?_
-  have key (n : ℕ) (p : X × List ℕ) (hp : p ∈ basic U 0 (x, [n])) :
-      p.2.head? = some n := by
-    rcases hp with rfl | ⟨y, t, ht, hk, hy, rfl⟩ <;> rfl
-  intro i j hij
-  exact Set.disjoint_left.mpr fun p hp hq => hij (ULift.ext _ _ (Option.some.inj ((key i.down p hp).symm.trans (key j.down p hq))))
+  obtain ⟨x⟩ := ‹Nonempty X›
+  let φ : ℕ → Set (X × List ℕ) := fun k => {p | ∃ l, p.2 = k :: l}
+  have hφ : Function.Injective φ := by
+    intro i j h
+    have : (x, [i]) ∈ φ j := h ▸ ⟨[], rfl⟩
+    obtain ⟨l, hl⟩ := this
+    exact (List.cons.inj hl).1
+  have : #(range φ) = ℵ₀ := by
+    have := mk_range_eq_of_injective (f := φ) hφ
+    simpa using this
+  rw [← this]
+  refine le_cell ⟨?_, ?_⟩
+  · rintro _ ⟨k, rfl⟩
+    refine ⟨(open_iff hU _).2 ?_, (x, [k]), [], rfl⟩
+    rintro p ⟨l, hl⟩
+    refine ⟨0, ?_⟩
+    rintro q (rfl | ⟨y, t, -, -, -, rfl⟩)
+    · exact ⟨l, hl⟩
+    · exact ⟨l ++ t, by simp [hl]⟩
+  · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne
+    rw [disjoint_left]
+    rintro p ⟨l, h1⟩ ⟨l', h2⟩
+    exact hne (by rw [(List.cons.inj (h1.symm.trans h2)).1])
 
-private theorem cell_upper {X : Type u} [T : TopologicalSpace X] {U : X → ℕ → Set X}
-    (h : LocalBase U) : cellularity (reedTopology U) ≤ max (cellularity T) ℵ₀ := by
-  classical
-  apply ciSup_le
-  intro F
-  have patch (s : F.1) : ∃ (l : List ℕ) (O : Set X), IsOpen O ∧ O.Nonempty ∧
-      ∀ x ∈ O, (x, l) ∈ s.1 := by
-    obtain ⟨hs, p, hp⟩ := F.2.1 s.1 s.2
-    obtain ⟨j, hj⟩ := open_inside h hs p hp
-    refine ⟨p.2 ++ [j], U p.1 (j + j + 2), (h.1 p.1 (j+j+1)).1,
-      ⟨p.1, (h.1 p.1 (j+j+1)).2.1⟩, fun x hx => hj ?_⟩
-    exact Or.inr ⟨x, [j], by simp, by simp, hx, rfl⟩
-  choose l O ho hn hs using patch
-  have bound (a : List ℕ) : #(l ⁻¹' {a}) ≤ max (cellularity T) ℵ₀ := by
-    apply (le_max_left (cellularity T) ℵ₀).trans'
-    refine indexed_le (fun s => O s.1) (fun s => ⟨ho s.1, hn s.1⟩) ?_
-    intro s t hst
-    refine Set.disjoint_left.mpr fun x hx hy => ?_
-    have hd := F.2.2 s.1.2 t.1.2 (fun he => hst (Subtype.ext (Subtype.ext he)))
-    have hsl : l s.1 = a := mem_singleton_iff.mp s.2
-    have htl : l t.1 = a := mem_singleton_iff.mp t.2
-    exact Set.disjoint_left.mp hd (show (x,a) ∈ s.1.1 by simpa only [hsl] using hs s.1 x hx)
-      (show (x,a) ∈ t.1.1 by simpa only [htl] using hs t.1 x hy)
-  have hmul := lift_mk_le_lift_mk_mul_of_lift_mk_preimage_le l (fun a => by
-    simpa only [lift_uzero] using bound a)
-  refine (by simpa only [lift_uzero] using hmul : #F.1 ≤ lift.{u} #(List ℕ) * _).trans ?_
-  exact mul_le_of_le (le_max_right _ _) (by simp) le_rfl
+lemma inf_base [T : TopologicalSpace X] [T2Space X] [Infinite X] : ℵ₀ ≤ cellularity T := by
+  obtain ⟨W, h1, h2, h3⟩ := exists_seq_infinite_isOpen_pairwise_disjoint X
+  have hi : Function.Injective W := by
+    intro i j h
+    by_contra hne
+    have := h3 hne
+    simp only [Function.onFun, h, disjoint_self, bot_eq_empty] at this
+    exact (h1 j).nonempty.ne_empty this
+  have : #(range W) = ℵ₀ := by
+    have := mk_range_eq_of_injective (f := W) hi
+    simpa using this
+  rw [← this]
+  refine le_cell ⟨?_, ?_⟩
+  · rintro _ ⟨k, rfl⟩
+    exact ⟨h2 k, (h1 k).nonempty⟩
+  · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne
+    exact h3 (fun h => hne (by rw [h]))
 
-private theorem empty_cell {Z : Type u} [IsEmpty Z] (T : TopologicalSpace Z) :
-    cellularity T = 0 := by
-  apply le_antisymm ?_ zero_le
-  apply ciSup_le
-  intro F
-  haveI : IsEmpty F.1 := ⟨fun s => let ⟨z, _⟩ := (F.2.1 s.1 s.2).2; isEmptyElim z⟩
-  simp
+lemma mul_max (c : Cardinal.{u}) : ℵ₀ * c ≤ max c ℵ₀ :=
+  (Cardinal.mul_le_max ℵ₀ c).trans (by simp [max_comm])
 
-private theorem regular_base (X : Type u) [TopologicalSpace X] [RegularSpace X]
-    [FirstCountableTopology X] : ∃ U : X → ℕ → Set X, LocalBase U := by
-  classical
-  have bases (x : X) : ∃ B : ℕ → Set X,
-      (∀ n, IsOpen (B n) ∧ x ∈ B n) ∧ ∀ O, IsOpen O → x ∈ O → ∃ n, B n ⊆ O := by
-    obtain ⟨B, hB, hbasis⟩ := (nhds_basis_opens x).exists_antitone_subbasis
-    exact ⟨B, fun n => ⟨(hB n).2, (hB n).1⟩,
-      fun O ho hx => by simpa using (hbasis.mem_iff.mp (ho.mem_nhds hx))⟩
-  choose B hB hb using bases
-  have shr (x : X) (V : Set X) (hv : V ∈ 𝓝 x) :
-      ∃ W : Set X, IsOpen W ∧ x ∈ W ∧ closure W ⊆ V := by
-    obtain ⟨C, hC, hsub⟩ := (closed_nhds_basis x).mem_iff.mp hv
-    obtain ⟨W, hwc, hwo, hwx⟩ := mem_nhds_iff.mp hC.1
-    exact ⟨W, hwo, hwx, (closure_minimal hwc hC.2).trans hsub⟩
-  have step (x : X) (n : ℕ) (V : {V : Set X // IsOpen V ∧ x ∈ V}) :
-      ∃ W : {W : Set X // IsOpen W ∧ x ∈ W}, closure W.1 ⊆ V.1 ∩ B x n := by
-    obtain ⟨W, hwo, hwx, hw⟩ := shr x _ ((V.2.1.inter (hB x n).1).mem_nhds ⟨V.2.2, (hB x n).2⟩)
-    exact ⟨⟨W, hwo, hwx⟩, hw⟩
-  choose W hw using step
-  let V (x : X) (n : ℕ) : {V : Set X // IsOpen V ∧ x ∈ V} :=
-    Nat.rec ⟨univ, isOpen_univ, mem_univ x⟩ (W x) n
-  refine ⟨fun x n => (V x n).1, fun x n => ⟨(V x (n+1)).2.1, (V x (n+1)).2.2,
-    (hw x (n+1) (V x (n+1))).trans inter_subset_left⟩, ?_⟩
-  intro x O ho hx
-  obtain ⟨n, hn⟩ := hb x O ho hx
-  exact ⟨n, (subset_closure.trans ((hw x n (V x n)).trans inter_subset_right)).trans hn⟩
-
-private theorem eq_iff {X : Type u} [T : TopologicalSpace X] {U : X → ℕ → Set X}
-    (h : LocalBase U) :
-    (cellularity (reedTopology U) = cellularity T ↔ ℵ₀ ≤ cellularity T ∨ IsEmpty X) := by
-  rcases isEmpty_or_nonempty X with he | ⟨⟨x⟩⟩
-  · letI := he
-    simp [empty_cell, he]
+lemma bare [T : TopologicalSpace X] {U : X → ℕ → Set X} (hU : LocalBase U) :
+    cellularity (reedTopology U) = cellularity T ↔ ℵ₀ ≤ cellularity T ∨ IsEmpty X := by
   constructor
-  · intro he
-    exact Or.inl (he ▸ reed_aleph U x)
-  · rintro (ha | he)
-    · exact le_antisymm ((cell_upper h).trans (max_eq_left ha).le) (cell_lower h)
-    · exact (he.false x).elim
+  · intro h
+    rcases isEmpty_or_nonempty X with h1 | h1
+    · exact Or.inr h1
+    · exact Or.inl (h ▸ infinite_cell hU)
+  · rintro (h | h)
+    · refine le_antisymm ?_ (lower hU)
+      have := (upper hU).trans (mul_max _)
+      rwa [max_eq_left h] at this
+    · refine le_antisymm (cell_le fun F hF => ?_) (lower hU)
+      have : F = ∅ := by
+        rw [eq_empty_iff_forall_notMem]
+        intro s hs
+        obtain ⟨-, p, -⟩ := hF.1 s hs
+        exact h.elim p.1
+      rw [this]; simp
 
-private theorem infinite_cell {X : Type u} [T : TopologicalSpace X] [T2Space X]
-    [Infinite X] : ℵ₀ ≤ cellularity T := by
-  apply aleph0_le.mpr
-  intro n
-  let f : ULift.{u} (Fin n) → X := fun i => Infinite.natEmbedding X i.down
-  have hf : Function.Injective f := fun i j h =>
-    ULift.ext _ _ (Fin.ext ((Infinite.natEmbedding X).injective h))
-  obtain ⟨O, ho, hd⟩ := (Set.finite_range f).t2_separation
-  have hcard : #(ULift.{u} (Fin n)) = n := by simp
-  rw [← hcard]
-  exact indexed_le (O ∘ f) (fun i => ⟨(ho _).2, ⟨f i, (ho _).1⟩⟩)
-    (fun i j hij => hd (mem_range_self i) (mem_range_self j) (hf.ne hij))
+end OMA291809
 
+open OMA291809 in
 theorem OMA.solution : type_of% @OMA.S_mo_291809_c2.main := by
-  classical
-  refine ⟨regular_base, ?_, fun X _ _ _ U h => eq_iff h, ?_⟩
-  · intro X T _ _ U h
-    exact le_antisymm (max_le (cell_upper h) (le_max_right _ _))
-      (max_le ((cell_lower h).trans (le_max_left _ _)) (le_max_right _ _))
-  · intro X T _ _ U h
-    rw [eq_iff h]
-    apply or_congr_left
-    constructor
-    · intro ha
-      apply Cardinal.aleph0_le_mk_iff.mp
-      refine ha.trans (ciSup_le fun F => ?_)
-      choose f hf using fun s : F.1 => (F.2.1 s.1 s.2).2
-      refine mk_le_of_injective (f := f) (fun s t hst => ?_)
-      by_contra hn
-      exact Set.disjoint_left.mp (F.2.2 s.2 t.2 (fun he => hn (Subtype.ext he))) (hf s)
-        (hst ▸ hf t)
-    · intro hi
-      letI := hi
-      exact infinite_cell
+  refine ⟨fun X _ _ _ => exists_base X, fun X T _ _ U hU => ?_, fun X T _ _ U hU => bare hU,
+    fun X T _ _ U hU => (bare hU).trans (or_congr_left ⟨fun h => ?_, fun h => inf_base⟩)⟩
+  · exact le_antisymm (max_le ((upper hU).trans (mul_max _)) (le_max_right _ _))
+      (max_le_max (lower hU) le_rfl)
+  · by_contra hc
+    rw [not_infinite_iff_finite] at hc
+    have h4 : cellularity T ≤ #(Set X) := cell_le fun F _ => mk_set_le F
+    exact absurd (h.trans h4) (not_le.2 (lt_aleph0_of_finite _))
