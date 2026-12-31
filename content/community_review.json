@@ -110845,6 +110845,194 @@
     "eltociear"
    ],
    "issue": 266244
+  },
+  "mo-315479": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/315479",
+    "https://mathoverflow.net/questions/315479#315684",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-315479.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-315479.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266257"
+   ],
+   "reason": "Community review (issue 266257): The MathOverflow question https://mathoverflow.net/questions/315479 was already solved by the original asker at https://mathoverflow.net/questions/315479#315684 using the distinguished triangle `0_! 0^* f - f - 1_! C(f)` and the adjunction vanishing `[1_! C(f), g] ≅ [C(f), 1^* g] = 0` to prove `0^*` is an isomorphism on Hom sets. The formal statement and proof directly encode this argument, with bijectivity of `dia_2` following immediately. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-315479.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-315479.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266257
+  },
+  "mo-316629": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/316629",
+    "https://mathoverflow.net/questions/316629/how-to-formally-connect-the-log-euclidean-and-riemannian-metrics-for-symmetric-p/351161#351161",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-316629.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-316629.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266266"
+   ],
+   "reason": "Community review (issue 266266): The MathOverflow question https://mathoverflow.net/questions/316629 asks how the log-Euclidean metric d_LE and Riemannian metric d_R on SPD matrices are connected. On 2020-01-26, Conifold's answer at https://mathoverflow.net/questions/316629/how-to-formally-connect-the-log-euclidean-and-riemannian-metrics-for-symmetric-p/351161#351161 states verbatim that if X and Y commute then d_LE(X, Y) = d_R(X, Y), that d_R is GL_n-congruence invariant, and that d_LE is only invariant under scaled orthogonal similarities (citing Arsigny et al. 2006/2007); statements/mo-316629.lean (lines 24-36) formalizes those exact four properties and a 2x2 non-commuting witness. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-316629.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-316629.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266266
+  },
+  "mo-316959": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/316959",
+    "https://mathoverflow.net/questions/316959/topology-of-connected-subsets-of-the-3-torus/317078#317078",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-316959.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-316959.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266270"
+   ],
+   "reason": "Community review (issue 266270): The MathOverflow post https://mathoverflow.net/questions/316959 conjectures that for open, connected, smoothly bounded complementary domains Sigma and Sigma^* in T^3, the restriction kernels satisfy A = 0, B = 0, or A = B of dimension 1. On 2018-12-06, the OP already proved this conjecture via the exact same exterior-product argument at https://mathoverflow.net/questions/316959/topology-of-connected-subsets-of-the-3-torus/317078#317078 ('Take any [u] in H^1(Y, Sigma) and [v] in H^1(Y, Sigma^*). Here, u and v are closed 1-forms on Y, and we can assume that u vanishes [on] Sigma and v vanishes on Sigma^*. Consequently, 0 = [u wedge v]... We have thus shown that A wedge B = 0'). Statements/mo-316959.lean (lines 73-84) skips the follow-up boundary-component question and formalizes only this settled conjecture. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-316959.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-316959.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266270
+  },
+  "mo-209065": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/209065",
+    "https://arxiv.org/abs/1809.08580",
+    "https://doi.org/10.1006/jdeq.1998.3613",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-209065.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-209065.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266305"
+   ],
+   "reason": "Community review (issue 266305): In https://mathoverflow.net/questions/209065 the poster asks whether there are known results for the endpoint derivatives `d lambda_i / d a` and `d lambda_i / d b` of Dirichlet eigenvalues of `-d^2/dx^2 + V(x)` on `[a, b]`. `statements/mo-209065.lean` (lines 5-15, 29-42) explicitly identifies and formalizes the classical Hadamard variational formula (`HasDerivAt lam (-(u' b) ^ 2 / int_a^b (u x) ^ 2) b` and `((u' a) ^ 2 / int_a^b (u x) ^ 2) a`). Both formulas were settled long before formalization: Hadamard's domain-variation derivative (1908; cf. Kozlov and Thim, \"Hadamard Asymptotics for Eigenvalues of the Dirichlet Laplacian\", https://arxiv.org/abs/1809.08580 ) specializes in 1D directly to `-(u'(b))^2 / int u^2`, and the exact 1D Sturm-Liouville endpoint-differentiation theorem was established in Dauge and Helffer (1993, J. Diff. Eq. 104(2), pp. 243-262) and Kong, Wu, and Zettl (1999, \"Dependence of the n-th Sturm-Liouville Eigenvalue on the Problem\", J. Diff. Eq. 156(2), pp. 328-354, https://doi.org/10.1006/jdeq.1998.3613 , giving `lambda_n'(b) = -(1/p(b)) |(p u_n')(b)|^2 + |u_n(b)|^2 [q(b) - lambda_n(b) w(b)]` for normalized `u_n`). Statement: https://github.com/lefttosolve2/o…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266305
+  },
+  "mo-211156": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/211156",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-211156.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-211156.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266318"
+   ],
+   "reason": "Community review (issue 266318): In https://mathoverflow.net/questions/211156 the poster asks for the asymptotic expansion of `I_n := -int_0^1 n^{x-1} / Gamma(x - 1) dx` as `n - infinity`, asking for \"at least the leading term of the asymptotic expansion\". `statements/mo-211156.lean` (lines 14-16, 25-27) proves only the leading asymptotic `I_n * (log n)^2 - 1`, explicitly acknowledging: \"Claim the leading asymptotic from the MathOverflow comments: I_n ~ 1/(log n)^2, equivalently I_n*(log n)^2 tends to 1. No higher order expansion is claimed here.\" In the comments on https://mathoverflow.net/questions/211156 , Lucia (comments 523251, 523355) gave both the exact leading term `1 / (log n)^2` and its derivation (`-1 / Gamma(x - 1) = (1 - x) + O((1 - x)^2)` near `x = 1`), Brendan McKay (comment 523358) expanded further to `1 / (ln n)^2 - 2 * gamma / (ln n)^3 + O(1 / (ln n)^4)`, and the poster confirmed (comment 523375) arriving at the same result and that the rigorous proof is routine (a direct instance of Watson's lemma for Laplace-type integrals). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-211156.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266318
+  },
+  "mo-333761": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/333761",
+    "https://mathoverflow.net/a/333790",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-333761.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-333761.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266350"
+   ],
+   "reason": "Community review (issue 266350): The MathOverflow question https://mathoverflow.net/questions/333761 isolates Question 1 (Exercise 2(e) in Chapter VII of Auslander, Reiten and Smalo), which was already solved by Alex Dugas at https://mathoverflow.net/a/333790 using Theorem VI.5.7 and the fact that A_1 and A_2 are basic and non-isomorphic in characteristic 2. The formal statement docstring cites that answer directly. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-333761.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-333761.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266350
+  },
+  "mo-326162": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/326162",
+    "https://mathoverflow.net/a/326229",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-326162.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-326162.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266364"
+   ],
+   "reason": "Community review (issue 266364): The continuous injection B^0_{p,2}(R^n) - L^p(R^n) for 2 = p infinity formalized from https://mathoverflow.net/questions/326162 is a standard textbook theorem cited verbatim in https://mathoverflow.net/a/326229 (Triebel, Interpolation Theory, Function Spaces, Differential Operators, Theorem 2.3.2(d)). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-326162.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-326162.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266364
+  },
+  "mo-327142": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/327142",
+    "https://mathoverflow.net/a/327182",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-327142.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-327142.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266369"
+   ],
+   "reason": "Community review (issue 266369): The MathOverflow question https://mathoverflow.net/questions/327142 asks for a proof of Alexandrov's mapping lemma. This is a classical textbook result cited in https://mathoverflow.net/a/327182 (Aleksandrov's 'Convex Polyhedra') and proved directly in the live thread comments via closed image plus invariance of domain. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-327142.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-327142.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266369
+  },
+  "mo-313927": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/313927",
+    "https://mathoverflow.net/a/438663",
+    "https://arxiv.org/abs/2302.08574",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-313927.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-313927.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266383"
+   ],
+   "reason": "Community review (issue 266383): The MathOverflow question https://mathoverflow.net/questions/313927 asks whether there exist projective G-groups that are not free on a free G-set. This was answered in the negative by Mark Grant at https://mathoverflow.net/a/438663 citing the paper with Kevin Li, Ehud Meir, and Irakli Patchkoria, 'Comparison of equivariant cohomological dimensions' (https://arxiv.org/abs/2302.08574), which proves that projective objects in the category of G-groups are precisely the free G-groups on free G-sets. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-313927.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-313927.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266383
+  },
+  "mo-314144": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/314144",
+    "https://mathoverflow.net/questions/314144/closed-form-for-an-integral-involving-the-riemann-zeta-function-at-the-critical/314187#314187",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314144.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-314144.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266384"
+   ],
+   "reason": "Community review (issue 266384): The MathOverflow question https://mathoverflow.net/questions/314144 asks for a closed form for the integral of zeta(1/2 + it) / ((t - a)^2 + b^2) over R. On 2018-10-30, Paul Garrett already evaluated this exact integral via contour shifting at https://mathoverflow.net/questions/314144/closed-form-for-an-integral-involving-the-riemann-zeta-function-at-the-critical/314187#314187 giving -2*pi/((1-alpha)(-conj(alpha))) - 2*pi*zeta(alpha)/(1-alpha-conj(alpha)) for alpha = 1/2 + |b| + i*a, which equals (pi/|b|) * (riemannZeta_0(1/2 + |b| + i*a) - (1/2 + |b| - i*a)^{-1}) in statements/mo-314144.lean (lines 19-25), as line 13 of the statement file explicitly acknowledges. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314144.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-314144.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266384
+  },
+  "mo-252688": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/252688",
+    "https://arxiv.org/abs/2205.07322",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-252688.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-252688.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266404"
+   ],
+   "reason": "Community review (issue 266404): Cat 2 in statements/mo-252688.lean (`OMA.S_mo_252688.main`, lines 50-55) against https://mathoverflow.net/questions/252688 . The 2016 question asks for a proof of the generating function `∑_{n≥0} x^n ∑_{λ⊢n} ∏_{□∈λ} c_sp(□)^2 / h(□)^2 = ∏_{j≥1} 1/(1 - x^{4j-2})` and its corollary `P_odd(n) = ∑_{λ⊢2n} (∏_{□∈λ} c_sp(□)/h(□))^2`. Both were already proved in T. Amdeberhan, G. E. Andrews, and C. Ballantine, *Hook length and symplectic content in partitions* (May 2022), https://arxiv.org/abs/2205.07322 : - Theorem 2.5 (`Conjecture 6.3(b)`) proves verbatim `∑_{n≥0} q^n ∑_{λ⊢n} ∏_{u∈λ} (c_{sp}^λ(u))^2 / (h^λ(u))^2 = ∏_{j≥1} 1/(1 - q^{4j-2})`. - Corollary 2.3 and Euler's theorem equate the `2n`-th coefficient of `∏_{j≥1} (1 - q^{4j-2})^{-1} = ∏_{j≥1} (1 - (q^2)^{2j-1})^{-1}` with `P_odd(n)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-252688.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-252688.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266404
   }
  },
  "checked": {
