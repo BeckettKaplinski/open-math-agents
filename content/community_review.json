@@ -53151,6 +53151,122 @@
     "eltociear"
    ],
    "issue": 265573
+  },
+  "mo-112626": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/112626",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-112626.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-112626.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265616"
+   ],
+   "reason": "Community review (issue 265616): The source question at https://mathoverflow.net/questions/112626 asks: 'Is there anything known about the complexity of 2-coloring a planar hypergraph of rank 3?' By contrast, statements/mo-112626.lean lines 22-31 omit planarity and computational complexity completely, instead asserting four elementary facts about general 3-uniform hypergraphs: fewer than 4 edges implies 2-colorability, `K_4^(3)` is 2-colorable, `K_5^(3)` is not 2-colorable, and the (non-planar) Fano plane `fanoEdges` is not 2-colorable. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-112626.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-112626.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "eltociear"
+   ],
+   "issue": 265616
+  },
+  "mo-141792": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/141792",
+    "https://mathoverflow.net/questions/141792/-/144569#144569",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141792.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-141792.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265689"
+   ],
+   "reason": "Community review (issue 265689): The question at https://mathoverflow.net/questions/141792 asks whether local duality `RΓ_m(M) → RHom_{A^o}(RHom_A(M, R), RΓ_m(R))` is an isomorphism for an arbitrary dualizing complex `R` over a Noetherian graded algebra `A` (and the author already posted the two-square proof at https://mathoverflow.net/questions/141792/-/144569#144569 ). However, `statements/mo-141792.lean` (L291-388) omits graded algebras, dualizing complexes, and `RΓ_m` entirely, instead chasing an abstract `CochainComplex` two-square diagram where `IsQuasiIso (f.level n)`, `IsQuasiIso (u.level n)`, `IsQuasiIso v`, and direct-limit predicates `c1`/`c3` are all assumed as hypotheses. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141792.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-141792.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "eltociear"
+   ],
+   "issue": 265689
+  },
+  "mo-104179": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/104179",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-104179.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-104179.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265704"
+   ],
+   "reason": "Community review (issue 265704): In https://mathoverflow.net/questions/104179 , the question asks for an elementary description and concrete equations for the affinization of the algebraic cotangent bundle `T^* CP^n` and whether `T^* CP^n` is obtained from it by blowing up a point. Instead, `statements/mo-104179.lean` (lines 26-28) formalizes only an elementary linear-algebra observation from the comments: `theorem main : ∀ (K : Type*) [Field K] (n : ℕ) (A : Matrix (Fin n) (Fin n) K), A.rank = 1 → (A * A = A ↔ A.trace = 1)` The file explicitly omits `T^* CP^n`, its coordinate ring / affinization, nilpotent rank-=1 trace-0 matrices, and the blowup (noting in lines 19-20: `Not stated: the geometric part of the thread`). Formalizing a 37-line textbook lemma (`proofs/mo-104179.lean`) in place of the algebraic-geometry question falls under Category 1. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-104179.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-104179.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "eltociear"
+   ],
+   "issue": 265704
+  },
+  "mo-107830": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/107830",
+    "https://mathoverflow.net/a/445786",
+    "https://persons.iis.nsk.su/files/persons/pages/and-decomp-full.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-107830.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-107830.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265706"
+   ],
+   "reason": "Community review (issue 265706): In https://mathoverflow.net/questions/107830 , the OP defines cartesian union decomposition (`CDU`) and asks: `I'm curious whether the problem below is NP-complete.` `statements/mo-107830.lean` (line 77) replaces that question with `theorem main : InNP cduLanguage`, proving only that `CDU` lies in `NP` (checking a guessed 2-partition of columns in polynomial time) while omitting NP-hardness/NP-completeness completely. As the statement file itself notes in lines 71-73: `Not stated here: whether CDU is NP-hard and hence NP-complete. This is equivalent to P = NP given the polynomial-time decomposition algorithm cited at https://mathoverflow.net/a/445786` Because https://mathoverflow.net/a/445786 (via polynomial-time AND/cartesian decomposition in https://persons.iis.nsk.su/files/persons/pages/and-decomp-full.pdf ) already puts `CDU` in `P`, formalizing only the trivial `InNP` half misrepresents the NP-completeness question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-107830.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-107830.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265706
+  },
+  "mo-109237": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/109237",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-109237.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-109237.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265711"
+   ],
+   "reason": "Community review (issue 265711): In https://mathoverflow.net/questions/109237 , the OP asks how to characterize when a closed 1-form `s` makes `H(A+s)` nowhere vanishing (`How can one determine if there is a closed one-form s such that H(A+s) is non-zero at all points in D?` and `What is the obstruction...`), while already constructing and proving in the question text itself a counterexample on the 3-ball `x^2 + y^2 a^2` (`a 1`, extending identically to `R^3` since `f(r) = 1` for `r = 1/2`): `An example where D=3-ball and helicity density must have a zero` using `C : x^2 + y^2 = 1` and Stokes' theorem. `statements/mo-109237.lean` (lines 33-37) omits the characterization/obstruction question entirely and asks only for an `R^3` counterexample (`∃ A, ... ∀ s closed, ∃ x, (A x + s x) · curl A x = 0`), which merely re-proves the already-settled negative example provided inside the MO post itself. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-109237.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-109237.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265711
+  },
+  "mo-90563": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/90563",
+    "https://mathoverflow.net/a/90595",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-90563.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-90563.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265775"
+   ],
+   "reason": "Community review (issue 265775): The MathOverflow question https://mathoverflow.net/questions/90563 asks how to compute the action of `f(x:y:z) = (ζ₁₀₀ x : y : ζ₁₀₀ z)` on the etale cohomology `H^1(X_et, Q_l)` of the Fermat curve `x^100 + y^100 = z^100`, explicitly dismissing the fixed-point count as already easy: \"It is easy to determine the number of fixed points with the trace formula, but I need more. I need a (2g×2g)-matrix over Q_l-bar giving the action of f on H^1.\" Yet `statements/mo-90563.lean` (lines 38-43) formalizes only the elementary fixed-point count (`y = 0`, `z ≠ 0`, and `ncard = 100`), openly admitting on lines 22-23: \"Not stated: the trace formula, the action of f on H¹(X_et, ℚ_ℓ) (the question's actual ask), and the claims of the answers.\" (The actual `H^1` action was also already answered in https://mathoverflow.net/a/90595 .) Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-90563.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-90563.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265775
+  },
+  "mo-160791": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/160791",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-160791.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-160791.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265883"
+   ],
+   "reason": "Community review (issue 265883): In https://mathoverflow.net/questions/160791 the poster defines `N_{ij}(k)` for a corner box `(i,j)` of shape `lambda`, explicitly observes `N_{ij}(n) = f_{lambda - (i,j)}` and notes that naive branching extends only to `n-1, n-2` while `N_{ij}(n-k)` becomes \"exceeding difficult to compute for k2\", asking what non-trivial recurrences, weighted hook-walk connections, or enumerations are known. Instead of formalizing any such recurrence or enumerative result, `statements/mo-160791.lean` (lines 38-42) states only the elementary 1-step partition by which corner box holds the largest entry `n`: `k = shape.cells.card` reduces to `tableaux (shape.cells.erase c)`, and `k shape.cells.card` sums `(withEntry (shape.cells.erase d) c k).card` over corners `d` other than `c`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-160791.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-160791.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 265883
   }
  },
  "known": {
@@ -110331,6 +110447,250 @@
     "drdedge"
    ],
    "issue": 265601
+  },
+  "mo-114290": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/114290/-/114445#114445",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-114290.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-114290.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265618"
+   ],
+   "reason": "Community review (issue 265618): Ben Barber's 2012-11-25 answer at https://mathoverflow.net/questions/114290/-/114445#114445 already settled this exact claim 14 years before PR #121666 and PR #241742 landed in December 2026: 'You can achieve density 2/3 with no APs of common difference r by knocking out every third element of each of the r infinite APs of common difference r.' Indeed, statements/mo-114290.lean lines 11-12 acknowledge 'the precise answer in the thread is that density 2/3 does not force even one of them', and proofs/mo-114290.lean line 7 directly uses `{x : Z | x % (3 * r) 2 * r}`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-114290.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-114290.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265618
+  },
+  "mo-166272": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/166272",
+    "https://doi.org/10.1186/s40488-018-0088-5",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-166272.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-166272.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265747"
+   ],
+   "reason": "Community review (issue 265747): - MO source (https://mathoverflow.net/questions/166272 ) asks for which alpha in (0, infty) the generalized Gaussian density exp(-|t|^alpha) is infinitely divisible (noting 1, != 2 fails and asking about 1). - Statements/mo-166272.lean lines 13-14 explicitly cite Theorem 5 of Dytso et al. (2018) at https://doi.org/10.1186/s40488-018-0088-5 which proves the exact iff characterization p = 1 or p = 2. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-166272.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-166272.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265747
+  },
+  "Erdos1175.erdos_1175.variants.aleph_one": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://www.erdosproblems.com/1175",
+    "https://github.com/beetree/math_erdos_740",
+    "https://raw.githubusercontent.com/beetree/math_erdos_740/main/README.md",
+    "https://www.erdosproblems.com/forum/thread/740/proof-claims",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/Erdos1175.erdos_1175.variants.aleph_one.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos1175.erdos_1175.variants.aleph_one.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265776"
+   ],
+   "reason": "Community review (issue 265776): The claim `Erdos1175.erdos_1175.variants.aleph_one` (every graph `G` with `G.chromaticCardinal = ℵ_ 1` has a triangle-free subgraph with `chromaticCardinal = ℵ_ 1`, from https://www.erdosproblems.com/1175 ) was already disproved in ZFC and formalized in Lean 4 by Johan Land on September 6, 2026 in https://github.com/beetree/math_erdos_740 (`Erdos740/Counterexample.lean` and `erdos_740_full_proof.pdf`), three months before PR #185601 merged `proofs/Erdos1175.erdos_1175.variants.aleph_one.lean` on December 9, 2026. Verbatim from https://raw.githubusercontent.com/beetree/math_erdos_740/main/README.md : \"This repository proves a negative answer using the manuscript's counterexample: a sequence-tree comparability graph with chromatic number ℵ₁ whose every triangle-free subgraph is countably colorable.\" The same construction was also already merged on this site in `proofs/Erdos740.erdos_740.lean` (PR #34891, marked `known` on 2026-11-28 citing https://www.erdosproblems.com/forum/thread/740/proof-claims ), and line 5 of `proofs/Erdos1175.erdos_1175.variants.aleph_one.lean` explicitly credits `-- The sequence-tree counterexample is due to Johan Land (2026).` Statement: https://github.com/l…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265776
+  },
+  "mo-219643": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/219643",
+    "https://mathoverflow.net/a/219674",
+    "https://mathoverflow.net/a/219686",
+    "https://mathoverflow.net/posts/219643/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-219643.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-219643.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265827"
+   ],
+   "reason": "Community review (issue 265827): - MO question https://mathoverflow.net/questions/219643 citing Bachmuth (1965) and Magnus's 1939 embedding - MO answers https://mathoverflow.net/a/219674 and https://mathoverflow.net/a/219686 plus comment 541718 at https://mathoverflow.net/posts/219643/comments - OMA.S_mo_219643.main stating rho.ker = derivedSeries (FreeGroup (Fin 2)) 2 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-219643.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-219643.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265827
+  },
+  "mo-247975": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/247975",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-247975.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-247975.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265851"
+   ],
+   "reason": "Community review (issue 265851): The formal theorem does not resolve an open problem: it proves a classical theorem of V. I. Arnold that was already cited in the MathOverflow question itself and clarified in the comments. The question author only asked why the outer function must be discontinuous given `xy = exp(log x + log y)` on positive quadrants. - **Known theorem cited in https://mathoverflow.net/questions/247975 :** `My question is, why must \\Phi be discontinuous? Sprecher mentions that V.I. Arnold (in a Russian paper) showed that even f(x,y) = xy cannot be written as \\Phi(h_1(x) + h_2(y))` (referencing V. I. Arnold, *On functions of three variables*, Dokl. Akad. Nauk SSSR 114, 1957, via D. A. Sprecher, *Trans. Amer. Math. Soc.* 115, 1965). - **Verbatim MO comment 609705 (`VictorZurkowski`, `2016-08-22`):** `Third, the result of Arnold is that f(x,y)=xy, with (x,y) \\in [0,1]^2 cannot be represented as \\Phi(h_1(x) + h_2(y)) with \\Phi, h_1, h_2 continuous.` - **Header acknowledgment (`statements/mo-247975.lean` L14-L16):** Explicitly describes `main` as `(a known result attributed to Arnold; the asker asks why it holds)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-24797…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265851
+  },
+  "mo-249457": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/249457",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-249457.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-249457.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265854"
+   ],
+   "reason": "Community review (issue 265854): The negative statement proved in `statements/mo-249457.lean` only shows that the normal derivative on smooth functions vanishing on the boundary is unbounded in the `H^1` norm, which was already established in the MathOverflow comments in 2016. It also leaves the distributional/weak Neumann trace surjectivity question untouched. - **Verbatim MO comments (`2016-09-09`) at https://mathoverflow.net/questions/249457 :** After `jmk` gave `u(x) = |x|^2 - 1 \\in H^1_0(\\Omega) \\cap C^\\infty` with `n \\cdot \\nabla u = 2` (`613266`) contrasting with `C_c^\\infty` density (`613250`, `613253`), Christian Remling concluded in comment `613292`: `OK, so what this shows is that the map u \\mapsto n \\cdot \\nabla u does not extend continuously to H_0^1 (from smooth functions).` - **Formalization scope (`statements/mo-249457.lean` L7-L11, L21-L24):** States `Thus a bounded Neumann trace on all of H¹₀ does not even exist on this domain` via `¬ ∃ C, ... deriv u 0 ^ 2 + deriv u 1 ^ 2 ≤ C * sobolevSq u`, matching the already-settled non-continuity argument. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-249457.lean Proof: https://github.com/lefttosolve2/open-math-agents/b…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265854
+  },
+  "mo-191486": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/191486",
+    "https://mathoverflow.net/a/191868",
+    "https://www.math.umd.edu/~dolgop/CylinderMap6.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-191486.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-191486.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265862"
+   ],
+   "reason": "Community review (issue 265862): MathOverflow question 191486 at https://mathoverflow.net/questions/191486 asks whether the rescaled interpolated walk `B_N(z)(t) = S_{tN}(z)/a_N` for an irrational circle rotation has a nontrivial weak limit as `N - infinity`. Ofer Zeitouni's live answer at https://mathoverflow.net/a/191868 links the Avila-Dolgopyat-Duryev-Sarig paper (cited in statements/mo-191486.lean lines 25-27 via https://www.math.umd.edu/~dolgop/CylinderMap6.pdf ), whose introduction already records the Denjoy-Koksma obstruction (Herman 1979): uniform boundedness of `S_{q_k}` at convergent denominators kills any nontrivial full-sequence rescaled weak limit for `a_N - infinity`, and statements/mo-191486.lean extends this directly to path space by dense-time evaluation. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-191486.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-191486.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265862
+  },
+  "mo-195469": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/195469",
+    "https://mathoverflow.net/questions/195469/-/195470#195470",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-195469.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-195469.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265866"
+   ],
+   "reason": "Community review (issue 265866): In https://mathoverflow.net/questions/195469 the poster asks whether every abstract wiring diagram arises from a complex line arrangement in C^2. Alex Degtyarev's answer at https://mathoverflow.net/questions/195469/-/195470#195470 settles this negatively: \"Certainly not. Just take the wiring diagram of a \\\"non-existant\\\" arrangement (e.g., Desargues arrangement with one of the triple points perturbed into three double: this can be done in the realm of pseudo-holomorphic lines, so the diagram still makes sense).\" `statements/mo-195469.lean` (lines 157-184 and 211-217) formalizes that exact perturbed Desargues counterexample (`nonDesarguesWiring`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-195469.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-195469.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265866
+  },
+  "mo-164209": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/164209",
+    "https://mathoverflow.net/questions/164209/-/164277#164277",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-164209.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-164209.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265891"
+   ],
+   "reason": "Community review (issue 265891): In https://mathoverflow.net/questions/164209 the poster asks whether noncommuting complex Hermitian matrices `A, B` admit distinct complex numbers `u != v` such that `A + u B` and `A + v B` are not diagonalizable, noting this follows from the Motzkin-Taussky theorem. As verified verbatim in the answer at https://mathoverflow.net/questions/164209/-/164277#164277 , this theorem is already settled by Motzkin and Taussky's 'Pairs of matrices with property L' (Trans. Amer. Math. Soc. 1952, Theorem 2: Hermitian pairs with property L commute) and Part II (1955, Theorem 3: a pencil `lambda A + mu B` with all members except possibly one diagonalizable has property L). Moreover, since `A, B` are Hermitian, any single non-diagonalizable `A + u B` automatically yields a second distinct one `A + conj(u) B = (A + u B)^*` with `conj(u) != u`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-164209.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-164209.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265891
+  },
+  "mo-154586": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/154586",
+    "https://mathoverflow.net/questions/154586/-/154653#154653",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-154586.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-154586.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265902"
+   ],
+   "reason": "Community review (issue 265902): In https://mathoverflow.net/questions/154586 the poster asks whether a reduced, equidimensional germ of a complex analytic singularity can have a tangent cone with embedded components without multiple irreducible components, and how to build one. The answer at https://mathoverflow.net/questions/154586/-/154653#154653 gives the exact algebraic witness in `A^4`: `I = x, y ∩ z, w^2 - x = xz, yz, xw^2 - x^2, yw^2 - xy`, whose tangent cone has defining ideal `J = xz, yz, x^2, xy = x, y ∩ x, z ∩ x^2, y, z` with embedded structure on `Z(x, y, z)`. Both `statements/mo-154586.lean` (lines 33-34) and `proofs/mo-154586.lean` (lines 233, 325, 395-398) acknowledge and formalize this exact construction. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-154586.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-154586.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265902
+  },
+  "mo-120273": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/120273",
+    "https://mathoverflow.net/a/152545",
+    "https://mathoverflow.net/questions/120273/-/152545#152545",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-120273.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-120273.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265917"
+   ],
+   "reason": "Community review (issue 265917): On https://mathoverflow.net/questions/120273 Piotr Achinger asks: \"Question. Is there a criterion on $\\phi^*:F\\to G$ which ensures that $\\phi$ is flat? You can assume that $\\phi$ is finite and that $S$ and $R$ are completions of finitely generated $k$-algebras.\" This exact characterization is given verbatim in https://mathoverflow.net/a/152545 (answer_bot): \"The question as formulated has answer yes. Namely, assuming that R and S are completions of finite type k algebras and \\phi is finite, then we can just require the following: (*) For every A in Art_k and every element \\xi in G(A) the functor * x_{\\xi, G} F is representable by a B which is finite flat over A.\" `statements/mo-120273.lean` (lines 45-73) defines `HasFiniteFlatArtinianFibers` and `main` proves `Module.Flat S R ↔ HasFiniteFlatArtinianFibers (IsScalarTower.toAlgHom k S R)`, directly formalizing the criterion (*) already supplied in the source thread. Source: https://mathoverflow.net/questions/120273/-/152545#152545 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-120273.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-120273.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265917
+  },
+  "mo-120776": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/120776",
+    "https://mathoverflow.net/a/120779",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-120776.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-120776.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265919"
+   ],
+   "reason": "Community review (issue 265919): On https://mathoverflow.net/questions/120776 the asker asks \"if it is true that all vector bundles on the punctured affine plane are trivial, and I would like to have a reference in that case.\" The claim (`statements/mo-120776.lean` lines 56-59, asserting every `IsVectorBundle` on `puncturedPlane` over `C[x,y]` is globally trivial) is settled directly in the MO comments and classical literature: - Hailong Dao in comment c-310447 on https://mathoverflow.net/questions/120776 says: \"Yes, use the Corollary after Theorem 4.1 in Horrocks' paper 'Vector bundle on punctured...' plus the fact that any vector bundle on the whole affine plane is trivial.\" - Hailong Dao (comment c-310449): \"Or, one can quote algebraic Hartog's Lemma plus the fact mentioned above.\" - Mahdi Majidi-Zolbanin (comments c-310811, c-310812) gives the full proof via coherent sheaf extension (EGA I, p. 174), Horrocks (1964) Corollary 4.1.1 at the origin, and Serre's problem (Quillen-Suslin, 1976); the OP confirms in https://mathoverflow.net/a/120779 (saying \"Thanks Hailong Dao, for the answer!\") and comment c-310900. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-120776.lean Proof:…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265919
+  },
+  "mo-233773": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/233773",
+    "https://mathoverflow.net/questions/233773/-/237045",
+    "https://mathoverflow.net/questions/233773/is-there-an-easy-way-to-convert-a-non-deterministic-optimal-policy-to-a-determin/237045#237045",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-233773.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-233773.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265946"
+   ],
+   "reason": "Community review (issue 265946): The theorem in `statements/mo-233773.lean` (lines 6-11, 29-40: taking any positive-probability action `d s` with `0 pi s (d s)` yields the same Bellman value `v s` and dominates all stationary randomized policies) directly formalizes the existing 2016 answer on https://mathoverflow.net/questions/233773 by SBF (answer 237045, https://mathoverflow.net/questions/233773/-/237045 ): \"Thus, if you have some optimal \\pi, then you can construct an optimal \\phi by iterating over x \\in X, and picking \\phi(x) to be any a with a property \\pi(a|x) 0.\" SBF's comment on the question also states verbatim: \"optimal non-deterministic policy is any probability measure on maximal set of the value function, so picking just any point there would suffice.\" Source: https://mathoverflow.net/questions/233773/is-there-an-easy-way-to-convert-a-non-deterministic-optimal-policy-to-a-determin/237045#237045 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-233773.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-233773.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265946
+  },
+  "mo-234065": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/234065",
+    "https://mathoverflow.net/questions/234065/-/234299",
+    "https://mathoverflow.net/posts/234065/comments",
+    "https://mathoverflow.net/questions/234065/are-there-familiar-expressions-for-finite-joins-of-finite-groups/234299#234299",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-234065.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-234065.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265950"
+   ],
+   "reason": "Community review (issue 265950): In https://mathoverflow.net/questions/234065 the OP explicitly remarks: \"Omar clarified the situation and essentially answered the original question.\" In Omar Antolin-Camarena's accepted 2016 answer https://mathoverflow.net/questions/234065/-/234299 (and his comment on https://mathoverflow.net/posts/234065/comments ), he explicitly proves that `G^{*n}` is homotopy equivalent to a wedge of `(|G|-1)^n` copies of `S^{n-1}` by contracting the subcomplex `T` of simplices containing the identity: \"The quotient G^{*n}/T is then a wedge of copies of S^{n-1}, one for each of the (|G|-1)^n maximal simplices that don't have any a_i=e.\" `statements/mo-234065.lean` (lines 9-24, 90-100) explicitly acknowledges this in its header (\"As clarified in the accepted answer to MO 234065, X^{*(k+1)} is homotopy equivalent to a wedge of (|X| - 1)^(k + 1) spheres of dimension k\") and merely formalizes the resulting reduced simplicial homology calculation. Source: https://mathoverflow.net/questions/234065/are-there-familiar-expressions-for-finite-joins-of-finite-groups/234299#234299 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-234065.lean Proof: https://github.com/left…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265950
   }
  },
  "checked": {
