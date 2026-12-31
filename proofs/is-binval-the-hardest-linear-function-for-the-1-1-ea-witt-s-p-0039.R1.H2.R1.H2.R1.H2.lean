@@ -1,0 +1,4 @@
+import OMAReductions.R_is_binval_the_hardest_linear_function_for_the_1_1_ea_witt_s_p_0039_R1_H2_R1_H2_R1
+
+theorem OMA.solution : OMA.R_is_binval_the_hardest_linear_function_for_the_1_1_ea_witt_s_p_0039_R1_H2_R1_H2_R1.H2 := by
+  exact OMA.R_is_binval_the_hardest_linear_function_for_the_1_1_ea_witt_s_p_0039_R1_H2_R1_H2_R1.integral

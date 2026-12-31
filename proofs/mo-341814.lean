@@ -1,21 +1,8 @@
 import OMAStatements.S_mo_341814
-
-open OMA.S_mo_341814
-
-namespace OMA.P_mo_341814
-
-theorem hasRealStructure (L : LineBundleData ℂ) : HasRealStructure L := by
-  have hWeight := L.equivariant
-  refine ⟨characterLine ℝ (L.aWeight + 4 * L.aPower), ?_⟩
-  refine ⟨1, L.transition⁻¹, L.aPower, -L.bPower, rfl, ?_, ?_, ?_, ?_⟩
-  · change L.aWeight + 4 * L.aPower = L.bWeight + 6 * (-L.bPower)
-    omega
-  · exact zero_add _
-  · change 0 = L.bPower + -L.bPower
-    simp
-  · simp [complexify, characterLine]
-
-end OMA.P_mo_341814
-
-theorem OMA.solution : type_of% @OMA.S_mo_341814.main :=
-  ⟨OMA.P_mo_341814.hasRealStructure, OMA.P_mo_341814.hasRealStructure hodgeLine⟩
+/-- Take the real bundle with the same weights and powers and trivial transition; the isomorphism uses i = j = 0, r = L.transition, s = 1. -/
+theorem OMA.solution : type_of% @OMA.S_mo_341814.main := by
+  have key : ∀ L : OMA.S_mo_341814.LineBundleData ℂ, OMA.S_mo_341814.HasRealStructure L := by
+    intro L
+    refine ⟨⟨L.aWeight, L.bWeight, 1, L.aPower, L.bPower, L.equivariant⟩, L.transition, 1, 0, 0,
+      ?_, ?_, ?_, ?_, ?_⟩ <;> simp [OMA.S_mo_341814.complexify]
+  exact ⟨key, key _⟩

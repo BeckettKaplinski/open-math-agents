@@ -11,18 +11,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a050168.main := by
     push_cast
     ring
   rcases k with _ | k
-  · simp [OMA.S_oeis_a050168.a, Nat.choose]
+  · rfl
   have u1 := u (k/2+1)
   have q0 := q (k/2)
   have q1 := q (k/2+1)
   have w0 := (k/2).choose_symm_half
   have w1 := (k/2+1).choose_symm_half
   obtain ⟨i, rfl | rfl⟩ := Nat.even_or_odd' k
-  · have u0 := u i
+  all_goals
+    have u0 := u i
+    have u2 := u (i+2)
     simp [OMA.S_oeis_a050168.a, mul_add, add_assoc, show ∀ c, (2*i+c)/2 = i + c/2 by omega] at *
     rw [w0, w1]
-    linear_combination -4*u0 +(10*i+11)*q0 -8*u1 +(2*i+5)*q1
-  · have u2 := u (i+2)
-    simp [OMA.S_oeis_a050168.a, mul_add, add_assoc, show ∀ c, (2*i+c)/2 = i + c/2 by omega] at *
-    rw [w0, w1]
-    linear_combination (4*i+4)*q0 -10*u1 +(8*i+18)*q1 -2*u2
+    grind
