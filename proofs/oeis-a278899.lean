@@ -78,58 +78,8 @@ theorem quadrant {P : ℤ → ℤ → Prop}
   · exact left x y hy
   · exact (sw x y).mp ((neg y x).mp ((sw (-y) x).mp (left x (-y) (by omega))))
 
-private theorem front_sector {h x y : ℤ} (hh : 4≤h) (hhx : h≤x) (hy : 0≤y) (hyx : y≤x) :
-    step (E h) x y = O h x y ∧ step (O h) x y = E (h+1) x y := by
-  have hx : 0≤x := by omega
-  have r0 : radius x y = x := by
-    simp [radius,abs_of_nonneg hx,abs_of_nonneg hy,max_eq_left hyx]
-  have rxp : radius (x+1) y = x+1 := by
-    simp [radius,abs_of_nonneg (show 0≤x+1 by omega),abs_of_nonneg hy,max_eq_left (show y≤x+1 by omega)]
-  have rym : radius x (y-1) = x := by
-    simp only [radius,abs_of_nonneg hx]
-    exact max_eq_left (abs_le.mpr (by omega))
-  rcases lt_or_eq_of_le hyx with hs|hs
-  · have rxm : radius (x-1) y = x-1 := by
-      simp [radius,abs_of_nonneg (show 0≤x-1 by omega),abs_of_nonneg hy,max_eq_left (show y≤x-1 by omega)]
-    have ryp : radius x (y+1) = x := by
-      simp [radius,abs_of_nonneg hx,abs_of_nonneg (show 0≤y+1 by omega),max_eq_left (show y+1≤x by omega)]
-    by_cases par : (x+y)%2=0 <;>
-      rcases (show x=h ∨ x=h+1 ∨ x=h+2 ∨ h+3≤x by omega) with hh0|hh1|hh2|hh3 <;>
-      simp (disch := omega) only [step,E,O,r0,rxp,rxm,ryp,rym,decide_eq_true,decide_eq_false] <;> decide
-  · have rxm : radius (x-1) y = x := by
-      simp [radius,abs_of_nonneg (show 0≤x-1 by omega),abs_of_nonneg hx,hs]
-    have ryp : radius x (y+1) = x+1 := by
-      simp [radius,abs_of_nonneg hx,abs_of_nonneg (show 0≤x+1 by omega),hs]
-    rcases (show x=h ∨ x=h+1 ∨ x=h+2 ∨ h+3≤x by omega) with hh0|hh1|hh2|hh3 <;>
-      simp (disch := omega) only [step,E,O,r0,rxp,rxm,ryp,rym,decide_eq_true,decide_eq_false] <;> decide
-
-private theorem front_transitions {h x y : ℤ} (hh : 4≤h) (hm : h≤radius x y) :
-    step (E h) x y = O h x y ∧ step (O h) x y = E (h+1) x y := by
-  let P (u v : ℤ) := h≤radius u v →
-    step (E h) u v = O h u v ∧ step (O h) u v = E (h+1) u v
-  have sw (u v : ℤ) : P v u ↔ P u v := by
-    simp only [P,swapStep (swapE h) u v,swapStep (swapO h) u v,swapO h u v,swapE (h+1) u v,
-      radius,max_comm |v| |u|]
-  have neg (u v : ℤ) : P (-u) v ↔ P u v := by
-    simp only [P,mirrorStep (mirrorE h),mirrorStep (mirrorO h),mirrorE,mirrorO,radius,abs_neg]
-  have sector (u v : ℤ) (hv : 0≤v) (hvu : v≤u) : P u v := by
-    intro hl
-    rw [show radius u v=u by simp [radius,abs_of_nonneg (show 0≤u by omega),abs_of_nonneg hv,max_eq_left hvu]] at hl
-    exact front_sector hh hl hv hvu
-  exact quadrant sw neg sector x y hm
-
-theorem outerEO {h x y : ℤ} (hh : 4≤h) (hm : h≤radius x y) :
-    step (E h) x y = O h x y := (front_transitions hh hm).1
-
-theorem outerOE {h x y : ℤ} (hh : 4≤h) (hm : h≤radius x y) :
-    step (O h) x y = E (h+1) x y := (front_transitions hh hm).2
-
-end Rule107
-
-namespace Rule107
-
-set_option maxHeartbeats 800000 in
-private theorem inner_sector {h x y : ℤ} (hh : 4≤h) (hhx : x<h) (hy : 0≤y) (hyx : y≤x) :
+set_option maxHeartbeats 1600000 in
+private theorem sector {h x y : ℤ} (hh : 4≤h) (hy : 0≤y) (hyx : y≤x) :
     step (E h) x y = O h x y ∧ step (O h) x y = E (h+1) x y := by
   by_cases hz : x=0
   · subst x
@@ -156,35 +106,31 @@ private theorem inner_sector {h x y : ℤ} (hh : 4≤h) (hhx : x<h) (hy : 0≤y)
     have ryp : radius x (y+1) = x := by
       simp [radius,abs_of_nonneg hx,abs_of_nonneg (show 0≤y+1 by omega),max_eq_left (show y+1≤x by omega)]
     by_cases par : (x+y)%2=0 <;>
-      rcases (show x=1 ∨ x=2 ∨ x=h-1 ∨ (2<x ∧ x<h-1) by omega) with hh0|hh1|hh2|hh3 <;>
+      rcases (show x=1 ∨ x=2 ∨ x=h-1 ∨ (2<x ∧ x<h-1) ∨ x=h ∨ x=h+1 ∨ x=h+2 ∨ h+3≤x by omega) with hh0|hh1|hh2|hh3|hh4|hh5|hh6|hh7 <;>
       first | (exfalso; omega) | (simp (disch := omega) only [step,E,O,r0,rxp,rxm,ryp,rym,decide_eq_true,decide_eq_false]; decide)
   · have rxm : radius (x-1) y = x := by
       simp [radius,abs_of_nonneg (show 0≤x-1 by omega),abs_of_nonneg hx,hs]
     have ryp : radius x (y+1) = x+1 := by
       simp [radius,abs_of_nonneg hx,abs_of_nonneg (show 0≤x+1 by omega),hs]
-    rcases (show x=1 ∨ x=2 ∨ x=h-1 ∨ (2<x ∧ x<h-1) by omega) with hh0|hh1|hh2|hh3 <;>
+    rcases (show x=1 ∨ x=2 ∨ x=h-1 ∨ (2<x ∧ x<h-1) ∨ x=h ∨ x=h+1 ∨ x=h+2 ∨ h+3≤x by omega) with hh0|hh1|hh2|hh3|hh4|hh5|hh6|hh7 <;>
       (simp (disch := omega) only [step,E,O,r0,rxp,rxm,ryp,rym,decide_eq_true,decide_eq_false]; decide)
 
-private theorem inner_transitions {h x y : ℤ} (hh : 4≤h) (hm : radius x y<h) :
+end Rule107
+
+namespace Rule107
+
+private theorem transitions {h x y : ℤ} (hh : 4≤h) :
     step (E h) x y = O h x y ∧ step (O h) x y = E (h+1) x y := by
-  let P (u v : ℤ) := radius u v<h →
+  let P (u v : ℤ) :=
     step (E h) u v = O h u v ∧ step (O h) u v = E (h+1) u v
   have sw (u v : ℤ) : P v u ↔ P u v := by
-    simp only [P,swapStep (swapE h) u v,swapStep (swapO h) u v,swapO h u v,swapE (h+1) u v,
-      radius,max_comm |v| |u|]
+    simp only [P,swapStep (swapE h) u v,swapStep (swapO h) u v,swapO h u v,swapE (h+1) u v]
   have neg (u v : ℤ) : P (-u) v ↔ P u v := by
-    simp only [P,mirrorStep (mirrorE h),mirrorStep (mirrorO h),mirrorE,mirrorO,radius,abs_neg]
-  have sector (u v : ℤ) (hv : 0≤v) (hvu : v≤u) : P u v := by
-    intro hl
-    rw [show radius u v=u by simp [radius,abs_of_nonneg (show 0≤u by omega),abs_of_nonneg hv,max_eq_left hvu]] at hl
-    exact inner_sector hh hl hv hvu
-  exact quadrant sw neg sector x y hm
-
-theorem innerEO {h x y : ℤ} (hh : 4≤h) (hm : radius x y<h) :
-    step (E h) x y = O h x y := (inner_transitions hh hm).1
-
-theorem innerOE {h x y : ℤ} (hh : 4≤h) (hm : radius x y<h) :
-    step (O h) x y = E (h+1) x y := (inner_transitions hh hm).2
+    simp only [P,mirrorStep (mirrorE h),mirrorStep (mirrorO h),mirrorE,mirrorO]
+  have sector' (u v : ℤ) (hv : 0≤v) (hvu : v≤u) : P u v := by
+    dsimp only [P]
+    exact sector hh hv hvu
+  exact quadrant sw neg sector' x y
 
 end Rule107
 
@@ -332,14 +278,10 @@ theorem native_phases (h : ℕ) (hh : 4≤h) :
     · exact eight_outside x y hg
   have eo (h : ℤ) (hh : 4≤h) : step (E h) = O h := by
     funext x y
-    rcases lt_or_ge (radius x y) h with hl | hg
-    · exact innerEO hh hl
-    · exact outerEO hh hg
+    exact (transitions hh).1
   have oe (h : ℤ) (hh : 4≤h) : step (O h) = E (h+1) := by
     funext x y
-    rcases lt_or_ge (radius x y) h with hl | hg
-    · exact innerOE hh hl
-    · exact outerOE hh hg
+    exact (transitions hh).2
   exact phases base eo oe h hh
 
 end Rule107
