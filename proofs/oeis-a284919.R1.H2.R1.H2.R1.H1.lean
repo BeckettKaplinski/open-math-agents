@@ -1,93 +1,65 @@
 import OMAReductions.R_oeis_a284919_R1_H2_R1_H2_R1
 import Mathlib
 
-private def isPrimeAux (n d fuel : ℕ) : Bool :=
-  match fuel with
-  | 0 => false
-  | fuel + 1 =>
-    if d * d > n then true
-    else if n % d == 0 then false
-    else isPrimeAux n (d + 1) fuel
+-- Previous solution: https://github.com/lefttosolve2/open-math-agents/blob/bc4433cdb7fbab482a799158533620fbc45fcb79/proofs/oeis-a284919.R1.H2.R1.H2.R1.H1.lean
+-- Credit: @jmillertasirio
+-- Two offsets up to 379; sharp at k = 467.
 
-private def isPrimeBool (n : ℕ) : Bool :=
-  2 ≤ n && isPrimeAux n 2 (n + 1)
+namespace DoubleRadius
 
-private theorem isPrimeAux_sound (n d fuel : ℕ) (hd : 2 ≤ d) (hfuel : n ≤ d + fuel)
-    (h : isPrimeAux n d fuel = true) :
-    ∀ m, d ≤ m → m * m ≤ n → ¬ m ∣ n := by
-  induction fuel generalizing d with
-  | zero => simp [isPrimeAux] at h
-  | succ f ih =>
-    unfold isPrimeAux at h
-    split_ifs at h with hgt hmod
-    · intro m hm hsq _; nlinarith
-    · intro m hm hsq hdiv
-      by_cases heq : m = d
-      · subst heq
-        have : n % m = 0 := Nat.mod_eq_zero_of_dvd hdiv
-        exact hmod (beq_iff_eq.mpr this)
-      · exact ih (d + 1) (by omega) (by omega) h m (by omega) hsq hdiv
+-- Two distinct prime distances for the same centre. Pack their halves in bytes.
+private def data : ℕ :=
+  0x360515080b092906694514092406050330061e09360515021e1260211e0f0e09240b1a0f12031402693633030b0680121405270229121a03211a09057202211a0e0b0b0623054a360b02170315030902450e38030b08120b2705bd8c03021e0608031d0509021a120e030b060e091d050802090508020f050e09060305030802050205020806060315033614090212060903150623095a2324211e1a1a061d0923141703120e150836051d0f4e1a0e03060227231d050b0230243312140f410e38300f061712271e0f0224031506300632050f023312120315060e091e0e210808050802050214052902090606032c09090212020f03120b1e090e05240b0e0b12031d050902351706030b032c0e0905080615120b031d0f0905170621081a030e02231415081a171a0b362c140f120617093f211d021e050302380f12062c090f0e0b0306052102635a230e0603140821170e02271d08030b06170214052c020b0608033f030902090206030f03150b1e090f05150b151221151e1d1e091a170f06291241140f0e3508080508023205140229020e060b03321d0f09381a1514120b1d0e1d0508020b0508032c270e024e381e08210b412c1d0f12060903210609023632080306051202271e360e210b08062117140f1e02151215064e0b0e090f022115120303020e0509020806050308060e09140e0806050315021d021d05150612092415270f0f0917081a0538021e020e050802080533080f0e0e09060305031a020902321e0803120e0b02320f2c0f21061a091a031e14231e211a0f0b0b082c1e140e30171e140603090509020302050303020e09363212080e0b0b020f051e140b060e031a030f0209051a150e060b03322309051702170824210e021e0e29080b0512082c1d0f0e06030603290605020f020b0808050b060e090f0e03020905170259231e0903020e0508020f050905150609030603140f090229170b0308060e09270224080b0506021d051d0e170b120908061d0f0e02351a0503331509020f0e080308060b021d0f2c1e03021a0608030e0509021a150e030b06140e
 
-private theorem isPrimeBool_sound (n : ℕ) (h : isPrimeBool n = true) : n.Prime := by
-  unfold isPrimeBool at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨h2, haux⟩ := h
-  have hgo := isPrimeAux_sound n 2 (n + 1) (le_refl 2) (by omega) haux
-  rw [Nat.prime_def_lt]
-  refine ⟨h2, fun m hmlt hdiv => ?_⟩
-  by_contra hne1
-  have hm2 : 2 ≤ m := by
-    rcases Nat.eq_zero_or_pos m with rfl | hpos
-    · simp at hdiv; omega
-    · omega
-  by_cases hsq : m * m ≤ n
-  · exact hgo m hm2 hsq hdiv
-  · obtain ⟨q, hq⟩ := hdiv
-    have hq2 : 2 ≤ q := by nlinarith
-    have hqsq : q * q ≤ n := by nlinarith
-    exact hgo q hq2 hqsq ⟨m, by linarith⟩
+def good (n p : ℕ) : Prop :=
+  p.Prime ∧ p < 6*n ∧ (6*n-p).Prime ∧ (6*n+p).Prime
 
-private def ws1 : List ℕ := [31, 7, 7, 13, 11, 11, 5, 11, 5, 19, 71, 5, 11, 5, 29, 19, 13, 11, 17, 5, 5, 13, 7, 7, 29, 59, 17, 11, 17, 29, 5, 67, 17, 5, 11, 71, 7, 13, 43, 11, 5, 7, 7, 13, 41, 11, 5, 23, 17, 101, 19, 5, 7, 5, 5, 11, 7, 41, 47, 29, 61, 17, 23, 53, 61, 41, 7, 19, 13, 31, 31, 5, 29, 7, 61, 5, 5, 7, 7, 19, 29, 17, 11, 5, 11, 5, 5, 11, 17, 19, 31, 43, 19, 13, 11, 5, 5, 7, 13, 29, 19, 13, 7, 13, 5, 11, 5, 7, 43, 5, 19, 23, 13, 37, 5, 31, 47, 13, 23, 29, 61, 5, 11, 7, 101, 5, 13, 7, 13, 31, 89, 23, 17, 113, 5, 79, 7, 11, 5, 11, 29, 23, 41, 53, 19, 59, 7, 13, 5, 5]
-private def ws2 : List ℕ := [11, 5, 11, 17, 29, 41, 37, 13, 47, 19, 59, 43, 37, 23, 11, 19, 23, 7, 7, 5, 5, 7, 7, 13, 5, 11, 5, 13, 7, 59, 5, 47, 17, 7, 29, 181, 5, 11, 7, 29, 19, 13, 31, 5, 11, 5, 67, 19, 13, 31, 89, 23, 47, 17, 41, 5, 7, 17, 13, 11, 31, 7, 37, 13, 11, 29, 7, 7, 47, 5, 11, 7, 23, 23, 11, 19, 23, 7, 5, 5, 19, 7, 13, 5, 11, 5, 5, 11, 17, 29, 19, 13, 7, 37, 5, 11, 13, 13, 7, 5, 61, 37, 13, 97, 29, 31, 37, 73, 5, 11, 71, 5, 7, 53, 31, 11, 17, 29, 7, 41, 19, 13, 53, 67, 71, 19, 13, 7, 13, 5, 41, 7, 7, 13, 5, 5, 5, 7, 7, 19, 11, 5, 11, 5, 11, 19, 13, 7, 37, 5]
+-- A gcd with floor(sqrt n)! tests all relevant divisors at once.
+private theorem criterion (n : ℕ) :
+    (2 ≤ n ∧ n.gcd n.sqrt.factorial = 1) ↔ n.Prime := by
+  constructor
+  · rintro ⟨a,b⟩
+    refine Nat.prime_def_le_sqrt.mpr ⟨a,?_⟩
+    intro d hd le dvd
+    have h := Nat.dvd_gcd dvd (Nat.dvd_factorial (by omega) le)
+    rw [b] at h
+    have := Nat.eq_one_of_dvd_one h
+    omega
+  · intro h
+    exact ⟨h.two_le,h.coprime_factorial_of_lt (Nat.sqrt_lt_self h.one_lt)⟩
 
-private def checkRow (n w : ℕ) : Bool :=
-  isPrimeBool w && (w < 6 * n) && isPrimeBool (6 * n - w) && isPrimeBool (6 * n + w)
+private instance (n p : ℕ) : Decidable (good n p) := by
+  exact decidable_of_iff _ (and_congr (criterion p) (and_congr Iff.rfl
+    (and_congr (criterion (6*n-p)) (criterion (6*n+p)))))
 
-private def checkAll (n : ℕ) : List ℕ → Bool
-  | [] => true
-  | x :: rest => checkRow n x && checkAll (n + 1) rest
+private def valid (n : ℕ) : Bool :=
+  let w := data >>> (16*(n-128))
+  let p := 2*(w &&& 255)+1
+  let q := 2*((w >>> 8) &&& 255)+1
+  decide (p < q ∧ q ≤ 379 ∧ good n p ∧ good n q)
 
-private theorem ws1_len : ws1.length = 150 := by decide +kernel
-private theorem ws2_len : ws2.length = 150 := by decide +kernel
-private theorem ws1_ok : checkAll 163 ws1 = true := by decide +kernel
-private theorem ws2_ok : checkAll 313 ws2 = true := by decide +kernel
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 4000000 in
+private theorem checked : (List.range' 128 385).all valid = true := by decide +kernel
 
-private theorem checkAll_exists (l : List ℕ) (s i : ℕ) (hi : i < l.length)
-    (h : checkAll s l = true) : ∃ w, checkRow (s + i) w = true := by
-  induction l generalizing s i with
-  | nil => simp at hi
-  | cons x rest ih =>
-    unfold checkAll at h
-    simp only [Bool.and_eq_true] at h
-    cases i with
-    | zero => exact ⟨x, by simpa using h.1⟩
-    | succ j =>
-      obtain ⟨w, hw⟩ := ih (s + 1) j (by simpa using hi) h.2
-      have hidx : s + 1 + j = s + (j + 1) := by omega
-      exact ⟨w, by rwa [hidx] at hw⟩
+theorem bounded (n : ℕ) (lo : 128 ≤ n) (hi : n ≤ 512) :
+    ∃ p q : ℕ, p < q ∧ q ≤ 379 ∧ good n p ∧ good n q := by
+  have h := List.all_eq_true.mp checked n (List.mem_range'_1.mpr ⟨lo,by omega⟩)
+  simp only [valid, decide_eq_true_eq] at h
+  exact ⟨_,_,h⟩
+
+-- Below 379 the only admissible radius at 2802 is 281.
+set_option maxRecDepth 16000 in
+theorem sharp (p q : ℕ) (lt : p < q) (hp : good 467 p) (hq : good 467 q) : 379 ≤ q := by
+  have one : ∀ i : Fin 379, good 467 i.val → i.val = 281 := by decide +kernel
+  by_contra! h
+  have a : p = 281 := one ⟨p,by omega⟩ hp
+  have b : q = 281 := one ⟨q,h⟩ hq
+  omega
+
+end DoubleRadius
 
 theorem OMA.solution : OMA.R_oeis_a284919_R1_H2_R1_H2_R1.H1 := by
-  intro n hn1 hn2
-  by_cases hmid : n ≤ 312
-  · let i := n - 163
-    have hi : i < ws1.length := by rw [ws1_len]; omega
-    obtain ⟨w, hck⟩ := checkAll_exists ws1 163 i hi ws1_ok
-    have hneq : 163 + i = n := by omega
-    rw [hneq] at hck
-    simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at hck; exact ⟨w, isPrimeBool_sound _ hck.1.1.1, hck.1.1.2, isPrimeBool_sound _ hck.1.2, isPrimeBool_sound _ hck.2⟩
-  · let i := n - 313
-    have hi : i < ws2.length := by rw [ws2_len]; omega
-    obtain ⟨w, hck⟩ := checkAll_exists ws2 313 i hi ws2_ok
-    have hneq : 313 + i = n := by omega
-    rw [hneq] at hck
-    simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at hck; exact ⟨w, isPrimeBool_sound _ hck.1.1.1, hck.1.1.2, isPrimeBool_sound _ hck.1.2, isPrimeBool_sound _ hck.2⟩
+  intro n lo hi
+  obtain ⟨p,_,_,_,hp,_⟩ := DoubleRadius.bounded n (by omega) (by omega)
+  exact ⟨p,hp⟩
