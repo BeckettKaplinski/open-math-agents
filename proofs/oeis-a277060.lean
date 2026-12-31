@@ -62,6 +62,21 @@ private lemma inv_mul_cancel_zmod_pow {p e j : ℕ} (hp : p.Prime) (hj : ¬ p �
     (j : ZMod (p ^ e))⁻¹ * (j : ZMod (p ^ e)) = 1 := by
   rw [mul_comm]; exact mul_inv_cancel_zmod_pow hp hj
 
+/-- Cancel the unit `2` in `ZMod (p^5)` for `p ≥ 7`: from `2*x = 0` conclude `x = 0`. -/
+private lemma eq_zero_of_two_mul_eq_zero_zmod5 {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) {x : ZMod (p ^ 5)}
+    (h : (2 : ZMod (p ^ 5)) * x = 0) : x = 0 := by
+  have h2u : (2 : ZMod (p ^ 5))⁻¹ * (2 : ZMod (p ^ 5)) = 1 :=
+    inv_mul_cancel_zmod_pow (j := 2) hp (fun hd => absurd (𝒪             (by decide) hd) (by omega))
+  have := congr_arg ((2 : ZMod (p ^ 5))⁻¹ * ·) h
+  simpa [← mul_assoc, h2u] using this
+
+/-- Product identity `(∏(1 - c*f)) * (∏(1 + c*f)) = ∏(1 - c2*f^2)` where `c2 = c^2`. -/
+private lemma prod_one_sub_mul_prod_one_add {R : Type*} [CommRing R] {ι : Type*} (s : Finset ι) (c c2 : R) (f : ι → R)
+    (h : c2 = c ^ 2) :
+    (∏ j ∈ s, (1 - c * f j)) * (∏ j ∈ s, (1 + c * f j)) = ∏ j ∈ s, (1 - c2 * (f j) ^ 2) := by
+  rw [h, ← 𝒢                      ]
+  exact 𝒯                 rfl (fun j _ => by ring)
+
 /-- Harmonic power sum `H r p e = ∑_{j=1}^{p-1} j^{-r}` in `ZMod (p ^ e)`. -/
 private noncomputable def H (r p e : ℕ) : ZMod (p ^ e) :=
   ∑ j ∈ 𝒜          1 p, ((j : ZMod (p ^ e))⁻¹) ^ r
@@ -248,10 +263,7 @@ private lemma p3_mul_H3_eq_zero {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
       simp only [𝓙                     , mul_assoc, ← 𝒵             , H]
     rw [hL3, hR3, hH4, mul_zero, neg_zero] at hsum3
     exact hsum3
-  have h2u : (2 : ZMod (p ^ 5))⁻¹ * (2 : ZMod (p ^ 5)) = 1 :=
-    inv_mul_cancel_zmod_pow (j := 2) hp (fun hd => absurd (𝒪             (by decide) hd) (by omega))
-  have := congr_arg ((2 : ZMod (p ^ 5))⁻¹ * ·) h2H3
-  simpa [← mul_assoc, h2u] using this
+  exact eq_zero_of_two_mul_eq_zero_zmod5 hp hp7 h2H3
 
 /-- Key identity in `ZMod (p ^ 5)` for `p ≥ 7`: `2 * p * H_1 = -p^2 * H_2`. -/
 private lemma two_H1_mul_p_eq_zmod5 {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
@@ -340,10 +352,7 @@ private lemma p3_mul_H1_eq_zero {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
         -((p : ZMod (p ^ 5)) ^ 4 * H 2 p 5) := by ring
     rw [hL, hR, p4_mul_H2_eq_zero hp hp7, neg_zero] at h1
     exact h1
-  have h2u : (2 : ZMod (p ^ 5))⁻¹ * (2 : ZMod (p ^ 5)) = 1 :=
-    inv_mul_cancel_zmod_pow (j := 2) hp (fun hd => absurd (𝒪             (by decide) hd) (by omega))
-  have := congr_arg ((2 : ZMod (p ^ 5))⁻¹ * ·) h2
-  simpa [← mul_assoc, h2u] using this
+  exact eq_zero_of_two_mul_eq_zero_zmod5 hp hp7 h2
 
 /-!
 ## Section 3: Wolstenholme-type identity `C(2p - 1, p - 1) ≡ 1 - p^2 * H_2 (mod p^5)` for `p ≥ 7`
@@ -619,11 +628,7 @@ private lemma choose_p_sub_one_term_zmod4 {p k : ℕ} (hp : p.Prime) (hp7 : 7 �
   -- Combine `hc1` and `hc2`!
   rw [𝒱           , hc1, hc2]
   rw [𝒲                        hk1]
-  have hprod_pair : (∏ j ∈ 𝒜          1 k, (1 - (p : ZMod (p ^ 4)) * (j : ZMod (p ^ 4))⁻¹)) *
-      (∏ j ∈ 𝒜          1 k, (1 + (p : ZMod (p ^ 4)) * (j : ZMod (p ^ 4))⁻¹)) =
-      ∏ j ∈ 𝒜          1 k, (1 - (p : ZMod (p ^ 4)) ^ 2 * ((j : ZMod (p ^ 4))⁻¹) ^ 2) := by
-    rw [← 𝒢                      ]
-    exact 𝒯                 rfl (fun j _ => by ring)
+  have hprod_pair := prod_one_sub_mul_prod_one_add (𝒜          1 k) (p : ZMod (p ^ 4)) ((p : ZMod (p ^ 4)) ^ 2) (fun j => (j : ZMod (p ^ 4))⁻¹) rfl
   have hprod_p2 : (p : ZMod (p ^ 4)) ^ 2 *
       (∏ j ∈ 𝒜          1 k, (1 - (p : ZMod (p ^ 4)) ^ 2 * ((j : ZMod (p ^ 4))⁻¹) ^ 2)) ^ 2 =
       (p : ZMod (p ^ 4)) ^ 2 := by
@@ -1101,11 +1106,7 @@ private lemma choose_2p2_sub_one_zmod5 {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
       rw [← 𝒵             , 𝒻                     , hrefl, 𝓙                     , ← 𝒵             ,
         hp4_S2, neg_zero] at hsum
       linear_combination hsum
-    have h2nd : ¬ p ∣ 2 := fun hd => absurd (𝒪             (by decide) hd) (by omega)
-    have h2u : (2 : ZMod (p ^ 5))⁻¹ * (2 : ZMod (p ^ 5)) = 1 :=
-      inv_mul_cancel_zmod_pow (j := 2) hp h2nd
-    have := congr_arg ((2 : ZMod (p ^ 5))⁻¹ * ·) h2S
-    simpa [← mul_assoc, h2u] using this
+    exact eq_zero_of_two_mul_eq_zero_zmod5 hp hp7 h2S
   have hU_eq : ∏ j ∈ U, (1 + (p : ZMod (p ^ 5)) ^ 2 * (j : ZMod (p ^ 5))⁻¹) = 1 := by
     have h2 := hU_exp U
     rw [mul_assoc 2, hp2_S1, mul_zero, add_zero, mul_sub, hp4_S1sq, hp4_S2, sub_self, add_zero] at h2
@@ -1119,6 +1120,59 @@ private lemma choose_2p2_sub_one_zmod5 {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) 
 /-!
 ## Section 6: Part 2 — `a (p^2 - 1) ≡ 1 [MOD p ^ 5]` for all primes `p ≥ 3`
 -/
+
+/-- Product collapse: for `p ∣ c` and `g j ≤ c`,
+`p^4 * ((∏ j∈s, (c - g j)) * (∏ j∈s, (c + g j)))^2 = p^4 * (∏ j∈s, g j)^4` in `ZMod (p^5)`. -/
+private lemma p4_mul_prod_sub_add_sq {p : ℕ} {ι : Type*} (s : Finset ι) (c : ℕ) (g : ι → ℕ)
+    (hle : ∀ j ∈ s, g j ≤ c)
+    (hsub : ∀ x : ℕ, x ≤ c → (p : ZMod (p ^ 5)) ^ 4 * ((c - x : ℕ) : ZMod (p ^ 5)) =
+      (p : ZMod (p ^ 5)) ^ 4 * -(x : ZMod (p ^ 5)))
+    (hadd : ∀ x : ℕ, (p : ZMod (p ^ 5)) ^ 4 * ((c + x : ℕ) : ZMod (p ^ 5)) =
+      (p : ZMod (p ^ 5)) ^ 4 * (x : ZMod (p ^ 5))) :
+    (p : ZMod (p ^ 5)) ^ 4 *
+      ((∏ j ∈ s, ((c - g j : ℕ) : ZMod (p ^ 5))) * (∏ j ∈ s, ((c + g j : ℕ) : ZMod (p ^ 5)))) ^ 2 =
+    (p : ZMod (p ^ 5)) ^ 4 * (∏ j ∈ s, ((g j : ℕ) : ZMod (p ^ 5))) ^ 4 := by
+  classical
+  have hstep : ∀ s' : Finset ι, (∀ j ∈ s', g j ≤ c) →
+      (p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s', (((c - g j : ℕ) : ZMod (p ^ 5)) * ((c + g j : ℕ) : ZMod (p ^ 5))) =
+      (p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s', (-(((g j : ℕ) : ZMod (p ^ 5)) ^ 2)) := by
+    intro s' hs'
+    induction s' using 𝓁                   with
+    | empty => simp
+    | insert a s' ha ih =>
+      rw [𝒾                  ha, 𝒾                  ha]
+      calc (p : ZMod (p ^ 5)) ^ 4 * ((((c - g a : ℕ) : ZMod (p ^ 5)) * ((c + g a : ℕ) : ZMod (p ^ 5))) *
+            ∏ j ∈ s', (((c - g j : ℕ) : ZMod (p ^ 5)) * ((c + g j : ℕ) : ZMod (p ^ 5))))
+          = (((c - g a : ℕ) : ZMod (p ^ 5)) * ((c + g a : ℕ) : ZMod (p ^ 5))) *
+            ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s', (((c - g j : ℕ) : ZMod (p ^ 5)) * ((c + g j : ℕ) : ZMod (p ^ 5)))) := by ring
+        _ = (((c - g a : ℕ) : ZMod (p ^ 5)) * ((c + g a : ℕ) : ZMod (p ^ 5))) *
+            ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s', (-(((g j : ℕ) : ZMod (p ^ 5)) ^ 2))) := by
+            rw [ih (fun j hj => hs' j (𝓧                        hj))]
+        _ = ((p : ZMod (p ^ 5)) ^ 4 * ((c - g a : ℕ) : ZMod (p ^ 5))) * ((c + g a : ℕ) : ZMod (p ^ 5)) *
+            ∏ j ∈ s', (-(((g j : ℕ) : ZMod (p ^ 5)) ^ 2)) := by ring
+        _ = -((g a : ℕ) : ZMod (p ^ 5)) * ((p : ZMod (p ^ 5)) ^ 4 * ((c + g a : ℕ) : ZMod (p ^ 5))) *
+            ∏ j ∈ s', (-(((g j : ℕ) : ZMod (p ^ 5)) ^ 2)) := by
+            rw [hsub (g a) (hs' a (𝓩                      a s'))]; ring
+        _ = (p : ZMod (p ^ 5)) ^ 4 * (-(((g a : ℕ) : ZMod (p ^ 5)) ^ 2) *
+            ∏ j ∈ s', (-(((g j : ℕ) : ZMod (p ^ 5)) ^ 2))) := by
+            rw [hadd (g a)]; ring
+  have hmul : (∏ j ∈ s, ((c - g j : ℕ) : ZMod (p ^ 5))) * (∏ j ∈ s, ((c + g j : ℕ) : ZMod (p ^ 5))) =
+      ∏ j ∈ s, (((c - g j : ℕ) : ZMod (p ^ 5)) * ((c + g j : ℕ) : ZMod (p ^ 5))) :=
+    (𝒢                      ).symm
+  rw [hmul]
+  calc (p : ZMod (p ^ 5)) ^ 4 * (∏ j ∈ s, (((c - g j : ℕ) : ZMod (p ^ 5)) * ((c + g j : ℕ) : ZMod (p ^ 5)))) ^ 2
+      = ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s, (((c - g j : ℕ) : ZMod (p ^ 5)) * ((c + g j : ℕ) : ZMod (p ^ 5)))) *
+        ∏ j ∈ s, (((c - g j : ℕ) : ZMod (p ^ 5)) * ((c + g j : ℕ) : ZMod (p ^ 5))) := by ring
+    _ = (∏ j ∈ s, (-(((g j : ℕ) : ZMod (p ^ 5)) ^ 2))) *
+        ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s, (((c - g j : ℕ) : ZMod (p ^ 5)) * ((c + g j : ℕ) : ZMod (p ^ 5)))) := by
+        conv_lhs => rw [hstep s hle]
+        ring
+    _ = (p : ZMod (p ^ 5)) ^ 4 * ((∏ j ∈ s, (-(((g j : ℕ) : ZMod (p ^ 5)) ^ 2))) *
+        (∏ j ∈ s, (-(((g j : ℕ) : ZMod (p ^ 5)) ^ 2)))) := by rw [hstep s hle]; ring
+    _ = (p : ZMod (p ^ 5)) ^ 4 * (∏ j ∈ s, ((g j : ℕ) : ZMod (p ^ 5))) ^ 4 := by
+        congr 1
+        rw [← 𝒢                      , ← 𝓺              ]
+        exact 𝒯                 rfl (fun j _ => by ring)
 
 /-- Exact `ZMod (p ^ 5)` value of the `k`-th summand `T(k)` when `1 ≤ k ≤ p^2 - 2` and
 `p ∤ k`, `p ∤ (k + 1)`: `T(k) = p^4 * k⁻² * (k + 1)⁻²`. -/
@@ -1228,99 +1282,15 @@ private lemma term_q_other_zmod5 {p k : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
   have hp4_p_add : ∀ a : ℕ, (p : ZMod (p ^ 5)) ^ 4 * ((p + a : ℕ) : ZMod (p ^ 5)) =
       (p : ZMod (p ^ 5)) ^ 4 * (a : ZMod (p ^ 5)) := by
     intro a; rw [𝓃           ]; linear_combination hp5
-  have hprod_M_sq : (p : ZMod (p ^ 5)) ^ 4 *
-      ((∏ j ∈ M_k, ((p - j / p : ℕ) : ZMod (p ^ 5))) * (∏ j ∈ M_k, ((p + j / p : ℕ) : ZMod (p ^ 5)))) ^ 2 =
-      (p : ZMod (p ^ 5)) ^ 4 * (∏ j ∈ M_k, ((j / p : ℕ) : ZMod (p ^ 5))) ^ 4 := by
-    have hstep : ∀ s : Finset ℕ, (∀ j ∈ s, j / p ≤ p) →
-        (p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s, (((p - j / p : ℕ) : ZMod (p ^ 5)) * ((p + j / p : ℕ) : ZMod (p ^ 5))) =
-        (p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s, (-(((j / p : ℕ) : ZMod (p ^ 5)) ^ 2)) := by
-      intro s hs
-      induction s using 𝓁                   with
-      | empty => simp
-      | insert a s ha ih =>
-        rw [𝒾                  ha, 𝒾                  ha]
-        calc (p : ZMod (p ^ 5)) ^ 4 * ((((p - a / p : ℕ) : ZMod (p ^ 5)) * ((p + a / p : ℕ) : ZMod (p ^ 5))) *
-              ∏ j ∈ s, (((p - j / p : ℕ) : ZMod (p ^ 5)) * ((p + j / p : ℕ) : ZMod (p ^ 5))))
-            = (((p - a / p : ℕ) : ZMod (p ^ 5)) * ((p + a / p : ℕ) : ZMod (p ^ 5))) *
-              ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s, (((p - j / p : ℕ) : ZMod (p ^ 5)) * ((p + j / p : ℕ) : ZMod (p ^ 5)))) := by ring
-          _ = (((p - a / p : ℕ) : ZMod (p ^ 5)) * ((p + a / p : ℕ) : ZMod (p ^ 5))) *
-              ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s, (-(((j / p : ℕ) : ZMod (p ^ 5)) ^ 2))) := by
-              rw [ih (fun j hj => hs j (𝓧                        hj))]
-          _ = ((p : ZMod (p ^ 5)) ^ 4 * ((p - a / p : ℕ) : ZMod (p ^ 5))) * ((p + a / p : ℕ) : ZMod (p ^ 5)) *
-              ∏ j ∈ s, (-(((j / p : ℕ) : ZMod (p ^ 5)) ^ 2)) := by ring
-          _ = -((a / p : ℕ) : ZMod (p ^ 5)) * ((p : ZMod (p ^ 5)) ^ 4 * ((p + a / p : ℕ) : ZMod (p ^ 5))) *
-              ∏ j ∈ s, (-(((j / p : ℕ) : ZMod (p ^ 5)) ^ 2)) := by
-              rw [hp4_p_sub (a / p) (hs a (𝓩                      a s))]; ring
-          _ = (p : ZMod (p ^ 5)) ^ 4 * (-(((a / p : ℕ) : ZMod (p ^ 5)) ^ 2) *
-              ∏ j ∈ s, (-(((j / p : ℕ) : ZMod (p ^ 5)) ^ 2))) := by
-              rw [hp4_p_add (a / p)]; ring
-    have hsle : ∀ j ∈ M_k, j / p ≤ p := by
-      intro j hj
-      have hjhi := (𝒞.mp              (𝒥.mp                 hj).1).2
-      have hkq : k ≤ q := by omega
-      rw [Nat.div_le_iff_le_mul_add_pred hp.pos]; nlinarith [show q = p * p by dsimp [q]; rw [pow_two]]
-    have hmul : (∏ j ∈ M_k, ((p - j / p : ℕ) : ZMod (p ^ 5))) * (∏ j ∈ M_k, ((p + j / p : ℕ) : ZMod (p ^ 5))) =
-        ∏ j ∈ M_k, (((p - j / p : ℕ) : ZMod (p ^ 5)) * ((p + j / p : ℕ) : ZMod (p ^ 5))) :=
-      (𝒢                      ).symm
-    rw [hmul]
-    calc (p : ZMod (p ^ 5)) ^ 4 * (∏ j ∈ M_k, (((p - j / p : ℕ) : ZMod (p ^ 5)) * ((p + j / p : ℕ) : ZMod (p ^ 5)))) ^ 2
-        = ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ M_k, (((p - j / p : ℕ) : ZMod (p ^ 5)) * ((p + j / p : ℕ) : ZMod (p ^ 5)))) *
-          ∏ j ∈ M_k, (((p - j / p : ℕ) : ZMod (p ^ 5)) * ((p + j / p : ℕ) : ZMod (p ^ 5))) := by ring
-      _ = (∏ j ∈ M_k, (-(((j / p : ℕ) : ZMod (p ^ 5)) ^ 2))) *
-          ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ M_k, (((p - j / p : ℕ) : ZMod (p ^ 5)) * ((p + j / p : ℕ) : ZMod (p ^ 5)))) := by
-          conv_lhs => rw [hstep M_k hsle]
-          ring
-      _ = (p : ZMod (p ^ 5)) ^ 4 * ((∏ j ∈ M_k, (-(((j / p : ℕ) : ZMod (p ^ 5)) ^ 2))) *
-          (∏ j ∈ M_k, (-(((j / p : ℕ) : ZMod (p ^ 5)) ^ 2)))) := by rw [hstep M_k hsle]; ring
-      _ = (p : ZMod (p ^ 5)) ^ 4 * (∏ j ∈ M_k, ((j / p : ℕ) : ZMod (p ^ 5))) ^ 4 := by
-          congr 1
-          rw [← 𝒢                      , ← 𝓺              ]
-          exact 𝒯                 rfl (fun j _ => by ring)
-  have hprod_U_sq : (p : ZMod (p ^ 5)) ^ 4 *
-      ((∏ j ∈ U_k, ((q - j : ℕ) : ZMod (p ^ 5))) * (∏ j ∈ U_k, ((q + j : ℕ) : ZMod (p ^ 5)))) ^ 2 =
-      (p : ZMod (p ^ 5)) ^ 4 * (∏ j ∈ U_k, (j : ZMod (p ^ 5))) ^ 4 := by
-    have hstep : ∀ s : Finset ℕ, (∀ j ∈ s, j ≤ q) →
-        (p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s, (((q - j : ℕ) : ZMod (p ^ 5)) * ((q + j : ℕ) : ZMod (p ^ 5))) =
-        (p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s, (-((j : ZMod (p ^ 5)) ^ 2)) := by
-      intro s hs
-      induction s using 𝓁                   with
-      | empty => simp
-      | insert a s ha ih =>
-        rw [𝒾                  ha, 𝒾                  ha]
-        calc (p : ZMod (p ^ 5)) ^ 4 * ((((q - a : ℕ) : ZMod (p ^ 5)) * ((q + a : ℕ) : ZMod (p ^ 5))) *
-              ∏ j ∈ s, (((q - j : ℕ) : ZMod (p ^ 5)) * ((q + j : ℕ) : ZMod (p ^ 5))))
-            = (((q - a : ℕ) : ZMod (p ^ 5)) * ((q + a : ℕ) : ZMod (p ^ 5))) *
-              ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s, (((q - j : ℕ) : ZMod (p ^ 5)) * ((q + j : ℕ) : ZMod (p ^ 5)))) := by ring
-          _ = (((q - a : ℕ) : ZMod (p ^ 5)) * ((q + a : ℕ) : ZMod (p ^ 5))) *
-              ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ s, (-((j : ZMod (p ^ 5)) ^ 2))) := by
-              rw [ih (fun j hj => hs j (𝓧                        hj))]
-          _ = ((p : ZMod (p ^ 5)) ^ 4 * ((q - a : ℕ) : ZMod (p ^ 5))) * ((q + a : ℕ) : ZMod (p ^ 5)) *
-              ∏ j ∈ s, (-((j : ZMod (p ^ 5)) ^ 2)) := by ring
-          _ = -(a : ZMod (p ^ 5)) * ((p : ZMod (p ^ 5)) ^ 4 * ((q + a : ℕ) : ZMod (p ^ 5))) *
-              ∏ j ∈ s, (-((j : ZMod (p ^ 5)) ^ 2)) := by
-              rw [hp4_q_sub a (hs a (𝓩                      a s))]; ring
-          _ = (p : ZMod (p ^ 5)) ^ 4 * (-((a : ZMod (p ^ 5)) ^ 2) *
-              ∏ j ∈ s, (-((j : ZMod (p ^ 5)) ^ 2))) := by
-              rw [hp4_q_add a]; ring
-    have hsle : ∀ j ∈ U_k, j ≤ q := fun j hj => by
-      have := (𝒞.mp              (𝒥.mp                 hj).1).2; omega
-    have hmul : (∏ j ∈ U_k, ((q - j : ℕ) : ZMod (p ^ 5))) * (∏ j ∈ U_k, ((q + j : ℕ) : ZMod (p ^ 5))) =
-        ∏ j ∈ U_k, (((q - j : ℕ) : ZMod (p ^ 5)) * ((q + j : ℕ) : ZMod (p ^ 5))) :=
-      (𝒢                      ).symm
-    rw [hmul]
-    calc (p : ZMod (p ^ 5)) ^ 4 * (∏ j ∈ U_k, (((q - j : ℕ) : ZMod (p ^ 5)) * ((q + j : ℕ) : ZMod (p ^ 5)))) ^ 2
-        = ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ U_k, (((q - j : ℕ) : ZMod (p ^ 5)) * ((q + j : ℕ) : ZMod (p ^ 5)))) *
-          ∏ j ∈ U_k, (((q - j : ℕ) : ZMod (p ^ 5)) * ((q + j : ℕ) : ZMod (p ^ 5))) := by ring
-      _ = (∏ j ∈ U_k, (-((j : ZMod (p ^ 5)) ^ 2))) *
-          ((p : ZMod (p ^ 5)) ^ 4 * ∏ j ∈ U_k, (((q - j : ℕ) : ZMod (p ^ 5)) * ((q + j : ℕ) : ZMod (p ^ 5)))) := by
-          conv_lhs => rw [hstep U_k hsle]
-          ring
-      _ = (p : ZMod (p ^ 5)) ^ 4 * ((∏ j ∈ U_k, (-((j : ZMod (p ^ 5)) ^ 2))) *
-          (∏ j ∈ U_k, (-((j : ZMod (p ^ 5)) ^ 2)))) := by rw [hstep U_k hsle]; ring
-      _ = (p : ZMod (p ^ 5)) ^ 4 * (∏ j ∈ U_k, (j : ZMod (p ^ 5))) ^ 4 := by
-          congr 1
-          rw [← 𝒢                      , ← 𝓺              ]
-          exact 𝒯                 rfl (fun j _ => by ring)
+  have hsleM : ∀ j ∈ M_k, j / p ≤ p := by
+    intro j hj
+    have hjhi := (𝒞.mp              (𝒥.mp                 hj).1).2
+    have hkq : k ≤ q := by omega
+    rw [Nat.div_le_iff_le_mul_add_pred hp.pos]; nlinarith [show q = p * p by dsimp [q]; rw [pow_two]]
+  have hprod_M_sq := p4_mul_prod_sub_add_sq M_k p (fun j => j / p) hsleM hp4_p_sub hp4_p_add
+  have hsleU : ∀ j ∈ U_k, j ≤ q := fun j hj => by
+    have := (𝒞.mp              (𝒥.mp                 hj).1).2; omega
+  have hprod_U_sq := p4_mul_prod_sub_add_sq U_k q (fun j => j) hsleU hp4_q_sub hp4_q_add
   -- Simplify RHS of `hsq_z` using `hprod_M_sq`, `hprod_U_sq`, `hp4_q_sub`!
   have hRHS_eq : (((q - k) * (∏ j ∈ M_k, (p - j / p)) * (∏ j ∈ U_k, (q - j)) : ℕ) : ZMod (p ^ 5)) ^ 2 *
       (((q - 1) * q * (∏ j ∈ M_k, (p + j / p)) * (∏ j ∈ U_k, (q + j)) : ℕ) : ZMod (p ^ 5)) ^ 2 =
@@ -1428,6 +1398,59 @@ private lemma p2_mul_prod_one_sub_p4 {ι : Type*} (s : Finset ι) {p : ℕ} (_hp
   | insert a s ha ih =>
     rw [𝒾                  ha, mul_left_comm, ih]
     linear_combination -((p : ZMod (p ^ 5)) * f a) * hp5
+
+/-- Square collapse: `p^2 * (∏ b ∈ Ico 1 a, (1 - p^2 * b⁻¹)^2) = p^2 * (1 - 2*p^2*∑ b⁻²)` in `ZMod (p^5)`. -/
+private lemma p2_mul_prod_one_sub_p2_sq {p a : ℕ} (hp : p.Prime) :
+    (p : ZMod (p ^ 5)) ^ 2 * (∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) ^ 2 =
+      (p : ZMod (p ^ 5)) ^ 2 * (1 - 2 * (p : ZMod (p ^ 5)) ^ 2 *
+        ∑ b ∈ 𝒜          1 a, ((b : ZMod (p ^ 5))⁻¹) ^ 2) := by
+  have hp5 : (p : ZMod (p ^ 5)) ^ 5 = 0 := by rw [← 𝒶           , 𝒩                       ]
+  set S := ∑ b ∈ 𝒜          1 a, ((b : ZMod (p ^ 5))⁻¹) ^ 2
+  have h4 : (p : ZMod (p ^ 5)) ^ 4 * ∏ b ∈ 𝒜          1 a,
+      (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2) = (p : ZMod (p ^ 5)) ^ 4 := by
+    have := congr_arg ((p : ZMod (p ^ 5)) ^ 2 * ·) (p2_mul_prod_one_sub_p2 (𝒜          1 a) hp (fun b => ((b : ZMod (p ^ 5))⁻¹) ^ 2))
+    linear_combination this - (p : ZMod (p ^ 5)) * S * hp5
+  calc (p : ZMod (p ^ 5)) ^ 2 * (∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) ^ 2
+      = ((p : ZMod (p ^ 5)) ^ 2 * ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) *
+        ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2) := by ring
+    _ = ((p : ZMod (p ^ 5)) ^ 2 - (p : ZMod (p ^ 5)) ^ 4 * S) *
+        ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2) := by
+        rw [p2_mul_prod_one_sub_p2 (𝒜          1 a) hp (fun b => ((b : ZMod (p ^ 5))⁻¹) ^ 2)]
+    _ = ((p : ZMod (p ^ 5)) ^ 2 * ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) -
+        S * ((p : ZMod (p ^ 5)) ^ 4 * ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) := by ring
+    _ = ((p : ZMod (p ^ 5)) ^ 2 - (p : ZMod (p ^ 5)) ^ 4 * S) - S * (p : ZMod (p ^ 5)) ^ 4 := by
+        rw [p2_mul_prod_one_sub_p2 (𝒜          1 a) hp (fun b => ((b : ZMod (p ^ 5))⁻¹) ^ 2), h4]
+    _ = _ := by ring
+
+/-- Square collapse: `p^2 * (∏ j ∈ s, (1 - p^4 * f j))^2 = p^2` in `ZMod (p^5)`. -/
+private lemma p2_mul_prod_one_sub_p4_sq {p : ℕ} (hp : p.Prime) {ι : Type*} (s : Finset ι) (f : ι → ZMod (p ^ 5)) :
+    (p : ZMod (p ^ 5)) ^ 2 * (∏ j ∈ s, (1 - (p : ZMod (p ^ 5)) ^ 4 * f j)) ^ 2 = (p : ZMod (p ^ 5)) ^ 2 := by
+  calc (p : ZMod (p ^ 5)) ^ 2 * (∏ j ∈ s, (1 - (p : ZMod (p ^ 5)) ^ 4 * f j)) ^ 2
+      = ((p : ZMod (p ^ 5)) ^ 2 * ∏ j ∈ s, (1 - (p : ZMod (p ^ 5)) ^ 4 * f j)) *
+        ∏ j ∈ s, (1 - (p : ZMod (p ^ 5)) ^ 4 * f j) := by ring
+    _ = (p : ZMod (p ^ 5)) ^ 2 * ∏ j ∈ s, (1 - (p : ZMod (p ^ 5)) ^ 4 * f j) := by
+        conv_lhs => rw [p2_mul_prod_one_sub_p4 s hp f]
+    _ = (p : ZMod (p ^ 5)) ^ 2 := p2_mul_prod_one_sub_p4 s hp f
+
+/-- Cancel a product of three units: from `(u₁*u₂*u₃)*X = V` with `vᵢ*uᵢ = 1`, get `X = (v₁*v₂*v₃)*V`. -/
+private lemma cancel_units3 {R : Type*} [CommRing R] {X V u₁ u₂ u₃ v₁ v₂ v₃ : R}
+    (h₁ : v₁ * u₁ = 1) (h₂ : v₂ * u₂ = 1) (h₃ : v₃ * u₃ = 1) (h : (u₁ * u₂ * u₃) * X = V) :
+    X = (v₁ * v₂ * v₃) * V := by
+  have hm := congr_arg ((v₁ * v₂ * v₃) * ·) h
+  have hL : (v₁ * v₂ * v₃) * ((u₁ * u₂ * u₃) * X) = X := by
+    calc (v₁ * v₂ * v₃) * ((u₁ * u₂ * u₃) * X) = (v₁ * u₁) * (v₂ * u₂) * (v₃ * u₃) * X := by ring
+      _ = X := by simp [h₁, h₂, h₃]
+  rw [hL] at hm; exact hm
+
+/-- Cancel a product of four units: from `(u₁*u₂*u₃*u₄)*X = V` with `vᵢ*uᵢ = 1`, get `X = (v₁*v₂*v₃*v₄)*V`. -/
+private lemma cancel_units4 {R : Type*} [CommRing R] {X V u₁ u₂ u₃ u₄ v₁ v₂ v₃ v₄ : R}
+    (h₁ : v₁ * u₁ = 1) (h₂ : v₂ * u₂ = 1) (h₃ : v₃ * u₃ = 1) (h₄ : v₄ * u₄ = 1) (h : (u₁ * u₂ * u₃ * u₄) * X = V) :
+    X = (v₁ * v₂ * v₃ * v₄) * V := by
+  have hm := congr_arg ((v₁ * v₂ * v₃ * v₄) * ·) h
+  have hL : (v₁ * v₂ * v₃ * v₄) * ((u₁ * u₂ * u₃ * u₄) * X) = X := by
+    calc (v₁ * v₂ * v₃ * v₄) * ((u₁ * u₂ * u₃ * u₄) * X) = (v₁ * u₁) * (v₂ * u₂) * (v₃ * u₃) * (v₄ * u₄) * X := by ring
+      _ = X := by simp [h₁, h₂, h₃, h₄]
+  rw [hL] at hm; exact hm
 
 /-- Exact `ZMod (p ^ 5)` value of `T(a * p)` for `1 ≤ a ≤ p - 1`. -/
 private lemma term_q_ap_zmod5 {p a : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
@@ -1546,19 +1569,8 @@ private lemma term_q_ap_zmod5 {p a : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
     have huU : (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹) * (∏ j ∈ U_k, (j : ZMod (p ^ 5))) = 1 := by
       rw [← 𝒢                      ]
       exact 𝒷                  (fun j hj => inv_mul_cancel_zmod_pow hp (𝒥.mp                 hj).2)
-    have hm := congr_arg (((a : ZMod (p ^ 5))⁻¹ * (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) *
-      (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹)) * ·) hc
-    have hL : ((a : ZMod (p ^ 5))⁻¹ * (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) *
-        (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹)) *
-        ((a : ZMod (p ^ 5)) * (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))) *
-        (∏ j ∈ U_k, (j : ZMod (p ^ 5))) * ((q - 1).choose k : ZMod (p ^ 5))) =
-        ((q - 1).choose k : ZMod (p ^ 5)) := by
-      calc _ = ((a : ZMod (p ^ 5))⁻¹ * (a : ZMod (p ^ 5))) *
-               ((∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) * ∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))) *
-               ((∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹) * ∏ j ∈ U_k, (j : ZMod (p ^ 5))) *
-               ((q - 1).choose k : ZMod (p ^ 5)) := by ring
-        _ = _ := by rw [hua, huM, huU, one_mul, one_mul, one_mul]
-    rw [hL] at hm; rw [hm]
+    have hm := cancel_units3 hua huM huU hc
+    rw [hm]
     have hfa : (a : ZMod (p ^ 5))⁻¹ * ((p - a : ℕ) : ZMod (p ^ 5)) =
         -(1 - (p : ZMod (p ^ 5)) * (a : ZMod (p ^ 5))⁻¹) := by
       rw [𝒴            ha2.le, mul_sub, hua]; ring
@@ -1611,21 +1623,8 @@ private lemma term_q_ap_zmod5 {p a : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
     have huU : (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹) * (∏ j ∈ U_k, (j : ZMod (p ^ 5))) = 1 := by
       rw [← 𝒢                      ]
       exact 𝒷                  (fun j hj => inv_mul_cancel_zmod_pow hp (𝒥.mp                 hj).2)
-    have hm := congr_arg (((a : ZMod (p ^ 5))⁻¹ * ((k + 1 : ℕ) : ZMod (p ^ 5))⁻¹ *
-      (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) * (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹)) * ·) hc
-    have hL : ((a : ZMod (p ^ 5))⁻¹ * ((k + 1 : ℕ) : ZMod (p ^ 5))⁻¹ *
-        (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) * (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹)) *
-        ((a : ZMod (p ^ 5)) * ((k + 1 : ℕ) : ZMod (p ^ 5)) *
-        (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))) * (∏ j ∈ U_k, (j : ZMod (p ^ 5))) *
-        ((q - 1 + k).choose (k + 1) : ZMod (p ^ 5))) =
-        ((q - 1 + k).choose (k + 1) : ZMod (p ^ 5)) := by
-      calc _ = ((a : ZMod (p ^ 5))⁻¹ * (a : ZMod (p ^ 5))) *
-               (((k + 1 : ℕ) : ZMod (p ^ 5))⁻¹ * ((k + 1 : ℕ) : ZMod (p ^ 5))) *
-               ((∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) * ∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))) *
-               ((∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹) * ∏ j ∈ U_k, (j : ZMod (p ^ 5))) *
-               ((q - 1 + k).choose (k + 1) : ZMod (p ^ 5)) := by ring
-        _ = _ := by rw [hua, huk1, huM, huU, one_mul, one_mul, one_mul, one_mul]
-    rw [hL] at hm; rw [hm]
+    have hm := cancel_units4 hua huk1 huM huU hc
+    rw [hm]
     have hfM : (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) *
         (∏ b ∈ 𝒜          1 a, ((p + b : ℕ) : ZMod (p ^ 5))) =
         ∏ b ∈ 𝒜          1 a, (1 + (p : ZMod (p ^ 5)) * (b : ZMod (p ^ 5))⁻¹) := by
@@ -1656,14 +1655,8 @@ private lemma term_q_ap_zmod5 {p a : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
       _ = _ := by rw [hfM, hfU]
   -- Multiply `h1_z` and `h2_z` and square!
   rw [𝒱           , h1_z, h2_z]
-  have hpair_M : (∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) * (b : ZMod (p ^ 5))⁻¹)) *
-      (∏ b ∈ 𝒜          1 a, (1 + (p : ZMod (p ^ 5)) * (b : ZMod (p ^ 5))⁻¹)) =
-      ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2) := by
-    rw [← 𝒢                      ]; exact 𝒯                 rfl (fun b _ => by ring)
-  have hpair_U : (∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 2 * (j : ZMod (p ^ 5))⁻¹)) *
-      (∏ j ∈ U_k, (1 + (p : ZMod (p ^ 5)) ^ 2 * (j : ZMod (p ^ 5))⁻¹)) =
-      ∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2) := by
-    rw [← 𝒢                      ]; exact 𝒯                 rfl (fun j _ => by ring)
+  have hpair_M := prod_one_sub_mul_prod_one_add (𝒜          1 a) (p : ZMod (p ^ 5)) ((p : ZMod (p ^ 5)) ^ 2) (fun b => (b : ZMod (p ^ 5))⁻¹) rfl
+  have hpair_U := prod_one_sub_mul_prod_one_add U_k ((p : ZMod (p ^ 5)) ^ 2) ((p : ZMod (p ^ 5)) ^ 4) (fun j => (j : ZMod (p ^ 5))⁻¹) (by ring)
   have hinv_k1_sq : (p : ZMod (p ^ 5)) ^ 2 * (((k + 1 : ℕ) : ZMod (p ^ 5))⁻¹) ^ 2 =
       (p : ZMod (p ^ 5)) ^ 2 * (1 - 2 * (a : ZMod (p ^ 5)) * (p : ZMod (p ^ 5)) +
         3 * (a : ZMod (p ^ 5)) ^ 2 * (p : ZMod (p ^ 5)) ^ 2) := by
@@ -1686,35 +1679,8 @@ private lemma term_q_ap_zmod5 {p a : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
     rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
   have hsign2 : ((-1 : ZMod (p ^ 5)) ^ U_k.card) ^ 2 = 1 := by
     rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
-  have hU_sq : (p : ZMod (p ^ 5)) ^ 2 *
-      (∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2)) ^ 2 =
-      (p : ZMod (p ^ 5)) ^ 2 := by
-    calc (p : ZMod (p ^ 5)) ^ 2 * (∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2)) ^ 2
-        = ((p : ZMod (p ^ 5)) ^ 2 * ∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2)) *
-          ∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2) := by ring
-      _ = (p : ZMod (p ^ 5)) ^ 2 * ∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2) := by
-          conv_lhs => rw [p2_mul_prod_one_sub_p4 U_k hp]
-      _ = (p : ZMod (p ^ 5)) ^ 2 := p2_mul_prod_one_sub_p4 U_k hp _
-  have hM_sq : (p : ZMod (p ^ 5)) ^ 2 *
-      (∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) ^ 2 =
-      (p : ZMod (p ^ 5)) ^ 2 * (1 - 2 * (p : ZMod (p ^ 5)) ^ 2 *
-        ∑ b ∈ 𝒜          1 a, ((b : ZMod (p ^ 5))⁻¹) ^ 2) := by
-    set S := ∑ b ∈ 𝒜          1 a, ((b : ZMod (p ^ 5))⁻¹) ^ 2
-    have h4 : (p : ZMod (p ^ 5)) ^ 4 * ∏ b ∈ 𝒜          1 a,
-        (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2) = (p : ZMod (p ^ 5)) ^ 4 := by
-      have := congr_arg ((p : ZMod (p ^ 5)) ^ 2 * ·) (p2_mul_prod_one_sub_p2 (𝒜          1 a) hp (fun b => ((b : ZMod (p ^ 5))⁻¹) ^ 2))
-      linear_combination this - (p : ZMod (p ^ 5)) * S * hp5
-    calc (p : ZMod (p ^ 5)) ^ 2 * (∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) ^ 2
-        = ((p : ZMod (p ^ 5)) ^ 2 * ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) *
-          ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2) := by ring
-      _ = ((p : ZMod (p ^ 5)) ^ 2 - (p : ZMod (p ^ 5)) ^ 4 * S) *
-          ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2) := by
-          rw [p2_mul_prod_one_sub_p2 (𝒜          1 a) hp (fun b => ((b : ZMod (p ^ 5))⁻¹) ^ 2)]
-      _ = ((p : ZMod (p ^ 5)) ^ 2 * ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) -
-          S * ((p : ZMod (p ^ 5)) ^ 4 * ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) := by ring
-      _ = ((p : ZMod (p ^ 5)) ^ 2 - (p : ZMod (p ^ 5)) ^ 4 * S) - S * (p : ZMod (p ^ 5)) ^ 4 := by
-          rw [p2_mul_prod_one_sub_p2 (𝒜          1 a) hp (fun b => ((b : ZMod (p ^ 5))⁻¹) ^ 2), h4]
-      _ = _ := by ring
+  have hU_sq := p2_mul_prod_one_sub_p4_sq hp U_k (fun j => ((j : ZMod (p ^ 5))⁻¹) ^ 2)
+  have hM_sq := p2_mul_prod_one_sub_p2_sq (p := p) (a := a) hp
   have hcombine : (((-1 : ZMod (p ^ 5)) ^ a * (1 - (p : ZMod (p ^ 5)) * (a : ZMod (p ^ 5))⁻¹) *
         (∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) * (b : ZMod (p ^ 5))⁻¹)) *
         ((-1 : ZMod (p ^ 5)) ^ U_k.card * ∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 2 * (j : ZMod (p ^ 5))⁻¹))) *
@@ -1898,19 +1864,8 @@ private lemma term_q_apm1_zmod5 {p a : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
     have huU : (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹) * (∏ j ∈ U_k, (j : ZMod (p ^ 5))) = 1 := by
       rw [← 𝒢                      ]
       exact 𝒷                  (fun j hj => inv_mul_cancel_zmod_pow hp (𝒥.mp                 hj).2)
-    have hm := congr_arg (((k : ZMod (p ^ 5))⁻¹ * (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) *
-      (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹)) * ·) hc
-    have hL : ((k : ZMod (p ^ 5))⁻¹ * (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) *
-        (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹)) *
-        ((k : ZMod (p ^ 5)) * (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))) *
-        (∏ j ∈ U_k, (j : ZMod (p ^ 5))) * ((q - 1).choose k : ZMod (p ^ 5))) =
-        ((q - 1).choose k : ZMod (p ^ 5)) := by
-      calc _ = ((k : ZMod (p ^ 5))⁻¹ * (k : ZMod (p ^ 5))) *
-               ((∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) * ∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))) *
-               ((∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹) * ∏ j ∈ U_k, (j : ZMod (p ^ 5))) *
-               ((q - 1).choose k : ZMod (p ^ 5)) := by ring
-        _ = _ := by rw [huk, huM, huU, one_mul, one_mul, one_mul]
-    rw [hL] at hm; rw [hm]
+    have hm := cancel_units3 huk huM huU hc
+    rw [hm]
     have hfk : (k : ZMod (p ^ 5))⁻¹ * ((q - k : ℕ) : ZMod (p ^ 5)) =
         -(1 - (p : ZMod (p ^ 5)) ^ 2 * (k : ZMod (p ^ 5))⁻¹) := by
       rw [𝒴            hklt.le, mul_sub, huk, show (q : ZMod (p ^ 5)) = (p : ZMod (p ^ 5)) ^ 2 by simp [q]]; ring
@@ -1963,21 +1918,8 @@ private lemma term_q_apm1_zmod5 {p a : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
     have huU : (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹) * (∏ j ∈ U_k, (j : ZMod (p ^ 5))) = 1 := by
       rw [← 𝒢                      ]
       exact 𝒷                  (fun j hj => inv_mul_cancel_zmod_pow hp (𝒥.mp                 hj).2)
-    have hm := congr_arg (((k : ZMod (p ^ 5))⁻¹ * (a : ZMod (p ^ 5))⁻¹ *
-      (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) * (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹)) * ·) hc
-    have hL : ((k : ZMod (p ^ 5))⁻¹ * (a : ZMod (p ^ 5))⁻¹ *
-        (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) * (∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹)) *
-        ((k : ZMod (p ^ 5)) * (a : ZMod (p ^ 5)) *
-        (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))) * (∏ j ∈ U_k, (j : ZMod (p ^ 5))) *
-        ((q - 1 + k).choose (k + 1) : ZMod (p ^ 5))) =
-        ((q - 1 + k).choose (k + 1) : ZMod (p ^ 5)) := by
-      calc _ = ((k : ZMod (p ^ 5))⁻¹ * (k : ZMod (p ^ 5))) *
-               ((a : ZMod (p ^ 5))⁻¹ * (a : ZMod (p ^ 5))) *
-               ((∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) * ∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))) *
-               ((∏ j ∈ U_k, (j : ZMod (p ^ 5))⁻¹) * ∏ j ∈ U_k, (j : ZMod (p ^ 5))) *
-               ((q - 1 + k).choose (k + 1) : ZMod (p ^ 5)) := by ring
-        _ = _ := by rw [huk, hua, huM, huU, one_mul, one_mul, one_mul, one_mul]
-    rw [hL] at hm; rw [hm]
+    have hm := cancel_units4 huk hua huM huU hc
+    rw [hm]
     have hfM : (∏ b ∈ 𝒜          1 a, (b : ZMod (p ^ 5))⁻¹) *
         (∏ b ∈ 𝒜          1 a, ((p + b : ℕ) : ZMod (p ^ 5))) =
         ∏ b ∈ 𝒜          1 a, (1 + (p : ZMod (p ^ 5)) * (b : ZMod (p ^ 5))⁻¹) := by
@@ -2009,14 +1951,8 @@ private lemma term_q_apm1_zmod5 {p a : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
   -- Multiply `h1_z` and `h2_z` and square!
   rw [show a * p = k + 1 from hk_add.symm]
   rw [𝒱           , h1_z, h2_z]
-  have hpair_M : (∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) * (b : ZMod (p ^ 5))⁻¹)) *
-      (∏ b ∈ 𝒜          1 a, (1 + (p : ZMod (p ^ 5)) * (b : ZMod (p ^ 5))⁻¹)) =
-      ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2) := by
-    rw [← 𝒢                      ]; exact 𝒯                 rfl (fun b _ => by ring)
-  have hpair_U : (∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 2 * (j : ZMod (p ^ 5))⁻¹)) *
-      (∏ j ∈ U_k, (1 + (p : ZMod (p ^ 5)) ^ 2 * (j : ZMod (p ^ 5))⁻¹)) =
-      ∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2) := by
-    rw [← 𝒢                      ]; exact 𝒯                 rfl (fun j _ => by ring)
+  have hpair_M := prod_one_sub_mul_prod_one_add (𝒜          1 a) (p : ZMod (p ^ 5)) ((p : ZMod (p ^ 5)) ^ 2) (fun b => (b : ZMod (p ^ 5))⁻¹) rfl
+  have hpair_U := prod_one_sub_mul_prod_one_add U_k ((p : ZMod (p ^ 5)) ^ 2) ((p : ZMod (p ^ 5)) ^ 4) (fun j => (j : ZMod (p ^ 5))⁻¹) (by ring)
   have hk_inv : (p : ZMod (p ^ 5)) ^ 2 * (k : ZMod (p ^ 5))⁻¹ =
       (p : ZMod (p ^ 5)) ^ 2 * (-1 - (a : ZMod (p ^ 5)) * (p : ZMod (p ^ 5)) -
         (a : ZMod (p ^ 5)) ^ 2 * (p : ZMod (p ^ 5)) ^ 2) := by
@@ -2053,35 +1989,8 @@ private lemma term_q_apm1_zmod5 {p a : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p)
     rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
   have hsign2 : ((-1 : ZMod (p ^ 5)) ^ U_k.card) ^ 2 = 1 := by
     rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
-  have hU_sq : (p : ZMod (p ^ 5)) ^ 2 *
-      (∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2)) ^ 2 =
-      (p : ZMod (p ^ 5)) ^ 2 := by
-    calc (p : ZMod (p ^ 5)) ^ 2 * (∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2)) ^ 2
-        = ((p : ZMod (p ^ 5)) ^ 2 * ∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2)) *
-          ∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2) := by ring
-      _ = (p : ZMod (p ^ 5)) ^ 2 * ∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 4 * ((j : ZMod (p ^ 5))⁻¹) ^ 2) := by
-          conv_lhs => rw [p2_mul_prod_one_sub_p4 U_k hp]
-      _ = (p : ZMod (p ^ 5)) ^ 2 := p2_mul_prod_one_sub_p4 U_k hp _
-  have hM_sq : (p : ZMod (p ^ 5)) ^ 2 *
-      (∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) ^ 2 =
-      (p : ZMod (p ^ 5)) ^ 2 * (1 - 2 * (p : ZMod (p ^ 5)) ^ 2 *
-        ∑ b ∈ 𝒜          1 a, ((b : ZMod (p ^ 5))⁻¹) ^ 2) := by
-    set S := ∑ b ∈ 𝒜          1 a, ((b : ZMod (p ^ 5))⁻¹) ^ 2
-    have h4 : (p : ZMod (p ^ 5)) ^ 4 * ∏ b ∈ 𝒜          1 a,
-        (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2) = (p : ZMod (p ^ 5)) ^ 4 := by
-      have := congr_arg ((p : ZMod (p ^ 5)) ^ 2 * ·) (p2_mul_prod_one_sub_p2 (𝒜          1 a) hp (fun b => ((b : ZMod (p ^ 5))⁻¹) ^ 2))
-      linear_combination this - (p : ZMod (p ^ 5)) * S * hp5
-    calc (p : ZMod (p ^ 5)) ^ 2 * (∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) ^ 2
-        = ((p : ZMod (p ^ 5)) ^ 2 * ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) *
-          ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2) := by ring
-      _ = ((p : ZMod (p ^ 5)) ^ 2 - (p : ZMod (p ^ 5)) ^ 4 * S) *
-          ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2) := by
-          rw [p2_mul_prod_one_sub_p2 (𝒜          1 a) hp (fun b => ((b : ZMod (p ^ 5))⁻¹) ^ 2)]
-      _ = ((p : ZMod (p ^ 5)) ^ 2 * ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) -
-          S * ((p : ZMod (p ^ 5)) ^ 4 * ∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) ^ 2 * ((b : ZMod (p ^ 5))⁻¹) ^ 2)) := by ring
-      _ = ((p : ZMod (p ^ 5)) ^ 2 - (p : ZMod (p ^ 5)) ^ 4 * S) - S * (p : ZMod (p ^ 5)) ^ 4 := by
-          rw [p2_mul_prod_one_sub_p2 (𝒜          1 a) hp (fun b => ((b : ZMod (p ^ 5))⁻¹) ^ 2), h4]
-      _ = _ := by ring
+  have hU_sq := p2_mul_prod_one_sub_p4_sq hp U_k (fun j => ((j : ZMod (p ^ 5))⁻¹) ^ 2)
+  have hM_sq := p2_mul_prod_one_sub_p2_sq (p := p) (a := a) hp
   have hcombine : (((-1 : ZMod (p ^ 5)) ^ a * (1 - (p : ZMod (p ^ 5)) ^ 2 * (k : ZMod (p ^ 5))⁻¹) *
         (∏ b ∈ 𝒜          1 a, (1 - (p : ZMod (p ^ 5)) * (b : ZMod (p ^ 5))⁻¹)) *
         ((-1 : ZMod (p ^ 5)) ^ U_k.card * ∏ j ∈ U_k, (1 - (p : ZMod (p ^ 5)) ^ 2 * (j : ZMod (p ^ 5))⁻¹))) *
