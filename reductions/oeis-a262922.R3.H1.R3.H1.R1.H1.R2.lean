@@ -117,48 +117,40 @@ def H2 : Prop :=
 one-dimensional core `H1` above. -/
 theorem main : H1 → H2 → OMA.R_oeis_a262922_R3_H1_R3_H1_R1.H1 := by
   intro h1 h2 R u K hR hReven _hu hEnv hEven hOddAdd hGe3
-  by_cases hmod : R % 6 = 2
-  · refine h2 R (fun k => sequence R u (2 * k + 1) + (R - 1)) K hR hReven hmod ?_ ?_ ?_ ?_ ?_
-    · intro k hk; have h1 := hEnv k hk; omega
-    · intro k hk
-      have h1 := even_step_div_ne hEven (by omega : K ≤ k)
-      have h2 := gcd_shift (by omega : 1 ≤ R) (hOddAdd k hk)
-      have h3 : 0 < (sequence R u (2 * k + 2)).gcd (2 * k + 4) :=
-        Nat.gcd_pos_of_pos_right _ (by omega)
-      omega
-    · intro k hk; have h1 := hOddAdd k hk; rw [Nat.add_sub_cancel]; exact h1
-    · intro k hk
-      exact m_recurrence (by omega : 1 ≤ R) (hOddAdd k hk) (even_step_div_ne hEven (by omega))
-    · intro M
-      obtain ⟨k, hkM, hk3⟩ := hGe3 (M + K)
-      have hK : K ≤ k := by omega
-      rw [gcd_shift (by omega : 1 ≤ R) (hOddAdd k hK)] at hk3
-      exact ⟨k, by omega, hk3⟩
-  · refine h1 R (fun k => sequence R u (2 * k + 1) + (R - 1)) K hR hReven hmod ?_ ?_ ?_ ?_ ?_
-  · -- envelope
+  have hEnv' : ∀ k ≥ K, sequence R u (2 * k + 1) + (R - 1) ≤ 2 * k + 2 * R - 2 := by
     intro k hk
-    have h1 := hEnv k hk
+    have h := hEnv k hk
     omega
-  · -- division
+  have hDiv' : ∀ k ≥ K, 2 ≤ (sequence R u (2 * k + 1) + (R - 1)).gcd (2 * k + 4) := by
     intro k hk
-    have h1 := even_step_div_ne hEven (by omega : K ≤ k)
-    have h2 := gcd_shift (by omega : 1 ≤ R) (hOddAdd k hk)
-    have h3 : 0 < (sequence R u (2 * k + 2)).gcd (2 * k + 4) :=
+    have hne := even_step_div_ne hEven (by omega : K ≤ k)
+    have hshift := gcd_shift (by omega : 1 ≤ R) (hOddAdd k hk)
+    have hpos : 0 < (sequence R u (2 * k + 2)).gcd (2 * k + 4) :=
       Nat.gcd_pos_of_pos_right _ (by omega)
     omega
-  · -- coprimality
+  have hCop' : ∀ k ≥ K,
+      ((sequence R u (2 * k + 1) + (R - 1)) - (R - 1)).gcd (2 * k + 3) = 1 := by
     intro k hk
-    have h1 := hOddAdd k hk
     rw [Nat.add_sub_cancel]
-    exact h1
-  · -- recurrence
+    exact hOddAdd k hk
+  have hRec' : ∀ k ≥ K,
+      (sequence R u (2 * (k + 1) + 1) + (R - 1))
+        = ((sequence R u (2 * k + 1) + (R - 1)) + 2 * k + 4)
+            / (sequence R u (2 * k + 1) + (R - 1)).gcd (2 * k + 4) + (R - 1) := by
     intro k hk
-    exact m_recurrence (by omega : 1 ≤ R) (hOddAdd k hk) (even_step_div_ne hEven (by omega))
-  · -- infinitely many divisions by at least 3
+    exact m_recurrence (by omega : 1 ≤ R) (hOddAdd k hk)
+      (even_step_div_ne hEven (by omega))
+  have hGe3' : ∀ M, ∃ k ≥ M,
+      3 ≤ (sequence R u (2 * k + 1) + (R - 1)).gcd (2 * k + 4) := by
     intro M
     obtain ⟨k, hkM, hk3⟩ := hGe3 (M + K)
     have hK : K ≤ k := by omega
     rw [gcd_shift (by omega : 1 ≤ R) (hOddAdd k hK)] at hk3
     exact ⟨k, by omega, hk3⟩
+  by_cases hmod : R % 6 = 2
+  · exact h2 R (fun k => sequence R u (2 * k + 1) + (R - 1)) K hR hReven hmod
+      hEnv' hDiv' hCop' hRec' hGe3'
+  · exact h1 R (fun k => sequence R u (2 * k + 1) + (R - 1)) K hR hReven hmod
+      hEnv' hDiv' hCop' hRec' hGe3'
 
 end OMA.R_oeis_a262922_R3_H1_R3_H1_R1_H1_R2
