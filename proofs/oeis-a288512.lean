@@ -453,35 +453,23 @@ theorem E (s : Ph × List Rn × ℕ) :
      push_cast
      ring)
 
-theorem len_eq : ∀ n : ℕ,
-    (Ls (st n) : ℤ) = A288511 (n + 6) ∧ (Ls (st (n + 1)) : ℤ) = A288511 (n + 7) ∧
-    (Ls (st (n + 2)) : ℤ) = A288511 (n + 8) ∧ (Ls (st (n + 3)) : ℤ) = A288511 (n + 9) ∧
-    (Ls (st (n + 4)) : ℤ) = A288511 (n + 10) ∧ (Ls (st (n + 5)) : ℤ) = A288511 (n + 11) ∧
-    (Ls (st (n + 6)) : ℤ) = A288511 (n + 12) ∧ (Ls (st (n + 7)) : ℤ) = A288511 (n + 13) ∧
-    (Ls (st (n + 8)) : ℤ) = A288511 (n + 14) ∧ (Ls (st (n + 9)) : ℤ) = A288511 (n + 15) ∧
-    (Ls (st (n + 10)) : ℤ) = A288511 (n + 16) ∧ (Ls (st (n + 11)) : ℤ) = A288511 (n + 17) ∧
-    (Ls (st (n + 12)) : ℤ) = A288511 (n + 18)
-  | 0 => ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-      by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-      by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-      by decide +kernel⟩
-  | n + 1 => by
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := len_eq n
-    refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ?_⟩
-    show (Ls (st (n + 13)) : ℤ) = A288511 (n + 19)
-    have hA : A288511 (n + 19) =
-        2 * A288511 (n + 18) - A288511 (n + 17) + 2 * A288511 (n + 16) - 4 * A288511 (n + 15) + 4
-        * A288511 (n + 14) - 4 * A288511 (n + 13) + 4 * A288511 (n + 12) - 4 * A288511 (n + 11) +
-        4 * A288511 (n + 10) - 3 * A288511 (n + 9) + 2 * A288511 (n + 8) - 3 * A288511 (n + 7) +
-        2 * A288511 (n + 6) := rfl
-    have hE : (Ls (st (n + 13)) : ℤ) =
-        2 * (Ls (st (n + 12)) : ℤ) - (Ls (st (n + 11)) : ℤ) + 2 * (Ls (st (n + 10)) : ℤ) - 4 *
-        (Ls (st (n + 9)) : ℤ) + 4 * (Ls (st (n + 8)) : ℤ) - 4 * (Ls (st (n + 7)) : ℤ) + 4 * (Ls
-        (st (n + 6)) : ℤ) - 4 * (Ls (st (n + 5)) : ℤ) + 4 * (Ls (st (n + 4)) : ℤ) - 3 * (Ls (st
-        (n + 3)) : ℤ) + 2 * (Ls (st (n + 2)) : ℤ) - 3 * (Ls (st (n + 1)) : ℤ) + 2 * (Ls (st n) :
-        ℤ) := E (st n)
-    rw [hA, ← h12, ← h11, ← h10, ← h9, ← h8, ← h7, ← h6, ← h5, ← h4, ← h3, ← h2, ← h1, ← h0]
-    exact hE
+theorem len_eq : ∀ n : ℕ, (Ls (st n) : ℤ) = A288511 (n + 6) := by
+  intro n
+  refine Nat.strong_induction_on n ?_
+  intro k ih
+  by_cases h : k < 13
+  · interval_cases k <;> exact (by decide +kernel)
+  · obtain ⟨m, rfl⟩ : ∃ m, k = m + 13 := ⟨k - 13, by omega⟩
+    have hE : (Ls (st (m + 13)) : ℤ) =
+        2 * (Ls (st (m + 12)) : ℤ) - (Ls (st (m + 11)) : ℤ) + 2 * (Ls (st (m + 10)) : ℤ) - 4 *
+        (Ls (st (m + 9)) : ℤ) + 4 * (Ls (st (m + 8)) : ℤ) - 4 * (Ls (st (m + 7)) : ℤ) + 4 * (Ls
+        (st (m + 6)) : ℤ) - 4 * (Ls (st (m + 5)) : ℤ) + 4 * (Ls (st (m + 4)) : ℤ) - 3 * (Ls (st
+        (m + 3)) : ℤ) + 2 * (Ls (st (m + 2)) : ℤ) - 3 * (Ls (st (m + 1)) : ℤ) + 2 * (Ls (st m) :
+        ℤ) := E (st m)
+    rw [hE, ih (m + 12) (by omega), ih (m + 11) (by omega), ih (m + 10) (by omega),
+      ih (m + 9) (by omega), ih (m + 8) (by omega), ih (m + 7) (by omega), ih (m + 6) (by omega),
+      ih (m + 5) (by omega), ih (m + 4) (by omega), ih (m + 3) (by omega), ih (m + 2) (by omega),
+      ih (m + 1) (by omega), ih m (by omega)] <;> rfl
 
 end W1A288512
 
@@ -492,4 +480,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a288512.main := by
   · interval_cases n <;> decide
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
     rw [len_w m]
-    exact (len_eq m).1
+    exact len_eq m
