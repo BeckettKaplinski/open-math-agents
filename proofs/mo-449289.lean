@@ -1,19 +1,17 @@
 import OMAStatements.S_mo_449289
-import Mathlib
 
-open OMA.S_mo_449289 in
+open OMA.S_mo_449289
+
 theorem OMA.solution : type_of% @OMA.S_mo_449289.main := by
   refine ⟨?_, ?_, ?_⟩
-  · intro n h1 h7
-    interval_cases n <;> decide
-  · intro n h1 h8
-    interval_cases n <;> decide
-  · intro n h1 h8
-    have hn : n ≤ 3 := by
-      by_contra hc
-      have h4 : 4 ≤ n := by omega
-      have h24 : 24 ≤ n ^ 2 + n + 4 := by nlinarith
-      have h12 : 24 / 2 ≤ (n ^ 2 + n + 4) / 2 := Nat.div_le_div_right h24
-      unfold f at h8
+  · intro n hlo hhi
+    interval_cases n <;> decide +kernel
+  · intro n hlo hhi
+    interval_cases n <;> decide +kernel
+  · intro n hlo hf
+    have hhi : n ≤ 3 := by
+      by_contra! hn
+      have hsq : 4 * 4 ≤ n * n := Nat.mul_le_mul hn hn
+      rw [f, pow_two] at hf
       omega
-    interval_cases n <;> decide
+    interval_cases n <;> decide +kernel
