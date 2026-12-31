@@ -1,0 +1,5 @@
+import OMAReductions.R_mse_3219050_R2_H2_R1_H2_R1_H2_R1
+
+open OMA.R_mse_3219050_R2_H2_R1_H2_R1_H2_R1
+
+theorem OMA.solution : OMA.R_mse_3219050_R2_H2_R1_H2_R1_H2_R1.H1 := mod_twenty
