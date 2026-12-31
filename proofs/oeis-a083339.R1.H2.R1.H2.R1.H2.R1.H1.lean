@@ -1,46 +1,47 @@
 import OMAReductions.R_oeis_a083339_R1_H2_R1_H2_R1_H2_R1
 
--- Split twice the center into two primes in the same residue class.
-private abbrev Row (i : ℕ) : Prop :=
-  let n := 6 * i + 1
-  ∃ q r : ℕ, q.Prime ∧ r.Prime ∧ q%6=1 ∧ r%6=1 ∧ q+r=2*n
+-- Step oeis-a083339.R1.H2.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a083339.R1.H2.R1.H2.R1.H2.R1
+-- H1 := ∀ k : ℕ, 152 < k → k ≤ 452 → k % 6 = 1 → ¬ k.Prime → ¬ (2 * k - 3).Prime → ∃ q r : ℕ, q.Prime ∧ r.Prime ∧ q % 6 = 1 ∧ r % 6 = 1 ∧ q + r = 2 * k
+namespace OMA.Oa083339x23
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 390625. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with ((h | h) | h) | h <;> exact G h1 h
+/-- Row test: a bounded search for the witness. -/
+def r (k : ℕ) : Bool :=
+  k % 6 != 1 || (List.range 5).any fun d =>
+    pb (6 * d + 7) && pb (2 * k - (6 * d + 7)) && Nat.beq ((6 * d + 7) % 6) (1) && Nat.beq ((2 * k - (6 * d + 7)) % 6) (1) && Nat.beq ((6 * d + 7) + (2 * k - (6 * d + 7))) (2 * k)
 
-set_option maxHeartbeats 2000000 in
-section
-set_option maxRecDepth 4096 in
-section
-private theorem cases26 (i : ℕ) (lo : 26 ≤ i) (hi : i ≤ 40) : Row i := by
-  interval_cases i
-  exacts [⟨7, 307, by norm_num⟩, ⟨13, 313, by norm_num⟩, ⟨7, 331, by norm_num⟩, ⟨13, 337, by norm_num⟩, ⟨13, 349, by norm_num⟩, ⟨7, 367, by norm_num⟩, ⟨7, 379, by norm_num⟩, ⟨19, 379, by norm_num⟩, ⟨13, 397, by norm_num⟩, ⟨13, 409, by norm_num⟩, ⟨13, 421, by norm_num⟩, ⟨7, 439, by norm_num⟩, ⟨19, 439, by norm_num⟩, ⟨7, 463, by norm_num⟩, ⟨19, 463, by norm_num⟩]
+lemma T0 : ((List.range 300).all fun k => r (153 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 153 ≤ n) (h2 : n < 453) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
-private theorem cases41 (i : ℕ) (lo : 41 ≤ i) (hi : i ≤ 55) : Row i := by
-  interval_cases i
-  exacts [⟨7, 487, by norm_num⟩, ⟨7, 499, by norm_num⟩, ⟨19, 499, by norm_num⟩, ⟨7, 523, by norm_num⟩, ⟨19, 523, by norm_num⟩, ⟨7, 547, by norm_num⟩, ⟨19, 547, by norm_num⟩, ⟨7, 571, by norm_num⟩, ⟨13, 577, by norm_num⟩, ⟨31, 571, by norm_num⟩, ⟨7, 607, by norm_num⟩, ⟨7, 619, by norm_num⟩, ⟨7, 631, by norm_num⟩, ⟨7, 643, by norm_num⟩, ⟨19, 643, by norm_num⟩]
+end OMA.Oa083339x23
 
-private theorem cases56 (i : ℕ) (lo : 56 ≤ i) (hi : i ≤ 70) : Row i := by
-  interval_cases i
-  exacts [⟨13, 661, by norm_num⟩, ⟨13, 673, by norm_num⟩, ⟨7, 691, by norm_num⟩, ⟨19, 691, by norm_num⟩, ⟨13, 709, by norm_num⟩, ⟨7, 727, by norm_num⟩, ⟨7, 739, by norm_num⟩, ⟨7, 751, by norm_num⟩, ⟨13, 757, by norm_num⟩, ⟨13, 769, by norm_num⟩, ⟨7, 787, by norm_num⟩, ⟨19, 787, by norm_num⟩, ⟨7, 811, by norm_num⟩, ⟨7, 823, by norm_num⟩, ⟨13, 829, by norm_num⟩]
-
-private theorem cases71 (i : ℕ) (lo : 71 ≤ i) (hi : i ≤ 75) : Row i := by
-  interval_cases i
-  exacts [⟨31, 823, by norm_num⟩, ⟨7, 859, by norm_num⟩, ⟨19, 859, by norm_num⟩, ⟨7, 883, by norm_num⟩, ⟨19, 883, by norm_num⟩]
-end
-end
-
-set_option maxHeartbeats 1500000 in
-private theorem allCases (i : ℕ) (lo : 26 ≤ i) (hi : i ≤ 75) : Row i := by
-  by_cases hb26 : i ≤ 40
-  · exact cases26 i (by omega) hb26
-  by_cases hb41 : i ≤ 55
-  · exact cases41 i (by omega) hb41
-  by_cases hb56 : i ≤ 70
-  · exact cases56 i (by omega) hb56
-  exact cases71 i (by omega) hi
-
+open OMA.Oa083339x23 in
 theorem OMA.solution : OMA.R_oeis_a083339_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro n hlo hhi hm _ _
-  have he : n = 6 * (n / 6) + 1 := by omega
-  have h := allCases (n / 6) (by omega) (by omega)
-  unfold Row at h
-  rw [← he] at h
-  exact h
+  intro k h1 h2 h3 h4 h5
+  have hr := T k (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.beq_eq, bne_iff_ne, ne_eq, Bool.or_eq_true] at hr
+  rcases hr with h | ⟨d, -, ⟨⟨⟨⟨c0, c1⟩, c2⟩, c3⟩, c4⟩⟩
+  · exact absurd h3 h
+  · exact ⟨6 * d + 7, 2 * k - (6 * d + 7), L c0, L c1, c2, c3, c4⟩

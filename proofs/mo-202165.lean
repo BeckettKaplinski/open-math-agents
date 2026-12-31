@@ -14,44 +14,44 @@ Credit: @LDJAI with OpenAI Codex.
 namespace OMA.S_mo_202165
 open Finset
 noncomputable section
+variable {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p)
 
 /-- Weight each complete row before reading out the resulting column. -/
-def pick {r : ℤ} {p : Profile} (P : Rows r p) (f : ℤ → ℝ) (x : ℤ) : ℝ :=
+def pick (f : ℤ → ℝ) (x : ℤ) : ℝ :=
   ∑ i ∈ Icc (x-r) x, f i * P.val i x
 
 def gate (t i : ℤ) : ℝ := if i ≤ t then 1 else 0
 
-def pref {r : ℤ} {p : Profile} (P : Rows r p) (t : ℤ) : Profile :=
+def pref (t : ℤ) : Profile :=
   pick P (gate t)
 
-lemma Q18 {r : ℤ} {p : Profile} (P : Rows r p) (f : ℤ → ℝ) (x : ℤ)
+lemma Q18 (f : ℤ → ℝ) (x : ℤ)
     (hf : ∀ i ∈ Icc (x-r) x, f i = 1) : pick P f x = p x := by
   rw [← P.col x]
   exact sum_congr rfl fun i hi => by rw [hf i hi, one_mul]
 
-lemma Q14 {r : ℤ} {p : Profile} (P : Rows r p) (f : ℤ → ℝ) (x : ℤ)
+lemma Q14 (f : ℤ → ℝ) (x : ℤ)
     (hf : ∀ i ∈ Icc (x-r) x, f i = 0) : pick P f x = 0 :=
   sum_eq_zero fun i hi => by rw [hf i hi, zero_mul]
 
-lemma Q36 {r : ℤ} {p : Profile} (P : Rows r p) {f g : ℤ → ℝ}
+lemma Q36 {f g : ℤ → ℝ}
     (hf : ∀ i, f i ≤ g i) (x : ℤ) : pick P f x ≤ pick P g x :=
   sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hf i) (P.pos i x)
 
-lemma Q35 {r : ℤ} {p : Profile} (P : Rows r p) (f g : ℤ → ℝ) (x : ℤ) :
+lemma Q35 (f g : ℤ → ℝ) (x : ℤ) :
     pick P (fun i => f i - g i) x = pick P f x - pick P g x := by
   simp only [pick, sub_mul, sum_sub_distrib]
 
-lemma Q10 {r : ℤ} {p : Profile} (P : Rows r p) {t x : ℤ} (hx : x ≤ t) :
+lemma Q10 {t x : ℤ} (hx : x ≤ t) :
     pref P t x = p x := Q18 P _ x fun i hi => by
-  have := (mem_Icc.mp hi).2
-  simp [gate, show i ≤ t by omega]
+  exact if_pos ((mem_Icc.mp hi).2.trans hx)
 
-lemma Q8 {r : ℤ} {p : Profile} (P : Rows r p) {t x : ℤ} (hx : t+r < x) :
+lemma Q8 {t x : ℤ} (hx : t+r < x) :
     pref P t x = 0 := Q14 P _ x fun i hi => by
   have := (mem_Icc.mp hi).1
-  simp [gate, show ¬ i ≤ t by omega]
+  exact if_neg (by omega)
 
-lemma Q11 {r : ℤ} {p : Profile} (P : Rows r p) (t x : ℤ) :
+lemma Q11 (t x : ℤ) :
     0 ≤ pref P t x ∧ pref P t x ≤ p x := by
   constructor
   · unfold pref pick
@@ -98,7 +98,7 @@ lemma Q9 (l u l' u' : ℤ) (q : Bool) (f : Profile)
     obtain ⟨a,b⟩ := mem_Icc.mp hx
     exact False.elim (hn (mem_Icc.mpr ⟨by omega,by omega⟩))
 
-lemma Q15 {r : ℤ} {p : Profile} (P : Rows r p) (l v u : ℤ) (q : Bool)
+lemma Q15 (l v u : ℤ) (q : Bool)
     (f : ℤ → ℝ) (hf : ∀ i, f i ≠ 0 → l ≤ i ∧ i ≤ v) (hu : v+r ≤ u) :
     tally l u q (pick P f) = ∑ i ∈ Icc l v, f i * tally i (i+r) q (P.val i) := by
   have swap (x : ℤ) : pick P f x = ∑ i ∈ Icc l v, f i * P.val i x := by
@@ -128,12 +128,6 @@ lemma Q15 {r : ℤ} {p : Profile} (P : Rows r p) (l v u : ℤ) (q : Bool)
   intro x _
   ring
 
-end
-end OMA.S_mo_202165
-
-namespace OMA.S_mo_202165
-open Finset
-noncomputable section
 
 structure Blend where
   a : ℝ
@@ -222,17 +216,11 @@ lemma Q16 {m n k v w z a b c d e f : ℝ}
     dsimp [A,B,D]
     ring
 
-end
-end OMA.S_mo_202165
 
-namespace OMA.S_mo_202165
-open Finset
-noncomputable section
-
-def gap {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p) (t h : ℤ) : Profile :=
+def gap (t h : ℤ) : Profile :=
   fun x => pref P (t+h) x - pref Q t x
 
-lemma Q23 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p) {t h : ℤ}
+lemma Q23 {t h : ℤ}
     (hs : s<h) (x : ℤ) : 0 ≤ gap P Q t h x := by
   unfold gap
   by_cases hx : x ≤ t+h
@@ -241,7 +229,7 @@ lemma Q23 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p) {t h : ℤ}
   · rw [Q8 Q (by omega), sub_zero]
     exact (Q11 P (t+h) x).1
 
-lemma Q24 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p) {t h : ℤ}
+lemma Q24 {t h : ℤ}
     (hh : 0<h) (hr : r<h) (hs : s<h) (x : ℤ) (hx : gap P Q t h x ≠ 0) :
     t+1 ≤ x ∧ x ≤ t+2*h-1 := by
   unfold gap at hx
@@ -258,7 +246,7 @@ def mask (w : Blend) (side : Bool) (c h i : ℤ) : ℝ :=
   if side then w.mix (gate (c+h) i) (gate (c+2*h) i) (gate (c+4*h+h) i)
   else w.mix (gate c i) (gate (c+2*h+h) i) (gate (c+4*h) i)
 
-def border {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p)
+def border
     (w : Blend) (c h : ℤ) : Profile :=
   fun x => pick P (mask w true c h) x - pick Q (mask w false c h) x
 
@@ -274,17 +262,17 @@ lemma Q7 (w : Blend) (side : Bool) {c h i : ℤ} (hh : 0<h) (hi : i≤c) :
   cases side <;> simp [mask,gate,Blend.mix,hi, show i≤c+h by omega, show i≤c+2*h by omega,
     show i≤c+4*h+h by omega, show i≤c+2*h+h by omega, show i≤c+4*h by omega,w.total]
 
-lemma Q2 (w : Blend) (side : Bool) {c h i : ℤ} (hh : 0<h) (hi : c+5*h<i) :
+lemma Q2 (w : Blend) (side : Bool) {c h i : ℤ} (hh : 0<h) (hi : c+5*h < i) :
     mask w side c h i = 0 := by
   cases side <;> simp [mask,gate,Blend.mix, show ¬i≤c by omega,show ¬i≤c+h by omega,
     show ¬i≤c+2*h by omega,show ¬i≤c+4*h+h by omega,show ¬i≤c+2*h+h by omega,
     show ¬i≤c+4*h by omega]
 
-lemma Q4 {r : ℤ} {p : Profile} (P : Rows r p) (w : Blend) (side : Bool)
+lemma Q4 (w : Blend) (side : Bool)
     {c h x : ℤ} (hh : 0<h) (hx : x≤c) : pick P (mask w side c h) x = p x :=
   Q18 P _ x fun _i hi => Q7 w side hh (le_trans (mem_Icc.mp hi).2 hx)
 
-lemma Q1 {r : ℤ} {p : Profile} (P : Rows r p) (w : Blend) (side : Bool)
+lemma Q1 (w : Blend) (side : Bool)
     {c h x : ℤ} (hh : 0<h) (hr : r<h) (hx : c+6*h≤x) :
     pick P (mask w side c h) x = 0 := by
   apply Q14
@@ -292,7 +280,7 @@ lemma Q1 {r : ℤ} {p : Profile} (P : Rows r p) (w : Blend) (side : Bool)
   have il := (mem_Icc.mp hi).1
   exact Q2 w side hh (by omega)
 
-lemma Q31 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p)
+lemma Q31
     (w : Blend) {c h : ℤ} (hh : 0<h) (hr : r<h) (hs : s<h) (x : ℤ)
     (hx : border P Q w c h x ≠ 0) : c ≤ x ∧ x ≤ c+6*h := by
   unfold border at hx
@@ -304,7 +292,7 @@ lemma Q31 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p)
     rw [Q1 P w true hh hr (by omega),Q1 Q w false hh hs (by omega),sub_self] at hx
     contradiction
 
-lemma Q29 {r : ℤ} {p : Profile} (P : Rows r p) (w : Blend) (f g k : ℤ → ℝ) (x : ℤ) :
+lemma Q29 (w : Blend) (f g k : ℤ → ℝ) (x : ℤ) :
     pick P (fun i => w.mix (f i) (g i) (k i)) x =
     w.mix (pick P f x) (pick P g x) (pick P k x) := by
   simp only [pick,Blend.mix,add_mul,sum_add_distrib,mul_assoc,mul_sum]
@@ -318,7 +306,7 @@ lemma Q33 (l u : ℤ) (q : Bool) (w : Blend) (f g k : Profile) :
     sum_congr rfl fun _ _ => by ring
   rw [term,term,term]
 
-lemma Q30 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p)
+lemma Q30
     (w : Blend) (c h : ℤ) :
     border P Q w c h = fun x => w.mix (gap P Q c h x) (-(gap Q P (c+2*h) h x))
       (gap P Q (c+4*h) h x) := by
@@ -329,7 +317,7 @@ lemma Q30 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p)
   simp only [gap,pref,Blend.mix]
   ring
 
-lemma Q32 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p)
+lemma Q32
     (c h : ℤ) (hh : 0<h) (hr : r<h) (hs : s<h) :
     ∃ w : Blend, ∀ q, tally c (c+6*h) q (border P Q w c h) = 0 := by
   let T := tally c (c+6*h)
@@ -349,12 +337,6 @@ lemma Q32 {r s : ℤ} {p : Profile} (P : Rows r p) (Q : Rows s p)
   · exact mass
   · exact first
 
-end
-end OMA.S_mo_202165
-
-namespace OMA.S_mo_202165
-open Finset
-noncomputable section
 
 lemma Q17 (a b d : ℤ) (f : ℤ → ℝ) :
     ∑ k ∈ Icc a b, f (k+d) = ∑ k ∈ Icc (a+d) (b+d), f k := by
@@ -403,12 +385,6 @@ lemma Q25 (x L : ℤ) (hL : 0<L) (m : ℝ) (f : ℤ → ℝ)
   rw [high]
   ring
 
-end
-end OMA.S_mo_202165
-
-namespace OMA.S_mo_202165
-open Finset
-noncomputable section
 
 /-- The row weights in the difference between two consecutive mixed prefixes. -/
 def delta (W : ℤ → Blend) (side : Bool) (c h i : ℤ) : ℝ :=
@@ -434,10 +410,10 @@ lemma Q21 (W : ℤ → Blend) (side : Bool) {c h : ℤ} (hh : 0<h) (i : ℤ)
     rw [Q2 _ side hh (by omega),Q2 _ side hh (by omega),sub_self] at hi
     contradiction
 
-def layer {r : ℤ} {p : Profile} (P : Rows r p) (W : ℤ → Blend) (side : Bool) (c h : ℤ) :
+def layer (W : ℤ → Blend) (side : Bool) (c h : ℤ) :
     Profile := pick P (delta W side c h)
 
-lemma Q5 {r : ℤ} {p : Profile} (P : Rows r p) (W : ℤ → Blend) (side : Bool) (c h x : ℤ) :
+lemma Q5 (W : ℤ → Blend) (side : Bool) (c h x : ℤ) :
     layer P W side c h x =
     pick P (mask (W (c+6*h)) side (c+6*h) h) x - pick P (mask (W c) side c h) x :=
   Q35 P _ _ x
@@ -473,7 +449,7 @@ lemma Q13 (l u : ℤ) (j : Bool) (f : Profile) (v : ℝ) :
   simp only [tally, div_eq_mul_inv,← mul_assoc,sum_mul]
 
 /-- Use all integer translates of the length-6h grid and divide by the number of translates. -/
-def packets {r : ℤ} {p : Profile} (P : Rows r p) (W : ℤ → Blend) (side : Bool)
+def packets (W : ℤ → Blend) (side : Bool)
     (h : ℤ) (hh : 0<h) (hr : r<h) : Rows (12*h) p where
   val c x := layer P W side c h x / (↑(6*h) : ℝ)
   pos c x := by

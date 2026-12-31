@@ -14,14 +14,12 @@ def LocalSlope (f : ℝ → ℝ) (x : ℝ) (forward : Bool) (m : ℤ) : Prop :=
     (if forward then y - x else x - y) < ε →
     f y = f x + (m : ℝ) * (if forward then y - x else x - y)
 
-set_option maxHeartbeats 1000000 in
 def LocalSlope.const (c x : ℝ) (forward : Bool) :
     LocalSlope (fun _ => c) x forward 0 := by
   refine ⟨1, by norm_num, ?_⟩
   intro y h₀ h₁
   simp
 
-set_option maxHeartbeats 1000000 in
 def LocalSlope.add {f g : ℝ → ℝ} {x : ℝ} {forward : Bool} {m n : ℤ}
     (hf : LocalSlope f x forward m) (hg : LocalSlope g x forward n) :
     LocalSlope (fun y => f y + g y) x forward (m + n) := by
@@ -35,7 +33,6 @@ def LocalSlope.add {f g : ℝ → ℝ} {x : ℝ} {forward : Bool} {m n : ℤ}
   push_cast
   ring
 
-set_option maxHeartbeats 1000000 in
 def LocalSlope.int_mul {f : ℝ → ℝ} {x : ℝ} {forward : Bool} {m : ℤ}
     (hf : LocalSlope f x forward m) (a : ℤ) :
     LocalSlope (fun y => (a : ℝ) * f y) x forward (a * m) := by
@@ -47,7 +44,6 @@ def LocalSlope.int_mul {f : ℝ → ℝ} {x : ℝ} {forward : Bool} {m : ℤ}
   push_cast
   ring
 
-set_option maxHeartbeats 1000000 in
 def LocalSlope.finset_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℝ)
     (m : ι → ℤ) (x : ℝ) (forward : Bool)
     (h : ∀ i ∈ s, LocalSlope (f i) x forward (m i)) :
@@ -62,7 +58,6 @@ def LocalSlope.finset_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℝ)
 
 def hinge (a x : ℝ) : ℝ := max 0 (x - a)
 
-set_option maxHeartbeats 1000000 in
 def hinge_right (a x : ℝ) :
     LocalSlope (hinge a) x true (if a ≤ x then 1 else 0) := by
   by_cases h : a ≤ x
@@ -81,7 +76,6 @@ def hinge_right (a x : ℝ) :
     simp [hinge, max_eq_left (sub_nonpos.mpr hy),
       max_eq_left (sub_nonpos.mpr hx), h]
 
-set_option maxHeartbeats 1000000 in
 def hinge_left (a x : ℝ) :
     LocalSlope (hinge a) x false (if a < x then -1 else 0) := by
   by_cases h : a < x
@@ -146,7 +140,6 @@ def glue {n m : ℕ} (G : MetricData n m) (fV : Fin n → ℝ)
     (fE : Fin m → ℝ → ℝ) : MetricPoint n m → ℝ :=
   Sum.elim fV (fun p => fE p.1 (p.2.val * G.length p.1))
 
-set_option maxHeartbeats 1000000 in
 def glue_pointOn {n m : ℕ} (G : MetricData n m)
     (fV : Fin n → ℝ) (fE : Fin m → ℝ → ℝ)
     (hstart : ∀ e, fE e 0 = fV (G.src e))
@@ -165,7 +158,6 @@ def glue_pointOn {n m : ℕ} (G : MetricData n m)
       · exact le_antisymm ht₁ ht
     simp [glue, hone, hend]
 
-set_option maxHeartbeats 1000000 in
 def MetricSlope.of_local {n m : ℕ} (G : MetricData n m)
     (fV : Fin n → ℝ) (fE : Fin m → ℝ → ℝ)
     (hstart : ∀ e, fE e 0 = fV (G.src e))
@@ -193,7 +185,6 @@ def MetricSlope.of_local {n m : ℕ} (G : MetricData n m)
   rw [hdist] at hh
   nlinarith [hh]
 
-set_option maxHeartbeats 1000000 in
 def MetricPrincipal.neg {n m : ℕ} {G : MetricData n m}
     {D : MetricPoint n m →₀ ℤ} (h : MetricPrincipal G D) :
     MetricPrincipal G (-D) := by
@@ -218,17 +209,14 @@ end M3Tropical
 
 namespace M3Tropical
 
-set_option maxHeartbeats 1000000 in
 def metricPointOn_zero {n m : ℕ} (G : MetricData n m) (e : Fin m) :
     metricPointOn G e ⟨0, by constructor <;> norm_num⟩ = Sum.inl (G.src e) := by
   simp [metricPointOn]
 
-set_option maxHeartbeats 1000000 in
 def metricPointOn_one {n m : ℕ} (G : MetricData n m) (e : Fin m) :
     metricPointOn G e ⟨1, by constructor <;> norm_num⟩ = Sum.inl (G.dst e) := by
   simp [metricPointOn]
 
-set_option maxHeartbeats 1000000 in
 def pointOn_eq_vertex {n m : ℕ} (G : MetricData n m) (e : Fin m)
     (t : Set.Icc (0 : ℝ) 1) (v : Fin n) :
     metricPointOn G e t = Sum.inl v ↔
@@ -247,7 +235,6 @@ def pointOn_eq_vertex {n m : ℕ} (G : MetricData n m) (e : Fin m)
       · exact le_antisymm ht₁ ht
     simp [hone]
 
-set_option maxHeartbeats 1000000 in
 def pointOn_eq_interior {n m : ℕ} (G : MetricData n m) (e : Fin m)
     (t : Set.Icc (0 : ℝ) 1) (q : Fin m × Set.Ioo (0 : ℝ) 1) :
     metricPointOn G e t = Sum.inr q ↔ e = q.1 ∧ t.val = q.2.val := by
@@ -262,7 +249,6 @@ def pointOn_eq_interior {n m : ℕ} (G : MetricData n m) (e : Fin m)
     · rintro ⟨he, hv⟩
       exact False.elim (ht (by rw [hv]; exact q.2.property))
 
-set_option maxHeartbeats 1000000 in
 def MetricSlope.vertex_right {n m : ℕ} (G : MetricData n m)
     (fV : Fin n → ℝ) (fE : Fin m → ℝ → ℝ)
     (hstart : ∀ e, fE e 0 = fV (G.src e))
@@ -284,7 +270,6 @@ def MetricSlope.vertex_right {n m : ℕ} (G : MetricData n m)
     · exact hv hs.symm
     · simp [directionAvailable, ho] at hdir
 
-set_option maxHeartbeats 1000000 in
 def MetricSlope.vertex_left {n m : ℕ} (G : MetricData n m)
     (fV : Fin n → ℝ) (fE : Fin m → ℝ → ℝ)
     (hstart : ∀ e, fE e 0 = fV (G.src e))
@@ -306,7 +291,6 @@ def MetricSlope.vertex_left {n m : ℕ} (G : MetricData n m)
     · simp [directionAvailable, hz] at hdir
     · exact hv hs.symm
 
-set_option maxHeartbeats 1000000 in
 def MetricSlope.interior_here {n m : ℕ} (G : MetricData n m)
     (fV : Fin n → ℝ) (fE : Fin m → ℝ → ℝ)
     (hstart : ∀ e, fE e 0 = fV (G.src e))
@@ -321,7 +305,6 @@ def MetricSlope.interior_here {n m : ℕ} (G : MetricData n m)
         · simpa [directionAvailable] using t.property.2) hlocal
   simpa [metricPointOn, t.property] using h
 
-set_option maxHeartbeats 1000000 in
 def MetricSlope.interior_elsewhere {n m : ℕ} (G : MetricData n m)
     (f : MetricPoint n m → ℝ) (e e₀ : Fin m) (t : Set.Ioo (0 : ℝ) 1)
     (forward : Bool) (he : e ≠ e₀) :
@@ -357,7 +340,6 @@ def hingeDivisor {n m : ℕ} (G : MetricData n m) (e : Fin m)
     (a : Set.Icc (0 : ℝ) (G.length e)) (w : ℤ) : MetricPoint n m →₀ ℤ :=
   Finsupp.single (metricCutPoint G e a) w - Finsupp.single (Sum.inl (G.dst e)) w
 
-set_option maxHeartbeats 1000000 in
 def metricCutPoint_eq_vertex {n m : ℕ} (G : MetricData n m)
     (e : Fin m) (a : Set.Icc (0 : ℝ) (G.length e)) (v : Fin n) :
     metricCutPoint G e a = Sum.inl v ↔
@@ -367,7 +349,6 @@ def metricCutPoint_eq_vertex {n m : ℕ} (G : MetricData n m)
   have hne := ne_of_gt (G.length_pos e)
   simp only [div_eq_zero_iff, hne, or_false, div_eq_one_iff_eq hne]
 
-set_option maxHeartbeats 1000000 in
 def metricCutPoint_eq_interior {n m : ℕ} (G : MetricData n m)
     (e : Fin m) (a : Set.Icc (0 : ℝ) (G.length e))
     (q : Fin m × Set.Ioo (0 : ℝ) 1) :
@@ -381,7 +362,6 @@ end M3Tropical
 
 namespace M3Tropical
 
-set_option maxHeartbeats 1000000 in
 def hingeDirection_add {n m : ℕ} (G : MetricData n m)
     (e : Fin m) (a : Set.Icc (0 : ℝ) (G.length e)) (w : ℤ)
     (p : MetricPoint n m) :
@@ -438,7 +418,6 @@ def edgeHinges {n m : ℕ} {ι : Fin m → Type*} [∀ e, Fintype (ι e)] (G : M
     (w : (e : Fin m) → ι e → ℤ) (e : Fin m) (x : ℝ) : ℝ :=
   c e + ∑ i, (w e i : ℝ) * hinge (a e i).val x
 
-set_option maxHeartbeats 1000000 in
 def edgeHinges_right {n m : ℕ} {ι : Fin m → Type*} [∀ e, Fintype (ι e)] (G : MetricData n m)
     (c : Fin m → ℝ)
     (a : (e : Fin m) → ι e → Set.Icc (0 : ℝ) (G.length e))
@@ -453,7 +432,6 @@ def edgeHinges_right {n m : ℕ} {ι : Fin m → Type*} [∀ e, Fintype (ι e)] 
     x true _
   simpa only [zero_add] using (LocalSlope.const (c e) x true).add hs
 
-set_option maxHeartbeats 1000000 in
 def edgeHinges_left {n m : ℕ} {ι : Fin m → Type*} [∀ e, Fintype (ι e)] (G : MetricData n m)
     (c : Fin m → ℝ)
     (a : (e : Fin m) → ι e → Set.Icc (0 : ℝ) (G.length e))
@@ -468,7 +446,6 @@ def edgeHinges_left {n m : ℕ} {ι : Fin m → Type*} [∀ e, Fintype (ι e)] (
     x false _
   simpa only [zero_add] using (LocalSlope.const (c e) x false).add hs
 
-set_option maxHeartbeats 1000000 in
 def edgeHinges_slope {n m : ℕ} {ι : Fin m → Type*} [∀ e, Fintype (ι e)] (G : MetricData n m)
     (fV : Fin n → ℝ) (c : Fin m → ℝ)
     (a : (e : Fin m) → ι e → Set.Icc (0 : ℝ) (G.length e))
@@ -509,7 +486,6 @@ def edgeHinges_slope {n m : ℕ} {ι : Fin m → Type*} [∀ e, Fintype (ι e)] 
     · simpa [hingeDirection, he] using
         MetricSlope.interior_elsewhere G (glue G fV (edgeHinges G c a w)) e e₀ t forward he
 
-set_option maxHeartbeats 1000000 in
 def edgeHinges_principal {n m : ℕ} {ι : Fin m → Type*} [∀ e, Fintype (ι e)] (G : MetricData n m)
     (fV : Fin n → ℝ) (c : Fin m → ℝ)
     (a : (e : Fin m) → ι e → Set.Icc (0 : ℝ) (G.length e))
@@ -540,7 +516,6 @@ def MetricPositiveRank {n m : ℕ} (G : MetricData n m)
   ∀ p : MetricPoint n m, ∃ E : MetricPoint n m →₀ ℤ,
     (∀ q, 0 ≤ E q) ∧ MetricPrincipal G (D - Finsupp.single p 1 - E)
 
-set_option maxHeartbeats 1000000 in
 def positiveRank_of_principal_family {n m : ℕ} (G : MetricData n m)
     (D : MetricPoint n m →₀ ℤ)
     (h : ∀ p : MetricPoint n m, ∃ B : MetricPoint n m →₀ ℤ,
@@ -598,21 +573,18 @@ def ClipData.baseDivisor {X : Type*} {V S : Type*} [Fintype V] [DecidableEq V] [
   ∑ e, ((if C.low e = v then C.weight e else 0) -
     (if C.high e = v then C.weight e else 0))
 
-set_option maxHeartbeats 1000000 in
 def nodeDivisor_apply_node {X : Type*} {V : Type*} [Fintype V] [DecidableEq V] (node : V → X)
     (hinj : Function.Injective node) (d : V → ℤ) (v : V) :
     nodeDivisor node d (node v) = d v := by
   classical
   simp [nodeDivisor, Finsupp.finsetSum_apply, Finsupp.single_apply, hinj.eq_iff]
 
-set_option maxHeartbeats 1000000 in
 def nodeDivisor_apply_off {X : Type*} {V : Type*} [Fintype V] [DecidableEq V] (node : V → X)
     (d : V → ℤ) (p : X) (hp : ∀ v, node v ≠ p) :
     nodeDivisor node d p = 0 := by
   classical
   simp [nodeDivisor, Finsupp.finsetSum_apply, Finsupp.single_apply, hp]
 
-set_option maxHeartbeats 1000000 in
 def ClipData.term_apply_node {X : Type*} {V S : Type*} [Fintype V] [DecidableEq V] [Fintype S] {node : V → X}
     (hinj : Function.Injective node) (C : ClipData node S)
     (e : S) (a : ℝ) (v : V) :
@@ -658,7 +630,6 @@ def ClipData.term_apply_node {X : Type*} {V S : Type*} [Fintype V] [DecidableEq 
         · exact hh h.2
       simp [Finsupp.single_apply, hinj.eq_iff, hcut, hl, hh]
 
-set_option maxHeartbeats 1000000 in
 def ClipData.cutDivisor_apply_node {X : Type*} {V S : Type*} [Fintype V] [DecidableEq V] [Fintype S]
     {node : V → X} (hinj : Function.Injective node) (C : ClipData node S)
     (a : ℝ) (v : V) :
@@ -674,7 +645,6 @@ def ClipData.cutDivisor_apply_node {X : Type*} {V S : Type*} [Fintype V] [Decida
     · simp [h₀, h₁, baseDivisor]
     · simp [h₀, h₁, incoming]
 
-set_option maxHeartbeats 1000000 in
 def ClipData.incoming_nonneg {X : Type*} {V S : Type*} [Fintype V] [DecidableEq V] [Fintype S] {node : V → X}
     (C : ClipData node S) (v : V) : 0 ≤ C.incoming v := by
   unfold incoming
@@ -684,7 +654,6 @@ def ClipData.incoming_nonneg {X : Type*} {V S : Type*} [Fintype V] [DecidableEq 
   · exact C.weight_nonneg e
   · exact le_rfl
 
-set_option maxHeartbeats 1000000 in
 def ClipData.term_apply_off_nonneg {X : Type*} {V S : Type*} [Fintype V] [DecidableEq V] [Fintype S] {node : V → X}
     (C : ClipData node S) (e : S) (a : ℝ) (p : X)
     (hp : ∀ v, node v ≠ p) :
@@ -696,7 +665,6 @@ def ClipData.term_apply_off_nonneg {X : Type*} {V S : Type*} [Fintype V] [Decida
   · exact C.weight_nonneg e
   · exact le_rfl
 
-set_option maxHeartbeats 1000000 in
 def ClipData.effective_clipping {X : Type*} {V S : Type*} [Fintype V] [DecidableEq V] [Fintype S] {node : V → X}
     (hinj : Function.Injective node) (C : ClipData node S) (d : V → ℤ)
     (hd : ∀ v, 0 ≤ d v) (hbase : ∀ v, 0 ≤ d v + C.baseDivisor v)
@@ -716,7 +684,6 @@ def ClipData.effective_clipping {X : Type*} {V S : Type*} [Fintype V] [Decidable
     simp only [cutDivisor, Finsupp.finsetSum_apply]
     exact Finset.sum_nonneg (fun e he => C.term_apply_off_nonneg e a p hoff)
 
-set_option maxHeartbeats 1000000 in
 def ClipData.clipping_hits_node {X : Type*} {V S : Type*} [Fintype V] [DecidableEq V] [Fintype S] {node : V → X}
     (hinj : Function.Injective node) (C : ClipData node S)
     (d : V → ℤ) (v : V) (hhit : 1 ≤ d v + C.incoming v) :
@@ -724,7 +691,6 @@ def ClipData.clipping_hits_node {X : Type*} {V S : Type*} [Fintype V] [Decidable
   simpa [Finsupp.add_apply, nodeDivisor_apply_node node hinj,
     C.cutDivisor_apply_node hinj] using hhit
 
-set_option maxHeartbeats 1000000 in
 def ClipData.clipping_hits_off {X : Type*} {V S : Type*} [Fintype V] [DecidableEq V] [Fintype S] {node : V → X}
     (C : ClipData node S) (d : V → ℤ) (p : X)
     (hp : ∀ v, node v ≠ p) (e : S) (a : ℝ)
@@ -791,7 +757,6 @@ def gridSegmentPoint {n m : ℕ} (G : NatMetricData n m)
       exact ⟨add_nonneg (Nat.cast_nonneg _) t.property.1,
         by dsimp [NatMetricData.realData]; linarith [t.property.2]⟩⟩
 
-set_option maxHeartbeats 1000000 in
 def gridNodePoint_injective {n m : ℕ} (G : NatMetricData n m) :
     Function.Injective (gridNodePoint G) := by
   intro a b h
@@ -820,7 +785,6 @@ def gridNodePoint_injective {n m : ℕ} (G : NatMetricData n m) :
       subst j
       rfl
 
-set_option maxHeartbeats 1000000 in
 def gridSegment_interior_not_node {n m : ℕ} (G : NatMetricData n m)
     (s : GridSegment G) (t : Set.Ioo (0 : ℝ) 1) (v : GridNode G) :
     gridSegmentPoint G s ⟨t.val, ⟨t.property.1.le, t.property.2.le⟩⟩ ≠
@@ -861,7 +825,6 @@ def gridSegment_interior_not_node {n m : ℕ} (G : NatMetricData n m)
     have hright' : j.val + 1 < s.2.val + 1 := by exact_mod_cast hright
     omega
 
-set_option maxHeartbeats 1000000 in
 def real_interval_mesh (L : ℕ) (x : ℝ) (h₀ : 0 < x) (h₁ : x < L) :
     (∃ j : Fin (L - 1), x = ((j.val + 1 : ℕ) : ℝ)) ∨
       ∃ j : Fin L, ∃ t : Set.Ioo (0 : ℝ) 1, x = (j.val : ℝ) + t.val := by
@@ -881,7 +844,6 @@ def real_interval_mesh (L : ℕ) (x : ℝ) (h₀ : 0 < x) (h₁ : x < L) :
     dsimp
     ring
 
-set_option maxHeartbeats 1000000 in
 def grid_cover {n m : ℕ} (G : NatMetricData n m) (p : MetricPoint n m) :
     (∃ v : GridNode G, gridNodePoint G v = p) ∨
       ∃ s : GridSegment G, ∃ t : Set.Ioo (0 : ℝ) 1,
@@ -916,17 +878,14 @@ def gridSegmentNode {n m : ℕ} (G : NatMetricData n m)
   else if h₁ : j.val = G.length e then Sum.inl (G.dst e)
   else Sum.inr ⟨e, ⟨j.val - 1, by omega⟩⟩
 
-set_option maxHeartbeats 1000000 in
 def gridSegmentNode_zero {n m : ℕ} (G : NatMetricData n m) (e : Fin m) :
     gridSegmentNode G e 0 = Sum.inl (G.src e) := by
   simp [gridSegmentNode]
 
-set_option maxHeartbeats 1000000 in
 def gridSegmentNode_last {n m : ℕ} (G : NatMetricData n m) (e : Fin m) :
     gridSegmentNode G e (Fin.last (G.length e)) = Sum.inl (G.dst e) := by
   simp [gridSegmentNode, ne_of_gt (G.length_pos e)]
 
-set_option maxHeartbeats 1000000 in
 def gridSegmentNode_point {n m : ℕ} (G : NatMetricData n m)
     (e : Fin m) (j : Fin (G.length e + 1)) :
     gridNodePoint G (gridSegmentNode G e j) =
@@ -949,7 +908,6 @@ def gridSegmentNode_point {n m : ℕ} (G : NatMetricData n m)
     congr 1
     omega
 
-set_option maxHeartbeats 1000000 in
 def gridSegmentPoint_zero {n m : ℕ} (G : NatMetricData n m)
     (s : GridSegment G) :
     gridSegmentPoint G s ⟨0, by norm_num⟩ =
@@ -960,7 +918,6 @@ def gridSegmentPoint_zero {n m : ℕ} (G : NatMetricData n m)
   apply Subtype.ext
   simp
 
-set_option maxHeartbeats 1000000 in
 def gridSegmentPoint_one {n m : ℕ} (G : NatMetricData n m)
     (s : GridSegment G) :
     gridSegmentPoint G s ⟨1, by norm_num⟩ =
@@ -971,7 +928,6 @@ def gridSegmentPoint_one {n m : ℕ} (G : NatMetricData n m)
   apply Subtype.ext
   simp
 
-set_option maxHeartbeats 1000000 in
 def gridSegmentPoint_node_iff {n m : ℕ} (G : NatMetricData n m)
     (s : GridSegment G) (t : Set.Icc (0 : ℝ) 1) (v : GridNode G) :
     gridSegmentPoint G s t = gridNodePoint G v ↔
@@ -1001,14 +957,12 @@ namespace M3Tropical
 
 def unitClamp (x : ℝ) : ℝ := max 0 (min 1 x)
 
-set_option maxHeartbeats 1000000 in
 def unitClamp_bounds (x : ℝ) : 0 ≤ unitClamp x ∧ unitClamp x ≤ 1 := by
   unfold unitClamp
   constructor
   · exact le_max_left _ _
   · exact max_le (by norm_num) (min_le_left _ _)
 
-set_option maxHeartbeats 1000000 in
 def unitClamp_eq_zero (x : ℝ) : unitClamp x = 0 ↔ x ≤ 0 := by
   unfold unitClamp
   constructor
@@ -1020,7 +974,6 @@ def unitClamp_eq_zero (x : ℝ) : unitClamp x = 0 ↔ x ≤ 0 := by
   · intro h
     rw [min_eq_right (by linarith), max_eq_left h]
 
-set_option maxHeartbeats 1000000 in
 def unitClamp_eq_one (x : ℝ) : unitClamp x = 1 ↔ 1 ≤ x := by
   unfold unitClamp
   constructor
@@ -1034,28 +987,24 @@ def unitClamp_eq_one (x : ℝ) : unitClamp x = 1 ↔ 1 ≤ x := by
     rw [min_eq_left h]
     norm_num
 
-set_option maxHeartbeats 1000000 in
 def clip_increment_pos_one (x a : ℝ) :
     max 0 (x + 1 - a) - max 0 (x - a) = 1 - unitClamp (a - x) := by
   unfold unitClamp
   simp only [max_def, min_def]
   split_ifs <;> linarith
 
-set_option maxHeartbeats 1000000 in
 def clip_increment_neg_one (x a : ℝ) :
     max 0 (x - 1 - a) - max 0 (x - a) = -unitClamp (x - a) := by
   unfold unitClamp
   simp only [max_def, min_def]
   split_ifs <;> linarith
 
-set_option maxHeartbeats 1000000 in
 def clip_increment_pos_two (x a : ℝ) :
     max 0 (x + 2 - a) - max 0 (x - a) = 2 * (1 - unitClamp ((a - x) / 2)) := by
   unfold unitClamp
   simp only [max_def, min_def]
   split_ifs <;> linarith
 
-set_option maxHeartbeats 1000000 in
 def sum_fin_differences (L : ℕ) (f : Fin (L + 1) → ℝ) :
     ∑ j : Fin L, (f j.succ - f j.castSucc) = f (Fin.last L) - f 0 := by
   induction L with
@@ -1089,7 +1038,6 @@ def clipLeft (z δ : ℤ) (a : ℝ) : ℝ :=
 def clipRight (z δ : ℤ) (a : ℝ) : ℝ :=
   if 0 ≤ δ then 1 else clipTime z δ a
 
-set_option maxHeartbeats 1000000 in
 def clipTime_bounds (z δ : ℤ) (a : ℝ) :
     0 ≤ clipTime z δ a ∧ clipTime z δ a ≤ 1 := by
   unfold clipTime
@@ -1097,7 +1045,6 @@ def clipTime_bounds (z δ : ℤ) (a : ℝ) :
   · norm_num
   · exact unitClamp_bounds _
 
-set_option maxHeartbeats 1000000 in
 def clipLeft_bounds (z δ : ℤ) (a : ℝ) :
     0 ≤ clipLeft z δ a ∧ clipLeft z δ a ≤ 1 := by
   unfold clipLeft
@@ -1105,7 +1052,6 @@ def clipLeft_bounds (z δ : ℤ) (a : ℝ) :
   · exact clipTime_bounds _ _ _
   · norm_num
 
-set_option maxHeartbeats 1000000 in
 def clipRight_bounds (z δ : ℤ) (a : ℝ) :
     0 ≤ clipRight z δ a ∧ clipRight z δ a ≤ 1 := by
   unfold clipRight
@@ -1113,7 +1059,6 @@ def clipRight_bounds (z δ : ℤ) (a : ℝ) :
   · norm_num
   · exact clipTime_bounds _ _ _
 
-set_option maxHeartbeats 1000000 in
 def clipTime_zero_iff (z δ : ℤ) (a : ℝ) (hδ : δ ≠ 0) :
     clipTime z δ a = 0 ↔
       (0 < δ ∧ a ≤ (z : ℝ)) ∨ (δ < 0 ∧ (z : ℝ) ≤ a) := by
@@ -1138,7 +1083,6 @@ def clipTime_zero_iff (z δ : ℤ) (a : ℝ) (hδ : δ ≠ 0) :
       · exact Or.inr ⟨by linarith, hh.le⟩
       · omega
 
-set_option maxHeartbeats 1000000 in
 def clipTime_one_iff (z δ : ℤ) (a : ℝ) (hδ : δ ≠ 0) :
     clipTime z δ a = 1 ↔
       (0 < δ ∧ (z + δ : ℤ) ≤ a) ∨ (δ < 0 ∧ a ≤ (z + δ : ℤ)) := by
@@ -1163,7 +1107,6 @@ def clipTime_one_iff (z δ : ℤ) (a : ℝ) (hδ : δ ≠ 0) :
       · linarith
       · omega
 
-set_option maxHeartbeats 1000000 in
 def clip_cell_increment (z δ : ℤ) (a : ℝ)
     (hδ : δ = 0 ∨ δ = 1 ∨ δ = -1 ∨ δ = 2) :
     max 0 ((z + δ : ℤ) - a) - max 0 ((z : ℝ) - a) =
@@ -1200,17 +1143,14 @@ def meshHingeWeight {n m : ℕ} (G : NatMetricData n m)
     value (gridSegmentNode G e i.1.castSucc)
   if i.2 then -δ else δ
 
-set_option maxHeartbeats 1000000 in
 def hinge_at_zero (a : ℝ) (ha : 0 ≤ a) : hinge a 0 = 0 := by
   unfold hinge
   exact max_eq_left (by linarith)
 
-set_option maxHeartbeats 1000000 in
 def hinge_at_end (L a : ℝ) (ha : a ≤ L) : hinge a L = L - a := by
   unfold hinge
   exact max_eq_right (sub_nonneg.mpr ha)
 
-set_option maxHeartbeats 1000000 in
 def meshHinges_start {n m : ℕ} (G : NatMetricData n m)
     (value : GridNode G → ℤ) (a : ℝ) (e : Fin m) :
     edgeHinges G.realData
@@ -1219,7 +1159,6 @@ def meshHinges_start {n m : ℕ} (G : NatMetricData n m)
         max 0 ((value (Sum.inl (G.src e)) : ℝ) - a) := by
   simp [edgeHinges, hinge_at_zero _ (meshHingePoint G value a e _).property.1]
 
-set_option maxHeartbeats 1000000 in
 def meshHinges_end {n m : ℕ} (G : NatMetricData n m)
     (value : GridNode G → ℤ)
     (hδ : ∀ (e : Fin m) (j : Fin (G.length e)),
@@ -1326,12 +1265,10 @@ def meshIntegerBase {n m : ℕ} (G : NatMetricData n m)
     let w := if 0 ≤ δ then δ else -δ
     (if lo = v then w else 0) - (if hi = v then w else 0)
 
-set_option maxHeartbeats 1000000 in
 def meshIntegerBase_eq {n m : ℕ} (G : NatMetricData n m)
     (value : GridNode G → ℤ) (v : GridNode G) :
     (meshClipData G value).baseDivisor v = meshIntegerBase G value v := rfl
 
-set_option maxHeartbeats 1000000 in
 def mesh_cell_divisor {n m : ℕ} (G : NatMetricData n m)
     (value : GridNode G → ℤ) (a : ℝ) (e : Fin m) (j : Fin (G.length e)) :
     hingeDivisor G.realData e (meshHingePoint G value a e (j, true))
@@ -1400,7 +1337,6 @@ def mesh_cell_divisor {n m : ℕ} (G : NatMetricData n m)
       Finsupp.single_neg]
     abel
 
-set_option maxHeartbeats 1000000 in
 def meshClipData_principal {n m : ℕ} (G : NatMetricData n m)
     (value : GridNode G → ℤ)
     (hδ : ∀ (e : Fin m) (j : Fin (G.length e)),
@@ -1427,13 +1363,11 @@ end M3Tropical
 
 namespace M3Tropical
 
-set_option maxHeartbeats 1000000 in
 def unitClamp_of_mem {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     unitClamp t = t := by
   unfold unitClamp
   rw [min_eq_right ht.2, max_eq_right ht.1]
 
-set_option maxHeartbeats 1000000 in
 def clipTime_at_value (z δ : ℤ) (hδ : δ ≠ 0)
     (t : Set.Icc (0 : ℝ) 1) :
     clipTime z δ ((z : ℝ) + (δ : ℝ) * t.val) = t.val := by
@@ -1445,7 +1379,6 @@ def clipTime_at_value (z δ : ℤ) (hδ : δ ≠ 0)
   rw [heq]
   exact unitClamp_of_mem t.property
 
-set_option maxHeartbeats 1000000 in
 def meshClipData_hits_segment {n m : ℕ} (G : NatMetricData n m)
     (value : GridNode G → ℤ) (s : GridSegment G)
     (hδ : gridDelta G value s ≠ 0) (t : Set.Icc (0 : ℝ) 1) :
@@ -1458,7 +1391,6 @@ def meshClipData_hits_segment {n m : ℕ} (G : NatMetricData n m)
   apply Subtype.ext
   exact clipTime_at_value _ _ hδ t
 
-set_option maxHeartbeats 1000000 in
 def mesh_positive_rank {n m : ℕ} (G : NatMetricData n m)
     {I : Type*} (values : I → GridNode G → ℤ)
     (d : GridNode G → ℤ) (hd : ∀ v, 0 ≤ d v)
@@ -1555,14 +1487,11 @@ def heightZ (p : LatticePoint) : ℤ :=
 
 def height (p : LatticePoint) : ℝ := heightZ p
 
-set_option maxHeartbeats 1000000 in
 def height_at_lattice : ∀ i, heightZ (lattice i) = heightValues i := by decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def lattice_mem (i : Fin 13) : lattice i ∈ P :=
   Finset.mem_image_of_mem lattice (Finset.mem_univ i)
 
-set_option maxHeartbeats 1000000 in
 def mem_P_iff (p : LatticePoint) :
     p ∈ P ↔ 0 ≤ p.1 ∧ p.1 ≤ 2 * p.2 ∧ p.1 + 2 * p.2 ≤ 8 := by
   constructor
@@ -1580,7 +1509,6 @@ def mem_P_iff (p : LatticePoint) :
 def region : Set PlanePoint :=
   {x | 0 ≤ x.1 ∧ x.1 ≤ 2 * x.2 ∧ x.1 + 2 * x.2 ≤ 8}
 
-set_option maxHeartbeats 1000000 in
 def region_convex : Convex ℝ region := by
   intro x hx y hy a b ha hb hab
   rcases hx with ⟨hx₀, hx₁, hx₂⟩
@@ -1594,7 +1522,6 @@ def region_convex : Convex ℝ region := by
   · nlinarith [mul_nonneg ha (sub_nonneg.mpr hx₂),
       mul_nonneg hb (sub_nonneg.mpr hy₂)]
 
-set_option maxHeartbeats 1000000 in
 def polygon_subset_region : polygon P ⊆ region := by
   apply convexHull_min
   · rintro x ⟨p, hp, rfl⟩
@@ -1606,7 +1533,6 @@ def polygon_subset_region : polygon P ⊆ region := by
 
 def corners : Fin 3 → LatticePoint := ![(0, 0), (0, 4), (4, 2)]
 
-set_option maxHeartbeats 1000000 in
 def region_subset_polygon : region ⊆ polygon P := by
   intro x hx
   rcases hx with ⟨hx₀, hx₁, hx₂⟩
@@ -1630,11 +1556,9 @@ def region_subset_polygon : region ⊆ polygon P := by
   rw [hvsum] at h
   exact h
 
-set_option maxHeartbeats 1000000 in
 def polygon_eq_region : polygon P = region :=
   Set.Subset.antisymm polygon_subset_region region_subset_polygon
 
-set_option maxHeartbeats 1000000 in
 def full_polygon : FullLatticePolygon P := by
   refine ⟨?_, ?_⟩
   · refine ⟨(0, 0), by decide +kernel, (0, 4), by decide +kernel, (4, 2), by decide +kernel, ?_⟩
@@ -1657,7 +1581,6 @@ open OMA.S_arxiv_2511_20805
 def strictRegion : Set PlanePoint :=
   {x | 0 < x.1 ∧ x.1 < 2 * x.2 ∧ x.1 + 2 * x.2 < 8}
 
-set_option maxHeartbeats 1000000 in
 def interior_region : interior region = strictRegion := by
   apply Set.Subset.antisymm
   · intro x hx
@@ -1689,7 +1612,6 @@ def interior_region : interior region = strictRegion := by
 
 def I : Finset LatticePoint := {(1, 1), (1, 2), (1, 3), (2, 2), (3, 2)}
 
-set_option maxHeartbeats 1000000 in
 def interior_lattice_eq : interiorLatticePoints P = I := by
   classical
   unfold interiorLatticePoints
@@ -1704,15 +1626,12 @@ def interior_lattice_eq : interiorLatticePoints P = I := by
       norm_cast
     _ = I := by decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def I_nonempty : I.Nonempty := ⟨(1, 1), by decide +kernel⟩
 
-set_option maxHeartbeats 1000000 in
 def I_noncollinear : Noncollinear I := by
   refine ⟨(1, 1), by decide +kernel, (1, 2), by decide +kernel, (2, 2), by decide +kernel, ?_⟩
   norm_num [cross]
 
-set_option maxHeartbeats 1000000 in
 def I_width_two : LatticeWidth I 2 := by
   refine ⟨?_, ?_⟩
   · refine ⟨(1, 0), by decide +kernel, ?_⟩
@@ -1737,7 +1656,6 @@ namespace M3Tropical.Example
 
 open OMA.S_arxiv_2511_20805
 
-set_option maxHeartbeats 1000000 in
 def exposed_mem {S U : Set PlanePoint} {v : PlanePoint}
     (hU : Convex ℝ U) (hvU : v ∉ U)
     (hS : ∀ p ∈ S, p ≠ v → p ∈ U)
@@ -1750,7 +1668,6 @@ def exposed_mem {S U : Set PlanePoint} {v : PlanePoint}
     exact h (heq ▸ hp)
   exact hvU (convexHull_min hsub hU hv)
 
-set_option maxHeartbeats 1000000 in
 def zero_strict_support (q : PlanePoint) (hq : q ∈ region) (hne : q ≠ (0, 0)) :
     0 < q.1 + q.2 := by
   rcases hq with ⟨h₀, h₁, h₂⟩
@@ -1759,7 +1676,6 @@ def zero_strict_support (q : PlanePoint) (hq : q ∈ region) (hne : q ≠ (0, 0)
   have hy : q.2 = 0 := by linarith
   exact hne (Prod.ext hx hy)
 
-set_option maxHeartbeats 1000000 in
 def top_strict_support (q : PlanePoint) (hq : q ∈ region) (hne : q ≠ (0, 4)) :
     q.2 < 4 := by
   rcases hq with ⟨h₀, h₁, h₂⟩
@@ -1768,7 +1684,6 @@ def top_strict_support (q : PlanePoint) (hq : q ∈ region) (hne : q ≠ (0, 4))
   have hy : q.2 = 4 := by linarith
   exact hne (Prod.ext hx hy)
 
-set_option maxHeartbeats 1000000 in
 def right_strict_support (q : PlanePoint) (hq : q ∈ region) (hne : q ≠ (4, 2)) :
     q.1 < 4 := by
   rcases hq with ⟨h₀, h₁, h₂⟩
@@ -1779,7 +1694,6 @@ def right_strict_support (q : PlanePoint) (hq : q ∈ region) (hne : q ≠ (4, 2
 
 def cornerSet : Finset LatticePoint := {(0, 0), (0, 4), (4, 2)}
 
-set_option maxHeartbeats 1000000 in
 def corner_cross (a b c : LatticePoint)
     (ha : a ∈ cornerSet) (hb : b ∈ cornerSet) (hc : c ∈ cornerSet) :
     (cross (b - a) (c - a)).natAbs = 0 ∨
@@ -1789,7 +1703,6 @@ def corner_cross (a b c : LatticePoint)
     rcases hb with rfl | rfl | rfl <;>
     rcases hc with rfl | rfl | rfl <;> norm_num [cross]
 
-set_option maxHeartbeats 1000000 in
 def not_double_upsilon : ¬ IsDoubleUpsilon P := by
   classical
   rintro ⟨o, u, v, hdet, hpoly⟩
@@ -1860,7 +1773,6 @@ def not_double_upsilon : ¬ IsDoubleUpsilon P := by
   norm_num at habs
   rcases corner_cross a b c ha hb hc with h | h <;> omega
 
-set_option maxHeartbeats 1000000 in
 def expected_unique (d : ℕ) (h : ExpectedGonality P d) : d = 4 := by
   dsimp only [ExpectedGonality] at h
   rw [interior_lattice_eq] at h
@@ -1967,2873 +1879,30 @@ def activeIndex (x : PlanePoint) : Finset (Fin 13) := by
   classical
   exact Finset.univ.filter (fun i => minimumAt i x)
 
-set_option maxHeartbeats 1000000 in
 def affine_eq_tropical (i : Fin 13) (x : PlanePoint) :
     tropicalTerm height (lattice i) x = affine i x := by
   simp only [tropicalTerm, height, height_at_lattice, affine]
 
-set_option maxHeartbeats 1000000 in
-def affine_formula_0 (x : PlanePoint) : affine 0 x = 0 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_1 (x : PlanePoint) : affine 1 x = x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_2 (x : PlanePoint) : affine 2 x = 2 + 2 * x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_3 (x : PlanePoint) : affine 3 x = 8 + 3 * x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_4 (x : PlanePoint) : affine 4 x = 16 + 4 * x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_5 (x : PlanePoint) : affine 5 x = x.1 + x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_6 (x : PlanePoint) : affine 6 x = (-2) + x.1 + 2 * x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_7 (x : PlanePoint) : affine 7 x = 2 + x.1 + 3 * x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_8 (x : PlanePoint) : affine 8 x = 10 + 2 * x.1 + x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_9 (x : PlanePoint) : affine 9 x = 4 + 2 * x.1 + 2 * x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_10 (x : PlanePoint) : affine 10 x = 2 * x.1 + 3 * x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_11 (x : PlanePoint) : affine 11 x = 16 + 3 * x.1 + 2 * x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
-def affine_formula_12 (x : PlanePoint) : affine 12 x = 30 + 4 * x.1 + 2 * x.2 := by
-  norm_num [affine, lattice, heightValues] <;> ring
-
-set_option maxHeartbeats 1000000 in
 def minimum_values_equal {i j : Fin 13} {x : PlanePoint}
     (hi : minimumAt i x) (hj : minimumAt j x) : affine i x = affine j x :=
   le_antisymm (hi.le j) (hj.le i)
 
-set_option maxHeartbeats 1000000 in
 def lattice_injective : Function.Injective lattice := by decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def face_subset (i : Fin 16) : face i ⊆ P := by
   intro p hp
   obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hp
   exact lattice_mem j
 
-set_option maxHeartbeats 1000000 in
 def face_card : ∀ i : Fin 16, (face i).card = 3 := by decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def face_area : ∀ i : Fin 16,
     (cross (lattice (faceIndex i 1) - lattice (faceIndex i 0))
       (lattice (faceIndex i 2) - lattice (faceIndex i 0))).natAbs = 1 := by decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def face_as_triple (i : Fin 16) : face i =
     {lattice (faceIndex i 0), lattice (faceIndex i 1), lattice (faceIndex i 2)} := by
   simp [face, faceIndices]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_1_2 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 1 x) (hc : minimumAt 2 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_0, affine_formula_1, affine_formula_2] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_1_3 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 1 x) (hc : minimumAt 3 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_0, affine_formula_1, affine_formula_3] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_1_4 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 1 x) (hc : minimumAt 4 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_0, affine_formula_1, affine_formula_4] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_1_5 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 1 x) (hc : minimumAt 5 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_1, affine_formula_5] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_1_6 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 1 x) (hc : minimumAt 6 x) : x = vertexPosition 0 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_0, affine_formula_1, affine_formula_6] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_1_7 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 1 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_1, affine_formula_7] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_1_8 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 1 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_1, affine_formula_8] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_1_9 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 1 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_1, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_1_10 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 1 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_1, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_1_11 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 1 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_1, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_1_12 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 1 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_1, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_2_3 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 3 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_0, affine_formula_2, affine_formula_3] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_2_4 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 4 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_0, affine_formula_2, affine_formula_4] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_2_5 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 5 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_2, affine_formula_5] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_2_6 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 1
-  simp only [affine_formula_0, affine_formula_2, affine_formula_6] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_2_7 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_2, affine_formula_7] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_2_8 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_2, affine_formula_8] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_2_9 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_2, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_2_10 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_2, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_2_11 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_2, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_2_12 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_2, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_3_4 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 4 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_0, affine_formula_3, affine_formula_4] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_3_5 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 5 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_3, affine_formula_5] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_3_6 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_0, affine_formula_3, affine_formula_6] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_3_7 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_0, affine_formula_3, affine_formula_7] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_3_8 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_3, affine_formula_8] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_3_9 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_3, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_3_10 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_0, affine_formula_3, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_3_11 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_3, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_3_12 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_3, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_4_5 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 5 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_0, affine_formula_4, affine_formula_5] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_4_6 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_0, affine_formula_4, affine_formula_6] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_4_7 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_0, affine_formula_4, affine_formula_7] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_4_8 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_4, affine_formula_8] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_4_9 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_4, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_4_10 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_0, affine_formula_4, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_4_11 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_4, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_4_12 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_4, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_5_6 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 6 x) : x = vertexPosition 1 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_0, affine_formula_5, affine_formula_6] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_5_7 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_5, affine_formula_7] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_5_8 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 8 x) : x = vertexPosition 2 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_0, affine_formula_5, affine_formula_8] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_5_9 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_0, affine_formula_5, affine_formula_9] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_5_10 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_5, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_5_11 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_0, affine_formula_5, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_5_12 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_0, affine_formula_5, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_6_7 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_0, affine_formula_6, affine_formula_7] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_6_8 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 5
-  simp only [affine_formula_0, affine_formula_6, affine_formula_8] at hab hac
-  simp only [affine_formula_0, affine_formula_5] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_6_9 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 5
-  simp only [affine_formula_0, affine_formula_6, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_5] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_6_10 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 5
-  simp only [affine_formula_0, affine_formula_6, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_5] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_6_11 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 5
-  simp only [affine_formula_0, affine_formula_6, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_5] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_6_12 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_0, affine_formula_6, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_7_8 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_7, affine_formula_8] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_7_9 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_7, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_7_10 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_0, affine_formula_7, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_7_11 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_7, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_7_12 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_7, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_8_9 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 5
-  simp only [affine_formula_0, affine_formula_8, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_5] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_8_10 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 5
-  simp only [affine_formula_0, affine_formula_8, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_5] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_8_11 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_0, affine_formula_8, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_8_12 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_0, affine_formula_8, affine_formula_12] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_9_10 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 5
-  simp only [affine_formula_0, affine_formula_9, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_5] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_9_11 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_0, affine_formula_9, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_9_12 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_0, affine_formula_9, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_10_11 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 5
-  simp only [affine_formula_0, affine_formula_10, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_5] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_10_12 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_0, affine_formula_10, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_0_11_12 (x : PlanePoint) (ha : minimumAt 0 x)
-    (hb : minimumAt 11 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_0, affine_formula_11, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_2_3 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 3 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_1, affine_formula_2, affine_formula_3] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_2_4 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 4 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_1, affine_formula_2, affine_formula_4] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_2_5 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 5 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_1, affine_formula_2, affine_formula_5] at hab hac
-  simp only [affine_formula_1, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_2_6 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 6 x) : x = vertexPosition 3 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_1, affine_formula_2, affine_formula_6] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_2_7 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_1, affine_formula_2, affine_formula_7] at hab hac
-  simp only [affine_formula_1, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_2_8 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_2, affine_formula_8] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_2_9 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_2, affine_formula_9] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_2_10 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_1, affine_formula_2, affine_formula_10] at hab hac
-  simp only [affine_formula_1, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_2_11 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_2, affine_formula_11] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_2_12 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 2 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_2, affine_formula_12] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_3_4 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 4 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_1, affine_formula_3, affine_formula_4] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_3_5 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 5 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_3, affine_formula_5] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_3_6 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_1, affine_formula_3, affine_formula_6] at hab hac
-  simp only [affine_formula_1, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_3_7 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_1, affine_formula_3, affine_formula_7] at hab hac
-  simp only [affine_formula_1, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_3_8 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_3, affine_formula_8] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_3_9 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_3, affine_formula_9] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_3_10 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_1, affine_formula_3, affine_formula_10] at hab hac
-  simp only [affine_formula_1, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_3_11 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_3, affine_formula_11] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_3_12 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_3, affine_formula_12] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_4_5 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 5 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_4, affine_formula_5] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_4_6 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_1, affine_formula_4, affine_formula_6] at hab hac
-  simp only [affine_formula_1, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_4_7 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_1, affine_formula_4, affine_formula_7] at hab hac
-  simp only [affine_formula_1, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_4_8 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_4, affine_formula_8] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_4_9 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_4, affine_formula_9] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_4_10 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_1, affine_formula_4, affine_formula_10] at hab hac
-  simp only [affine_formula_1, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_4_11 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_4, affine_formula_11] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_4_12 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_4, affine_formula_12] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_5_6 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_5, affine_formula_6] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_5_7 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_1, affine_formula_5, affine_formula_7] at hab hac
-  simp only [affine_formula_1, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_5_8 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_1, affine_formula_5, affine_formula_8] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_5_9 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_5, affine_formula_9] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_5_10 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_1, affine_formula_5, affine_formula_10] at hab hac
-  simp only [affine_formula_1, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_5_11 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 4
-  simp only [affine_formula_1, affine_formula_5, affine_formula_11] at hab hac
-  simp only [affine_formula_1, affine_formula_4] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_5_12 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 4
-  simp only [affine_formula_1, affine_formula_5, affine_formula_12] at hab hac
-  simp only [affine_formula_1, affine_formula_4] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_6_7 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_1, affine_formula_6, affine_formula_7] at hab hac
-  simp only [affine_formula_1, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_6_8 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_6, affine_formula_8] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_6_9 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_6, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_6_10 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_1, affine_formula_6, affine_formula_10] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_6_11 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_6, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_6_12 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_6, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_7_8 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_7, affine_formula_8] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_7_9 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_1, affine_formula_7, affine_formula_9] at hab hac
-  simp only [affine_formula_1, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_7_10 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_1, affine_formula_7, affine_formula_10] at hab hac
-  simp only [affine_formula_1, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_7_11 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_7, affine_formula_11] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_7_12 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_7, affine_formula_12] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_8_9 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_8, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_8_10 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_8, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_8_11 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_8, affine_formula_11] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_8_12 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_1, affine_formula_8, affine_formula_12] at hab hac
-  simp only [affine_formula_1, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_9_10 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_9, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_9_11 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_9, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_9_12 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_9, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_10_11 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_10, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_10_12 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_10, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_1_11_12 (x : PlanePoint) (ha : minimumAt 1 x)
-    (hb : minimumAt 11 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_1, affine_formula_11, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_1] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_3_4 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 4 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_2, affine_formula_3, affine_formula_4] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_3_5 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 5 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_3, affine_formula_5] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_3_6 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 7
-  simp only [affine_formula_2, affine_formula_3, affine_formula_6] at hab hac
-  simp only [affine_formula_2, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_3_7 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 7 x) : x = vertexPosition 4 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_2, affine_formula_3, affine_formula_7] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_3_8 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_3, affine_formula_8] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_3_9 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_3, affine_formula_9] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_3_10 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 7
-  simp only [affine_formula_2, affine_formula_3, affine_formula_10] at hab hac
-  simp only [affine_formula_2, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_3_11 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_3, affine_formula_11] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_3_12 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 3 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_3, affine_formula_12] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_4_5 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 5 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_4, affine_formula_5] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_4_6 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 7
-  simp only [affine_formula_2, affine_formula_4, affine_formula_6] at hab hac
-  simp only [affine_formula_2, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_4_7 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 3
-  simp only [affine_formula_2, affine_formula_4, affine_formula_7] at hab hac
-  simp only [affine_formula_2, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_4_8 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_4, affine_formula_8] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_4_9 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_4, affine_formula_9] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_4_10 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 7
-  simp only [affine_formula_2, affine_formula_4, affine_formula_10] at hab hac
-  simp only [affine_formula_2, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_4_11 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_4, affine_formula_11] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_4_12 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_4, affine_formula_12] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_5_6 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_2, affine_formula_5, affine_formula_6] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_5_7 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_2, affine_formula_5, affine_formula_7] at hab hac
-  simp only [affine_formula_2, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_5_8 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_5, affine_formula_8] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_5_9 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_5, affine_formula_9] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_5_10 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_2, affine_formula_5, affine_formula_10] at hab hac
-  simp only [affine_formula_2, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_5_11 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_5, affine_formula_11] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_5_12 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_5, affine_formula_12] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_6_7 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 7 x) : x = vertexPosition 5 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_2, affine_formula_6, affine_formula_7] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_6_8 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_2, affine_formula_6, affine_formula_8] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_6_9 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_2, affine_formula_6, affine_formula_9] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_6_10 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 7
-  simp only [affine_formula_2, affine_formula_6, affine_formula_10] at hab hac
-  simp only [affine_formula_2, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_6_11 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_2, affine_formula_6, affine_formula_11] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_6_12 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_2, affine_formula_6, affine_formula_12] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_7_8 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_2, affine_formula_7, affine_formula_8] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_7_9 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_2, affine_formula_7, affine_formula_9] at hab hac
-  simp only [affine_formula_2, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_7_10 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_2, affine_formula_7, affine_formula_10] at hab hac
-  simp only [affine_formula_2, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_7_11 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_2, affine_formula_7, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_7_12 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_2, affine_formula_7, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_8_9 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_2, affine_formula_8, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_8_10 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_2, affine_formula_8, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_8_11 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_8, affine_formula_11] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_8_12 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_2, affine_formula_8, affine_formula_12] at hab hac
-  simp only [affine_formula_2, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_9_10 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_2, affine_formula_9, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_9_11 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_2, affine_formula_9, affine_formula_11] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_9_12 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_2, affine_formula_9, affine_formula_12] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_10_11 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_2, affine_formula_10, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_10_12 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_2, affine_formula_10, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_2] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_2_11_12 (x : PlanePoint) (ha : minimumAt 2 x)
-    (hb : minimumAt 11 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_2, affine_formula_11, affine_formula_12] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_4_5 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 5 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_4, affine_formula_5] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_4_6 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 7
-  simp only [affine_formula_3, affine_formula_4, affine_formula_6] at hab hac
-  simp only [affine_formula_3, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_4_7 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 7 x) : x = vertexPosition 6 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_3, affine_formula_4, affine_formula_7] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_4_8 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_4, affine_formula_8] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_4_9 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_4, affine_formula_9] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_4_10 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 7
-  simp only [affine_formula_3, affine_formula_4, affine_formula_10] at hab hac
-  simp only [affine_formula_3, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_4_11 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_4, affine_formula_11] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_4_12 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 4 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_4, affine_formula_12] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_5_6 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_3, affine_formula_5, affine_formula_6] at hab hac
-  simp only [affine_formula_0, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_5_7 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 1
-  simp only [affine_formula_3, affine_formula_5, affine_formula_7] at hab hac
-  simp only [affine_formula_1, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_5_8 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_5, affine_formula_8] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_5_9 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_5, affine_formula_9] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_5_10 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 1
-  simp only [affine_formula_3, affine_formula_5, affine_formula_10] at hab hac
-  simp only [affine_formula_1, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_5_11 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_5, affine_formula_11] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_5_12 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_5, affine_formula_12] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_6_7 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_3, affine_formula_6, affine_formula_7] at hab hac
-  simp only [affine_formula_2, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_6_8 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_3, affine_formula_6, affine_formula_8] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_6_9 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_6, affine_formula_9] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_6_10 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 7
-  simp only [affine_formula_3, affine_formula_6, affine_formula_10] at hab hac
-  simp only [affine_formula_3, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_6_11 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_6, affine_formula_11] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_6_12 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_6, affine_formula_12] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_7_8 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_3, affine_formula_7, affine_formula_8] at hab hac
-  simp only [affine_formula_0, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_7_9 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_3, affine_formula_7, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_7_10 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_3, affine_formula_7, affine_formula_10] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_7_11 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_3, affine_formula_7, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_7_12 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_3, affine_formula_7, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_8_9 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_3, affine_formula_8, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_8_10 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_3, affine_formula_8, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_8_11 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_8, affine_formula_11] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_8_12 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_8, affine_formula_12] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_9_10 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_3, affine_formula_9, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_9_11 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_9, affine_formula_11] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_9_12 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_9, affine_formula_12] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_10_11 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_3, affine_formula_10, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_10_12 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_3, affine_formula_10, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_3] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_3_11_12 (x : PlanePoint) (ha : minimumAt 3 x)
-    (hb : minimumAt 11 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_3, affine_formula_11, affine_formula_12] at hab hac
-  simp only [affine_formula_3, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_5_6 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 6 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_4, affine_formula_5, affine_formula_6] at hab hac
-  simp only [affine_formula_0, affine_formula_4] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_5_7 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 1
-  simp only [affine_formula_4, affine_formula_5, affine_formula_7] at hab hac
-  simp only [affine_formula_1, affine_formula_4] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_5_8 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_5, affine_formula_8] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_5_9 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_5, affine_formula_9] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_5_10 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_4, affine_formula_5, affine_formula_10] at hab hac
-  simp only [affine_formula_2, affine_formula_4] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_5_11 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_5, affine_formula_11] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_5_12 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 5 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_5, affine_formula_12] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_6_7 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 2
-  simp only [affine_formula_4, affine_formula_6, affine_formula_7] at hab hac
-  simp only [affine_formula_2, affine_formula_4] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_6_8 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 12
-  simp only [affine_formula_4, affine_formula_6, affine_formula_8] at hab hac
-  simp only [affine_formula_4, affine_formula_12] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_6_9 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_6, affine_formula_9] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_6_10 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 7
-  simp only [affine_formula_4, affine_formula_6, affine_formula_10] at hab hac
-  simp only [affine_formula_4, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_6_11 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_6, affine_formula_11] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_6_12 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_6, affine_formula_12] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_7_8 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_4, affine_formula_7, affine_formula_8] at hab hac
-  simp only [affine_formula_0, affine_formula_4] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_7_9 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_4, affine_formula_7, affine_formula_9] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_7_10 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 10 x) : x = vertexPosition 7 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_4, affine_formula_7, affine_formula_10] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_7_11 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_7, affine_formula_11] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_7_12 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_7, affine_formula_12] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_8_9 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_4, affine_formula_8, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_4] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_8_10 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_4, affine_formula_8, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_4] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_8_11 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_8, affine_formula_11] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_8_12 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_8, affine_formula_12] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_9_10 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_4, affine_formula_9, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_4] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_9_11 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_9, affine_formula_11] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_9_12 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_9, affine_formula_12] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_10_11 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_4, affine_formula_10, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_4] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_10_12 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_4, affine_formula_10, affine_formula_12] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_4_11_12 (x : PlanePoint) (ha : minimumAt 4 x)
-    (hb : minimumAt 11 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_4, affine_formula_11, affine_formula_12] at hab hac
-  simp only [affine_formula_4, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_6_7 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 7 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_5, affine_formula_6, affine_formula_7] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_6_8 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_5, affine_formula_6, affine_formula_8] at hab hac
-  simp only [affine_formula_5, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_6_9 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_5, affine_formula_6, affine_formula_9] at hab hac
-  simp only [affine_formula_5, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_6_10 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 10 x) : x = vertexPosition 8 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_5, affine_formula_6, affine_formula_10] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_6_11 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_5, affine_formula_6, affine_formula_11] at hab hac
-  simp only [affine_formula_5, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_6_12 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 6 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_5, affine_formula_6, affine_formula_12] at hab hac
-  simp only [affine_formula_5, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_7_8 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_5, affine_formula_7, affine_formula_8] at hab hac
-  simp only [affine_formula_5, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_7_9 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_5, affine_formula_7, affine_formula_9] at hab hac
-  simp only [affine_formula_5, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_7_10 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 6
-  simp only [affine_formula_5, affine_formula_7, affine_formula_10] at hab hac
-  simp only [affine_formula_5, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_7_11 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_5, affine_formula_7, affine_formula_11] at hab hac
-  simp only [affine_formula_5, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_7_12 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_5, affine_formula_7, affine_formula_12] at hab hac
-  simp only [affine_formula_5, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_8_9 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 9 x) : x = vertexPosition 9 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_5, affine_formula_8, affine_formula_9] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_8_10 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 9
-  simp only [affine_formula_5, affine_formula_8, affine_formula_10] at hab hac
-  simp only [affine_formula_5, affine_formula_9] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_8_11 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 9
-  simp only [affine_formula_5, affine_formula_8, affine_formula_11] at hab hac
-  simp only [affine_formula_5, affine_formula_9] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_8_12 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_5, affine_formula_8, affine_formula_12] at hab hac
-  simp only [affine_formula_5, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_9_10 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 10 x) : x = vertexPosition 10 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_5, affine_formula_9, affine_formula_10] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_9_11 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_5, affine_formula_9, affine_formula_11] at hab hac
-  simp only [affine_formula_5, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_9_12 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_5, affine_formula_9, affine_formula_12] at hab hac
-  simp only [affine_formula_5, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_10_11 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 9
-  simp only [affine_formula_5, affine_formula_10, affine_formula_11] at hab hac
-  simp only [affine_formula_5, affine_formula_9] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_10_12 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_5, affine_formula_10, affine_formula_12] at hab hac
-  simp only [affine_formula_5, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_5_11_12 (x : PlanePoint) (ha : minimumAt 5 x)
-    (hb : minimumAt 11 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_5, affine_formula_11, affine_formula_12] at hab hac
-  simp only [affine_formula_5, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_7_8 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 8 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_6, affine_formula_7, affine_formula_8] at hab hac
-  simp only [affine_formula_6, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_7_9 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_6, affine_formula_7, affine_formula_9] at hab hac
-  simp only [affine_formula_6, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_7_10 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 10 x) : x = vertexPosition 11 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_6, affine_formula_7, affine_formula_10] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_7_11 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_6, affine_formula_7, affine_formula_11] at hab hac
-  simp only [affine_formula_6, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_7_12 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 7 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_6, affine_formula_7, affine_formula_12] at hab hac
-  simp only [affine_formula_6, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_8_9 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_6, affine_formula_8, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_8_10 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 5
-  simp only [affine_formula_6, affine_formula_8, affine_formula_10] at hab hac
-  simp only [affine_formula_5, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_8_11 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_6, affine_formula_8, affine_formula_11] at hab hac
-  simp only [affine_formula_6, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_8_12 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_6, affine_formula_8, affine_formula_12] at hab hac
-  simp only [affine_formula_6, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_9_10 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 5
-  simp only [affine_formula_6, affine_formula_9, affine_formula_10] at hab hac
-  simp only [affine_formula_5, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_9_11 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_6, affine_formula_9, affine_formula_11] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_9_12 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_6, affine_formula_9, affine_formula_12] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_10_11 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 5
-  simp only [affine_formula_6, affine_formula_10, affine_formula_11] at hab hac
-  simp only [affine_formula_5, affine_formula_6] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_10_12 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 8
-  simp only [affine_formula_6, affine_formula_10, affine_formula_12] at hab hac
-  simp only [affine_formula_6, affine_formula_8] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_6_11_12 (x : PlanePoint) (ha : minimumAt 6 x)
-    (hb : minimumAt 11 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_6, affine_formula_11, affine_formula_12] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_7_8_9 (x : PlanePoint) (ha : minimumAt 7 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 9 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_7, affine_formula_8, affine_formula_9] at hab hac
-  simp only [affine_formula_0, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_7_8_10 (x : PlanePoint) (ha : minimumAt 7 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_7, affine_formula_8, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_7_8_11 (x : PlanePoint) (ha : minimumAt 7 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_7, affine_formula_8, affine_formula_11] at hab hac
-  simp only [affine_formula_7, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_7_8_12 (x : PlanePoint) (ha : minimumAt 7 x)
-    (hb : minimumAt 8 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_7, affine_formula_8, affine_formula_12] at hab hac
-  simp only [affine_formula_7, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_7_9_10 (x : PlanePoint) (ha : minimumAt 7 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_7, affine_formula_9, affine_formula_10] at hab hac
-  simp only [affine_formula_0, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_7_9_11 (x : PlanePoint) (ha : minimumAt 7 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_7, affine_formula_9, affine_formula_11] at hab hac
-  simp only [affine_formula_7, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_7_9_12 (x : PlanePoint) (ha : minimumAt 7 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_7, affine_formula_9, affine_formula_12] at hab hac
-  simp only [affine_formula_7, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_7_10_11 (x : PlanePoint) (ha : minimumAt 7 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_7, affine_formula_10, affine_formula_11] at hab hac
-  simp only [affine_formula_0, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_7_10_12 (x : PlanePoint) (ha : minimumAt 7 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 0
-  simp only [affine_formula_7, affine_formula_10, affine_formula_12] at hab hac
-  simp only [affine_formula_0, affine_formula_7] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_7_11_12 (x : PlanePoint) (ha : minimumAt 7 x)
-    (hb : minimumAt 11 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 10
-  simp only [affine_formula_7, affine_formula_11, affine_formula_12] at hab hac
-  simp only [affine_formula_7, affine_formula_10] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_8_9_10 (x : PlanePoint) (ha : minimumAt 8 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 10 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_8, affine_formula_9, affine_formula_10] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_8_9_11 (x : PlanePoint) (ha : minimumAt 8 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 11 x) : x = vertexPosition 12 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_8, affine_formula_9, affine_formula_11] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_8_9_12 (x : PlanePoint) (ha : minimumAt 8 x)
-    (hb : minimumAt 9 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 11
-  simp only [affine_formula_8, affine_formula_9, affine_formula_12] at hab hac
-  simp only [affine_formula_8, affine_formula_11] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_8_10_11 (x : PlanePoint) (ha : minimumAt 8 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 11 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 9
-  simp only [affine_formula_8, affine_formula_10, affine_formula_11] at hab hac
-  simp only [affine_formula_8, affine_formula_9] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_8_10_12 (x : PlanePoint) (ha : minimumAt 8 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 11
-  simp only [affine_formula_8, affine_formula_10, affine_formula_12] at hab hac
-  simp only [affine_formula_8, affine_formula_11] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_8_11_12 (x : PlanePoint) (ha : minimumAt 8 x)
-    (hb : minimumAt 11 x) (hc : minimumAt 12 x) : x = vertexPosition 13 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_8, affine_formula_11, affine_formula_12] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_9_10_11 (x : PlanePoint) (ha : minimumAt 9 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 11 x) : x = vertexPosition 14 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_9, affine_formula_10, affine_formula_11] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_9_10_12 (x : PlanePoint) (ha : minimumAt 9 x)
-    (hb : minimumAt 10 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  have hq := ha.le 11
-  simp only [affine_formula_9, affine_formula_10, affine_formula_12] at hab hac
-  simp only [affine_formula_9, affine_formula_11] at hq
-  linarith only [hab, hac, hq]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_9_11_12 (x : PlanePoint) (ha : minimumAt 9 x)
-    (hb : minimumAt 11 x) (hc : minimumAt 12 x) : False := by
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_9, affine_formula_11, affine_formula_12] at hab hac
-  linarith only [hab, hac]
-
-set_option maxHeartbeats 1000000 in
-def min_triple_10_11_12 (x : PlanePoint) (ha : minimumAt 10 x)
-    (hb : minimumAt 11 x) (hc : minimumAt 12 x) : x = vertexPosition 15 := by
-  rcases x with ⟨x, y⟩
-  have hab := minimum_values_equal ha hb
-  have hac := minimum_values_equal ha hc
-  simp only [affine_formula_10, affine_formula_11, affine_formula_12] at hab hac
-  apply Prod.ext <;> dsimp [vertexPosition, vertexPositionZ, toPlane] <;> norm_num <;> linarith only [hab, hac]
 
 def affineZ (i : Fin 13) (x : LatticePoint) : ℤ :=
   heightValues i + (lattice i).1 * x.1 + (lattice i).2 * x.2
@@ -4841,12 +1910,10 @@ def affineZ (i : Fin 13) (x : LatticePoint) : ℤ :=
 def activeIndicesZ (x : LatticePoint) : Finset (Fin 13) :=
   Finset.univ.filter (fun i => ∀ j : Fin 13, affineZ i x ≤ affineZ j x)
 
-set_option maxHeartbeats 1000000 in
 def affine_toPlane (i : Fin 13) (x : LatticePoint) :
     affine i (toPlane x) = (affineZ i x : ℝ) := by
   simp [affine, affineZ, toPlane]
 
-set_option maxHeartbeats 1000000 in
 def activeIndex_toPlane (x : LatticePoint) :
     activeIndex (toPlane x) = activeIndicesZ x := by
   classical
@@ -4870,1667 +1937,82 @@ def activeIndex_toPlane (x : LatticePoint) :
     rw [affine_toPlane, affine_toPlane]
     exact_mod_cast hm j
 
-set_option maxHeartbeats 1000000 in
 def active_z_vertices : ∀ i : Fin 16,
     activeIndicesZ (vertexPositionZ i) = faceIndices i := by decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def active_index_vertex (i : Fin 16) :
     activeIndex (vertexPosition i) = faceIndices i := by
   rw [vertexPosition, activeIndex_toPlane]
   exact active_z_vertices i
 
-set_option maxHeartbeats 1000000 in
-def dispatch_0_1 (x : PlanePoint) (k : Fin 13) (hk : (1 : Fin 13) < k)
-    (ha : minimumAt 0 x) (hb : minimumAt 1 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((1 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((1 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim (min_triple_0_1_2 x ha hb hc)
-    | ⟨3, _⟩, hk, hc => False.elim (min_triple_0_1_3 x ha hb hc)
-    | ⟨4, _⟩, hk, hc => False.elim (min_triple_0_1_4 x ha hb hc)
-    | ⟨5, _⟩, hk, hc => False.elim (min_triple_0_1_5 x ha hb hc)
-    | ⟨6, _⟩, hk, hc => ⟨0, min_triple_0_1_6 x ha hb hc⟩
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_0_1_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_0_1_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_0_1_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_0_1_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_0_1_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_0_1_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
 
-set_option maxHeartbeats 1000000 in
-def dispatch_0_2 (x : PlanePoint) (k : Fin 13) (hk : (2 : Fin 13) < k)
-    (ha : minimumAt 0 x) (hb : minimumAt 2 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((2 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((2 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((2 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim (min_triple_0_2_3 x ha hb hc)
-    | ⟨4, _⟩, hk, hc => False.elim (min_triple_0_2_4 x ha hb hc)
-    | ⟨5, _⟩, hk, hc => False.elim (min_triple_0_2_5 x ha hb hc)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_0_2_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_0_2_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_0_2_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_0_2_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_0_2_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_0_2_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_0_2_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
+/-- Cramer's rule for three coincident affine forms. Coordinates stay integral
+until we relate the scaled point to the plane. -/
+def ux (i j : Fin 13) := (lattice j).1 - (lattice i).1
+def uy (i j : Fin 13) := (lattice j).2 - (lattice i).2
+def uh (i j : Fin 13) := heightValues i - heightValues j
+def scaleD (i j k : Fin 13) := ux i j * uy i k - ux i k * uy i j
+def scaledX (i j k : Fin 13) := uh i j * uy i k - uh i k * uy i j
+def scaledY (i j k : Fin 13) := ux i j * uh i k - ux i k * uh i j
+
+def vertexRow (i : Fin 13) : Prop :=
+  ∀ j k : Fin 13, i < j → j < k →
+    (scaleD i j k = 0 → scaledX i j k = 0 ∧ scaledY i j k = 0) →
+    (∀ q : Fin 13, 0 ≤ scaleD i j k * (ux i q * scaledX i j k +
+      uy i q * scaledY i j k - uh i q * scaleD i j k)) →
+    ∃ v : Fin 16, scaleD i j k ≠ 0 ∧ scaledX i j k = scaleD i j k * (vertexPositionZ v).1 ∧
+      scaledY i j k = scaleD i j k * (vertexPositionZ v).2
+
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 2000000 in
+theorem vertexRows (i : Fin 13) : vertexRow i := by
+  fin_cases i <;> unfold vertexRow <;> decide +kernel
+
+lemma coincident {x : PlanePoint} {i j : Fin 13} (hi : minimumAt i x) (hj : minimumAt j x) :
+    (ux i j : ℝ) * x.1 + (uy i j : ℝ) * x.2 = uh i j := by
+  have h := minimum_values_equal hi hj
+  unfold affine at h
+  unfold ux uy uh
+  push_cast
+  linear_combination -h
 
-set_option maxHeartbeats 1000000 in
-def dispatch_0_3 (x : PlanePoint) (k : Fin 13) (hk : (3 : Fin 13) < k)
-    (ha : minimumAt 0 x) (hb : minimumAt 3 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim (min_triple_0_3_4 x ha hb hc)
-    | ⟨5, _⟩, hk, hc => False.elim (min_triple_0_3_5 x ha hb hc)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_0_3_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_0_3_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_0_3_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_0_3_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_0_3_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_0_3_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_0_3_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_0_4 (x : PlanePoint) (k : Fin 13) (hk : (4 : Fin 13) < k)
-    (ha : minimumAt 0 x) (hb : minimumAt 4 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim (min_triple_0_4_5 x ha hb hc)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_0_4_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_0_4_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_0_4_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_0_4_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_0_4_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_0_4_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_0_4_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_0_5 (x : PlanePoint) (k : Fin 13) (hk : (5 : Fin 13) < k)
-    (ha : minimumAt 0 x) (hb : minimumAt 5 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => ⟨1, min_triple_0_5_6 x ha hb hc⟩
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_0_5_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => ⟨2, min_triple_0_5_8 x ha hb hc⟩
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_0_5_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_0_5_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_0_5_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_0_5_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_0_6 (x : PlanePoint) (k : Fin 13) (hk : (6 : Fin 13) < k)
-    (ha : minimumAt 0 x) (hb : minimumAt 6 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_0_6_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_0_6_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_0_6_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_0_6_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_0_6_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_0_6_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_0_7 (x : PlanePoint) (k : Fin 13) (hk : (7 : Fin 13) < k)
-    (ha : minimumAt 0 x) (hb : minimumAt 7 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_0_7_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_0_7_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_0_7_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_0_7_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_0_7_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_0_8 (x : PlanePoint) (k : Fin 13) (hk : (8 : Fin 13) < k)
-    (ha : minimumAt 0 x) (hb : minimumAt 8 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_0_8_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_0_8_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_0_8_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_0_8_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_0_9 (x : PlanePoint) (k : Fin 13) (hk : (9 : Fin 13) < k)
-    (ha : minimumAt 0 x) (hb : minimumAt 9 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_0_9_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_0_9_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_0_9_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_0_10 (x : PlanePoint) (k : Fin 13) (hk : (10 : Fin 13) < k)
-    (ha : minimumAt 0 x) (hb : minimumAt 10 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_0_10_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_0_10_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_0_11 (x : PlanePoint) (k : Fin 13) (hk : (11 : Fin 13) < k)
-    (ha : minimumAt 0 x) (hb : minimumAt 11 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 11)) hk)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_0_11_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_1_2 (x : PlanePoint) (k : Fin 13) (hk : (2 : Fin 13) < k)
-    (ha : minimumAt 1 x) (hb : minimumAt 2 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((2 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((2 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((2 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim (min_triple_1_2_3 x ha hb hc)
-    | ⟨4, _⟩, hk, hc => False.elim (min_triple_1_2_4 x ha hb hc)
-    | ⟨5, _⟩, hk, hc => False.elim (min_triple_1_2_5 x ha hb hc)
-    | ⟨6, _⟩, hk, hc => ⟨3, min_triple_1_2_6 x ha hb hc⟩
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_1_2_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_1_2_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_1_2_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_1_2_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_1_2_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_1_2_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_1_3 (x : PlanePoint) (k : Fin 13) (hk : (3 : Fin 13) < k)
-    (ha : minimumAt 1 x) (hb : minimumAt 3 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim (min_triple_1_3_4 x ha hb hc)
-    | ⟨5, _⟩, hk, hc => False.elim (min_triple_1_3_5 x ha hb hc)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_1_3_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_1_3_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_1_3_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_1_3_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_1_3_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_1_3_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_1_3_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_1_4 (x : PlanePoint) (k : Fin 13) (hk : (4 : Fin 13) < k)
-    (ha : minimumAt 1 x) (hb : minimumAt 4 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim (min_triple_1_4_5 x ha hb hc)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_1_4_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_1_4_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_1_4_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_1_4_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_1_4_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_1_4_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_1_4_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_1_5 (x : PlanePoint) (k : Fin 13) (hk : (5 : Fin 13) < k)
-    (ha : minimumAt 1 x) (hb : minimumAt 5 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_1_5_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_1_5_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_1_5_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_1_5_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_1_5_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_1_5_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_1_5_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_1_6 (x : PlanePoint) (k : Fin 13) (hk : (6 : Fin 13) < k)
-    (ha : minimumAt 1 x) (hb : minimumAt 6 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_1_6_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_1_6_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_1_6_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_1_6_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_1_6_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_1_6_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_1_7 (x : PlanePoint) (k : Fin 13) (hk : (7 : Fin 13) < k)
-    (ha : minimumAt 1 x) (hb : minimumAt 7 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_1_7_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_1_7_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_1_7_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_1_7_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_1_7_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_1_8 (x : PlanePoint) (k : Fin 13) (hk : (8 : Fin 13) < k)
-    (ha : minimumAt 1 x) (hb : minimumAt 8 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_1_8_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_1_8_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_1_8_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_1_8_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_1_9 (x : PlanePoint) (k : Fin 13) (hk : (9 : Fin 13) < k)
-    (ha : minimumAt 1 x) (hb : minimumAt 9 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_1_9_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_1_9_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_1_9_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_1_10 (x : PlanePoint) (k : Fin 13) (hk : (10 : Fin 13) < k)
-    (ha : minimumAt 1 x) (hb : minimumAt 10 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_1_10_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_1_10_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_1_11 (x : PlanePoint) (k : Fin 13) (hk : (11 : Fin 13) < k)
-    (ha : minimumAt 1 x) (hb : minimumAt 11 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 11)) hk)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_1_11_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_2_3 (x : PlanePoint) (k : Fin 13) (hk : (3 : Fin 13) < k)
-    (ha : minimumAt 2 x) (hb : minimumAt 3 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim (min_triple_2_3_4 x ha hb hc)
-    | ⟨5, _⟩, hk, hc => False.elim (min_triple_2_3_5 x ha hb hc)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_2_3_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => ⟨4, min_triple_2_3_7 x ha hb hc⟩
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_2_3_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_2_3_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_2_3_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_2_3_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_2_3_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_2_4 (x : PlanePoint) (k : Fin 13) (hk : (4 : Fin 13) < k)
-    (ha : minimumAt 2 x) (hb : minimumAt 4 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim (min_triple_2_4_5 x ha hb hc)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_2_4_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_2_4_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_2_4_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_2_4_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_2_4_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_2_4_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_2_4_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_2_5 (x : PlanePoint) (k : Fin 13) (hk : (5 : Fin 13) < k)
-    (ha : minimumAt 2 x) (hb : minimumAt 5 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_2_5_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_2_5_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_2_5_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_2_5_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_2_5_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_2_5_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_2_5_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_2_6 (x : PlanePoint) (k : Fin 13) (hk : (6 : Fin 13) < k)
-    (ha : minimumAt 2 x) (hb : minimumAt 6 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => ⟨5, min_triple_2_6_7 x ha hb hc⟩
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_2_6_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_2_6_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_2_6_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_2_6_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_2_6_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_2_7 (x : PlanePoint) (k : Fin 13) (hk : (7 : Fin 13) < k)
-    (ha : minimumAt 2 x) (hb : minimumAt 7 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_2_7_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_2_7_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_2_7_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_2_7_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_2_7_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_2_8 (x : PlanePoint) (k : Fin 13) (hk : (8 : Fin 13) < k)
-    (ha : minimumAt 2 x) (hb : minimumAt 8 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_2_8_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_2_8_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_2_8_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_2_8_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_2_9 (x : PlanePoint) (k : Fin 13) (hk : (9 : Fin 13) < k)
-    (ha : minimumAt 2 x) (hb : minimumAt 9 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_2_9_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_2_9_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_2_9_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_2_10 (x : PlanePoint) (k : Fin 13) (hk : (10 : Fin 13) < k)
-    (ha : minimumAt 2 x) (hb : minimumAt 10 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_2_10_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_2_10_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_2_11 (x : PlanePoint) (k : Fin 13) (hk : (11 : Fin 13) < k)
-    (ha : minimumAt 2 x) (hb : minimumAt 11 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 11)) hk)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_2_11_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_3_4 (x : PlanePoint) (k : Fin 13) (hk : (4 : Fin 13) < k)
-    (ha : minimumAt 3 x) (hb : minimumAt 4 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim (min_triple_3_4_5 x ha hb hc)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_3_4_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => ⟨6, min_triple_3_4_7 x ha hb hc⟩
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_3_4_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_3_4_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_3_4_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_3_4_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_3_4_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_3_5 (x : PlanePoint) (k : Fin 13) (hk : (5 : Fin 13) < k)
-    (ha : minimumAt 3 x) (hb : minimumAt 5 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_3_5_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_3_5_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_3_5_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_3_5_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_3_5_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_3_5_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_3_5_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_3_6 (x : PlanePoint) (k : Fin 13) (hk : (6 : Fin 13) < k)
-    (ha : minimumAt 3 x) (hb : minimumAt 6 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_3_6_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_3_6_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_3_6_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_3_6_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_3_6_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_3_6_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_3_7 (x : PlanePoint) (k : Fin 13) (hk : (7 : Fin 13) < k)
-    (ha : minimumAt 3 x) (hb : minimumAt 7 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_3_7_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_3_7_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_3_7_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_3_7_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_3_7_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_3_8 (x : PlanePoint) (k : Fin 13) (hk : (8 : Fin 13) < k)
-    (ha : minimumAt 3 x) (hb : minimumAt 8 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_3_8_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_3_8_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_3_8_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_3_8_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_3_9 (x : PlanePoint) (k : Fin 13) (hk : (9 : Fin 13) < k)
-    (ha : minimumAt 3 x) (hb : minimumAt 9 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_3_9_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_3_9_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_3_9_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_3_10 (x : PlanePoint) (k : Fin 13) (hk : (10 : Fin 13) < k)
-    (ha : minimumAt 3 x) (hb : minimumAt 10 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_3_10_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_3_10_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_3_11 (x : PlanePoint) (k : Fin 13) (hk : (11 : Fin 13) < k)
-    (ha : minimumAt 3 x) (hb : minimumAt 11 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 11)) hk)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_3_11_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_4_5 (x : PlanePoint) (k : Fin 13) (hk : (5 : Fin 13) < k)
-    (ha : minimumAt 4 x) (hb : minimumAt 5 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim (min_triple_4_5_6 x ha hb hc)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_4_5_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_4_5_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_4_5_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_4_5_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_4_5_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_4_5_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_4_6 (x : PlanePoint) (k : Fin 13) (hk : (6 : Fin 13) < k)
-    (ha : minimumAt 4 x) (hb : minimumAt 6 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_4_6_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_4_6_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_4_6_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_4_6_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_4_6_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_4_6_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_4_7 (x : PlanePoint) (k : Fin 13) (hk : (7 : Fin 13) < k)
-    (ha : minimumAt 4 x) (hb : minimumAt 7 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_4_7_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_4_7_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => ⟨7, min_triple_4_7_10 x ha hb hc⟩
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_4_7_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_4_7_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_4_8 (x : PlanePoint) (k : Fin 13) (hk : (8 : Fin 13) < k)
-    (ha : minimumAt 4 x) (hb : minimumAt 8 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_4_8_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_4_8_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_4_8_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_4_8_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_4_9 (x : PlanePoint) (k : Fin 13) (hk : (9 : Fin 13) < k)
-    (ha : minimumAt 4 x) (hb : minimumAt 9 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_4_9_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_4_9_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_4_9_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_4_10 (x : PlanePoint) (k : Fin 13) (hk : (10 : Fin 13) < k)
-    (ha : minimumAt 4 x) (hb : minimumAt 10 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_4_10_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_4_10_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_4_11 (x : PlanePoint) (k : Fin 13) (hk : (11 : Fin 13) < k)
-    (ha : minimumAt 4 x) (hb : minimumAt 11 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 11)) hk)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_4_11_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_5_6 (x : PlanePoint) (k : Fin 13) (hk : (6 : Fin 13) < k)
-    (ha : minimumAt 5 x) (hb : minimumAt 6 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim (min_triple_5_6_7 x ha hb hc)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_5_6_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_5_6_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => ⟨8, min_triple_5_6_10 x ha hb hc⟩
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_5_6_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_5_6_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_5_7 (x : PlanePoint) (k : Fin 13) (hk : (7 : Fin 13) < k)
-    (ha : minimumAt 5 x) (hb : minimumAt 7 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_5_7_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_5_7_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_5_7_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_5_7_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_5_7_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_5_8 (x : PlanePoint) (k : Fin 13) (hk : (8 : Fin 13) < k)
-    (ha : minimumAt 5 x) (hb : minimumAt 8 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => ⟨9, min_triple_5_8_9 x ha hb hc⟩
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_5_8_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_5_8_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_5_8_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_5_9 (x : PlanePoint) (k : Fin 13) (hk : (9 : Fin 13) < k)
-    (ha : minimumAt 5 x) (hb : minimumAt 9 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => ⟨10, min_triple_5_9_10 x ha hb hc⟩
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_5_9_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_5_9_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_5_10 (x : PlanePoint) (k : Fin 13) (hk : (10 : Fin 13) < k)
-    (ha : minimumAt 5 x) (hb : minimumAt 10 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_5_10_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_5_10_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_5_11 (x : PlanePoint) (k : Fin 13) (hk : (11 : Fin 13) < k)
-    (ha : minimumAt 5 x) (hb : minimumAt 11 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 11)) hk)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_5_11_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_6_7 (x : PlanePoint) (k : Fin 13) (hk : (7 : Fin 13) < k)
-    (ha : minimumAt 6 x) (hb : minimumAt 7 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim (min_triple_6_7_8 x ha hb hc)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_6_7_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => ⟨11, min_triple_6_7_10 x ha hb hc⟩
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_6_7_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_6_7_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_6_8 (x : PlanePoint) (k : Fin 13) (hk : (8 : Fin 13) < k)
-    (ha : minimumAt 6 x) (hb : minimumAt 8 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_6_8_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_6_8_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_6_8_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_6_8_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_6_9 (x : PlanePoint) (k : Fin 13) (hk : (9 : Fin 13) < k)
-    (ha : minimumAt 6 x) (hb : minimumAt 9 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_6_9_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_6_9_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_6_9_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_6_10 (x : PlanePoint) (k : Fin 13) (hk : (10 : Fin 13) < k)
-    (ha : minimumAt 6 x) (hb : minimumAt 10 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_6_10_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_6_10_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_6_11 (x : PlanePoint) (k : Fin 13) (hk : (11 : Fin 13) < k)
-    (ha : minimumAt 6 x) (hb : minimumAt 11 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 11)) hk)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_6_11_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_7_8 (x : PlanePoint) (k : Fin 13) (hk : (8 : Fin 13) < k)
-    (ha : minimumAt 7 x) (hb : minimumAt 8 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim (min_triple_7_8_9 x ha hb hc)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_7_8_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_7_8_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_7_8_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_7_9 (x : PlanePoint) (k : Fin 13) (hk : (9 : Fin 13) < k)
-    (ha : minimumAt 7 x) (hb : minimumAt 9 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_7_9_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_7_9_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_7_9_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_7_10 (x : PlanePoint) (k : Fin 13) (hk : (10 : Fin 13) < k)
-    (ha : minimumAt 7 x) (hb : minimumAt 10 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_7_10_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_7_10_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_7_11 (x : PlanePoint) (k : Fin 13) (hk : (11 : Fin 13) < k)
-    (ha : minimumAt 7 x) (hb : minimumAt 11 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 11)) hk)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_7_11_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_8_9 (x : PlanePoint) (k : Fin 13) (hk : (9 : Fin 13) < k)
-    (ha : minimumAt 8 x) (hb : minimumAt 9 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim (min_triple_8_9_10 x ha hb hc)
-    | ⟨11, _⟩, hk, hc => ⟨12, min_triple_8_9_11 x ha hb hc⟩
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_8_9_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_8_10 (x : PlanePoint) (k : Fin 13) (hk : (10 : Fin 13) < k)
-    (ha : minimumAt 8 x) (hb : minimumAt 10 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim (min_triple_8_10_11 x ha hb hc)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_8_10_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_8_11 (x : PlanePoint) (k : Fin 13) (hk : (11 : Fin 13) < k)
-    (ha : minimumAt 8 x) (hb : minimumAt 11 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 11)) hk)
-    | ⟨12, _⟩, hk, hc => ⟨13, min_triple_8_11_12 x ha hb hc⟩
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_9_10 (x : PlanePoint) (k : Fin 13) (hk : (10 : Fin 13) < k)
-    (ha : minimumAt 9 x) (hb : minimumAt 10 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => ⟨14, min_triple_9_10_11 x ha hb hc⟩
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_9_10_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_9_11 (x : PlanePoint) (k : Fin 13) (hk : (11 : Fin 13) < k)
-    (ha : minimumAt 9 x) (hb : minimumAt 11 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 11)) hk)
-    | ⟨12, _⟩, hk, hc => False.elim (min_triple_9_11_12 x ha hb hc)
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_10_11 (x : PlanePoint) (k : Fin 13) (hk : (11 : Fin 13) < k)
-    (ha : minimumAt 10 x) (hb : minimumAt 11 x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert k
-  exact fun
-    | ⟨0, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 0)) hk)
-    | ⟨1, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 1)) hk)
-    | ⟨2, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 2)) hk)
-    | ⟨3, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 3)) hk)
-    | ⟨4, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 4)) hk)
-    | ⟨5, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 5)) hk)
-    | ⟨6, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 6)) hk)
-    | ⟨7, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 7)) hk)
-    | ⟨8, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 8)) hk)
-    | ⟨9, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 9)) hk)
-    | ⟨10, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 10)) hk)
-    | ⟨11, _⟩, hk, hc => False.elim ((by decide +kernel : ¬ ((11 : Fin 13) < 11)) hk)
-    | ⟨12, _⟩, hk, hc => ⟨15, min_triple_10_11_12 x ha hb hc⟩
-    | ⟨n + 13, hn⟩, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_0 (x : PlanePoint) (j k : Fin 13)
-    (hj : (0 : Fin 13) < j) (hk : j < k)
-    (ha : minimumAt 0 x) (hb : minimumAt j x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert j
-  exact fun
-    | ⟨0, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((0 : Fin 13) < 0)) hj)
-    | ⟨1, _⟩, hj, hk, hb => dispatch_0_1 x k hk ha hb hc
-    | ⟨2, _⟩, hj, hk, hb => dispatch_0_2 x k hk ha hb hc
-    | ⟨3, _⟩, hj, hk, hb => dispatch_0_3 x k hk ha hb hc
-    | ⟨4, _⟩, hj, hk, hb => dispatch_0_4 x k hk ha hb hc
-    | ⟨5, _⟩, hj, hk, hb => dispatch_0_5 x k hk ha hb hc
-    | ⟨6, _⟩, hj, hk, hb => dispatch_0_6 x k hk ha hb hc
-    | ⟨7, _⟩, hj, hk, hb => dispatch_0_7 x k hk ha hb hc
-    | ⟨8, _⟩, hj, hk, hb => dispatch_0_8 x k hk ha hb hc
-    | ⟨9, _⟩, hj, hk, hb => dispatch_0_9 x k hk ha hb hc
-    | ⟨10, _⟩, hj, hk, hb => dispatch_0_10 x k hk ha hb hc
-    | ⟨11, _⟩, hj, hk, hb => dispatch_0_11 x k hk ha hb hc
-    | ⟨12, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ∀ z : Fin 13, ¬ ((12 : Fin 13) < z)) k hk)
-    | ⟨n + 13, hn⟩, _, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_1 (x : PlanePoint) (j k : Fin 13)
-    (hj : (1 : Fin 13) < j) (hk : j < k)
-    (ha : minimumAt 1 x) (hb : minimumAt j x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert j
-  exact fun
-    | ⟨0, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((1 : Fin 13) < 0)) hj)
-    | ⟨1, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((1 : Fin 13) < 1)) hj)
-    | ⟨2, _⟩, hj, hk, hb => dispatch_1_2 x k hk ha hb hc
-    | ⟨3, _⟩, hj, hk, hb => dispatch_1_3 x k hk ha hb hc
-    | ⟨4, _⟩, hj, hk, hb => dispatch_1_4 x k hk ha hb hc
-    | ⟨5, _⟩, hj, hk, hb => dispatch_1_5 x k hk ha hb hc
-    | ⟨6, _⟩, hj, hk, hb => dispatch_1_6 x k hk ha hb hc
-    | ⟨7, _⟩, hj, hk, hb => dispatch_1_7 x k hk ha hb hc
-    | ⟨8, _⟩, hj, hk, hb => dispatch_1_8 x k hk ha hb hc
-    | ⟨9, _⟩, hj, hk, hb => dispatch_1_9 x k hk ha hb hc
-    | ⟨10, _⟩, hj, hk, hb => dispatch_1_10 x k hk ha hb hc
-    | ⟨11, _⟩, hj, hk, hb => dispatch_1_11 x k hk ha hb hc
-    | ⟨12, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ∀ z : Fin 13, ¬ ((12 : Fin 13) < z)) k hk)
-    | ⟨n + 13, hn⟩, _, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_2 (x : PlanePoint) (j k : Fin 13)
-    (hj : (2 : Fin 13) < j) (hk : j < k)
-    (ha : minimumAt 2 x) (hb : minimumAt j x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert j
-  exact fun
-    | ⟨0, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((2 : Fin 13) < 0)) hj)
-    | ⟨1, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((2 : Fin 13) < 1)) hj)
-    | ⟨2, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((2 : Fin 13) < 2)) hj)
-    | ⟨3, _⟩, hj, hk, hb => dispatch_2_3 x k hk ha hb hc
-    | ⟨4, _⟩, hj, hk, hb => dispatch_2_4 x k hk ha hb hc
-    | ⟨5, _⟩, hj, hk, hb => dispatch_2_5 x k hk ha hb hc
-    | ⟨6, _⟩, hj, hk, hb => dispatch_2_6 x k hk ha hb hc
-    | ⟨7, _⟩, hj, hk, hb => dispatch_2_7 x k hk ha hb hc
-    | ⟨8, _⟩, hj, hk, hb => dispatch_2_8 x k hk ha hb hc
-    | ⟨9, _⟩, hj, hk, hb => dispatch_2_9 x k hk ha hb hc
-    | ⟨10, _⟩, hj, hk, hb => dispatch_2_10 x k hk ha hb hc
-    | ⟨11, _⟩, hj, hk, hb => dispatch_2_11 x k hk ha hb hc
-    | ⟨12, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ∀ z : Fin 13, ¬ ((12 : Fin 13) < z)) k hk)
-    | ⟨n + 13, hn⟩, _, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_3 (x : PlanePoint) (j k : Fin 13)
-    (hj : (3 : Fin 13) < j) (hk : j < k)
-    (ha : minimumAt 3 x) (hb : minimumAt j x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert j
-  exact fun
-    | ⟨0, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 0)) hj)
-    | ⟨1, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 1)) hj)
-    | ⟨2, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 2)) hj)
-    | ⟨3, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((3 : Fin 13) < 3)) hj)
-    | ⟨4, _⟩, hj, hk, hb => dispatch_3_4 x k hk ha hb hc
-    | ⟨5, _⟩, hj, hk, hb => dispatch_3_5 x k hk ha hb hc
-    | ⟨6, _⟩, hj, hk, hb => dispatch_3_6 x k hk ha hb hc
-    | ⟨7, _⟩, hj, hk, hb => dispatch_3_7 x k hk ha hb hc
-    | ⟨8, _⟩, hj, hk, hb => dispatch_3_8 x k hk ha hb hc
-    | ⟨9, _⟩, hj, hk, hb => dispatch_3_9 x k hk ha hb hc
-    | ⟨10, _⟩, hj, hk, hb => dispatch_3_10 x k hk ha hb hc
-    | ⟨11, _⟩, hj, hk, hb => dispatch_3_11 x k hk ha hb hc
-    | ⟨12, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ∀ z : Fin 13, ¬ ((12 : Fin 13) < z)) k hk)
-    | ⟨n + 13, hn⟩, _, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_4 (x : PlanePoint) (j k : Fin 13)
-    (hj : (4 : Fin 13) < j) (hk : j < k)
-    (ha : minimumAt 4 x) (hb : minimumAt j x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert j
-  exact fun
-    | ⟨0, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 0)) hj)
-    | ⟨1, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 1)) hj)
-    | ⟨2, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 2)) hj)
-    | ⟨3, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 3)) hj)
-    | ⟨4, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((4 : Fin 13) < 4)) hj)
-    | ⟨5, _⟩, hj, hk, hb => dispatch_4_5 x k hk ha hb hc
-    | ⟨6, _⟩, hj, hk, hb => dispatch_4_6 x k hk ha hb hc
-    | ⟨7, _⟩, hj, hk, hb => dispatch_4_7 x k hk ha hb hc
-    | ⟨8, _⟩, hj, hk, hb => dispatch_4_8 x k hk ha hb hc
-    | ⟨9, _⟩, hj, hk, hb => dispatch_4_9 x k hk ha hb hc
-    | ⟨10, _⟩, hj, hk, hb => dispatch_4_10 x k hk ha hb hc
-    | ⟨11, _⟩, hj, hk, hb => dispatch_4_11 x k hk ha hb hc
-    | ⟨12, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ∀ z : Fin 13, ¬ ((12 : Fin 13) < z)) k hk)
-    | ⟨n + 13, hn⟩, _, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_5 (x : PlanePoint) (j k : Fin 13)
-    (hj : (5 : Fin 13) < j) (hk : j < k)
-    (ha : minimumAt 5 x) (hb : minimumAt j x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert j
-  exact fun
-    | ⟨0, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 0)) hj)
-    | ⟨1, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 1)) hj)
-    | ⟨2, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 2)) hj)
-    | ⟨3, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 3)) hj)
-    | ⟨4, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 4)) hj)
-    | ⟨5, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((5 : Fin 13) < 5)) hj)
-    | ⟨6, _⟩, hj, hk, hb => dispatch_5_6 x k hk ha hb hc
-    | ⟨7, _⟩, hj, hk, hb => dispatch_5_7 x k hk ha hb hc
-    | ⟨8, _⟩, hj, hk, hb => dispatch_5_8 x k hk ha hb hc
-    | ⟨9, _⟩, hj, hk, hb => dispatch_5_9 x k hk ha hb hc
-    | ⟨10, _⟩, hj, hk, hb => dispatch_5_10 x k hk ha hb hc
-    | ⟨11, _⟩, hj, hk, hb => dispatch_5_11 x k hk ha hb hc
-    | ⟨12, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ∀ z : Fin 13, ¬ ((12 : Fin 13) < z)) k hk)
-    | ⟨n + 13, hn⟩, _, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_6 (x : PlanePoint) (j k : Fin 13)
-    (hj : (6 : Fin 13) < j) (hk : j < k)
-    (ha : minimumAt 6 x) (hb : minimumAt j x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert j
-  exact fun
-    | ⟨0, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 0)) hj)
-    | ⟨1, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 1)) hj)
-    | ⟨2, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 2)) hj)
-    | ⟨3, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 3)) hj)
-    | ⟨4, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 4)) hj)
-    | ⟨5, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 5)) hj)
-    | ⟨6, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((6 : Fin 13) < 6)) hj)
-    | ⟨7, _⟩, hj, hk, hb => dispatch_6_7 x k hk ha hb hc
-    | ⟨8, _⟩, hj, hk, hb => dispatch_6_8 x k hk ha hb hc
-    | ⟨9, _⟩, hj, hk, hb => dispatch_6_9 x k hk ha hb hc
-    | ⟨10, _⟩, hj, hk, hb => dispatch_6_10 x k hk ha hb hc
-    | ⟨11, _⟩, hj, hk, hb => dispatch_6_11 x k hk ha hb hc
-    | ⟨12, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ∀ z : Fin 13, ¬ ((12 : Fin 13) < z)) k hk)
-    | ⟨n + 13, hn⟩, _, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_7 (x : PlanePoint) (j k : Fin 13)
-    (hj : (7 : Fin 13) < j) (hk : j < k)
-    (ha : minimumAt 7 x) (hb : minimumAt j x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert j
-  exact fun
-    | ⟨0, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 0)) hj)
-    | ⟨1, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 1)) hj)
-    | ⟨2, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 2)) hj)
-    | ⟨3, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 3)) hj)
-    | ⟨4, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 4)) hj)
-    | ⟨5, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 5)) hj)
-    | ⟨6, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 6)) hj)
-    | ⟨7, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((7 : Fin 13) < 7)) hj)
-    | ⟨8, _⟩, hj, hk, hb => dispatch_7_8 x k hk ha hb hc
-    | ⟨9, _⟩, hj, hk, hb => dispatch_7_9 x k hk ha hb hc
-    | ⟨10, _⟩, hj, hk, hb => dispatch_7_10 x k hk ha hb hc
-    | ⟨11, _⟩, hj, hk, hb => dispatch_7_11 x k hk ha hb hc
-    | ⟨12, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ∀ z : Fin 13, ¬ ((12 : Fin 13) < z)) k hk)
-    | ⟨n + 13, hn⟩, _, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_8 (x : PlanePoint) (j k : Fin 13)
-    (hj : (8 : Fin 13) < j) (hk : j < k)
-    (ha : minimumAt 8 x) (hb : minimumAt j x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert j
-  exact fun
-    | ⟨0, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 0)) hj)
-    | ⟨1, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 1)) hj)
-    | ⟨2, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 2)) hj)
-    | ⟨3, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 3)) hj)
-    | ⟨4, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 4)) hj)
-    | ⟨5, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 5)) hj)
-    | ⟨6, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 6)) hj)
-    | ⟨7, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 7)) hj)
-    | ⟨8, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((8 : Fin 13) < 8)) hj)
-    | ⟨9, _⟩, hj, hk, hb => dispatch_8_9 x k hk ha hb hc
-    | ⟨10, _⟩, hj, hk, hb => dispatch_8_10 x k hk ha hb hc
-    | ⟨11, _⟩, hj, hk, hb => dispatch_8_11 x k hk ha hb hc
-    | ⟨12, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ∀ z : Fin 13, ¬ ((12 : Fin 13) < z)) k hk)
-    | ⟨n + 13, hn⟩, _, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_9 (x : PlanePoint) (j k : Fin 13)
-    (hj : (9 : Fin 13) < j) (hk : j < k)
-    (ha : minimumAt 9 x) (hb : minimumAt j x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert j
-  exact fun
-    | ⟨0, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 0)) hj)
-    | ⟨1, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 1)) hj)
-    | ⟨2, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 2)) hj)
-    | ⟨3, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 3)) hj)
-    | ⟨4, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 4)) hj)
-    | ⟨5, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 5)) hj)
-    | ⟨6, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 6)) hj)
-    | ⟨7, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 7)) hj)
-    | ⟨8, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 8)) hj)
-    | ⟨9, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((9 : Fin 13) < 9)) hj)
-    | ⟨10, _⟩, hj, hk, hb => dispatch_9_10 x k hk ha hb hc
-    | ⟨11, _⟩, hj, hk, hb => dispatch_9_11 x k hk ha hb hc
-    | ⟨12, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ∀ z : Fin 13, ¬ ((12 : Fin 13) < z)) k hk)
-    | ⟨n + 13, hn⟩, _, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
-def dispatch_10 (x : PlanePoint) (j k : Fin 13)
-    (hj : (10 : Fin 13) < j) (hk : j < k)
-    (ha : minimumAt 10 x) (hb : minimumAt j x) (hc : minimumAt k x) :
-    ∃ i : Fin 16, x = vertexPosition i := by
-  revert j
-  exact fun
-    | ⟨0, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 0)) hj)
-    | ⟨1, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 1)) hj)
-    | ⟨2, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 2)) hj)
-    | ⟨3, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 3)) hj)
-    | ⟨4, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 4)) hj)
-    | ⟨5, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 5)) hj)
-    | ⟨6, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 6)) hj)
-    | ⟨7, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 7)) hj)
-    | ⟨8, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 8)) hj)
-    | ⟨9, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 9)) hj)
-    | ⟨10, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ¬ ((10 : Fin 13) < 10)) hj)
-    | ⟨11, _⟩, hj, hk, hb => dispatch_10_11 x k hk ha hb hc
-    | ⟨12, _⟩, hj, hk, hb => False.elim ((by decide +kernel : ∀ z : Fin 13, ¬ ((12 : Fin 13) < z)) k hk)
-    | ⟨n + 13, hn⟩, _, _, _ => by omega
-
-set_option maxHeartbeats 1000000 in
 def dispatch_increasing (x : PlanePoint) (i j k : Fin 13)
     (hij : i < j) (hjk : j < k)
     (hi : minimumAt i x) (hj : minimumAt j x) (hk : minimumAt k x) :
     ∃ v : Fin 16, x = vertexPosition v := by
-  revert i
-  exact fun
-    | ⟨0, _⟩, hij, hi => dispatch_0 x j k hij hjk hi hj hk
-    | ⟨1, _⟩, hij, hi => dispatch_1 x j k hij hjk hi hj hk
-    | ⟨2, _⟩, hij, hi => dispatch_2 x j k hij hjk hi hj hk
-    | ⟨3, _⟩, hij, hi => dispatch_3 x j k hij hjk hi hj hk
-    | ⟨4, _⟩, hij, hi => dispatch_4 x j k hij hjk hi hj hk
-    | ⟨5, _⟩, hij, hi => dispatch_5 x j k hij hjk hi hj hk
-    | ⟨6, _⟩, hij, hi => dispatch_6 x j k hij hjk hi hj hk
-    | ⟨7, _⟩, hij, hi => dispatch_7 x j k hij hjk hi hj hk
-    | ⟨8, _⟩, hij, hi => dispatch_8 x j k hij hjk hi hj hk
-    | ⟨9, _⟩, hij, hi => dispatch_9 x j k hij hjk hi hj hk
-    | ⟨10, _⟩, hij, hi => dispatch_10 x j k hij hjk hi hj hk
-    | ⟨11, _⟩, hij, hi => False.elim ((by decide +kernel : ∀ u v : Fin 13, ¬ ((11 : Fin 13) < u ∧ u < v)) j k ⟨hij, hjk⟩)
-    | ⟨12, _⟩, hij, hi => False.elim ((by decide +kernel : ∀ u v : Fin 13, ¬ ((12 : Fin 13) < u ∧ u < v)) j k ⟨hij, hjk⟩)
-    | ⟨n + 13, hn⟩, _, _ => by omega
+  have hx : (scaleD i j k : ℝ) * x.1 = scaledX i j k := by
+    unfold scaleD scaledX
+    push_cast
+    linear_combination (uy i k : ℝ) * coincident hi hj - (uy i j : ℝ) * coincident hi hk
+  have hy : (scaleD i j k : ℝ) * x.2 = scaledY i j k := by
+    unfold scaleD scaledY
+    push_cast
+    linear_combination (ux i j : ℝ) * coincident hi hk - (ux i k : ℝ) * coincident hi hj
+  obtain ⟨v,hd,hv,hw⟩ := vertexRows i j k hij hjk (by
+    intro h
+    rw [h, Int.cast_zero, zero_mul] at hx hy
+    exact_mod_cast And.intro hx.symm hy.symm) (by
+    intro q
+    have hp : 0 ≤ (ux i q : ℝ) * x.1 + (uy i q : ℝ) * x.2 - uh i q := by
+      have h := hi.le q
+      unfold affine at h
+      unfold ux uy uh
+      push_cast
+      linarith only [h]
+    have hn : 0 ≤ (scaleD i j k : ℝ) * ((ux i q : ℝ) * scaledX i j k +
+        (uy i q : ℝ) * scaledY i j k - (uh i q : ℝ) * scaleD i j k) := by
+      rw [← hx, ← hy]
+      linarith only [mul_nonneg (sq_nonneg (scaleD i j k : ℝ)) hp]
+    exact_mod_cast hn)
+  have h : (scaleD i j k : ℝ) ≠ 0 := by exact_mod_cast hd
+  refine ⟨v, Prod.ext (mul_left_cancel₀ h ?_) (mul_left_cancel₀ h ?_)⟩
+  · rw [hx]
+    simp only [vertexPosition, toPlane]
+    exact_mod_cast hv
+  · rw [hy]
+    simp only [vertexPosition, toPlane]
+    exact_mod_cast hw
 
-set_option maxHeartbeats 1000000 in
 def dispatch_distinct (x : PlanePoint) (i j k : Fin 13)
     (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     (hi : minimumAt i x) (hj : minimumAt j x) (hk : minimumAt k x) :
@@ -6554,7 +2036,6 @@ namespace M3Tropical.Example
 
 open OMA.S_arxiv_2511_20805
 
-set_option maxHeartbeats 1000000 in
 def mem_active_lattice_iff (i : Fin 13) (x : PlanePoint) :
     lattice i ∈ active P height x ↔ minimumAt i x := by
   classical
@@ -6573,7 +2054,6 @@ def mem_active_lattice_iff (i : Fin 13) (x : PlanePoint) :
     rw [affine_eq_tropical, affine_eq_tropical]
     exact h.le j
 
-set_option maxHeartbeats 1000000 in
 def active_eq_image (x : PlanePoint) :
     active P height x = (activeIndex x).image lattice := by
   classical
@@ -6589,14 +2069,12 @@ def active_eq_image (x : PlanePoint) :
     obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp h
     exact (mem_active_lattice_iff i x).mpr (Finset.mem_filter.mp hi).2
 
-set_option maxHeartbeats 1000000 in
 def active_vertex (i : Fin 16) :
     active P height (vertexPosition i) = face i := by
   classical
   rw [active_eq_image, active_index_vertex]
   rfl
 
-set_option maxHeartbeats 1000000 in
 def exists_vertex_of_card (x : PlanePoint) (hcard : 3 ≤ (active P height x).card) :
     ∃ v : Fin 16, x = vertexPosition v := by
   classical
@@ -6608,7 +2086,6 @@ def exists_vertex_of_card (x : PlanePoint) (hcard : 3 ≤ (active P height x).ca
   exact dispatch_distinct x i j k hij hik hjk
     (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2 (Finset.mem_filter.mp hk).2
 
-set_option maxHeartbeats 1000000 in
 def smooth_height : Smooth P height := by
   classical
   intro x hcard
@@ -6617,7 +2094,6 @@ def smooth_height : Smooth P height := by
     lattice_mem _, lattice (faceIndex i 2), lattice_mem _, ?_, face_area i⟩
   exact (active_vertex i).trans (face_as_triple i)
 
-set_option maxHeartbeats 1000000 in
 def vertices_eq_faces :
     vertices P height = Finset.univ.image face := by
   classical
@@ -6639,17 +2115,14 @@ def vertices_eq_faces :
 def vertexOf (i : Fin 16) : Vertex P height :=
   ⟨face i, by rw [vertices_eq_faces]; exact Finset.mem_image_of_mem face (Finset.mem_univ i)⟩
 
-set_option maxHeartbeats 1000000 in
 def face_injective : Function.Injective face := by decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def vertexOf_injective : Function.Injective vertexOf := by
   classical
   intro i j h
   apply face_injective
   exact congrArg Subtype.val h
 
-set_option maxHeartbeats 1000000 in
 def vertexOf_surjective : Function.Surjective vertexOf := by
   classical
   intro v
@@ -6667,30 +2140,21 @@ end M3Tropical.Example
 namespace M3Tropical.Example
 
 open OMA.S_arxiv_2511_20805
-set_option maxHeartbeats 1000000 in
 def face_minimum_unique (i : Fin 16) (x : PlanePoint)
     (h₀ : minimumAt (faceIndex i 0) x) (h₁ : minimumAt (faceIndex i 1) x)
     (h₂ : minimumAt (faceIndex i 2) x) : x = vertexPosition i := by
+  have h : ∀ u : Fin 16, faceIndex u 0 < faceIndex u 1 ∧
+      faceIndex u 1 < faceIndex u 2 := by decide +kernel
+  have hu : ∀ u v : Fin 16, faceIndex u 0 ∈ faceIndices v →
+      faceIndex u 1 ∈ faceIndices v → faceIndex u 2 ∈ faceIndices v → v = u := by decide +kernel
+  obtain ⟨v,rfl⟩ := dispatch_increasing x _ _ _ (h i).1 (h i).2 h₀ h₁ h₂
   classical
-  fin_cases i
-  · exact min_triple_0_1_6 x h₀ h₁ h₂
-  · exact min_triple_0_5_6 x h₀ h₁ h₂
-  · exact min_triple_0_5_8 x h₀ h₁ h₂
-  · exact min_triple_1_2_6 x h₀ h₁ h₂
-  · exact min_triple_2_3_7 x h₀ h₁ h₂
-  · exact min_triple_2_6_7 x h₀ h₁ h₂
-  · exact min_triple_3_4_7 x h₀ h₁ h₂
-  · exact min_triple_4_7_10 x h₀ h₁ h₂
-  · exact min_triple_5_6_10 x h₀ h₁ h₂
-  · exact min_triple_5_8_9 x h₀ h₁ h₂
-  · exact min_triple_5_9_10 x h₀ h₁ h₂
-  · exact min_triple_6_7_10 x h₀ h₁ h₂
-  · exact min_triple_8_9_11 x h₀ h₁ h₂
-  · exact min_triple_8_11_12 x h₀ h₁ h₂
-  · exact min_triple_9_10_11 x h₀ h₁ h₂
-  · exact min_triple_10_11_12 x h₀ h₁ h₂
+  apply congrArg vertexPosition
+  apply hu i v
+  all_goals
+    rw [← active_index_vertex]
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by assumption⟩
 
-set_option maxHeartbeats 1000000 in
 def location_vertex (i : Fin 16) :
     location (vertexOf i) = vertexPosition i := by
   classical
@@ -6823,16 +2287,13 @@ def validPair (i j : Fin 16) : Prop :=
       (vertexPositionZ i).2 < (vertexPositionZ j).2)) ∧
     (face i ∩ face j).card = 2
 
-set_option maxHeartbeats 1000000 in
 def valid_pairs : ∀ i j, validPair i j ↔
     ∃ e : Fin 20, edgePair e = (i, j) := by
   unfold validPair
   decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def edgePair_injective : Function.Injective edgePair := by decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def bounded_iff_valid (i j : Fin 16) :
     BoundedEdge (vertexOf i, vertexOf j) ↔ validPair i j := by
   unfold BoundedEdge validPair LexLess
@@ -6844,7 +2305,6 @@ def edgeOf (e : Fin 20) : Edge P height :=
   ⟨(vertexOf (edgePair e).1, vertexOf (edgePair e).2),
     (bounded_iff_valid _ _).mpr ((valid_pairs _ _).mpr ⟨e, rfl⟩)⟩
 
-set_option maxHeartbeats 1000000 in
 def edgeOf_injective : Function.Injective edgeOf := by
   intro i j h
   apply edgePair_injective
@@ -6853,7 +2313,6 @@ def edgeOf_injective : Function.Injective edgeOf := by
   · exact vertexOf_injective (congrArg Prod.fst hpair)
   · exact vertexOf_injective (congrArg Prod.snd hpair)
 
-set_option maxHeartbeats 1000000 in
 def edgeOf_surjective : Function.Surjective edgeOf := by
   intro e
   obtain ⟨i, hi⟩ := vertexOf_surjective e.val.1
@@ -6869,16 +2328,13 @@ def edgeOf_surjective : Function.Surjective edgeOf := by
 def edgeEquiv : Fin 20 ≃ Edge P height :=
   Equiv.ofBijective edgeOf ⟨edgeOf_injective, edgeOf_surjective⟩
 
-set_option maxHeartbeats 1000000 in
 def edge_common : ∀ e : Fin 20,
     face (edgePair e).1 ∩ face (edgePair e).2 =
       {lattice (commonIndex e 0), lattice (commonIndex e 1)} := by decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def common_distinct : ∀ e : Fin 20,
     lattice (commonIndex e 0) ≠ lattice (commonIndex e 1) := by decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def length_from_two (e : Edge P height) (a b : LatticePoint)
     (hab : a ≠ b) (hcommon : e.val.1.val ∩ e.val.2.val = {a, b}) :
     edgeLength e =
@@ -6920,12 +2376,10 @@ def edgeDenomZ (e : Fin 20) : ℤ :=
   max |(lattice (commonIndex e 0)).1 - (lattice (commonIndex e 1)).1|
     |(lattice (commonIndex e 0)).2 - (lattice (commonIndex e 1)).2|
 
-set_option maxHeartbeats 1000000 in
 def edge_length_integer : ∀ e : Fin 20,
     0 < edgeDenomZ e ∧ edgeNumerZ e = (edgeLengthN e : ℤ) * edgeDenomZ e := by
   decide +kernel
 
-set_option maxHeartbeats 1000000 in
 def edge_length (e : Fin 20) : edgeLength (edgeOf e) = (graph.length e : ℝ) := by
   rw [length_from_two (edgeOf e) _ _ (common_distinct e) (edge_common e)]
   change max |(location (vertexOf (edgePair e).1)).1 -
@@ -7658,10 +3112,8 @@ def nodeWitness (v : GridNode graph) : Fin 8 := nodeWitnessTable (nodeNumber v)
 def segmentWitness (s : GridSegment graph) : Fin 8 := segmentWitnessTable (segmentNumber s)
 
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def chips_nonneg : ∀ v, 0 ≤ chips v := by decide +kernel
 
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def potential_slopes_0 :
     ∀ (e : Fin 20) (j : Fin (graph.length e)),
@@ -7671,14 +3123,12 @@ def potential_slopes_0 :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def potential_effective_0 :
     ∀ v : GridNode graph, 0 ≤ chips v +
       (meshClipData graph (potential 0)).baseDivisor v := by
   change ∀ v : GridNode graph, 0 ≤ chips v + meshIntegerBase graph (potential 0) v
   decide +kernel
 
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def potential_slopes_1 :
     ∀ (e : Fin 20) (j : Fin (graph.length e)),
@@ -7688,14 +3138,12 @@ def potential_slopes_1 :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def potential_effective_1 :
     ∀ v : GridNode graph, 0 ≤ chips v +
       (meshClipData graph (potential 1)).baseDivisor v := by
   change ∀ v : GridNode graph, 0 ≤ chips v + meshIntegerBase graph (potential 1) v
   decide +kernel
 
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def potential_slopes_2 :
     ∀ (e : Fin 20) (j : Fin (graph.length e)),
@@ -7705,14 +3153,12 @@ def potential_slopes_2 :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def potential_effective_2 :
     ∀ v : GridNode graph, 0 ≤ chips v +
       (meshClipData graph (potential 2)).baseDivisor v := by
   change ∀ v : GridNode graph, 0 ≤ chips v + meshIntegerBase graph (potential 2) v
   decide +kernel
 
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def potential_slopes_3 :
     ∀ (e : Fin 20) (j : Fin (graph.length e)),
@@ -7722,14 +3168,12 @@ def potential_slopes_3 :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def potential_effective_3 :
     ∀ v : GridNode graph, 0 ≤ chips v +
       (meshClipData graph (potential 3)).baseDivisor v := by
   change ∀ v : GridNode graph, 0 ≤ chips v + meshIntegerBase graph (potential 3) v
   decide +kernel
 
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def potential_slopes_4 :
     ∀ (e : Fin 20) (j : Fin (graph.length e)),
@@ -7739,14 +3183,12 @@ def potential_slopes_4 :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def potential_effective_4 :
     ∀ v : GridNode graph, 0 ≤ chips v +
       (meshClipData graph (potential 4)).baseDivisor v := by
   change ∀ v : GridNode graph, 0 ≤ chips v + meshIntegerBase graph (potential 4) v
   decide +kernel
 
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def potential_slopes_5 :
     ∀ (e : Fin 20) (j : Fin (graph.length e)),
@@ -7756,14 +3198,12 @@ def potential_slopes_5 :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def potential_effective_5 :
     ∀ v : GridNode graph, 0 ≤ chips v +
       (meshClipData graph (potential 5)).baseDivisor v := by
   change ∀ v : GridNode graph, 0 ≤ chips v + meshIntegerBase graph (potential 5) v
   decide +kernel
 
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def potential_slopes_6 :
     ∀ (e : Fin 20) (j : Fin (graph.length e)),
@@ -7773,14 +3213,12 @@ def potential_slopes_6 :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def potential_effective_6 :
     ∀ v : GridNode graph, 0 ≤ chips v +
       (meshClipData graph (potential 6)).baseDivisor v := by
   change ∀ v : GridNode graph, 0 ≤ chips v + meshIntegerBase graph (potential 6) v
   decide +kernel
 
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def potential_slopes_7 :
     ∀ (e : Fin 20) (j : Fin (graph.length e)),
@@ -7790,14 +3228,12 @@ def potential_slopes_7 :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def potential_effective_7 :
     ∀ v : GridNode graph, 0 ≤ chips v +
       (meshClipData graph (potential 7)).baseDivisor v := by
   change ∀ v : GridNode graph, 0 ≤ chips v + meshIntegerBase graph (potential 7) v
   decide +kernel
 
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def potential_slopes (i : Fin 8) :
     ∀ (e : Fin 20) (j : Fin (graph.length e)),
@@ -7815,7 +3251,6 @@ def potential_slopes (i : Fin 8) :
   · exact potential_slopes_7
 
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def potential_effective (i : Fin 8) :
     ∀ v : GridNode graph, 0 ≤ chips v +
       (meshClipData graph (potential i)).baseDivisor v := by
@@ -7831,13 +3266,11 @@ def potential_effective (i : Fin 8) :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def segment_covered_0 (j : Fin (graph.length 0)) :
     gridDelta graph (potential (segmentWitness ⟨0, j⟩)) ⟨0, j⟩ ≠ 0 := by
   fin_cases j <;> decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def segment_covered_1 (j : Fin (graph.length 1)) :
     gridDelta graph (potential (segmentWitness ⟨1, j⟩)) ⟨1, j⟩ ≠ 0 := by
@@ -7845,13 +3278,11 @@ def segment_covered_1 (j : Fin (graph.length 1)) :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def segment_covered_2 (j : Fin (graph.length 2)) :
     gridDelta graph (potential (segmentWitness ⟨2, j⟩)) ⟨2, j⟩ ≠ 0 := by
   fin_cases j <;> decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def segment_covered_3 (j : Fin (graph.length 3)) :
     gridDelta graph (potential (segmentWitness ⟨3, j⟩)) ⟨3, j⟩ ≠ 0 := by
@@ -7859,13 +3290,11 @@ def segment_covered_3 (j : Fin (graph.length 3)) :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def segment_covered_4 (j : Fin (graph.length 4)) :
     gridDelta graph (potential (segmentWitness ⟨4, j⟩)) ⟨4, j⟩ ≠ 0 := by
   fin_cases j <;> decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def segment_covered_5 (j : Fin (graph.length 5)) :
     gridDelta graph (potential (segmentWitness ⟨5, j⟩)) ⟨5, j⟩ ≠ 0 := by
@@ -7873,13 +3302,11 @@ def segment_covered_5 (j : Fin (graph.length 5)) :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def segment_covered_6 (j : Fin (graph.length 6)) :
     gridDelta graph (potential (segmentWitness ⟨6, j⟩)) ⟨6, j⟩ ≠ 0 := by
   fin_cases j <;> decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def segment_covered_7 (j : Fin (graph.length 7)) :
     gridDelta graph (potential (segmentWitness ⟨7, j⟩)) ⟨7, j⟩ ≠ 0 := by
@@ -7887,13 +3314,11 @@ def segment_covered_7 (j : Fin (graph.length 7)) :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def segment_covered_8 (j : Fin (graph.length 8)) :
     gridDelta graph (potential (segmentWitness ⟨8, j⟩)) ⟨8, j⟩ ≠ 0 := by
   fin_cases j <;> decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def segment_covered_9 (j : Fin (graph.length 9)) :
     gridDelta graph (potential (segmentWitness ⟨9, j⟩)) ⟨9, j⟩ ≠ 0 := by
@@ -7901,13 +3326,11 @@ def segment_covered_9 (j : Fin (graph.length 9)) :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def segment_covered_10 (j : Fin (graph.length 10)) :
     gridDelta graph (potential (segmentWitness ⟨10, j⟩)) ⟨10, j⟩ ≠ 0 := by
   fin_cases j <;> decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def segment_covered_11 (j : Fin (graph.length 11)) :
     gridDelta graph (potential (segmentWitness ⟨11, j⟩)) ⟨11, j⟩ ≠ 0 := by
@@ -7915,13 +3338,11 @@ def segment_covered_11 (j : Fin (graph.length 11)) :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def segment_covered_12 (j : Fin (graph.length 12)) :
     gridDelta graph (potential (segmentWitness ⟨12, j⟩)) ⟨12, j⟩ ≠ 0 := by
   fin_cases j <;> decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def segment_covered_13 (j : Fin (graph.length 13)) :
     gridDelta graph (potential (segmentWitness ⟨13, j⟩)) ⟨13, j⟩ ≠ 0 := by
@@ -7929,13 +3350,11 @@ def segment_covered_13 (j : Fin (graph.length 13)) :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def segment_covered_14 (j : Fin (graph.length 14)) :
     gridDelta graph (potential (segmentWitness ⟨14, j⟩)) ⟨14, j⟩ ≠ 0 := by
   fin_cases j <;> decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def segment_covered_15 (j : Fin (graph.length 15)) :
     gridDelta graph (potential (segmentWitness ⟨15, j⟩)) ⟨15, j⟩ ≠ 0 := by
@@ -7943,13 +3362,11 @@ def segment_covered_15 (j : Fin (graph.length 15)) :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def segment_covered_16 (j : Fin (graph.length 16)) :
     gridDelta graph (potential (segmentWitness ⟨16, j⟩)) ⟨16, j⟩ ≠ 0 := by
   fin_cases j <;> decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def segment_covered_17 (j : Fin (graph.length 17)) :
     gridDelta graph (potential (segmentWitness ⟨17, j⟩)) ⟨17, j⟩ ≠ 0 := by
@@ -7957,19 +3374,16 @@ def segment_covered_17 (j : Fin (graph.length 17)) :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def segment_covered_18 (j : Fin (graph.length 18)) :
     gridDelta graph (potential (segmentWitness ⟨18, j⟩)) ⟨18, j⟩ ≠ 0 := by
   fin_cases j <;> decide +kernel
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def segment_covered_19 (j : Fin (graph.length 19)) :
     gridDelta graph (potential (segmentWitness ⟨19, j⟩)) ⟨19, j⟩ ≠ 0 := by
   fin_cases j <;> decide +kernel
 
-set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 1000000 in
 def segment_covered (s : GridSegment graph) :
     gridDelta graph (potential (segmentWitness s)) s ≠ 0 := by
@@ -7998,7 +3412,6 @@ def segment_covered (s : GridSegment graph) :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
-set_option maxHeartbeats 1000000 in
 def node_covered (v : GridNode graph) :
     1 ≤ chips v + (meshClipData graph (potential (nodeWitness v))).incoming v := by
   rcases v with v | ⟨e, j⟩
@@ -8014,22 +3427,18 @@ open OMA.S_arxiv_2511_20805
 def pointEquiv : MetricPoint 16 20 ≃ CurvePoint P height :=
   Equiv.sumCongr vertexEquiv (Equiv.prodCongr edgeEquiv (Equiv.refl _))
 
-set_option maxHeartbeats 1000000 in
 def pointEquiv_vertex (v : Fin 16) :
     pointEquiv (Sum.inl v) = Sum.inl (vertexOf v) := rfl
 
-set_option maxHeartbeats 1000000 in
 def pointEquiv_interior (e : Fin 20) (t : Set.Ioo (0 : ℝ) 1) :
     pointEquiv (Sum.inr (e, t)) = Sum.inr (edgeOf e, t) := rfl
 
-set_option maxHeartbeats 1000000 in
 def pointEquiv_on (e : Fin 20) (t : Set.Icc (0 : ℝ) 1) :
     pointEquiv (metricPointOn graph.realData e t) = pointOn (edgeOf e) t := by
   classical
   unfold metricPointOn pointOn
   split_ifs <;> rfl
 
-set_option maxHeartbeats 1000000 in
 def outgoing_slope_transport (f : MetricPoint 16 20 → ℝ)
     (p : MetricPoint 16 20) (e : Fin 20) (forward : Bool) (slope : ℤ)
     (h : MetricSlope graph.realData f p e forward slope) :
@@ -8046,7 +3455,6 @@ def outgoing_slope_transport (f : MetricPoint 16 20 → ℝ)
     simpa only [← pointEquiv_on, Equiv.symm_apply_apply, edge_length,
       NatMetricData.realData, parameterDistance, paramDistance] using hh
 
-set_option maxHeartbeats 1000000 in
 def principal_transport (D : MetricPoint 16 20 →₀ ℤ)
     (h : MetricPrincipal graph.realData D) :
     Principal (Finsupp.equivMapDomain pointEquiv D) := by
@@ -8075,7 +3483,6 @@ def principal_transport (D : MetricPoint 16 20 →₀ ℤ)
       ∑ x : Fin 20 × Bool, s x at hh
     exact hh
 
-set_option maxHeartbeats 1000000 in
 def rank_transport (D : MetricPoint 16 20 →₀ ℤ)
     (h : MetricPositiveRank graph.realData D) :
     HasPositiveRank (Finsupp.equivMapDomain pointEquiv D) := by
@@ -8104,7 +3511,6 @@ open OMA.S_arxiv_2511_20805
 
 def modelDivisor : MetricPoint 16 20 →₀ ℤ := nodeDivisor (gridNodePoint graph) chips
 
-set_option maxHeartbeats 1000000 in
 def model_rank : MetricPositiveRank graph.realData modelDivisor := by
   apply mesh_positive_rank graph potential chips chips_nonneg potential_slopes potential_effective
   · intro v
@@ -8112,7 +3518,6 @@ def model_rank : MetricPositiveRank graph.realData modelDivisor := by
   · intro s
     exact ⟨segmentWitness s, segment_covered s⟩
 
-set_option maxHeartbeats 1000000 in
 def model_divisor_eq :
     modelDivisor = Finsupp.single (Sum.inl (1 : Fin 16)) 1 +
       Finsupp.single (Sum.inl (8 : Fin 16)) 2 := by
@@ -8157,7 +3562,6 @@ def model_divisor_eq :
 
 def counterDivisor : Divisor P height := Finsupp.equivMapDomain pointEquiv modelDivisor
 
-set_option maxHeartbeats 1000000 in
 def counter_divisor_eq :
     counterDivisor = Finsupp.single (Sum.inl (vertexOf 1)) 1 +
       Finsupp.single (Sum.inl (vertexOf 8)) 2 := by
@@ -8167,14 +3571,12 @@ def counter_divisor_eq :
   simp only [Finsupp.equivMapDomain_apply, Finsupp.add_apply,
     Finsupp.single_apply, Equiv.eq_symm_apply, pointEquiv_vertex]
 
-set_option maxHeartbeats 1000000 in
 def counter_effective (p : CurvePoint P height) : 0 ≤ counterDivisor p := by
   classical
   rw [counter_divisor_eq]
   simp only [Finsupp.add_apply, Finsupp.single_apply]
   split_ifs <;> norm_num
 
-set_option maxHeartbeats 1000000 in
 def counter_degree : counterDivisor.sum (fun _ a => a) = (3 : ℤ) := by
   classical
   rw [counter_divisor_eq, Finsupp.sum_add_index]
@@ -8184,10 +3586,8 @@ def counter_degree : counterDivisor.sum (fun _ a => a) = (3 : ℤ) := by
   · intro p hp a b
     rfl
 
-set_option maxHeartbeats 1000000 in
 def counter_rank : HasPositiveRank counterDivisor := rank_transport modelDivisor model_rank
 
-set_option maxHeartbeats 1000000 in
 def root_false : ¬ (∀ (Q : Finset LatticePoint) (h : LatticePoint → ℝ),
     FullLatticePolygon Q → Smooth Q h →
       ∃ d : ℕ, ExpectedGonality Q d ∧ IsGonality Q h d) := by
@@ -8205,7 +3605,6 @@ def root_false : ¬ (∀ (Q : Finset LatticePoint) (h : LatticePoint → ℝ),
 end M3Tropical.Example
 
 open OMA.S_arxiv_2511_20805 in
-set_option maxHeartbeats 1000000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2511_20805.main) := M3Tropical.Example.root_false
 
 end

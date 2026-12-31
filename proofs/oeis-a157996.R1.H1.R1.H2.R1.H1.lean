@@ -1,146 +1,57 @@
 import OMAReductions.R_oeis_a157996_R1_H1_R1_H2_R1
 
+-- Step oeis-a157996.R1.H1.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a157996.R1.H1.R1.H2.R1
 -- Credit: @Stewasev
+-- H1 := ∀ q : ℕ, 400 < q → q ≤ 550 → q.Prime → ∃ p₁ p₂ : ℕ, p₁.Prime ∧ p₂.Prime ∧ p₁ + 2 < p₂ ∧ q = 1 + p₁ + p₂
+namespace OMA.Oa157996v74
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 390625. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with ((h | h) | h) | h <;> exact G h1 h
+/-- A sound compositeness test: `n < 2`, or a divisor `d` with `1 < d < n`. -/
+def cmp (n : ℕ) : Bool :=
+  Nat.blt n 2 || (List.range 25).any fun d => Nat.blt 1 d && Nat.blt d n && Nat.beq (n % d) 0
+lemma CP {n : ℕ} (h : cmp n = true) (hn : n.Prime) : False := by
+  simp only [cmp, Bool.or_eq_true, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at h
+  rcases h with h | ⟨d, -, ⟨h1, h2⟩, h3⟩
+  · have := hn.two_le
+    omega
+  · rcases (Nat.dvd_prime hn).1 (Nat.dvd_of_mod_eq_zero h3) with e | e <;> omega
+/-- Row test: a bounded search for the witness. -/
+def r (q : ℕ) : Bool :=
+  cmp q || (List.range 16).any fun d =>
+    pb (d + 2) && pb (q - 1 - (d + 2)) && Nat.blt ((d + 2) + 2) ((q - 1 - (d + 2))) && Nat.beq (q) (1 + (d + 2) + (q - 1 - (d + 2)))
 
+lemma T0 : ((List.range 150).all fun k => r (401 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 401 ≤ n) (h2 : n < 551) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
+
+end OMA.Oa157996v74
+
+open OMA.Oa157996v74 in
 theorem OMA.solution : OMA.R_oeis_a157996_R1_H1_R1_H2_R1.H1 := by
-  intro q hq1 hq2 hq
-  have hodd : q % 2 = 1 := by
-    rcases hq.eq_two_or_odd with rfl | h
-    · omega
-    · exact h
-  by_cases h_473 : q ≤ 473
-  ·
-    by_cases h_435 : q ≤ 435
-    ·
-      by_cases h_417 : q ≤ 417
-      ·
-        by_cases h_407 : q ≤ 407
-        ·
-          rcases (show q = 401 ∨ q = 403 ∨ q = 405 ∨ q = 407 by omega) with rfl | rfl | rfl | rfl
-          · exact ⟨3, 397, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-        ·
-          rcases (show q = 409 ∨ q = 411 ∨ q = 413 ∨ q = 415 ∨ q = 417 by omega) with rfl | rfl | rfl | rfl | rfl
-          · exact ⟨7, 401, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-      ·
-        by_cases h_425 : q ≤ 425
-        ·
-          rcases (show q = 419 ∨ q = 421 ∨ q = 423 ∨ q = 425 by omega) with rfl | rfl | rfl | rfl
-          · exact ⟨17, 401, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact ⟨11, 409, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-        ·
-          rcases (show q = 427 ∨ q = 429 ∨ q = 431 ∨ q = 433 ∨ q = 435 by omega) with rfl | rfl | rfl | rfl | rfl
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact ⟨11, 419, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact ⟨11, 421, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-    ·
-      by_cases h_453 : q ≤ 453
-      ·
-        by_cases h_443 : q ≤ 443
-        ·
-          rcases (show q = 437 ∨ q = 439 ∨ q = 441 ∨ q = 443 by omega) with rfl | rfl | rfl | rfl
-          · exact absurd hq (by norm_num)
-          · exact ⟨5, 433, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-          · exact ⟨3, 439, by norm_num, by norm_num, by norm_num, by norm_num⟩
-        ·
-          rcases (show q = 445 ∨ q = 447 ∨ q = 449 ∨ q = 451 ∨ q = 453 by omega) with rfl | rfl | rfl | rfl | rfl
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact ⟨5, 443, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-      ·
-        by_cases h_463 : q ≤ 463
-        ·
-          rcases (show q = 455 ∨ q = 457 ∨ q = 459 ∨ q = 461 ∨ q = 463 by omega) with rfl | rfl | rfl | rfl | rfl
-          · exact absurd hq (by norm_num)
-          · exact ⟨7, 449, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-          · exact ⟨3, 457, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact ⟨5, 457, by norm_num, by norm_num, by norm_num, by norm_num⟩
-        ·
-          rcases (show q = 465 ∨ q = 467 ∨ q = 469 ∨ q = 471 ∨ q = 473 by omega) with rfl | rfl | rfl | rfl | rfl
-          · exact absurd hq (by norm_num)
-          · exact ⟨3, 463, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-  ·
-    by_cases h_511 : q ≤ 511
-    ·
-      by_cases h_491 : q ≤ 491
-      ·
-        by_cases h_481 : q ≤ 481
-        ·
-          rcases (show q = 475 ∨ q = 477 ∨ q = 479 ∨ q = 481 by omega) with rfl | rfl | rfl | rfl
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact ⟨11, 467, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-        ·
-          rcases (show q = 483 ∨ q = 485 ∨ q = 487 ∨ q = 489 ∨ q = 491 by omega) with rfl | rfl | rfl | rfl | rfl
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact ⟨7, 479, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-          · exact ⟨3, 487, by norm_num, by norm_num, by norm_num, by norm_num⟩
-      ·
-        by_cases h_501 : q ≤ 501
-        ·
-          rcases (show q = 493 ∨ q = 495 ∨ q = 497 ∨ q = 499 ∨ q = 501 by omega) with rfl | rfl | rfl | rfl | rfl
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact ⟨7, 491, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-        ·
-          rcases (show q = 503 ∨ q = 505 ∨ q = 507 ∨ q = 509 ∨ q = 511 by omega) with rfl | rfl | rfl | rfl | rfl
-          · exact ⟨3, 499, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact ⟨5, 503, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-    ·
-      by_cases h_529 : q ≤ 529
-      ·
-        by_cases h_519 : q ≤ 519
-        ·
-          rcases (show q = 513 ∨ q = 515 ∨ q = 517 ∨ q = 519 by omega) with rfl | rfl | rfl | rfl
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-        ·
-          rcases (show q = 521 ∨ q = 523 ∨ q = 525 ∨ q = 527 ∨ q = 529 by omega) with rfl | rfl | rfl | rfl | rfl
-          · exact ⟨11, 509, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact ⟨13, 509, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-      ·
-        by_cases h_539 : q ≤ 539
-        ·
-          rcases (show q = 531 ∨ q = 533 ∨ q = 535 ∨ q = 537 ∨ q = 539 by omega) with rfl | rfl | rfl | rfl | rfl
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-        ·
-          rcases (show q = 541 ∨ q = 543 ∨ q = 545 ∨ q = 547 ∨ q = 549 by omega) with rfl | rfl | rfl | rfl | rfl
-          · exact ⟨17, 523, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
-          · exact absurd hq (by norm_num)
-          · exact ⟨5, 541, by norm_num, by norm_num, by norm_num, by norm_num⟩
-          · exact absurd hq (by norm_num)
+  intro q h1 h2 h3
+  have hr := T q (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq, Bool.or_eq_true] at hr
+  rcases hr with h | ⟨d, -, ⟨⟨⟨c0, c1⟩, c2⟩, c3⟩⟩
+  · exact (CP h h3).elim
+  · exact ⟨d + 2, q - 1 - (d + 2), L c0, L c1, c2, c3⟩
