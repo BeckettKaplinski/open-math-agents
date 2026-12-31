@@ -1,3 +1,6 @@
+-- Credit: @thatoneguy006
+-- Source: https://lefttosolve.com/r/156514
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/oeis-a304174.R1.lean
 import OMAReductions.R_oeis_a304174_R1_H1_R1_H2_R1
 
 -- Credit: @vavo
