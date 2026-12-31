@@ -853,7 +853,7 @@ pf = st["The checking server (the split has no Lean)"]
 assert names.index("The checking server (the split has no Lean)") < names.index("Main with history, for the rules") < names.index("Claim"), names
 assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}",
                      "KEYS": "${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}",
-                     "AX": "${{ inputs.lane == vars.SITE_AX_LANE && '1' || '' }}"}, pf["env"]
+                     "AX": "${{ contains(format(',{0},', vars.SITE_AX_LANE), format(',{0},', inputs.lane)) && '1' || '' }}"}, pf["env"]
 okpf = dict(WAVES="1", URL="https://leanfast.example", KEYS="1", AX="")
 assert runs(pf, **okpf) == 0 and runs(pf, **dict(okpf, AX="1")) == 0
 # (a new server on one lane, SITE_AX_LANE: never the split's, whose jobs have no Lean to check its verdicts with)
@@ -1427,16 +1427,15 @@ run_claim
 ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "17b claim: claimed under the stop"
 grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} the checking server[^:]*: nothing claimed" "$fx/err.claim" || fail "17b claim: $(tail -2 "$fx/err.claim")"
 
-# 17c. (review P1-5) split_progress: a file of a batch this job looked up that the site credited at the checking
-# server's accept (VERDICT credited: final there, mirrored to main later) is progress, as one landed or rejected; one
-# still waiting is not (before: credited was not counted, so the lane's split runs stalled)
+# 17c. split_progress: a checked file handed to the mirror (VERDICT mirror_pending) is progress,
+# as one landed or rejected; a file still deferred to the checking lane is not.
 (
   eval "$(sed -n '/^split_progress() {/,/^}/p' "$here/tools/site_split.sh")"
   split_out() { printf '%s\n' "$*"; }
-  N=2; declare -A RBAT=([0]=b1 [1]=b1) SPLIT_HERE=() LANDED_AT=(); VERDICT=(defer credited)
-  [[ $(split_progress) == progress=1 ]] || { echo "credited not progress"; exit 1; }
+  N=2; declare -A RBAT=([0]=b1 [1]=b1) SPLIT_HERE=() LANDED_AT=(); VERDICT=(defer mirror_pending)
+  [[ $(split_progress) == progress=1 ]] || { echo "mirror handoff not progress"; exit 1; }
   VERDICT=(defer defer); [[ -z $(split_progress) ]] || { echo "a deferral taken as progress"; exit 1; }
-) || fail "17c: split_progress and a credited file"
+) || fail "17c: split_progress and a mirror handoff"
 
 # 18. Mutation checks: each guard below, broken in a copy of the tools (TOOLS), makes its case fail.
 # mutant <name> <case> <file> <from> <to> [<from> <to>]...: every <from> in <file> exactly once, else the check itself fails
@@ -1474,7 +1473,7 @@ mutant "a try timeout no shorter than the lane's" case_shorttry site_split.sh \
 mutant "a batch view must name its try timeout" case_shorttry site_split.sh \
   'elif ($b.try_timeout_s | type) != "number" or $b.try_timeout_s != ($b.try_timeout_s | floor) then' 'elif false then'
 mutant "a kept receipt to a hosted runner" case_refused site_split.sh 'if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then' 'if false; then'
-mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected || ${VERDICT[$i]:-} == credited ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
+mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected || ${VERDICT[$i]:-} == mirror_pending || ${VERDICT[$i]:-} == credited ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
 mutant "release: unreadable history gives nothing back" case_release site_split.sh '      return 1
     fi
     landed=""' '      ver=""

@@ -52,17 +52,12 @@ theorem R (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 11001 * a (n - 2) - 10011000 * 
   rw [show p + 6 - 2 = p + 4 by omega, show p + 6 - 4 = p + 2 by omega, show p + 6 - 6 = p by omega]
   exact_mod_cast h
 theorem G : (mk (fun n => (a n : ℤ))) * ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 - 1000 * X ^ 2)) = 1 + 101 * X - 10001 * X ^ 2 - 9990 * X ^ 3 + 10000 * X ^ 4 - 1100000 * X ^ 5 := by
-  rw [show (mk (fun n => (a n : ℤ))) * ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 - 1000 * X ^ 2)) = C (1 : ℤ) * (mk (fun n => (a n : ℤ))) + C (-11001 : ℤ) * ((mk (fun n => (a n : ℤ))) * X ^ 2) + C (10011000 : ℤ) * ((mk (fun n => (a n : ℤ))) * X ^ 4) + C (-10000000 : ℤ) * ((mk (fun n => (a n : ℤ))) * X ^ 6) by simp only [map_neg, map_ofNat, map_one]; ring,
-    show (1 + 101 * X - 10001 * X ^ 2 - 9990 * X ^ 3 + 10000 * X ^ 4 - 1100000 * X ^ 5 : ℤ⟦X⟧) = C (1 : ℤ) + C (101 : ℤ) * X ^ 1 + C (-10001 : ℤ) * X ^ 2 + C (-9990 : ℤ) * X ^ 3 + C (10000 : ℤ) * X ^ 4 + C (-1100000 : ℤ) * X ^ 5 by simp only [map_neg, map_ofNat, map_one]; ring]
-  ext n
-  simp only [map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_C]
-  rcases Nat.lt_or_ge n 6 with hn | hn
-  · interval_cases n <;> decide
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 6 ≤ n)
-    simp (disch := omega) only [show m + 6 - 2 = m + 4 by omega, show m + 6 - 4 = m + 2 by omega, show m + 6 - 6 = m + 0 by omega, ↓reduceIte, if_pos, if_neg]
-    have h := (R (m + 6) (by omega))
-    simp only [show m + 6 - 2 = m + 4 by omega, show m + 6 - 4 = m + 2 by omega, show m + 6 - 6 = m + 0 by omega] at h
-    linear_combination h
+  ring_nf
+  ext (_|_|_|_|_|_|m) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide
+  have h := R (m+6) (by omega)
+  simp at h
+  omega
 
 end OMA.A267002Proof
 

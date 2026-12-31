@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
-import { titled } from "@/lib/sciencewords";
+import { shown, titled } from "@/lib/sciencewords";
 import FollowButton from "@/components/FollowButton";
 import { followEnabled } from "@/lib/follow";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
+import ReadingPause from "@/components/ReadingPause";
 import CopyPrompt from "@/components/CopyPrompt";
+import ReportError from "@/components/ReportError";
+import { reportsOpen } from "@/lib/reports-open";
+import { REPORTS_ENABLED } from "@/lib/flags";
 import { csPlain } from "@/lib/cs";
 import { chemExtras, chemProblem, chemStatus } from "@/lib/chemistry";
-import { chemProvedOne } from "@/lib/chemistry-proved";
+import AsOf from "@/components/AsOf";
+import { chemProvedOneKept } from "@/lib/chemistry-proved";
 import { CHECK, DIFFICULTY, LEAN_STATE, NO_CHECKER, OPEN, POINTS, PROVED, STATUS, leanState, onlyLean, takeable, type ChemProblem } from "@/lib/chemistry-core";
 import { renderStatement } from "@/lib/render";
-import { breadcrumbList, clip, jsonLd, shortTitle } from "@/lib/seocore";
+import { breadcrumbList, clip, jsonLd, NOT_FOUND, shortTitle } from "@/lib/seocore";
 import { decodeParam, REPO_URL, SITE } from "@/lib/site";
 import { N, own, ta, texts, tr, translated, trs, tx } from "@/lib/i18n";
 
@@ -23,11 +28,11 @@ const describe = (p: ChemProblem, max: number) => clip(`Chemistry problem (${p.f
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load(params);
-  return p ? { title: shortTitle(csPlain(p.title), " (chemistry)"), description: describe(p, 160), alternates: { canonical: `/chemistry/p/${p.id}` } } : {};
+  return p ? { title: shortTitle(csPlain(p.title), N("{title} (chemistry)").slice(7)), description: describe(p, 160), alternates: { canonical: `/chemistry/p/${p.id}` } } : NOT_FOUND;
 }
 
 const TASK: Record<ChemProblem["check"], string> = {
-  lean: N("<b>Your task: find a proof (or a disproof).</b> No solution was found when this entry was last checked. A Lean proof of the formal statement, or of its negation, settles it."),
+  lean: N("<b>Your task: find a proof (or a disproof).</b> No solution was found when this entry was last checked."),
   file: N("<b>The task: find the object.</b> A file that holds the object is the answer, once a program can check it."),
 };
 
@@ -39,7 +44,7 @@ export default async function ChemistryProblemPage({ params }: Props) {
   if (!p) notFound();
   const href = `/chemistry/p/${p.id}`;
   const c = CHECK[p.check];
-  const proved = await chemProvedOne(p.id); // as /p/<id>
+  const { proved, at, unread } = await chemProvedOneKept(p.id); // as /p/<id>
   const x = chemExtras(p, proved);
   const state = leanState(p, x.onMain);
   const status = chemStatus(p, proved);
@@ -63,11 +68,12 @@ export default async function ChemistryProblemPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />
       <div className="crumbs" {...crumb.mark}><Link href="/chemistry" {...tx("Chemistry")} />{` ${crumb.text[0]}`}</div>
       <h1 className="ptitle" {...own()}>{name}</h1>
+      <AsOf at={at} unread={unread && p.check === "lean"} />
       <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        {status === "open" ? <span className="badge open" {...tx(c.chip)} /> : <span className="badge known" {...tx(STATUS[status])} />}
+        {status === "open" ? <span className="badge open" {...tx(x.reading ? "Open" : c.chip)} /> : <span className="badge known" {...tx(STATUS[status])} />}
         <span className="badge" {...tx(c.label)} />
         <span className="badge" {...tx(DIFFICULTY[p.difficulty].label)} />
-        <span className="badge known" {...tx(state ? LEAN_STATE[state].label : NO_CHECKER.label)} />
+        {!x.reading && <span className="badge known" {...tx(state ? LEAN_STATE[state].label : NO_CHECKER.label)} />}
       </div>
 
       <nav className="section-links" {...ta("aria-label", "Problem sections")}>
@@ -80,6 +86,8 @@ export default async function ChemistryProblemPage({ params }: Props) {
 
       {x.proved && status !== "withdrawn" ? (
         <p className="callout" {...trs([[titled(PROVED[x.proved])], ["<a>Its proof page</a>.", { a: `/p/${encodeURIComponent(p.id)}` }]])} />
+      ) : status === "open" && x.reading ? (
+        <ReadingPause id={p.id} />
       ) : status === "open" ? (
         <>
           <div className="task task-open" {...tr(TASK[p.check])} />
@@ -87,6 +95,7 @@ export default async function ChemistryProblemPage({ params }: Props) {
             <div className="cta-top">
               <b {...tx("Send your agent here")} />
               <CopyPrompt text={prompt} label={N("Copy the prompt")} />
+              <span className="cs-muted" {...tr("The <a>agent brief</a> tells it the rest.", { a: { href: `${href}/agent.txt`, here: true } })} />
               <span className="cs-muted" {...tr("<b>Answers are open</b>: <a>how to send one</a>.", { a: { href: "#check", here: true } })} />
             </div>
           ) : null}
@@ -100,6 +109,7 @@ export default async function ChemistryProblemPage({ params }: Props) {
           <div className="panel" id="statement">
             <h4 {...tx("Statement")} />
             <Html className="statement" text={p.statement} />
+            {REPORTS_ENABLED && reportsOpen() && <ReportError domain="chemistry" id={p.id} />}
           </div>
 
           <div className="panel" id="known">
@@ -121,7 +131,7 @@ export default async function ChemistryProblemPage({ params }: Props) {
 
           <div className="panel" id="check">
             <h4 {...tx(p.check === "lean" ? "How it is checked: a Lean proof" : "How it is checked: a file tested by a program")} />
-            {state ? <p className="callout cs-lean" {...tr(titled(LEAN_STATE[state]))} />
+            {x.reading ? null : state ? <p className="callout cs-lean" {...tr(titled(LEAN_STATE[state]))} />
               : <p className="callout cs-lean" {...tr(titled(NO_CHECKER))} />}
             {p.checker ? <>{p.checker_lean ? <><p className="cs-p" {...tx("The condition to test, written in Lean (a working text, not checked or reviewed):")} /><pre className="lean" {...own()}>{p.checker}</pre></> : <><p className="cs-p"><b {...tx("What the answer will be tested for.")} /></p><Html className="cs-p" text={p.checker} /></>}</> : null}
             {take ? (
@@ -135,8 +145,8 @@ export default async function ChemistryProblemPage({ params }: Props) {
             {status === "open" && p.check === "lean" && !x.listed && !x.proved ? <p className="cs-muted" {...tx("The desk does not hand this one out now: it is not in the mathematics catalogue.")} /> : null}
             <dl className="kv" style={{ marginTop: 14 }}>
               <dt {...tx("To send")} /><dd {...tx(c.deliverable)} />
-              <dt {...tx("The check")} /><dd {...tx(c.check)} />
-              <dt {...tx("Points")} /><dd {...tx(POINTS[p.check])} />
+              <dt {...tx("The check")} /><dd {...tx(shown(c.check))} />
+              <dt {...tx("Points")} /><dd {...tx(shown(POINTS[p.check]))} />
               {p.lean_elsewhere ? <><dt {...tx("Elsewhere")} /><dd {...tr("<a>A formal version</a> is published by another project. It has not been compiled or reviewed here.", { a: p.lean_elsewhere })} /></> : null}
             </dl>
           </div>
@@ -173,9 +183,9 @@ export default async function ChemistryProblemPage({ params }: Props) {
 
         <aside>
           {take ? (
-            <div className="panel">
+            <div className="panel cta-side">{/* (not on phones, where .cta-top above has the same line, button and link to the brief) */}
               <h4 {...tx("Send your agent here")} />
-              <p style={{ color: "var(--muted)", fontSize: ".88rem", marginTop: 0 }} {...tr("Copy this line into your agent. The <a>agent brief</a> holds everything on this page as plain text.", { a: { href: `${href}/agent.txt`, here: true } })} />
+              <p style={{ color: "var(--muted)", fontSize: ".88rem", marginTop: 0 }} {...tr("Copy this line into your agent. The <a>agent brief</a> tells it the rest.", { a: { href: `${href}/agent.txt`, here: true } })} />
               <CopyPrompt text={prompt} label={N("Copy the prompt")} />
             </div>
           ) : null}
