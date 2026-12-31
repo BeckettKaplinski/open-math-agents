@@ -277,39 +277,26 @@ lemma tendsto_log_div : Tendsto (fun n : ℕ => (Real.logb 2 (4 * n + 1) + 10) /
   have hlog : Tendsto (fun x : ℝ => Real.log x / x) atTop (𝓝 0) := by
     have := Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
     simpa using this
-  have h1 : Tendsto (fun n : ℕ => Real.log (n : ℝ) / n) atTop (𝓝 0) :=
-    hlog.comp tendsto_natCast_atTop_atTop
+  have h4 : Tendsto (fun n : ℕ => (4 * n + 1 : ℝ)) atTop atTop := by
+    refine tendsto_atTop_mono (f := fun n : ℕ => (n : ℝ)) (fun n => ?_) tendsto_natCast_atTop_atTop
+    have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+    linarith
+  have hlog4 : Tendsto (fun n : ℕ => Real.log (4 * n + 1) / (4 * n + 1)) atTop (𝓝 0) :=
+    hlog.comp h4
   have h2 : Tendsto (fun n : ℕ => (1 : ℝ) / n) atTop (𝓝 0) :=
     tendsto_const_div_atTop_nhds_zero_nat 1
-  have hb : ∀ᶠ n : ℕ in atTop, 0 ≤ (Real.logb 2 (4 * n + 1) + 10) / (n : ℝ) ∧
-      (Real.logb 2 (4 * n + 1) + 10) / (n : ℝ) ≤
-        (1 / Real.log 2) * (Real.log (n : ℝ) / n) + (Real.log 5 / Real.log 2 + 10) * (1 / n) := by
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-    have hpos : 0 ≤ Real.logb 2 (4 * n + 1) := Real.logb_nonneg (by norm_num) (by linarith)
-    constructor
-    · positivity
-    · have h7 : Real.log (4 * n + 1) ≤ Real.log 5 + Real.log n := by
-        rw [← Real.log_mul (by norm_num) (by linarith)]
-        exact Real.log_le_log (by linarith) (by nlinarith)
-      have hdiv : Real.logb 2 (4 * n + 1) ≤ (Real.log 5 + Real.log n) / Real.log 2 := by
-        unfold Real.logb
-        exact div_le_div_of_nonneg_right h7 hl2.le
-      have hnpos : (0 : ℝ) < n := by linarith
-      rw [div_le_iff₀ hnpos]
-      have : (1 / Real.log 2) * (Real.log n / n) * n + (Real.log 5 / Real.log 2 + 10) * (1 / n) * n
-          = (Real.log 5 + Real.log n) / Real.log 2 + 10 := by
-        field_simp
-        ring
-      rw [add_mul, this]
-      linarith
-  have hlim : Tendsto (fun n : ℕ => (1 / Real.log 2) * (Real.log (n : ℝ) / n) +
-      (Real.log 5 / Real.log 2 + 10) * (1 / n)) atTop (𝓝 0) := by
-    have := (h1.const_mul (1 / Real.log 2)).add (h2.const_mul (Real.log 5 / Real.log 2 + 10))
-    simpa using this
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
-    (hb.mono fun n h => h.1) (hb.mono fun n h => h.2)
+  have h4' : Tendsto (fun _ : ℕ => (4 : ℝ)) atTop (𝓝 4) := tendsto_const_nhds
+  have hlim : Tendsto (fun n : ℕ =>
+      (1 / Real.log 2) * ((Real.log (4 * n + 1) / (4 * n + 1)) * (4 + 1 / (n : ℝ))) +
+        10 * (1 / (n : ℝ))) atTop (𝓝 0) := by
+    simpa using ((hlog4.mul (h4'.add h2)).const_mul (1 / Real.log 2)).add (h2.const_mul 10)
+  apply hlim.congr'
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hl2 : Real.log 2 ≠ 0 := ne_of_gt (Real.log_pos (by norm_num))
+  have h4pos : (0 : ℝ) < 4 * n + 1 := by positivity
+  unfold Real.logb
+  field_simp [hnpos.ne', hl2, h4pos.ne']
 
 /-- Kimberling's conjecture: a(n)/n -> 4/3. -/
 theorem conjecture : Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 (4 / 3)) := by
