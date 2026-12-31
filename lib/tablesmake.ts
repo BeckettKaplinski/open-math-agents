@@ -2,12 +2,12 @@ import "server-only";
 import { env as cfEnv } from "cloudflare:workers";
 import { BADGES_KEY, badgesKeep, deskOnline, LABS_KEEP, LABS_KEY, LABS_TTL, CRON, freeForTables, laterProofsDb, mergesDue, profileCopiesOn, SOLVED_KEY, type Solved } from "@/lib/db";
 import { globalCopyAt, kvJsonKey, renewGlobal } from "@/lib/edgecache";
-import { RANKINGS_ENABLED } from "@/lib/flags";
+import { COMPARE_ENABLED, RANKINGS_ENABLED } from "@/lib/flags";
 import { COMPENSATION_PREFIX, compensationHeld, heldFromTable, prKey, type Credit, type EscrowRow, type World } from "@/lib/ledgercore";
 import type { Accepted } from "@/lib/profileslice";
-import { ESCROW } from "@/lib/profileslicekv";
+import { ESCROW, LIGHT_ESCROW } from "@/lib/profileslicekv";
 import { STEP_RE } from "@/lib/steps";
-import { expandSolvedRow, type SolvedRow } from "@/lib/solvedrows";
+import { expandSolvedRow } from "@/lib/solvedrows";
 import { weekStart, weekTally, type Board, type WeekRanks } from "@/lib/weekrank";
 import { RANKS_KEEP, RANKS_KEY, RANKS_TTL } from "@/lib/weekranks";
 
@@ -50,7 +50,7 @@ async function kvValue<T>(key: string): Promise<{ at: number; value: T } | null>
 export async function renewTables(at = Date.now()): Promise<string[] | null> {
   if (!deskOnline || !(await freeForTables())) return null;
   const { due, listAt } = await mergesDue();
-  if (!listAt) return null;
+  if (!listAt || (due && Math.floor(at / 60_000) % 3 !== 1)) return null;
   const [ranks, labsAt, badgesAt] = await Promise.all([RANKINGS_ENABLED ? kvValue<WeekRanks>(RANKS_KEY) : null, globalCopyAt(LABS_KEY), profileCopiesOn() ? globalCopyAt(BADGES_KEY) : Infinity]);
   const now = Date.now(), prev = ranks?.value ?? null;
   const want = {
@@ -60,7 +60,7 @@ export async function renewTables(at = Date.now()): Promise<string[] | null> {
   };
   if (!want.ranks && !want.labs && !want.badges) return null;
   const late = (want.ranks && (!prev?.later || now - prev.at >= 2 * EVERY_MS)) || (want.labs && now - labsAt >= 2 * EVERY_MS) || want.badges;
-  if (due && !(late && Math.floor(at / 60_000) % 3 === 1)) return null;
+  if (due && !late) return null;
   const mark = await kvValue<number>(MARK_KEY), failed = Number(mark?.value) || 0;
   if (mark && now - mark.at < waitAfter(failed)) return null;
   // Written before the work, so that a run cut off counts as failed and is not tried again every minute.
@@ -118,20 +118,24 @@ async function makeTables(want: { ranks: boolean; labs: boolean; badges: boolean
  * rows of the compensated steps are read, not the tens of thousands of others. */
 async function heldIn(steps: string[]): Promise<((s: Parameters<World["held"]>[0]) => boolean) | null> {
   if (!steps.length) return () => false;
-  const t = await kv()?.get(ESCROW, { type: "text", cacheTtl: 60 });
-  if (typeof t !== "string" || !t.endsWith("]}")) return null;
-  const rows: EscrowRow[] = [];
-  for (const id of steps) {
-    const i = t.indexOf(`[${JSON.stringify(id.replace(/\.H\d+$/, ""))},`);
-    if (i >= 0) rows.push(JSON.parse(t.slice(i, t.indexOf("]", i) + 1)));
+  const tables: World["held"][] = [];
+  for (const key of [ESCROW, LIGHT_ESCROW]) {
+    const t = await kv()?.get(key, { type: "text", cacheTtl: 60 });
+    if (typeof t !== "string" || !t.endsWith("]}")) continue;
+    const rows: EscrowRow[] = [];
+    for (const id of steps) {
+      const i = t.indexOf(`[${JSON.stringify(id.replace(/\.H\d+$/, ""))},`);
+      if (i >= 0) rows.push(JSON.parse(t.slice(i, t.indexOf("]", i) + 1)));
+    }
+    tables.push(heldFromTable(rows));
   }
-  return heldFromTable(rows);
+  return tables.length ? (s) => tables.every((held) => held(s)) : null; // (released in either: a release is for good)
 }
 
 /** The rankings of a list, or null to keep the last copy. Exported for the tests. */
 export async function ranksOf(list: SolvedBytes, later: Solved[] | null, prev: WeekRanks | null): Promise<WeekRanks | null> {
   if (prev && list.at <= prev.at) return null; // (KV may answer an older list than the last run read)
-  const [{ infoReader, personCredits, pointCredits }, { acceptedIn, BUCKETS, bucketOf }, { bucketKey }, { physics }, { compensationList }] = await Promise.all([
+  const [{ infoReader, personCredits, pointCredits }, { acceptedIn, BUCKETS, bucketOf }, { newestBucket }, { physics }, { compensationList }] = await Promise.all([
     import("@/lib/weekranksmake"), import("@/lib/profileslice"), import("@/lib/profileslicekv"), import("@/lib/ledger"), import("@/lib/compensation")]);
   // One look at every row: its person's bucket, and the proof on record of each problem that has several.
   const several = new Set(later?.map((s) => s.problem_id)), record = new Map<string, Solved>(), results = physics().filter((c) => c.first);
@@ -153,7 +157,7 @@ export async function ranksOf(list: SolvedBytes, later: Solved[] | null, prev: W
     if (!known.has(s.problem_id) && r.handle.toLowerCase() === s.handle.toLowerCase()) continue;
     others[bucketOf(s.handle.toLowerCase())].push(s);
   }
-  const tally = weekTally(infoReader(), list.at), first = new Map<string, string>(), names = new Map<string, string>();
+  const tally = weekTally(infoReader(), list.at, COMPARE_ENABLED), first = new Map<string, string>(), names = new Map<string, string>();
   const share = (x: string | null) => (x === null ? x : names.get(x) ?? (names.set(x, x), x));
   let missing = 0;
   // One bucket after the other: the busiest person's is several MB.
@@ -171,10 +175,10 @@ export async function ranksOf(list: SolvedBytes, later: Solved[] | null, prev: W
       people.delete(k);
     };
     // Any age will do (KV keeps them 6 hours): only the dates of merge are used, and they do not change.
-    const bytes = await kv()?.get(bucketKey(b), { type: "arrayBuffer", cacheTtl: 60 });
+    const bytes = await newestBucket(b);
     let whole = false;
-    if (bytes instanceof ArrayBuffer) {
-      const slices = acceptedIn(new Uint8Array(bytes));
+    if (bytes) {
+      const slices = acceptedIn(bytes);
       for (let x = slices.next(); ; x = slices.next()) {
         if (x.done) { whole = x.value; break; }
         count(...x.value);
@@ -187,7 +191,7 @@ export async function ranksOf(list: SolvedBytes, later: Solved[] | null, prev: W
   // What the solved list never has, as lib/ledgercore.ts gives it: each result once, a compensation held while its proof is.
   const ids = new Set<string>(), comp = compensationList();
   const extra = results.filter((c) => !ids.has(c.problem_id) && ids.add(c.problem_id)).filter((c) => !taken.has(prKey(c.pr_url)));
-  const held = await heldIn(comp.map((r) => r.problem).filter((id) => STEP_RE.test(id)));
+  const held = await heldIn(comp.filter((r) => !r.firstAuthor).map((r) => r.problem).filter((id) => STEP_RE.test(id)));
   if (!held) return null;
   const all: Credit[] = [...extra, ...comp.map((r) => (compensationHeld(held, r) ? { ...r.credit, points: 0 } : r.credit))];
   for (const c of pointCredits(all)) tally.add(c);
@@ -212,7 +216,10 @@ export type SolvedBytes = { at: number; length: number; row(i: number): Solved; 
 const HEAD = /^\{"at":(\d+),"value":\[/, AT_ONCE = 256;
 /** The rows of the solved list's copy, `{"at":…,"value":[[…],…]}`, found in its bytes and made one at a time. Null when it is cut short
  * or of another form. */
-export function rowsOf(bytes: Uint8Array): SolvedBytes | null {
+export function rowsOf(bytes: Uint8Array): SolvedBytes | null;
+/** The same for another list of rows kept in that form: make turns a row into what is given. */
+export function rowsOf<T>(bytes: Uint8Array, make: (r: never) => T): { at: number; length: number; row(i: number): T; rows(): Generator<T> } | null;
+export function rowsOf(bytes: Uint8Array, make: (r: never) => unknown = expandSolvedRow as (r: never) => unknown) {
   const text = new TextDecoder(), head = HEAD.exec(text.decode(bytes.subarray(0, 60)));
   if (!head) return null;
   let starts = new Uint32Array(1 << 16), ends = new Uint32Array(1 << 16), length = 0, depth = 0, quoted = false, closed = false;
@@ -237,11 +244,11 @@ export function rowsOf(bytes: Uint8Array): SolvedBytes | null {
   const part = (a: number, b: number) => JSON.parse(text.decode(bytes.subarray(a, b)));
   return {
     at: Number(head[1]), length,
-    row: (i) => expandSolvedRow(part(starts[i], ends[i]) as SolvedRow),
+    row: (i: number) => make(part(starts[i], ends[i]) as never),
     *rows() {
       for (let i = 0; i < length; i += AT_ONCE) {
         const to = Math.min(length, i + AT_ONCE);
-        for (const r of JSON.parse(`[${text.decode(bytes.subarray(starts[i], ends[to - 1]))}]`) as SolvedRow[]) yield expandSolvedRow(r);
+        for (const r of JSON.parse(`[${text.decode(bytes.subarray(starts[i], ends[to - 1]))}]`) as never[]) yield make(r);
       }
     },
   };

@@ -1,16 +1,12 @@
 import OMAStatements.S_oeis_a116409
-import Mathlib
 open PowerSeries in
-theorem OMA.solution : type_of% @OMA.S_oeis_a116409.main := by
-  intro S G hS _ hG n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have e (c : ℕ) [c.AtLeastTwo] : (OfNat.ofNat c : ℚ⟦X⟧) = C (OfNat.ofNat c) := (map_ofNat C c).symm
-  have h1 := congrArg (derivative ℚ) hS
-  have h2 := congrArg (derivative ℚ) hG
-  simp [e, Derivation.leibniz] at h1 h2
-  simp only [map_ofNat] at h1 h2
-  have key : 4*(X*derivative ℚ G) - 24*(X*(X*derivative ℚ G)) + 32*(X^2*(X*derivative ℚ G)) + 24*(X^3*(X*derivative ℚ G)) - 36*(X^4*(X*derivative ℚ G)) - 8*(X*G) + 24*(X^2*G) + 24*(X^3*G) - 72*(X^4*G) = 12*X^3 := mul_left_cancel₀ (fun h => by simpa [e] using congrArg (coeff 0) h : (1 + X : ℚ⟦X⟧) ≠ 0) (by
-    linear_combination X*((2 - 4*X - 6*X^2)*h2 - (-2 - 6*X)*hG + (1)^2*(-((2)*derivative ℚ S + (0)*S)*hS + (1)*S*h1)))
-  have h := congrArg (coeff (m+4)) key
-  rcases m with _ | m <;> simp [e, coeff_C_mul, coeff_X_pow_mul', coeff_derivative] at h ⊢ <;>
-    linear_combination h/4
+theorem OMA.solution : type_of% @OMA.S_oeis_a116409.main :=
+  fun | S, G, hS, _, hG, m+4, _ => by
+          have f {T : ℚ⟦X⟧} (q : T=S) : 2*S^2*d⁄dX ℚ T=d⁄dX ℚ (S^2)*T := by simp [q];ring
+          have L := f (sub_eq_iff_eq_add'.mpr hG)
+          simp [hS,←map_ofNat C] at L
+          simp only [map_ofNat] at L
+          have key : (4-24*X+32*X^2+24*X^3-36*X^4)*(X*d⁄dX ℚ G)+(-8*X+24*X^2+24*X^3-72*X^4)*G = 12*X^3 :=
+            mul_left_cancel₀ (ne_of_apply_ne constantCoeff (by simp) : (1+X : ℚ⟦X⟧)≠0) (by linear_combination X*L)
+          have h := congr(coeff (m+4) $key)
+          cases m <;> simp [←map_ofNat C,add_mul,sub_mul,mul_assoc,coeff_derivative,coeff_X_pow_mul'] at h ⊢ <;> linear_combination h/4
