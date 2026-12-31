@@ -4,12 +4,15 @@ namespace OMA.S_oeis_a240395
 
 open PowerSeries Finset
 
+abbrev D4 := Fin 4
+abbrev Col := Fin 3 → D4
+
 
 
 
 lemma sum_Iio {m : ℕ} (j : Fin m) (h : Fin m → ℕ) :
     ∑ x ∈ Iio j, h x = ∑ x, if x < j then h x else 0 := by
-  rw [← Finset.sum_filter]
+  rw [← sum_filter]
   congr 1
   ext x
   simp
@@ -24,24 +27,24 @@ lemma sum_Iio_succ {m : ℕ} (t : Fin m) (h : Fin (m + 1) → ℕ) :
   simp only [Fin.succ_pos, if_true, Fin.succ_lt_succ_iff]
 
 /-- Entry p of D as a natural number, 0 past the end. -/
-def dget (D : Fin 3 → Fin 4) (p : ℕ) : ℕ := if h : p < 3 then (D ⟨p, h⟩).val else 0
+def dget (D : Col) (p : ℕ) : ℕ := if h : p < 3 then (D ⟨p, h⟩).val else 0
 
-lemma dget_fin (D : Fin 3 → Fin 4) (s : Fin 3) : dget D s.val = (D s).val := by
+lemma dget_fin (D : Col) (s : Fin 3) : dget D s.val = (D s).val := by
   unfold dget
   rw [dif_pos s.isLt]
 
 /-- The northwest-diagonal sum entering (t, s) when the slices g start from the diagonal sums D. -/
-def dg (D : Fin 3 → Fin 4) {m : ℕ} (g : Fin m → Fin 3 → Fin 4) (t : Fin m) (s : Fin 3) : ℕ :=
+def dg (D : Col) {m : ℕ} (g : Fin m → Col) (t : Fin m) (s : Fin 3) : ℕ :=
   (if t.val ≤ s.val then dget D (s.val - t.val) else 0) +
     ∑ t' ∈ Iio t, ∑ s' ∈ Iio s, if t.val - t'.val = s.val - s'.val then (g t' s').val else 0
 
 /-- The running sums after the slice v. -/
-def nxt (A v : Fin 3 → Fin 4) : Fin 3 → Fin 4 := fun s => A s + v s
+def nxt (A v : Col) : Col := fun s => A s + v s
 
 /-- The diagonal sums entering the slice after v. -/
-def nxtD (D v : Fin 3 → Fin 4) : Fin 3 → Fin 4 := ![0, D 0 + v 0, D 1 + v 1]
+def nxtD (D v : Col) : Col := ![0, D 0 + v 0, D 1 + v 1]
 
-lemma diag_step (D v : Fin 3 → Fin 4) (t : ℕ) (s : Fin 3) :
+lemma diag_step (D v : Col) (t : ℕ) (s : Fin 3) :
     ((if t + 1 ≤ s.val then dget D (s.val - (t + 1)) else 0) +
       ∑ s' ∈ Iio s, (if t + 1 = s.val - s'.val then (v s').val else 0)) % 4 =
     (if t ≤ s.val then dget (nxtD D v) (s.val - t) else 0) % 4 := by
@@ -51,20 +54,20 @@ lemma diag_step (D v : Fin 3 → Fin 4) (t : ℕ) (s : Fin 3) :
   · rw [if_neg (by omega), if_neg (by omega)]
     simp [show ∀ j : Fin 3, t + 1 ≠ s.val - j.val by intro j; omega]
 
-lemma diag_T {n : ℕ} (f : Fin 3 → Fin n → Fin 4) (i : Fin 3) (j : Fin n) :
+lemma diag_T {n : ℕ} (f : Fin 3 → Fin n → D4) (i : Fin 3) (j : Fin n) :
     (∑ i' ∈ Iio i, ∑ j' ∈ Iio j, if i.val - i'.val = j.val - j'.val then (f i' j').val else 0) =
       ∑ j' ∈ Iio j, ∑ i' ∈ Iio i, if j.val - j'.val = i.val - i'.val then (f i' j').val else 0 := by
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun j' _ => Finset.sum_congr rfl (fun i' _ => ?_))
+  rw [sum_comm]
+  refine sum_congr rfl (fun j' _ => sum_congr rfl (fun i' _ => ?_))
   split_ifs <;> omega
 
 /-- The conditions on a slice v of any length when the running sums along the growing dimension
 are A, the diagonal sums are D and the sums across start from off. -/
-def colOKo {j : ℕ} (A D : Fin j → Fin 4) (off : ℕ) (v : Fin j → Fin 4) : Prop :=
+def colOKo {j : ℕ} (A D : Fin j → D4) (off : ℕ) (v : Fin j → D4) : Prop :=
   ∀ s : Fin j, (v s).val ≠ ((A s).val) % 4 ∧ (v s).val ≠ (off + ∑ s' ∈ Iio s, (v s').val) % 4 ∧
     (v s).val ≠ (2 + (D s).val) % 4
 
-instance {j : ℕ} (A D : Fin j → Fin 4) (off : ℕ) : DecidablePred (colOKo A D off) := fun v => by
+instance {j : ℕ} (A D : Fin j → D4) (off : ℕ) : DecidablePred (colOKo A D off) := fun v => by
   unfold colOKo; infer_instance
 
 lemma sum_cons {α : Type} [Fintype α] {j : ℕ} (G : (Fin (j + 1) → α) → ℕ) :
@@ -72,8 +75,8 @@ lemma sum_cons {α : Type} [Fintype α] {j : ℕ} (G : (Fin (j + 1) → α) → 
   rw [← Fintype.sum_prod_type']
   exact (Fintype.sum_equiv (Fin.consEquiv fun _ => α) _ _ (fun p => rfl)).symm
 
-lemma colOKo_cons {j : ℕ} (A D : Fin (j + 1) → Fin 4) (off : ℕ) (x : Fin 4) (w : Fin j → Fin 4) :
-    colOKo A D off (Fin.cons x w : Fin (j + 1) → Fin 4) ↔
+lemma colOKo_cons {j : ℕ} (A D : Fin (j + 1) → D4) (off : ℕ) (x : D4) (w : Fin j → D4) :
+    colOKo A D off (Fin.cons x w : Fin (j + 1) → D4) ↔
       (x.val ≠ ((A 0).val) % 4 ∧ x.val ≠ off % 4 ∧ x.val ≠ (2 + (D 0).val) % 4) ∧
         colOKo (Fin.tail A) (Fin.tail D) (off + x.val) w := by
   unfold colOKo
@@ -82,15 +85,15 @@ lemma colOKo_cons {j : ℕ} (A D : Fin (j + 1) → Fin 4) (off : ℕ) (x : Fin 4
 
 /-- The allowed slices enumerated entry by entry: each entry runs over its allowed values, and the
 finished slice goes to F. -/
-def nest : (j : ℕ) → (Fin j → Fin 4) → (Fin j → Fin 4) → ℕ → ((Fin j → Fin 4) → ℕ) → ℕ
+def nest : (j : ℕ) → (Fin j → D4) → (Fin j → D4) → ℕ → ((Fin j → D4) → ℕ) → ℕ
   | 0, _, _, _, F => F Fin.elim0
-  | j + 1, A, D, off, F => ∑ x : Fin 4,
+  | j + 1, A, D, off, F => ∑ x : D4,
       if x.val ≠ ((A 0).val) % 4 ∧ x.val ≠ off % 4 ∧ x.val ≠ (2 + (D 0).val) % 4 then
         nest j (Fin.tail A) (Fin.tail D) (off + x.val) (fun w => F (Fin.cons x w))
       else 0
 
-lemma ssum_nest : ∀ (j : ℕ) (A D : Fin j → Fin 4) (off : ℕ) (F : (Fin j → Fin 4) → ℕ),
-    (∑ v : Fin j → Fin 4, if colOKo A D off v then F v else 0) = nest j A D off F := by
+lemma ssum_nest : ∀ (j : ℕ) (A D : Fin j → D4) (off : ℕ) (F : (Fin j → D4) → ℕ),
+    (∑ v : Fin j → D4, if colOKo A D off v then F v else 0) = nest j A D off F := by
   intro j
   induction j with
   | zero =>
@@ -104,47 +107,47 @@ lemma ssum_nest : ∀ (j : ℕ) (A D : Fin j → Fin 4) (off : ℕ) (F : (Fin j 
     intro A D off F
     rw [sum_cons]
     simp only [nest]
-    refine Finset.sum_congr rfl (fun x _ => ?_)
+    refine sum_congr rfl (fun x _ => ?_)
     by_cases hc : x.val ≠ ((A 0).val) % 4 ∧ x.val ≠ off % 4 ∧ x.val ≠ (2 + (D 0).val) % 4
     · rw [if_pos hc, ← ih (Fin.tail A) (Fin.tail D) (off + x.val) (fun w => F (Fin.cons x w))]
-      refine Finset.sum_congr rfl (fun w _ => ?_)
+      refine sum_congr rfl (fun w _ => ?_)
       simp only [colOKo_cons, hc, true_and, ne_eq, not_false_eq_true]
     · rw [if_neg hc]
-      refine Finset.sum_eq_zero (fun w _ => ?_)
+      refine sum_eq_zero (fun w _ => ?_)
       rw [if_neg]
       rw [colOKo_cons]
       exact fun h => hc h.1
 
 /-- An array of slices is valid when started from the running sums A and the diagonal sums D. -/
-def V (A D : Fin 3 → Fin 4) {m : ℕ} (g : Fin m → Fin 3 → Fin 4) : Prop :=
+def V (A D : Col) {m : ℕ} (g : Fin m → Col) : Prop :=
   ∀ t : Fin m, ∀ s : Fin 3,
     (g t s).val ≠ (((A s).val + ∑ t' ∈ Iio t, (g t' s).val)) % 4 ∧
     (g t s).val ≠ (1 + ∑ s' ∈ Iio s, (g t s').val) % 4 ∧
     (g t s).val ≠ (2 + dg D g t s) % 4
 
-instance (A D : Fin 3 → Fin 4) {m : ℕ} : DecidablePred (@V A D m) := fun g => by
+instance (A D : Col) {m : ℕ} : DecidablePred (@V A D m) := fun g => by
   unfold V; infer_instance
 
-lemma V_cons (A D : Fin 3 → Fin 4) {m : ℕ} (v : Fin 3 → Fin 4) (g : Fin m → Fin 3 → Fin 4) :
-    V A D (Fin.cons v g : Fin (m + 1) → Fin 3 → Fin 4) ↔ colOKo A D 1 v ∧ V (nxt A v) (nxtD D v) g := by
+lemma V_cons (A D : Col) {m : ℕ} (v : Col) (g : Fin m → Col) :
+    V A D (Fin.cons v g : Fin (m + 1) → Col) ↔ colOKo A D 1 v ∧ V (nxt A v) (nxtD D v) g := by
   have key : ∀ (t : Fin m) (s : Fin 3),
-      (((A s).val + ∑ t' ∈ Iio t.succ, ((Fin.cons v g : Fin (m + 1) → Fin 3 → Fin 4) t' s).val)) % 4 =
+      (((A s).val + ∑ t' ∈ Iio t.succ, ((Fin.cons v g : Fin (m + 1) → Col) t' s).val)) % 4 =
       (((nxt A v s).val + ∑ t' ∈ Iio t, (g t' s).val)) % 4 := by
     intro t s
     rw [sum_Iio_succ]
     simp only [Fin.cons_zero, Fin.cons_succ, nxt, Fin.val_add]
     omega
   have key0 : ∀ s : Fin 3,
-      (((A s).val + ∑ t' ∈ Iio (0 : Fin (m + 1)), ((Fin.cons v g : Fin (m + 1) → Fin 3 → Fin 4) t' s).val)) % 4 =
+      (((A s).val + ∑ t' ∈ Iio (0 : Fin (m + 1)), ((Fin.cons v g : Fin (m + 1) → Col) t' s).val)) % 4 =
       ((A s).val) % 4 := by
     intro s
     rw [sum_Iio_zero, Nat.add_zero]
-  have dkey0 : ∀ s : Fin 3, dg D (Fin.cons v g : Fin (m + 1) → Fin 3 → Fin 4) 0 s = (D s).val := by
+  have dkey0 : ∀ s : Fin 3, dg D (Fin.cons v g : Fin (m + 1) → Col) 0 s = (D s).val := by
     intro s
     unfold dg
     rw [sum_Iio_zero, Nat.add_zero, Fin.val_zero, if_pos (Nat.zero_le _), Nat.sub_zero, dget_fin]
   have dkey : ∀ (t : Fin m) (s : Fin 3),
-      (2 + dg D (Fin.cons v g : Fin (m + 1) → Fin 3 → Fin 4) t.succ s) % 4 =
+      (2 + dg D (Fin.cons v g : Fin (m + 1) → Col) t.succ s) % 4 =
       (2 + dg (nxtD D v) g t s) % 4 := by
     intro t s
     unfold dg
@@ -158,25 +161,25 @@ lemma V_cons (A D : Fin 3 → Fin 4) {m : ℕ} (v : Fin 3 → Fin 4) (g : Fin m 
   simp only [key0, key, dkey0, dkey, Fin.cons_zero, Fin.cons_succ, colOKo]
 
 /-- W(m, A, D): the arrays of m slices valid from the state (A, D). -/
-def W (m : ℕ) (A D : Fin 3 → Fin 4) : ℕ :=
-  ((univ : Finset (Fin m → Fin 3 → Fin 4)).filter (V A D)).card
+def W (m : ℕ) (A D : Col) : ℕ :=
+  ((univ : Finset (Fin m → Col)).filter (V A D)).card
 
-lemma W_zero (A D : Fin 3 → Fin 4) : W 0 A D = 1 := by
-  have e : (univ : Finset (Fin 0 → Fin 3 → Fin 4)).filter (V A D) = univ :=
-    Finset.filter_true_of_mem (fun g _ t => Fin.elim0 t)
+lemma W_zero (A D : Col) : W 0 A D = 1 := by
+  have e : (univ : Finset (Fin 0 → Col)).filter (V A D) = univ :=
+    filter_true_of_mem (fun g _ t => Fin.elim0 t)
   rw [W, e]
   simp
 
-lemma W_succ (m : ℕ) (A D : Fin 3 → Fin 4) :
-    W (m + 1) A D = ∑ v : Fin 3 → Fin 4, if colOKo A D 1 v then W m (nxt A v) (nxtD D v) else 0 := by
-  simp only [W, Finset.card_filter]
+lemma W_succ (m : ℕ) (A D : Col) :
+    W (m + 1) A D = ∑ v : Col, if colOKo A D 1 v then W m (nxt A v) (nxtD D v) else 0 := by
+  simp only [W, card_filter]
   rw [sum_cons]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
+  refine sum_congr rfl (fun v _ => ?_)
   by_cases hv : colOKo A D 1 v <;> simp [V_cons,hv]
 
 lemma a_eq (n : ℕ) : a n = W n 0 0 := by
   unfold a W
-  refine Finset.card_bij' (fun f _ => fun t s => f s t) (fun g _ => fun i j => g j i) ?_ ?_ ?_ ?_
+  refine card_bij' (fun f _ => fun t s => f s t) (fun g _ => fun i j => g j i) ?_ ?_ ?_ ?_
   · intro f hf
     simp only [mem_filter, mem_univ, true_and, good, V, dg, dget, Pi.zero_apply, Fin.val_zero,
       zero_add, dite_eq_ite, ite_self] at hf ⊢
@@ -189,46 +192,42 @@ lemma a_eq (n : ℕ) : a n = W n 0 0 := by
     intro i j
     obtain ⟨h1, h2, h3⟩ := hg j i
     exact ⟨h1, h2, by rwa [diag_T]⟩
-  · intro f _
-    rfl
-  · intro g _
-    rfl
+  all_goals intros; rfl
 
 /-- The all-zero vectors of arity 1..4, shared by the tables below. -/
-def z1 : Fin 4 → ℕ := ![0, 0, 0, 0]
+def z1 : D4 → ℕ := fun _ => 0
 
-def z2 : Fin 4 → Fin 4 → ℕ := ![z1, z1, z1, z1]
+def z2 : D4 → D4 → ℕ := fun _ _ => 0
 
-def z3 : Fin 4 → Fin 4 → Fin 4 → ℕ := ![z2, z2, z2, z2]
+def z3 : D4 → D4 → D4 → ℕ := fun _ _ _ => 0
 
-def z4 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ := ![z3, z3, z3, z3]
+def z4 : D4 → D4 → D4 → D4 → ℕ := fun _ _ _ _ => 0
 
-def b1 : Fin 4 → Bool := ![false, false, false, false]
+def b1 : D4 → Bool := fun _ => false
 
-def b2 : Fin 4 → Fin 4 → Bool := ![b1, b1, b1, b1]
+def b2 : D4 → D4 → Bool := fun _ _ => false
 
-def b3 : Fin 4 → Fin 4 → Fin 4 → Bool := ![b2, b2, b2, b2]
+def b3 : D4 → D4 → D4 → Bool := fun _ _ _ => false
 
-def b4 : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Bool := ![b3, b3, b3, b3]
+def b4 : D4 → D4 → D4 → D4 → Bool := fun _ _ _ _ => false
 
 /-- The reachable states, by A 0, ..., A 2, D 1, ..., D 2 (D 0 = 0). -/
-def reach : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → Bool :=
+def reach : D4 → D4 → D4 → D4 → D4 → Bool :=
   ![![![![![true,false,false,false],b1,b1,b1],b2,b2,b2],b3,b3,b3],b4,b4,![![![![false,false,true,true],b1,b1,b1],![![false,false,true,true],b1,b1,b1],b2,![![false,false,false,true],b1,b1,b1]],
   ![![![true,false,false,false],b1,b1,b1],![![true,true,false,true],b1,b1,b1],b2,![![true,true,false,true],b1,b1,![false,true,false,false]]],b3,![![![true,true,false,true],b1,b1,b1],![![true,true,false,
   true],b1,b1,![false,false,false,true]],![![true,false,false,true],b1,b1,b1],![![true,true,false,true],b1,b1,b1]]]]
 
-def z : Fin 4 → ℕ := 0
-def ra (x : ℕ) : Fin 4 → ℕ := ![x, 0, 0, 0]
-def rb (x y : ℕ) : Fin 4 → ℕ := ![0, 0, x, y]
-def rc (x : ℕ) : Fin 4 → ℕ := ![0, 0, 0, x]
-def rd (x y z : ℕ) : Fin 4 → ℕ := ![x, y, 0, z]
-def re (x : ℕ) : Fin 4 → ℕ := ![0, x, 0, 0]
-def rf (x y : ℕ) : Fin 4 → ℕ := ![x, 0, 0, y]
+def z : D4 → ℕ := 0
+def ra (x : ℕ) : D4 → ℕ := ![x, 0, 0, 0]
+def rb (x y : ℕ) : D4 → ℕ := ![0, 0, x, y]
+def rc (x : ℕ) : D4 → ℕ := ![0, 0, 0, x]
+def re (x : ℕ) : D4 → ℕ := ![0, x, 0, 0]
+def rf (x y : ℕ) : D4 → ℕ := ![x, 0, 0, y]
 
-def H (r : Fin 4 → ℕ) : Fin 4 → Fin 4 → ℕ := ![r, z1, z1, z1]
-def G (x : ℕ) : Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ := ![![![ra x, z1, z1, z1], z2, z2, z2], z3, z3, z3]
+def H (r : D4 → ℕ) : D4 → D4 → ℕ := ![r, z1, z1, z1]
+def G (x : ℕ) : D4 → D4 → D4 → D4 → ℕ := ![![![ra x, z1, z1, z1], z2, z2, z2], z3, z3, z3]
 
-def tabulate (v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v13 v14 v15 v16 v17 : ℕ) : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ :=
+def tabulate (v0 v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v13 v14 v15 v16 v17 : ℕ) : D4 → D4 → D4 → D4 → D4 → ℕ :=
   ![G v0,z4,z4,![![H (rb v1 v2),H (rb v3 v3),z2,H (rc v4)],![H (ra v5),H (![v6,v7,0,v8]),z2,![![v9,v10,0,v11],z1, z1,re v12]],z3,![H (![1,v13,0,v14]),![![v15,v15,0,v16],z1,z1,rc v17],H (rf v2 v2),H (![1,v15,0,v15])]]]
 
 def T1 := tabulate 2 3 2 2 1 3 3 3 5 2 4 3 7 1 2 2 3 5
@@ -243,43 +242,39 @@ def T9 := tabulate 882 56 46 39 10 133 405 374 507 130 433 396 732 37 38 10 11 5
 def T10 := tabulate 1322 67 56 48 11 179 584 545 724 176 620 574 1055 46 47 11 12 866
 
 set_option maxHeartbeats 4000000 in
-lemma closure : ∀ a0 a1 a2 d1 d2 : Fin 4, reach a0 a1 a2 d1 d2 = true →
+lemma closure : ∀ a0 a1 a2 d1 d2 : D4, reach a0 a1 a2 d1 d2 = true →
     nest 3 ![a0, a1, a2] ![0, d1, d2] 1
       (fun v => (fun B E => if reach (B 0) (B 1) (B 2) (E 1) (E 2) = true then 0 else 1) (nxt ![a0, a1, a2] v) (nxtD ![0, d1, d2] v)) = 0 := by
   decide +kernel
 
 -- Tabulate the successive vectors on reachable states.
-def TT (k : ℕ) : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℕ :=
+def TT (k : ℕ) : D4 → D4 → D4 → D4 → D4 → ℕ :=
   [(fun _ _ _ _ _ => 1), T1, T2, T3, T4, T5, T6, T7, T8, T9, T10].getD k T1
 
 set_option maxHeartbeats 4000000 in
-lemma check (k : ℕ) (hk : k < 10) : ∀ a0 a1 a2 d1 d2 : Fin 4, reach a0 a1 a2 d1 d2 = true →
+lemma check (k : ℕ) (hk : k < 10) : ∀ a0 a1 a2 d1 d2 : D4, reach a0 a1 a2 d1 d2 = true →
     nest 3 ![a0, a1, a2] ![0, d1, d2] 1 (fun v => (fun B E => TT k (B 0) (B 1) (B 2) (E 1) (E 2)) (nxt ![a0, a1, a2] v) (nxtD ![0, d1, d2] v)) = TT (k+1) a0 a1 a2 d1 d2 := by
   interval_cases k <;> decide +kernel
 
 set_option maxHeartbeats 4000000 in
-lemma base_check : ∀ a0 a1 a2 d1 d2 : Fin 4, reach a0 a1 a2 d1 d2 = true →
+lemma base_check : ∀ a0 a1 a2 d1 d2 : D4, reach a0 a1 a2 d1 d2 = true →
     nest 3 ![a0, a1, a2] ![0, d1, d2] 1 (fun v => (fun B E => T10 (B 0) (B 1) (B 2) (E 1) (E 2)) (nxt ![a0, a1, a2] v) (nxtD ![0, d1, d2] v)) + 5 * T7 a0 a1 a2 d1 d2 + 10 * T9 a0 a1 a2 d1 d2 = T6 a0 a1 a2 d1 d2 + 10 * T8 a0 a1 a2 d1 d2 + 5 * T10 a0 a1 a2 d1 d2 := by
   decide +kernel
 
-lemma vec_eta (A : Fin 3 → Fin 4) : A = ![A 0, A 1, A 2] := by
+lemma vec_eta (A : Col) : A = ![A 0, A 1, A 2] := by
   ext s
   fin_cases s <;> rfl
 
-lemma vec_etaD (D : Fin 3 → Fin 4) (h : D 0 = 0) : D = ![0, D 1, D 2] := by
-  funext s
-  fin_cases s
-  · exact h
-  · rfl
-  · rfl
+lemma vec_etaD (D : Col) (h : D 0 = 0) : D = ![0, D 1, D 2] := by
+  funext s; fin_cases s; exact h; all_goals rfl
 
 /-- Reachable states. -/
-def R (A D : Fin 3 → Fin 4) : Prop := D 0 = 0 ∧ reach (A 0) (A 1) (A 2) (D 1) (D 2) = true
+def R (A D : Col) : Prop := D 0 = 0 ∧ reach (A 0) (A 1) (A 2) (D 1) (D 2) = true
 
-lemma R_nxt (A D v : Fin 3 → Fin 4) (hA : R A D) (hv : colOKo A D 1 v) : R (nxt A v) (nxtD D v) := by
+lemma R_nxt (A D v : Col) (hA : R A D) (hv : colOKo A D 1 v) : R (nxt A v) (nxtD D v) := by
   have h := closure (A 0) (A 1) (A 2) (D 1) (D 2) hA.2
   rw [← ssum_nest, ← vec_eta A, ← vec_etaD D hA.1] at h
-  have e := (Finset.sum_eq_zero_iff.mp h) v (Finset.mem_univ v)
+  have e := (sum_eq_zero_iff.mp h) v (mem_univ v)
   rw [if_pos hv] at e
   try dsimp only at e
   unfold R
@@ -288,16 +283,16 @@ lemma R_nxt (A D v : Fin 3 → Fin 4) (hA : R A D) (hv : colOKo A D 1 v) : R (nx
   rw [if_neg hc] at e
   exact one_ne_zero e
 
-lemma W_succ_R (m : ℕ) (A D : Fin 3 → Fin 4) (F : (Fin 3 → Fin 4) → (Fin 3 → Fin 4) → ℕ)
+lemma W_succ_R (m : ℕ) (A D : Col) (F : (Col) → (Col) → ℕ)
     (hF : ∀ B E, R B E → W m B E = F B E) (hA : R A D) :
     W (m + 1) A D = nest 3 A D 1 (fun v => F (nxt A v) (nxtD D v)) := by
   rw [W_succ, ← ssum_nest]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
+  refine sum_congr rfl (fun v _ => ?_)
   split_ifs with hv
   · exact hF _ _ (R_nxt A D v hA hv)
   · rfl
 
-lemma W_table (k : ℕ) (hk : k ≤ 10) (A D : Fin 3 → Fin 4) (hA : R A D) :
+lemma W_table (k : ℕ) (hk : k ≤ 10) (A D : Col) (hA : R A D) :
     W k A D = TT k (A 0) (A 1) (A 2) (D 1) (D 2) := by
   induction k generalizing A D with
   | zero => exact W_zero A D
@@ -305,7 +300,7 @@ lemma W_table (k : ℕ) (hk : k ≤ 10) (A D : Fin 3 → Fin 4) (hA : R A D) :
     rw [W_succ_R k A D (fun B E => TT k (B 0) (B 1) (B 2) (E 1) (E 2)) (ih (by omega)) hA, vec_eta A, vec_etaD D hA.1]
     exact check k (by omega) _ _ _ _ _ hA.2
 
-lemma W_rec (n : ℕ) (A D : Fin 3 → Fin 4) (hA : R A D) :
+lemma W_rec (n : ℕ) (A D : Col) (hA : R A D) :
     W (n + 11) A D + 5 * W (n + 7) A D + 10 * W (n + 9) A D = W (n + 6) A D + 10 * W (n + 8) A D + 5 * W (n + 10) A D := by
   induction n generalizing A D with
   | zero =>
@@ -316,8 +311,8 @@ lemma W_rec (n : ℕ) (A D : Fin 3 → Fin 4) (hA : R A D) :
     exact base_check _ _ _ _ _ hA.2
   | succ n ih =>
     rw [W_succ (n + 11), W_succ (n + 7), W_succ (n + 9), W_succ (n + 6), W_succ (n + 8), W_succ (n + 10)]
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun v _ => ?_)
+    simp only [mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl (fun v _ => ?_)
     by_cases hv : colOKo A D 1 v
     · simp only [if_pos hv]
       exact ih _ _ (R_nxt A D v hA hv)
@@ -331,24 +326,16 @@ lemma a_rec (n : ℕ) : a (n + 11) + 5 * a (n + 7) + 10 * a (n + 9) = a (n + 6) 
   simp only [a_eq]
   exact W_rec n 0 0 R_zero
 
-lemma a_zero : a 0 = 1 := by rw [a_eq, W_zero]
-lemma a_1 : a 1 = 2 := by rw [a_eq, W_table 1 (by decide) 0 0 R_zero]; rfl
-lemma a_2 : a 2 = 12 := by rw [a_eq, W_table 2 (by decide) 0 0 R_zero]; rfl
-lemma a_3 : a 3 = 32 := by rw [a_eq, W_table 3 (by decide) 0 0 R_zero]; rfl
-lemma a_4 : a 4 = 62 := by rw [a_eq, W_table 4 (by decide) 0 0 R_zero]; rfl
-lemma a_5 : a 5 = 118 := by rw [a_eq, W_table 5 (by decide) 0 0 R_zero]; rfl
-lemma a_6 : a 6 = 206 := by rw [a_eq, W_table 6 (by decide) 0 0 R_zero]; rfl
-lemma a_7 : a 7 = 351 := by rw [a_eq, W_table 7 (by decide) 0 0 R_zero]; rfl
-lemma a_8 : a 8 = 568 := by rw [a_eq, W_table 8 (by decide) 0 0 R_zero]; rfl
-lemma a_9 : a 9 = 882 := by rw [a_eq, W_table 9 (by decide) 0 0 R_zero]; rfl
-lemma a_10 : a 10 = 1322 := by rw [a_eq, W_table 10 (by decide) 0 0 R_zero]; rfl
-
 end OMA.S_oeis_a240395
 
 open PowerSeries OMA.S_oeis_a240395 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a240395.main := by
   constructor
-  · ring_nf
+  · obtain ⟨a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10⟩ :
+        a 1 = 2 ∧ a 2 = 12 ∧ a 3 = 32 ∧ a 4 = 62 ∧ a 5 = 118 ∧ a 6 = 206 ∧ a 7 = 351 ∧ a 8 = 568 ∧ a 9 = 882 ∧ a 10 = 1322 := by
+      simp (disch := decide) only [a_eq, fun k hk => W_table k hk 0 0 R_zero]
+      decide +kernel
+    ring_nf
     ext (_|_|_|_|_|_|_|_|_|_|_|m) <;>
       simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,a_1,a_2,a_3,a_4,a_5,a_6,a_7,a_8,a_9,a_10] <;> try norm_num
     have h := a_rec m

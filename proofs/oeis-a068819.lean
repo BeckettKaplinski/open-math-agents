@@ -5,12 +5,12 @@ import OMAStatements.S_oeis_a068819
 namespace Arith07
 
 open Finset Nat
-private lemma vand (a b i j : ℕ) : a.choose i * b.choose j ≤ (a+b).choose (i+j) := by
+lemma vand (a b i j : ℕ) : a.choose i * b.choose j ≤ (a+b).choose (i+j) := by
   rw [Nat.add_choose_eq]
-  exact Finset.single_le_sum (f := fun ij : ℕ × ℕ => a.choose ij.1 * b.choose ij.2)
-    (fun _ _ => Nat.zero_le _) (show (i,j) ∈ antidiagonal (i+j) by simp)
+  exact Finset.single_le_sum (f := λ ij : ℕ × ℕ => a.choose ij.1 * b.choose ij.2)
+    (λ _ _ ↦ Nat.zero_le _) (show (i,j) ∈ antidiagonal (i+j) by simp)
 
-private lemma lower (m : ℕ) : 2^(40*(m/16)) ≤ (3*m).choose m := by
+lemma lower (m : ℕ) : 2^(40*(m/16)) ≤ (3*m).choose m := by
   induction m using Nat.strong_induction_on with
   | h m ih =>
     by_cases hl : m<16
@@ -23,7 +23,7 @@ private lemma lower (m : ℕ) : 2^(40*(m/16)) ≤ (3*m).choose m := by
     have e : 40*(m/16) = 40+40*((m-16)/16) := by omega
     rw [e,pow_add]; exact (Nat.mul_le_mul h48 (ih (m-16) (by omega))).trans v
 
-private lemma big_carry (m p : ℕ) (hp : p.Prime) (hs : 6*m < p^2)
+lemma big_carry (m p : ℕ) (hp : p.Prime) (hs : 6*m < p^2)
     (lo : 6*m < 5*p) (hi : p ≤ 4*m) (hm : 0 < m) :
     ((6*m).choose (2*m)).factorization p ≤ ((3*m).choose m).factorization p := by
   have form (a b : ℕ) (hab : a ≤ b) (hb : 0 < b) (hsb : b < p^2) :
@@ -48,7 +48,7 @@ private lemma big_carry (m p : ℕ) (hp : p.Prime) (hs : 6*m < p^2)
     · rw [modn (4*m) 2 (by omega) (by omega)]; split_ifs <;> omega
     · rw [modn (4*m) 3 (by omega) (by omega)]; split_ifs <;> omega
 
-private lemma upper (m : ℕ) (hm : 2 ≤ m)
+lemma upper (m : ℕ) (hm : 2 ≤ m)
     (absent : ∀ p : ℕ, p.Prime → 4*m+3 < p → 6*m < p) :
     (6*m).choose (2*m) ≤ (3*m).choose m * ((6*m)^(Nat.sqrt (6*m)+4) * 4^(6*m/5)) := by
   classical
@@ -63,15 +63,15 @@ private lemma upper (m : ℕ) (hm : 2 ≤ m)
     by_cases h : p=0
     · subst p; simp
     · exact pow_pos (Nat.pos_of_ne_zero h) _
-  have hS : 0 < S := Finset.prod_pos (fun i _ => hs i)
-  have hE : 0 < E := Finset.prod_pos (fun i hi => by have := (mem_Ico.mp hi).1; omega)
+  have hS : 0 < S := Finset.prod_pos (λ i _ ↦ hs i)
+  have hE : 0 < E := Finset.prod_pos (λ i hi ↦ by have := (mem_Ico.mp hi).1; omega)
   have hP : 0 < P := primorial_pos _
   have hd : A ∣ B*(S*P*E) := by
     rw [Nat.dvd_iff_prime_pow_dvd_dvd]
     intro p k hp hk
     have hk' := (hp.pow_dvd_iff_le_factorization hA).mp hk
     by_cases small : p ≤ Nat.sqrt (6*m)
-    · exact (pow_dvd_pow p hk').trans ((Finset.dvd_prod_of_mem (fun i => i^A.factorization i)
+    · exact (pow_dvd_pow p hk').trans ((Finset.dvd_prod_of_mem (λ i ↦ i^A.factorization i)
         (mem_range.mpr (show p < Nat.sqrt (6*m)+1 by omega))).trans (show S ∣ B*(S*P*E) by exact dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_right S P) E) B))
     have hs2 := Nat.sqrt_lt'.mp (lt_of_not_ge small)
     have e1 : A.factorization p ≤ 1 := Nat.factorization_choose_le_one hs2
@@ -111,7 +111,7 @@ private lemma upper (m : ℕ) (hm : 2 ≤ m)
       Nat.mul_le_mul_left _ (Nat.mul_le_mul (Nat.mul_le_mul smax (primorial_le_four_pow _)) emax)
     _ = _ := by rw [show Nat.sqrt (6*m)+4=Nat.sqrt (6*m)+1+3 by omega,pow_add]; ring
 
-private lemma scale (m : ℕ) (hm : 4^11 ≤ m) :
+lemma scale (m : ℕ) (hm : 4^11 ≤ m) :
     (6*m)^(Nat.sqrt (6*m)+4) * 4^(6*m/5) < 2^(40*(m/16)) := by
   let b := Nat.log 4 m
   let d := 2^b
@@ -157,7 +157,7 @@ private lemma scale (m : ℕ) (hm : 4^11 ≤ m) :
 
 open Finset Nat
 
-private lemma last_multiple (n q : ℕ) (hq : 0 < q) (hqn : q ≤ n) :
+lemma last_multiple (n q : ℕ) (hq : 0 < q) (hqn : q ≤ n) :
     ∃ u : ℕ, n < 2*u ∧ u ≤ n ∧ q ∣ u := by
   let u := q*(n/q)
   have eq := Nat.div_add_mod n q
@@ -166,7 +166,7 @@ private lemma last_multiple (n q : ℕ) (hq : 0 < q) (hqn : q ≤ n) :
   exact ⟨u,by have := Nat.mod_lt n hq; change u+n%q=n at eq; omega,
     by change u+n%q=n at eq;omega, dvd_mul_right ..⟩
 
-private lemma factors (n k : ℕ) (hn : 100 ≤ n) (hk : 2*k ≤ n)
+lemma factors (n k : ℕ) (hn : 100 ≤ n) (hk : 2*k ≤ n)
     (noP : ∀ p, p.Prime → n < p → n+k < p) :
     (n+1).ascFactorial k ∣ n.factorial := by
   let I := Ico (k+1) (n+1)
@@ -218,11 +218,11 @@ private lemma factors (n k : ℕ) (hn : 100 ≤ n) (hk : 2*k ≤ n)
       by_cases h : a=u
       · exact ⟨a+p,api,by have := hp.pos;omega,dvd_add ap (dvd_refl p)⟩
       · exact ⟨a,ai,h,ap⟩
-    rw [← Finset.mul_prod_erase I (fun i => i) ui,pow_succ]
+    rw [← Finset.mul_prod_erase I (λ i ↦ i) ui,pow_succ]
     exact Nat.mul_dvd_mul hq (hpb.trans (Finset.dvd_prod_of_mem id (mem_erase.mpr ⟨hbu,hb⟩)))
 
 
-private lemma wide (n : ℕ) (hn : 4^12 ≤ n) : ∃ p : ℕ, p.Prime ∧ n < p ∧ 2*p ≤ 3*n := by
+lemma wide (n : ℕ) (hn : 4^12 ≤ n) : ∃ p : ℕ, p.Prime ∧ n < p ∧ 2*p ≤ 3*n := by
   let m := n/4
   have hm : 4^11 ≤ m := by dsimp [m]; norm_num at hn ⊢; omega
   have w : ∃ p : ℕ, p.Prime ∧ 4*m+3 < p ∧ p ≤ 6*m := by
@@ -236,86 +236,62 @@ private lemma wide (n : ℕ) (hn : 4^12 ≤ n) : ∃ p : ℕ, p.Prime ∧ n < p 
   obtain ⟨p,hp,hlo,hhi⟩ := w
   exact ⟨p,hp,by dsimp [m] at hlo; omega,by dsimp [m] at hhi; omega⟩
 
-private lemma prime_window (n : ℕ) (hn : 100 ≤ n) : ∃ p : ℕ, p.Prime ∧ n < p ∧ 2*p ≤ 3*n := by
+lemma prime_window (n : ℕ) (hn : 100 ≤ n) : ∃ p : ℕ, p.Prime ∧ n < p ∧ 2*p ≤ 3*n := by
   by_cases H : 4^12 ≤ n
   · exact wide n H
   norm_num at H
-  by_cases h149 : n < 149
-  · exact ⟨149, by norm_num, h149, by omega⟩
-  by_cases h223 : n < 223
-  · exact ⟨223, by norm_num, h223, by omega⟩
-  by_cases h331 : n < 331
-  · exact ⟨331, by norm_num, h331, by omega⟩
-  by_cases h491 : n < 491
-  · exact ⟨491, by norm_num, h491, by omega⟩
-  by_cases h733 : n < 733
-  · exact ⟨733, by norm_num, h733, by omega⟩
-  by_cases h1097 : n < 1097
-  · exact ⟨1097, by norm_num, h1097, by omega⟩
-  by_cases h1637 : n < 1637
-  · exact ⟨1637, by norm_num, h1637, by omega⟩
-  by_cases h2447 : n < 2447
-  · exact ⟨2447, by norm_num, h2447, by omega⟩
-  by_cases h3659 : n < 3659
-  · exact ⟨3659, by norm_num, h3659, by omega⟩
-  by_cases h5483 : n < 5483
-  · exact ⟨5483, by norm_num, h5483, by omega⟩
-  by_cases h8221 : n < 8221
-  · exact ⟨8221, by norm_num, h8221, by omega⟩
-  by_cases h12329 : n < 12329
-  · exact ⟨12329, by norm_num, h12329, by omega⟩
-  by_cases h18493 : n < 18493
-  · exact ⟨18493, by norm_num, h18493, by omega⟩
-  by_cases h27739 : n < 27739
-  · exact ⟨27739, by norm_num, h27739, by omega⟩
-  by_cases h41603 : n < 41603
-  · exact ⟨41603, by norm_num, h41603, by omega⟩
-  by_cases h62401 : n < 62401
-  · exact ⟨62401, by norm_num, h62401, by omega⟩
-  by_cases h93601 : n < 93601
-  · exact ⟨93601, by norm_num, h93601, by omega⟩
-  by_cases h140401 : n < 140401
-  · exact ⟨140401, by norm_num, h140401, by omega⟩
-  by_cases h210601 : n < 210601
-  · exact ⟨210601, by norm_num, h210601, by omega⟩
-  by_cases h315899 : n < 315899
-  · exact ⟨315899, by norm_num, h315899, by omega⟩
-  by_cases h473839 : n < 473839
-  · exact ⟨473839, by norm_num, h473839, by omega⟩
-  by_cases h710713 : n < 710713
-  · exact ⟨710713, by norm_num, h710713, by omega⟩
-  by_cases h1066067 : n < 1066067
-  · exact ⟨1066067, by norm_num, h1066067, by omega⟩
-  by_cases h1599083 : n < 1599083
-  · exact ⟨1599083, by norm_num, h1599083, by omega⟩
-  by_cases h2398607 : n < 2398607
-  · exact ⟨2398607, by norm_num, h2398607, by omega⟩
-  by_cases h3597907 : n < 3597907
-  · exact ⟨3597907, by norm_num, h3597907, by omega⟩
-  by_cases h5396819 : n < 5396819
-  · exact ⟨5396819, by norm_num, h5396819, by omega⟩
-  by_cases h8095211 : n < 8095211
-  · exact ⟨8095211, by norm_num, h8095211, by omega⟩
-  by_cases h12142807 : n < 12142807
-  · exact ⟨12142807, by norm_num, h12142807, by omega⟩
-  by_cases h18214201 : n < 18214201
-  · exact ⟨18214201, by norm_num, h18214201, by omega⟩
+  let target := ∃ p : ℕ, p.Prime ∧ n < p ∧ 2*p ≤ 3*n
+  have step (p : ℕ) (rest : p ≤ n → target)
+      (hp : p.Prime := by norm_num) (bound : 2*p ≤ 3*n := by omega) : target := by
+    rcases lt_or_ge n p with h | h
+    · exact ⟨p,hp,h,bound⟩
+    · exact rest h
+  refine step 149 (λ _ ↦ ?_)
+  refine step 223 (λ _ ↦ ?_)
+  refine step 331 (λ _ ↦ ?_)
+  refine step 491 (λ _ ↦ ?_)
+  refine step 733 (λ _ ↦ ?_)
+  refine step 1097 (λ _ ↦ ?_)
+  refine step 1637 (λ _ ↦ ?_)
+  refine step 2447 (λ _ ↦ ?_)
+  refine step 3659 (λ _ ↦ ?_)
+  refine step 5483 (λ _ ↦ ?_)
+  refine step 8221 (λ _ ↦ ?_)
+  refine step 12329 (λ _ ↦ ?_)
+  refine step 18493 (λ _ ↦ ?_)
+  refine step 27739 (λ _ ↦ ?_)
+  refine step 41603 (λ _ ↦ ?_)
+  refine step 62401 (λ _ ↦ ?_)
+  refine step 93601 (λ _ ↦ ?_)
+  refine step 140401 (λ _ ↦ ?_)
+  refine step 210601 (λ _ ↦ ?_)
+  refine step 315899 (λ _ ↦ ?_)
+  refine step 473839 (λ _ ↦ ?_)
+  refine step 710713 (λ _ ↦ ?_)
+  refine step 1066067 (λ _ ↦ ?_)
+  refine step 1599083 (λ _ ↦ ?_)
+  refine step 2398607 (λ _ ↦ ?_)
+  refine step 3597907 (λ _ ↦ ?_)
+  refine step 5396819 (λ _ ↦ ?_)
+  refine step 8095211 (λ _ ↦ ?_)
+  refine step 12142807 (λ _ ↦ ?_)
+  refine step 18214201 (λ _ ↦ ?_)
   omega
 
-private lemma source_prod (n k : ℕ) :
+lemma source_prod (n k : ℕ) :
     (∏ j ∈ Icc 1 k, (n+j)) = (n+1).ascFactorial k := by
   rw [Nat.ascFactorial_eq_prod_range, ← Nat.Ico_zero_eq_range]
   rw [← Finset.Ico_add_one_right_eq_Icc]
   simpa [add_assoc,add_comm,add_left_comm] using
-    (Finset.prod_Ico_add (fun i => n+i) 0 k 1).symm
+    (Finset.prod_Ico_add (λ i ↦ n+i) 0 k 1).symm
 
-private lemma asc_mono (n a b : ℕ) (hab : a ≤ b) :
+lemma asc_mono (n a b : ℕ) (hab : a ≤ b) :
     (n+1).ascFactorial a ∣ (n+1).ascFactorial b := by
   rw [←source_prod,←source_prod]
   exact Finset.prod_dvd_prod_of_subset _ _ _ (Finset.Icc_subset_Icc (by omega) hab)
 
 
-private lemma small (n k : ℕ) (hn : 3 < n) (h100 : n < 100)
+lemma small (n k : ℕ) (hn : 3 < n) (h100 : n < 100)
     (smallest : ∀ p : ℕ, p.Prime → n < p → k ≤ p-n-1) :
     (n+1).ascFactorial k ∣ n.factorial := by
   have W : ∀ i : Fin 100, 3 < i.val → ∃ p : Fin 102,
@@ -343,5 +319,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a068819.main := by
   · exact Arith07.small n k hn H smallbound
   obtain ⟨p,hp,hnp,hpbound⟩ := Arith07.prime_window n (by omega)
   have kp := smallbound p hp hnp
-  exact Arith07.factors n k (by omega) (by omega) (fun q hq hnq => by
+  exact Arith07.factors n k (by omega) (by omega) (λ q hq hnq ↦ by
     have := first q hq hnq; dsimp [k]; omega)
