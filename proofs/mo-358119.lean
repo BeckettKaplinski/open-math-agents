@@ -1,51 +1,56 @@
 import OMAStatements.S_mo_358119
-import Mathlib
 
 open OMA.S_mo_358119
 
-def OMA.AdmB (S : Finset ℕ) : Prop :=
-  ∀ q ∈ ({2, 3, 5, 7} : Finset ℕ), ∃ r ∈ Finset.range q, ∀ h ∈ S, ¬ q ∣ r + h
+namespace OMA.P_mo_358119
 
-instance : DecidablePred OMA.AdmB := fun S => by
-  unfold OMA.AdmB
+def BoundedAdm (n : ℕ) (S : Finset ℕ) : Prop :=
+  ∀ q ∈ Finset.range (n + 1), q.Prime →
+    ∃ r ∈ Finset.range q, ∀ h ∈ S, ¬ q ∣ r + h
+
+instance (n : ℕ) (S : Finset ℕ) : Decidable (BoundedAdm n S) := by
+  unfold BoundedAdm
   infer_instance
 
-theorem OMA.adm_iff358119 (S : Finset ℕ) (hS : S ⊆ Finset.range 9) : Adm S ↔ OMA.AdmB S := by
+lemma adm_iff_bounded (n : ℕ) (S : Finset ℕ) (hs : S ⊆ Finset.range n) :
+    Adm S ↔ BoundedAdm n S := by
   constructor
-  · intro h q hq
-    have hp : q.Prime := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-      rcases hq with rfl | rfl | rfl | rfl <;> norm_num
-    obtain ⟨r, hr⟩ := h q hp
-    refine ⟨r % q, Finset.mem_range.2 (Nat.mod_lt _ hp.pos), ?_⟩
-    intro x hx hd
-    apply hr x hx
-    have e : (r + x) % q = (r % q + x) % q := by
-      rw [Nat.add_mod r x q, Nat.add_mod (r % q) x q, Nat.mod_mod]
-    exact Nat.dvd_of_mod_eq_zero (e.trans (Nat.mod_eq_zero_of_dvd hd))
-  · intro h q hq
-    by_cases hq9 : q ≤ 9
-    · have hmem : q ∈ ({2, 3, 5, 7} : Finset ℕ) := by
-        interval_cases q <;> first | decide | exact absurd hq (by decide)
-      obtain ⟨r, _, hr⟩ := h q hmem
+  · intro ha q _ hq
+    obtain ⟨r, hr⟩ := ha q hq
+    refine ⟨r % q, Finset.mem_range.mpr (Nat.mod_lt _ hq.pos), ?_⟩
+    intro h hh hd
+    have hz := Nat.dvd_iff_mod_eq_zero.mp hd
+    rw [Nat.add_mod (r % q) h q, Nat.mod_mod, ← Nat.add_mod] at hz
+    exact hr h hh (Nat.dvd_iff_mod_eq_zero.mpr hz)
+  · intro ha q hq
+    by_cases hsmall : q ∈ Finset.range (n + 1)
+    · obtain ⟨r, _, hr⟩ := ha q hsmall hq
       exact ⟨r, hr⟩
     · refine ⟨1, ?_⟩
-      intro x hx hd
-      have hx9 := Finset.mem_range.1 (hS hx)
-      have hle := Nat.le_of_dvd (by omega) hd
+      intro h hh hd
+      have hlt := Finset.mem_range.mp (hs hh)
+      have hle := Nat.le_of_dvd (by omega : 0 < 1 + h) hd
+      simp only [Finset.mem_range] at hsmall
       omega
 
-open Classical in
+def counted (n k : ℕ) : Finset (Finset ℕ) :=
+  (Finset.range n).powerset.filter (fun S => 0 ∈ S ∧ k ∈ S ∧ BoundedAdm n S)
+
+lemma filter_eq (n k : ℕ) :
+    open Classical in
+    (Finset.range n).powerset.filter (fun S => 0 ∈ S ∧ k ∈ S ∧ Adm S) = counted n k := by
+  classical
+  ext S
+  simp only [counted, Finset.mem_filter, Finset.mem_powerset]
+  by_cases hs : S ⊆ Finset.range n
+  · simp only [hs, adm_iff_bounded n S hs]
+  · simp only [hs, false_and]
+
+end OMA.P_mo_358119
+
+open OMA.P_mo_358119
+
+set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_358119.main := by
-  constructor
-  · refine Eq.trans (congrArg Finset.card (Finset.filter_congr
-      (q := fun S => 0 ∈ S ∧ 6 ∈ S ∧ OMA.AdmB S) (fun S hS => ?_))) ?_
-    · have hS9 : S ⊆ Finset.range 9 :=
-        (Finset.mem_powerset.1 hS).trans (Finset.range_subset_range.2 (by norm_num))
-      exact and_congr Iff.rfl (and_congr Iff.rfl (OMA.adm_iff358119 S hS9))
-    · decide +kernel
-  · refine Eq.trans (congrArg Finset.card (Finset.filter_congr
-      (q := fun S => 0 ∈ S ∧ 8 ∈ S ∧ OMA.AdmB S) (fun S hS => ?_))) ?_
-    · have hS9 : S ⊆ Finset.range 9 := Finset.mem_powerset.1 hS
-      exact and_congr Iff.rfl (and_congr Iff.rfl (OMA.adm_iff358119 S hS9))
-    · decide +kernel
+  rw [filter_eq, filter_eq]
+  decide +kernel
