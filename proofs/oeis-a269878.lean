@@ -118,20 +118,14 @@ theorem cE (m : ℕ) (hm : 0 ≤ m) : (onCount 43 (2 * m) : ℚ) = 2 * (m : ℚ)
     simp only [onCount, cellF, F_even (2 * m) (by omega), decide_eq_true_eq]
     rw [countQ]
     have h1 : (2 * m + 1) / 2 = m := by omega
-    simp only [h1, show (2 * m) % 2 = 0 by omega, show (1 + 2 * m) % 2 = 1 by omega, cntc]
-    rcases Nat.even_or_odd' m with ⟨k, rfl | rfl⟩
-    · have a1 : (max (min (2 * (2 * (2 * k)) + 1) (2 * (2 * k) + 2 * k + 1)) (2 * (2 * k) - 2 * k) + 1 - 0) / 2 -
-          (2 * (2 * k) - 2 * k + 1 - 0) / 2 = 2 * k + 1 := by omega
-      have a2 : (max (min (2 * (2 * (2 * k)) + 1) (2 * (2 * k) + 2 * k + 1)) (2 * (2 * k) - 2 * k) + 1 - 1) / 2 -
-          (2 * (2 * k) - 2 * k + 1 - 1) / 2 = 2 * k := by omega
-      rw [a1, a2]
-      ring
-    · have a1 : (max (min (2 * (2 * (2 * k + 1)) + 1) (2 * (2 * k + 1) + (2 * k + 1) + 1)) (2 * (2 * k + 1) - (2 * k + 1)) + 1 - 0) / 2 -
-          (2 * (2 * k + 1) - (2 * k + 1) + 1 - 0) / 2 = 2 * k + 1 := by omega
-      have a2 : (max (min (2 * (2 * (2 * k + 1)) + 1) (2 * (2 * k + 1) + (2 * k + 1) + 1)) (2 * (2 * k + 1) - (2 * k + 1)) + 1 - 1) / 2 -
-          (2 * (2 * k + 1) - (2 * k + 1) + 1 - 1) / 2 = 2 * k + 2 := by omega
-      rw [a1, a2]
-      ring
+    simp only [h1, show (2 * m) % 2 = 0 by omega, show (1 + 2 * m) % 2 = 1 by omega]
+    have key : (cntc (2 * m - m) (2 * m + m) 0 (2 * (2 * m) + 1) = m + 1 ∧
+        cntc (2 * m - m) (2 * m + m) 1 (2 * (2 * m) + 1) = m) ∨
+        (cntc (2 * m - m) (2 * m + m) 0 (2 * (2 * m) + 1) = m ∧
+        cntc (2 * m - m) (2 * m + m) 1 (2 * (2 * m) + 1) = m + 1) := by
+      simp only [cntc]
+      omega
+    rcases key with ⟨k0, k1⟩ | ⟨k0, k1⟩ <;> rw [k0, k1] <;> ring
   rw [h]
   simp
 
@@ -319,11 +313,29 @@ theorem aG (n : ℕ) (hn : 0 ≤ n) : (a n : ℚ) = G n := by
       push_cast
       ring
 
+theorem a_rec : ∀ n : ℕ, 7 ≤ n →
+    (a n : ℚ) = a (n - 1) + 3 * a (n - 2) - 3 * a (n - 3) - 3 * a (n - 4) + 3 * a (n - 5) + a (n - 6) - a (n - 7) := by
+  intro n hn0
+  rcases Nat.lt_or_ge n 7 with h | h
+  · omega
+  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 7 := ⟨n - 7, by omega⟩
+    rw [show k + 7 - 1 = k + 6 by omega]
+    rw [show k + 7 - 2 = k + 5 by omega]
+    rw [show k + 7 - 3 = k + 4 by omega]
+    rw [show k + 7 - 4 = k + 3 by omega]
+    rw [show k + 7 - 5 = k + 2 by omega]
+    rw [show k + 7 - 6 = k + 1 by omega]
+    rw [show k + 7 - 7 = k + 0 by omega]
+    rw [aG (k + 7) (by omega), aG (k + 6) (by omega), aG (k + 5) (by omega), aG (k + 4) (by omega), aG (k + 3) (by omega), aG (k + 2) (by omega), aG (k + 1) (by omega), aG (k + 0) (by omega)]
+    simp only [G]
+    push_cast
+    ring
+
 end OMA.CA_a269878
 
 open OMA.CA_a269878 OMA.S_oeis_a269878 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269878.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, a_rec, ?_⟩
   · intro n
     rcases Nat.lt_or_ge n 0 with h | h
     · omega
@@ -345,21 +357,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269878.main := by
     · rw [aG n h]
       simp only [G]
       rw [Odd.neg_one_pow hp]
-      push_cast
-      ring
-  · intro n hn0
-    rcases Nat.lt_or_ge n 7 with h | h
-    · omega
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 7 := ⟨n - 7, by omega⟩
-      rw [show k + 7 - 1 = k + 6 by omega]
-      rw [show k + 7 - 2 = k + 5 by omega]
-      rw [show k + 7 - 3 = k + 4 by omega]
-      rw [show k + 7 - 4 = k + 3 by omega]
-      rw [show k + 7 - 5 = k + 2 by omega]
-      rw [show k + 7 - 6 = k + 1 by omega]
-      rw [show k + 7 - 7 = k + 0 by omega]
-      rw [aG (k + 7) (by omega), aG (k + 6) (by omega), aG (k + 5) (by omega), aG (k + 4) (by omega), aG (k + 3) (by omega), aG (k + 2) (by omega), aG (k + 1) (by omega), aG (k + 0) (by omega)]
-      simp only [G]
       push_cast
       ring
   · have hL : mk (fun n => (a n : ℚ)) * ((1 - X) ^ 4 * (1 + X) ^ 3 : PowerSeries ℚ) = mk (fun n => (a n : ℚ)) - X ^ 1 * mk (fun n => (a n : ℚ)) - C 3 * (X ^ 2 * mk (fun n => (a n : ℚ))) + C 3 * (X ^ 3 * mk (fun n => (a n : ℚ))) + C 3 * (X ^ 4 * mk (fun n => (a n : ℚ))) - C 3 * (X ^ 5 * mk (fun n => (a n : ℚ))) - X ^ 6 * mk (fun n => (a n : ℚ)) + X ^ 7 * mk (fun n => (a n : ℚ)) := by
@@ -387,14 +384,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269878.main := by
       rw [if_neg (show j + 14 ≠ 3 by omega)]
       rw [if_neg (show j + 14 ≠ 4 by omega)]
       rw [if_neg (show j + 14 ≠ 5 by omega)]
-      rw [show j + 14 - 1 = j + 13 by omega]
-      rw [show j + 14 - 2 = j + 12 by omega]
-      rw [show j + 14 - 3 = j + 11 by omega]
-      rw [show j + 14 - 4 = j + 10 by omega]
-      rw [show j + 14 - 5 = j + 9 by omega]
-      rw [show j + 14 - 6 = j + 8 by omega]
-      rw [show j + 14 - 7 = j + 7 by omega]
-      rw [aG (j + 14) (by omega), aG (j + 13) (by omega), aG (j + 12) (by omega), aG (j + 11) (by omega), aG (j + 10) (by omega), aG (j + 9) (by omega), aG (j + 8) (by omega), aG (j + 7) (by omega)]
-      simp only [G]
-      push_cast
+      rw [a_rec (j + 14) (by omega)]
       ring
