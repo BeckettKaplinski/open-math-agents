@@ -53397,6 +53397,70 @@
     "eltociear"
    ],
    "issue": 266744
+  },
+  "oeis-a147301": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A147301",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a147301.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a147301.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266873"
+   ],
+   "reason": "Community review (issue 266873): OEIS A147301 only defines a sequence a(n) and states no conjecture or theorem, and its Mathematica program also requires GCD(m, n, n - m) = 1. The formal statement invents a self-referential theorem main proving only that restricting the search of score n m = rad (m * n * (n - m)) from (0, n) to Finset.Icc 1 (n / 2) still yields the least maximizer, while omitting the entry's coprimality filter. Source https://oeis.org/A147301 (%N): \"a(n) = smallest value of parameter m such that the function rad(m n (n - m)) has maximal value n=2,3,4..., 0 m n\". Source (%t): \"If[GCD[m, n, n - m] == 1, ...]\". Lean (`statements/oeis-a147301.lean`): `def candidates (n : ℕ) : Finset ℕ := Finset.Icc 1 (n / 2)` and `theorem main : ∀ n : ℕ, 2 ≤ n → 0 a n ∧ a n n ∧ (∀ m : ℕ, 0 m → m n → score n m ≤ score n (a n)) ∧ ...`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a147301.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a147301.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 266873
+  },
+  "oeis-a157795": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A157795",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a157795.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a157795.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266877"
+   ],
+   "reason": "Community review (issue 266877): OEIS A157795 ( https://oeis.org/A157795 ) only defines the maximum upward-triangle-free subset of the discrete triangular grid and references Fujimura's `n=3` problem and DHJ. `statements/oeis-a157795.lean` invents a three-part conjunction combining `maximum 2 = 4`, the classical corners theorem upper bound `maximum n / (n+1)^2 - 0`, and Behrend's lower bound `n^(2-ε) ≤ maximum n`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a157795.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a157795.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 266877
+  },
+  "oeis-a161795": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A161795",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a161795.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a161795.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266880"
+   ],
+   "reason": "Community review (issue 266880): OEIS A161795 ( https://oeis.org/A161795 ) defines the multiplicity of successive elements of A005250 in A161794 and remarks on Legendre's conjecture; it states no theorem about the first six terms. `statements/oeis-a161795.lean` hardcodes the first six values of A005250 (`1, 2, 4, 6, 8, 14`) and A161795 (`1, 1, 2, 4, 2, 12`), which `proofs/oeis-a161795.lean` closes by monotonicity of `maxGap` and finite `decide +kernel` checks below `576`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a161795.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a161795.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266880
+  },
+  "oeis-a097704": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A097704",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a097704.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a097704.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266904"
+   ],
+   "reason": "Community review (issue 266904): The `%C` comment on https://oeis.org/A097704 states verbatim: `Conjecture: \"most\" of the terms also belong to [(A067778-1)/2]. Exceptions are {302, 2117, ...} (A098241). In other words, most terms satisfy: GCD(2*k+1, numerator(B(4*k+2))) is not squarefree, with B(n) the Bernoulli numbers.` `statements/oeis-a097704.lean` converts this informal wording into three unstated claims: an arbitrary 90% eventual bound (`9 * ncard 10 * ncard`), an exact characterization for `k = 2117` (`k = 302 ∨ k = 2117`), and `Set.Infinite` of exceptions. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a097704.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a097704.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 266904
   }
  },
  "known": {
@@ -111614,6 +111678,201 @@
     "doncan-orozco"
    ],
    "issue": 266749
+  },
+  "mo-106928": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/106928",
+    "https://arxiv.org/abs/1910.09123",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-106928.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-106928.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266779"
+   ],
+   "reason": "Community review (issue 266779): The question asked in https://mathoverflow.net/questions/106928 is settled by Proposition (label fd-ext) in Section 2 of D. Popescu (with an appendix by K. Cesnavicius), https://arxiv.org/abs/1910.09123 (cited in the proof header). That proposition states verbatim: \"Fix a local injection V - V' of valuation rings with fraction fields K - K' such that val(V \\ {0}) is cofinal in val(V' \\ {0}) and for each 0 != v in V the map V/vV - V'/vV' is ind-smooth... If, in addition, K'/K is separable, then V' is ind-smooth over V.\" For A = integral closure of Z_p in Q_p-bar and its p-adic completion B, A - B is an immediate extension (so A/vA - B/vB is an isomorphism and value groups agree) with characteristic-0 fraction fields (separable), giving ind-smoothness directly. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-106928.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-106928.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 266779
+  },
+  "mo-121416": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/121416",
+    "https://mathoverflow.net/questions/121416/the-integral-inequality/128742#128742",
+    "https://mathoverflow.net/questions/121416/-/128742#128742",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-121416.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-121416.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266783"
+   ],
+   "reason": "Community review (issue 266783): The MathOverflow thread https://mathoverflow.net/questions/121416 already contains a complete negative solution in Noam D. Elkies' answer https://mathoverflow.net/questions/121416/the-integral-inequality/128742#128742 using a Weierstrass product f = prod f_m^m with a_n = 10^n. Verbatim from the answer: \"No, such an inequality need not hold: one can construct f of exponential type and a sequence {a_n} of real numbers such that (1/f(a_n)) int |f(x)| dx - 0.\" This settles the exact statement formalized in statements/mo-121416.lean. Source: https://mathoverflow.net/questions/121416/-/128742#128742 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-121416.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-121416.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 266783
+  },
+  "erdos-953": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://www.erdosproblems.com/953",
+    "https://www.erdosproblems.com/forum/thread/953",
+    "https://github.com/AllenGrahamHart/FormalConjectures-Bench/tree/main/formalizations/erdos953",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/erdos-953.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/erdos-953.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266819"
+   ],
+   "reason": "Community review (issue 266819): Both conjuncts of `OMA.S_erdos_953.main` (`statements/erdos-953.lean`, lines 65-69) were already publicly established and verified months before the merged proof (PR #183088), and the statement docstring itself notes that it encodes the already-recorded answer (lines 15-22, 34-39). The source problem https://www.erdosproblems.com/953 asks how large the measure of a measurable subset of the radius-`r` disc with no integer distances can be. - **Lower bound (`_eps r^(1/2 - eps)`):** Recorded directly on https://www.erdosproblems.com/953 (last edited 01 February 2026): \"Koizumi and Kovac have observed in the comments that Sárközy's lower bound in [466] can be adapted to give a lower bound of $\\gg_\\epsilon r^{1/2-\\epsilon}$ for all $\\epsilon0$.\" (Forum comments by `J_Koizumi_144` and `Vjeko_Kovac` on 01 Feb 2026.) `proofs/erdos-953.lean` lines 23-24 note: \"The digit construction and separation estimates are adapted from Erdős 466 (`Erdos466.erdos_466.variants.sarkozy`).\" - **Upper bound (`M(r) r^(1/2)` for `r = 1`):** On https://www.erdosproblems.com/forum/thread/953 , Przemek Chojecki posted a proof on 27 Apr 2026 (streamlined by Nat Sothanaphan on 28 Apr 2026), and Vjekoslav Kovač ver…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 266819
+  },
+  "mo-487140": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/487140",
+    "https://mathoverflow.net/a/3790",
+    "https://mathoverflow.net/questions/467066",
+    "https://math.stackexchange.com/a/4880068",
+    "https://mathoverflow.net/a/95678",
+    "https://mathoverflow.net/questions/3764",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266822"
+   ],
+   "reason": "Community review (issue 266822): The question asks whether every f in W^{1,1}(R) has Fourier transform in L^1(R). In the comments on https://mathoverflow.net/questions/487140 Willie Wong notes that Yemon Choi's stacked trapezoidal W^{1,1} construction from https://mathoverflow.net/a/3790 works, and Christian Remling links https://mathoverflow.net/questions/467066 which references https://math.stackexchange.com/a/4880068 (reproducing https://mathoverflow.net/a/95678 from https://mathoverflow.net/questions/3764). Specifically, https://mathoverflow.net/a/95678 and https://math.stackexchange.com/a/4880068 prove verbatim that g(x) = (1/2 - x)/log(x) on (0, 1/2] (0 elsewhere) is continuous, compactly supported, and has Fourier transform not in L^1(R); g is also absolutely continuous with g' in L^1(R), hence in W^{1,1}(R), using the exact same logarithmic-cusp Laplace-probe argument formalized in proofs/mo-487140.lean (`cusp := Function.update (fun x : ℝ = (1-log x)⁻¹) 0 0`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-487140.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-487140.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266822
+  },
+  "oeis-a035319": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A035319",
+    "https://arxiv.org/abs/1111.3061",
+    "https://cs.uwaterloo.ca/journals/JIS/VOL10/Doignon/doignon77.html",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a035319.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a035319.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266829"
+   ],
+   "reason": "Community review (issue 266829): `statements/oeis-a035319.lean` formalizes only the count `mapCount n = (4n)! / (2^(2n)(2n+1)!) = (4n-1)!!/(2n+1)` for rooted orientable maps of genus `n` with one vertex, one face, and `2n` edges (not Rains's Betti-number remark). This formula is already established in https://oeis.org/A035319 (`a(n) = (4n)!/(2^(2n)(2n+1)!) = (4n-1)!!/(2n+1) = A001147(2n)/(2n+1). - _Valery A. Liskovets_, Apr 13 2006`) and proved in the linked references https://arxiv.org/abs/1111.3061 (Alexeev & Zograf 2011) and https://cs.uwaterloo.ca/journals/JIS/VOL10/Doignon/doignon77.html (Doignon & Labarre 2007, citing Walsh & Lehman 1972). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a035319.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a035319.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266829
+  },
+  "oeis-a045831": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A005875",
+    "https://arxiv.org/abs/1502.03326",
+    "https://web.maths.unsw.edu.au/~mikeh/webpapers/paper63.pdf",
+    "https://oeis.org/A004024",
+    "https://www.d.umn.edu/~jsellers/p6.pdf",
+    "https://oeis.org/A045831",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266832"
+   ],
+   "reason": "Community review (issue 266832): The formalized identity in `statements/oeis-a045831.lean` (lines 33-45) is already a published theorem of Hirschhorn and Sellers (1999) and is recorded verbatim on sister entry https://oeis.org/A005875 (no paywalled reference required). Lunnon's coordinate condition `sodaliteVertex` (eq. (2) of https://arxiv.org/abs/1502.03326 : `x ± y, y ± z, z ± x ≠ 0 (mod 4)`) holds if and only if the three integer coordinates modulo 4 are a permutation of `(0, 2, ±1)`, which is equivalent to `x^2 + y^2 + z^2 ≡ 5 (mod 8)` (since `n^2 mod 8` is `0`, `1`, or `4` according as `n ≡ 0 (mod 4)`, `n` is odd, or `n ≡ 2 (mod 4)`). Thus `thetaCoefficient k` equals `r_3(k) = A005875(k)` when `k ≡ 5 (mod 8)` and `0` otherwise, so `theorem main` is exactly `r_3(8n + 5) = 24 * A045831(n)`. - **Hirschhorn & Sellers (1999)**, *On Representations of a Number as a Sum of Three Squares*, Discrete Math. 199, 85-101 (author PDF https://web.maths.unsw.edu.au/~mikeh/webpapers/paper63.pdf , pp. 4-5): splits `∑_{n ∈ Z} q^(n^2) = T_0(q^8) + 2q T_1(q^8) + 2q^4 T_4(q^8)` into the exact three residue classes `n ≡ 0 (mod 4)`, `n ≡ 1 (mod 2)`, and `n ≡ 2 (mod 4)`, extracts the `q^5` term `24 q^5 T_0(q^8) T_1(q^8) T_4(q^8)`, a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266832
+  },
+  "oeis-a054688": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A054688",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a054688.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a054688.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266839"
+   ],
+   "reason": "Community review (issue 266839): The conjecture on https://oeis.org/A054688 (that the number of nonnegative integer `n x n` matrices with sum `n` equals the sum over partitions `p` of `n` of `(ssytCount n p)^2`) is a textbook specialization of Donald E. Knuth's 1970 Robinson-Schensted-Knuth correspondence (*Pacific J. Math.* 34(3), 709-727, Theorem 2; Stanley, *Enumerative Combinatorics* Vol. 2, Theorem 7.11.5). `statements/oeis-a054688.lean` explicitly notes this in its own docstring. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a054688.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a054688.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266839
+  },
+  "oeis-a166102": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A166102",
+    "https://github.com/thatnealpatel/proofs/blob/f67b10cb/Proofs/Enumerative/A166102OddJacobiSymbol.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a166102.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a166102.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266862"
+   ],
+   "reason": "Community review (issue 266862): Karttunen's conjecture on https://oeis.org/A166102 (`a(n) = 3 * A166103(n)`, i.e., odd `k` fails to divide `A166100((k-1)/2)` iff `k = 3 * m^2` with `m ∈ A166104`) was already proved without `sorry` in https://github.com/thatnealpatel/proofs/blob/f67b10cb/Proofs/Enumerative/A166102OddJacobiSymbol.lean (`theorem a166102_conjecture` and `theorem a166102_eq_three_mul_a166103`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a166102.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a166102.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 266862
+  },
+  "oeis-a179777": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A179776",
+    "https://oeis.org/A179777",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a179777.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a179777.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266867"
+   ],
+   "reason": "Community review (issue 266867): `statements/oeis-a179777.lean` states only the eventual all-ones tail of A179776 from index 164 onward (`∀ k : ℕ, 164 ≤ k → a179776 k = 1`). That exact same claim (`∀ n : ℕ, 163 n → entry n = true`) was already formalized and proved earlier in the same repository in `statements/oeis-a179776.lean` and `proofs/oeis-a179776.lean` (see https://oeis.org/A179776 and https://oeis.org/A179777 ). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a179777.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a179777.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 266867
+  },
+  "oeis-a163183": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A163183",
+    "https://eudml.org/doc/161442",
+    "https://arxiv.org/abs/1107.4595",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a163183.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a163183.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266882"
+   ],
+   "reason": "Community review (issue 266882): Jianing Song's Jun 22 2025 conjecture on https://oeis.org/A163183 that primes dividing `2^j + 1` for some odd `j` (equivalently odd primes `p` for which `ord_p(-2)` is odd) have relative natural density `7/24` was already proved by Helmut Hasse (Math. Ann. 166, 1966, pp. 19-23, https://eudml.org/doc/161442 ) and is explicitly covered by Antonella Perucca in https://arxiv.org/abs/1107.4595 (computing the density `D_l(a)` of primes where `ord_p(a)` is coprime to `l`, giving `D_2(±2) = 7/24` over `ℚ`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a163183.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a163183.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 266882
+  },
+  "oeis-a096136": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A096136",
+    "https://oeis.org/A096135",
+    "https://github.com/lefttosolve2/open-math-agents/pull/62688",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a096136.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a096136.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266902"
+   ],
+   "reason": "Community review (issue 266902): The conjecture on https://oeis.org/A096136 (no term is zero) is mathematically identical to https://oeis.org/A096135 having no zero row, since `A096136(n)` is the decimal concatenation of row `n` of A096135 divided by `n`. `statements/oeis-a096136.lean` states only that existence claim, and `proofs/oeis-a096136.lean` states verbatim: \"Source and proof adapted from the merged A096135 proof https://github.com/lefttosolve2/open-math-agents/pull/62688 .\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a096136.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a096136.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 266902
   }
  },
  "checked": {
