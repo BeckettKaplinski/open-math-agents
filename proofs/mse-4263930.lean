@@ -1,21 +1,18 @@
 import OMAStatements.S_mse_4263930
-import Mathlib
+
+open OMA.S_mse_4263930
 
 theorem OMA.solution : type_of% @OMA.S_mse_4263930.main := by
-  intro m t r ht ⟨hlo, hhi⟩
-  have h2pos : (0 : ℤ) < (2 : ℤ) ^ r := by positivity
+  intro m t r _ hm
+  have hA : 0 < (2 : ℤ) ^ r := by positivity
   rcases le_total ((2 : ℤ) ^ r) t with h | h
-  · rw [min_eq_left h] at hlo ⊢
-    rw [max_eq_right h] at hhi
-    rw [abs_of_nonpos (by linarith : (2 : ℤ) ^ r - t ≤ 0)]
-    have hfact : m * -(2 ^ r - t) - (m + 2 ^ r) - (m ^ 2 - 2 ^ r * t) =
-        (t - 1 - m) * (m + 2 ^ r) := by ring
-    have hnn : 0 ≤ (t - 1 - m) * (m + 2 ^ r) := mul_nonneg (by omega) (by omega)
-    linarith
-  · rw [min_eq_right h] at hlo ⊢
-    rw [max_eq_left h] at hhi
-    rw [abs_of_nonneg (by linarith : 0 ≤ (2 : ℤ) ^ r - t)]
-    have hfact : m * (2 ^ r - t) - (m + t) - (m ^ 2 - 2 ^ r * t) =
-        ((2 : ℤ) ^ r - 1 - m) * (m + t) := by ring
-    have hnn : 0 ≤ ((2 : ℤ) ^ r - 1 - m) * (m + t) := mul_nonneg (by omega) (by omega)
-    linarith
+  · rw [min_eq_left h, max_eq_right h] at hm
+    rw [min_eq_left h, abs_of_nonpos (sub_nonpos.mpr h)]
+    have h1 : 0 ≤ m + 2 ^ r := by linarith
+    have h2 : m - t + 1 ≤ 0 := by linarith
+    nlinarith [mul_nonpos_of_nonneg_of_nonpos h1 h2]
+  · rw [min_eq_right h, max_eq_left h] at hm
+    rw [min_eq_right h, abs_of_nonneg (sub_nonneg.mpr h)]
+    have h1 : 0 ≤ m + t := by linarith
+    have h2 : m - 2 ^ r + 1 ≤ 0 := by linarith
+    nlinarith [mul_nonpos_of_nonneg_of_nonpos h1 h2]
