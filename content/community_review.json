@@ -53267,6 +53267,38 @@
     "jswiergo"
    ],
    "issue": 265883
+  },
+  "mo-488086": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/488086",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-488086.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-488086.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266031"
+   ],
+   "reason": "Community review (issue 266031): The MathOverflow question https://mathoverflow.net/questions/488086 asks: \"How does U-operator act on Rankin-Cohen brackets of two modular forms [f_1, f_2] where f_1, f_2 in M_{k_i}(N, chi)\", and the OP clarifies in comments: \"Sorry, I meant to ask is there a relation of the form [f_1, f_2] | U_m = c * [f_1 | U_m, f_2 | U_m]?\" statements/mo-488086.lean lines 11-29 omits modular forms and any relation between `U_m([f_1, f_2])` and `[U_m(f_1), U_m(f_2)]`. It defines `bracket`, `translate`, and `U` (summing literally over `Finset.range 4`) on arbitrary `PowerSeries ℂ` and asserts only the unfolded definitional coefficient formula for `U m (bracket k l r f g)`, proved by `simp only` and `Finset.sum_mul` in proofs/mo-488086.lean lines 5-10. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-488086.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-488086.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266031
+  },
+  "mo-258891": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/258891",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-258891.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-258891.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266044"
+   ],
+   "reason": "Community review (issue 266044): The MathOverflow question https://mathoverflow.net/questions/258891 asks for the O(sqrt(p * q)) scaling of the second eigenvalue of a random induced subgraph of the Paley graph G_q, explicitly noting in Update 1 that interlacing already bounds it by O(sqrt(q)) (useful for p 0.5) and asking about the O(sqrt(p * q)) behavior when p is small. In statements/mo-258891.lean lines 122-130, `theorem main` puts `exists C : R, 0 C` inside `forall p : R, 0 p - p = 1`: `forall p, 0 p - p = 1 - exists C, 0 C /\\ ... 1 - eps = probSecondEigBounded p (C * Real.sqrt (p * card F))`. Because `C` may depend on `p`, proofs/mo-258891.lean lines 263-279 sets `C = (Real.sqrt p)^(-1)` and `Q = 0`, simplifying `C * Real.sqrt (p * q)` to `Real.sqrt q` and proving `SecondEigBounded S (Real.sqrt q)` deterministically for every subset `S` (probability 1), completely missing the joint `O(sqrt(p * q))` scaling with `p`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-258891.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-258891.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 266044
   }
  },
  "known": {
@@ -110691,6 +110723,128 @@
     "eltociear"
    ],
    "issue": 265950
+  },
+  "mo-244741": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/244741",
+    "https://mathoverflow.net/questions/244741/-/244759#244759",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-244741.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-244741.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265995"
+   ],
+   "reason": "Community review (issue 265995): In https://mathoverflow.net/questions/244741 the poster asks about the implication web among conjugacy in `SL(2,Z)` (`A`), conjugacy of images in `PSL(2,Z)` (`A'`), equality of the signature `(c_2, c_3, c_{-1}, d, n, {w_i})` (`B`), and quotient surface/orbifold isomorphisms (`C, C', D, D'`). `statements/mo-244741.lean` (lines 22-28) formalizes only one sub-claim: existence of two finite-index subgroups `Gamma_1, Gamma_2 = SL(2,Z)` with equal images in `PSL(2,Z)` (`SL2Z / center SL2Z`), `-1 in Gamma_1`, `-1 notin Gamma_2`, and `Gamma_1, Gamma_2` non-conjugate in `SL(2,Z)` (proving `(A') =/= (A)` and `(A') =/= c_{-1}` agreement). This is answered explicitly in part `(i)` of Jean Raimbault's response at https://mathoverflow.net/questions/244741/-/244759#244759 , which observes directly that `(A)` and `(A')` fail to be equivalent whenever `Gamma_1` (`c_{-1} = 1`) and `Gamma_2` (`c_{-1} = 0`) lift the same subgroup of `PSL(2,Z)` (precisely when the image has no 2-torsion, a classical example being `+-Gamma(3)` vs `Gamma(3)` as proved in `proofs/mo-244741.lean` lines 14-49 via `ker(SL(2,Z) - SL(2, Z/3Z))`, or `Gamma_0(4)` vs `Gamma_1(4)`). Statement: https://github.com/lefttosolve2/open-…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265995
+  },
+  "mo-275108": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/275108",
+    "https://arxiv.org/pdf/1604.06032.pdf",
+    "https://mathoverflow.net/questions/275108/-/290027#290027",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-275108.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-275108.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266141"
+   ],
+   "reason": "Community review (issue 266141): In https://mathoverflow.net/questions/275108 the poster studies Proposition 8.4 of Bourgain and Demeter's l^2 decoupling guide ( https://arxiv.org/pdf/1604.06032.pdf ) and asks literally: \"How can one show, that E_{S_L, y} g has Fourier support in N_{C/K}([0,1])?\" where `E_{S_L, y} g(x, z) = int_{S_L} g(xi_1, xi_2) e(xi_1 x + xi_2 y + (xi_1^2 + xi_2^2) z) d(xi_1, xi_2)` and `S_L = {xi in [0, 1]^2 : dist(xi, {xi_2 = 0}) C/K}`. `statements/mo-275108.lean` (lines 23-41) formalizes this exact unlocalized distributional Fourier support claim: for `K = 1` and `g integrable` on `strip C K`, testing `extension C K y g` against `(F phi)` vanishes whenever `phi` is a Schwartz function vanishing on `slab (C^2 / K)` (`0 = w_0 = 1`, `0 = w_1 - w_0^2 = C^2 / K`). Answer https://mathoverflow.net/questions/275108/-/290027#290027 by user90189 already solves this directly via Fubini / distributional Fourier inversion: fixing `y`, `(x, z) - E_{S_L, y} g(x, z)` is the 2D Fourier transform of `h_y(xi_1, xi_3) = int (chi_L g)(xi_1, xi_2) delta(xi_3 - (xi_1^2 + xi_2^2)) e(-y xi_2) d xi_2`, which is supported in the parabolic neighborhood `0 = xi_3 - xi_1^2 = (C/K)^2 = C^2 / K`. `proofs/mo-275108.lean` (l…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266141
+  },
+  "mo-319132": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/319132",
+    "https://mathoverflow.net/questions/319132/about-a-pattern-of-hitting-times-for-a-simple-random-walk/319144#319144",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-319132.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-319132.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266150"
+   ],
+   "reason": "Community review (issue 266150): The MathOverflow question https://mathoverflow.net/questions/319132 asks for the probability and large-N asymptotics of the random-walk hitting-time event Q = {h^+_N h^-_N, c^-_N e^+_N}. On 2018-12-20, Iosif Pinelis already derived the exact value P(Q) = 1/(2N) via the strong Markov property and gambler's ruin at https://mathoverflow.net/questions/319132/about-a-pattern-of-hitting-times-for-a-simple-random-walk/319144#319144 (P(Q) = (N/(2N-1))(1/(2N)) + ((N-1)/(2N-1))(1/(2N)) = 1/(2N)). Statements/mo-319132.lean (lines 43-45 and 70-71) explicitly discloses answer 319144 and formalizes that exact 1/(2N) limit. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-319132.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-319132.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266150
+  },
+  "mo-285738": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/285738",
+    "https://mathoverflow.net/questions/285738/bijection-on-tilting-modules/285767#285767",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-285738.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-285738.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266182"
+   ],
+   "reason": "Community review (issue 266182): MathOverflow 285738 ( https://mathoverflow.net/questions/285738 ) asks whether there is a canonical bijection on basic tilting modules `X_A` sending `A` to `D(A)`. The statement itself explicitly admits in `statements/mo-285738.lean` (lines 12-18): \"Following the accepted answer to MO 285738: 1. Any poset anti-automorphism of a bounded poset sends `top` to `bot` and `bot` to `top`, and induces a bijection between the lower covers of `top` and the upper covers of `bot`. 2. For the `D_4` quiver oriented towards its central node (`1 - 0`, `2 - 0`, `3 - 0`), the tilting poset has `A` as top with exactly `1` lower cover and `D(A)` as bottom with exactly `3` upper covers, so no poset anti-automorphism exists.\" Part 2 of `theorem main` (lines 149-159) directly formalizes this already-published accepted-answer counterexample (`lTop.length = 1` vs `uBot.length = 3`). Source: https://mathoverflow.net/questions/285738/bijection-on-tilting-modules/285767#285767 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-285738.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-285738.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266182
+  },
+  "mo-304890": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/304890",
+    "https://mathoverflow.net/a/351090",
+    "https://mathoverflow.net/questions/304890/-/351090#351090",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304890.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304890.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266217"
+   ],
+   "reason": "Community review (issue 266217): The source question at https://mathoverflow.net/questions/304890 asks whether the branch divisor `B ⊂ Y` of a finite morphism of smooth projective surfaces over a characteristic-0 field must be a smooth curve. This was already settled negatively by answer https://mathoverflow.net/a/351090 : \"This is by no means true. Local examples exist thanks to classical Vieta formulas... Consider the action of S_3 on the plane x_1+x_2+x_3=0 in C^3 by permutations. Then the quotient C^2/S_3 is again C^2 and the branch divisor is the cuspidal cubic x^2=y^3 in C^2. If you want to make the surfaces projective, take an elliptic curve E with a line bundle L of degree 3...\" `statements/mo-304890.lean` Part (2) (lines 89-99, 144-158) directly formalizes that affine `S_3` Vieta quotient and cuspidal cubic branch curve `4p^3 + 27q^2 = 0` (also using affine `MvPolynomial` charts rather than projective schemes). Source: https://mathoverflow.net/questions/304890/-/351090#351090 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304890.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304890.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266217
+  },
+  "mo-184382": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/184382",
+    "https://mathoverflow.net/a/184518",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-184382.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-184382.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266233"
+   ],
+   "reason": "Community review (issue 266233): MathOverflow question 184382 at https://mathoverflow.net/questions/184382 asks whether uniform ellipticity of the Laplace-Beltrami operator on a complete noncompact Riemann surface implies discrete spectrum. On the live thread, Paul Garrett (comment 460813) already answered negatively with the flat Laplacian on `R^n` and the poster (comment 460817) confirmed it ('Yes, and it is also complete; I didn't think about it, thanks!'), while https://mathoverflow.net/a/184518 addressed additional sufficient hypotheses. Consistent with that resolution, statements/mo-184382.lean (lines 8-29) merely builds an orthonormal Weyl sequence at 0 for the flat Laplacian on `C`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-184382.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-184382.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266233
+  },
+  "mo-185471": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/185471",
+    "https://mathoverflow.net/questions/185471/-/185481#185481",
+    "https://mathoverflow.net/questions/185471#comment470362_185471",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-185471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-185471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/266244"
+   ],
+   "reason": "Community review (issue 266244): In https://mathoverflow.net/questions/185471 the poster asks whether the two boundary squares in a `3 x 3` grid of short exact sequences of `C*`-algebras anti-commute in 6-term `K`-theory (`delta0^{V0} (delta1^{H2} g) = -(delta0^{H0} (delta1^{V2} g))` and the dual identity). This was settled affirmatively in the source thread by Rasmus's answer at https://mathoverflow.net/questions/185471/-/185481#185481 using naturality of the boundary maps with respect to extension morphisms and two consecutive maps in a 6-term exact sequence vanishing, and by Fernando Muro's comment at https://mathoverflow.net/questions/185471#comment470362_185471 noting it follows from `K`-theory sending short exact sequences of `C*`-algebras to exact triangles of spectra and the classical `3 x 3` anticommutativity lemma for triangulated categories / homological connecting homomorphisms. `statements/mo-185471.lean` (lines 224-230) formalizes those exact two identities. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-185471.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-185471.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 266244
   }
  },
  "checked": {
