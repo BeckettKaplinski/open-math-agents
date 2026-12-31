@@ -1,175 +1,136 @@
 import OMAStatements.S_mo_359592_c2
+import Mathlib
 
-open OMA.S_mo_359592_c2
-open Set Filter Asymptotics
+/-!
+Proof. Let α = 1 − L, where L = Σ 10^(−k!) is Liouville's number. The partial sums of L give fractions a/b > α with b = 10^(k!) and
+a/b − α < b^(−k). A product z ≤ α of the required kind has a denominator Q ≤ n², and z < a/b, so a/b − z ≥ 1/(bQ) ≥ 1/(b n²). With
+k = 2j + 3 and n = b^j this gives Δ(α, n) ≥ b^(−2j−1) − b^(−2j−3) ≥ b^(−2j−1)/2, which is larger than C n^(−c) if j (c − 2) ≥ 2 and
+b > 2C.
+-/
 
-private theorem fracGap (a b : ℤ) (q s : ℕ) (hq : 0 < q) (hs : 0 < s)
-    (h : (a : ℝ) / q < (b : ℝ) / s) :
-    (a : ℝ) / q + 1 / ((q : ℝ) * s) ≤ (b : ℝ) / s := by
-  have Q : (0 : ℝ) < q := by exact_mod_cast hq
-  have S : (0 : ℝ) < s := by exact_mod_cast hs
-  have hcross : (a : ℝ) * s < (b : ℝ) * q := (div_lt_div_iff₀ Q S).mp h
-  have hi : a * (s : ℤ) + 1 ≤ b * (q : ℤ) := by
-    have : a * (s : ℤ) < b * (q : ℤ) := by exact_mod_cast hcross
-    omega
-  have hr : (a : ℝ) * s + 1 ≤ (b : ℝ) * q := by exact_mod_cast hi
-  calc
-    _ = ((a : ℝ) * s + 1) / ((q : ℝ) * s) := by field_simp
-    _ ≤ ((b : ℝ) * q) / ((q : ℝ) * s) := div_le_div_of_nonneg_right hr (by positivity)
-    _ = _ := by field_simp
+namespace OMA.MO359592
 
-private def windows (k : ℕ) : Set ℝ :=
-  ⋃ a : ℤ, ⋃ q : ℕ, ⋃ (_ : 0 < q), ⋃ n : ℕ, ⋃ (_ : k ≤ n),
-    ⋃ (_ : (4 * (q : ℝ) * (k + 1)) ^ (k + 1) < (n : ℝ)),
-      Ioo ((a : ℝ) / q + 1 / (4 * q * (n : ℝ)^2))
-        ((a : ℝ) / q + 1 / (2 * q * (n : ℝ)^2))
+open OMA.S_mo_359592_c2 Filter Asymptotics
 
-private theorem windowsOpen (k : ℕ) : IsOpen (windows k) := by
-  unfold windows
-  exact isOpen_iUnion fun _ => isOpen_iUnion fun _ => isOpen_iUnion fun _ =>
-    isOpen_iUnion fun _ => isOpen_iUnion fun _ => isOpen_iUnion fun _ => isOpen_Ioo
+noncomputable def L : ℝ := liouvilleNumber ((10 : ℕ) : ℝ)
 
-private theorem ratCast (r : ℚ) : (r : ℝ) = (r.num : ℝ) / r.den := by
-  exact_mod_cast (Rat.num_div_den r).symm
+lemma L_irr : Irrational L := (liouville_liouvilleNumber (m := 10) (by norm_num)).irrational
 
-private theorem windowsDense (k : ℕ) : Dense (windows k) := by
-  rw [dense_iff_inter_open]
-  intro U hU hne
-  obtain ⟨x, hx⟩ := hne
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU x hx
-  obtain ⟨r, hxr, hrx⟩ := exists_rat_btwn (show x < x + ε / 2 by linarith)
-  let q := r.den
-  have hq : (0 : ℝ) < q := by exact_mod_cast r.den_pos
-  obtain ⟨n, hn⟩ := exists_nat_gt
-    (max (max (k : ℝ) 1) (max ((4 * (q : ℝ) * (k + 1)) ^ (k + 1)) (2 / ε)))
-  have hn₁ : max (k : ℝ) 1 < (n : ℝ) := lt_of_le_of_lt (le_max_left ..) hn
-  have hn₂ : max ((4 * (q : ℝ) * (k + 1)) ^ (k + 1)) (2 / ε) < (n : ℝ) :=
-    lt_of_le_of_lt (le_max_right ..) hn
-  have hnpos : (1 : ℝ) < n := lt_of_le_of_lt (le_max_right ..) hn₁
-  have hkn : k ≤ n := by exact_mod_cast (lt_of_le_of_lt (le_max_left ..) hn₁).le
-  have hq₁ : (1 : ℝ) ≤ q := by exact_mod_cast r.den_pos
-  have hsmall : 1 / (3 * (q : ℝ) * (n : ℝ)^2) < ε / 2 := by
-    have he : 2 / ε < (n : ℝ) := lt_of_le_of_lt (le_max_right ..) hn₂
-    have hen : 2 < (n : ℝ) * ε := (div_lt_iff₀ hε).mp he
-    have hlarge : (n : ℝ) ≤ 3 * (q : ℝ) * (n : ℝ)^2 := by
-      have hmul := mul_le_mul_of_nonneg_right hq₁ (sq_nonneg (n : ℝ))
-      simp only [one_mul] at hmul
-      nlinarith [mul_nonneg (show 0 ≤ (n : ℝ) by positivity) (show 0 ≤ (n : ℝ) - 1 by linarith)]
-    apply (div_lt_iff₀ (by positivity)).mpr
-    nlinarith [mul_le_mul_of_nonneg_right hlarge hε.le]
-  let y := (r : ℝ) + 1 / (3 * (q : ℝ) * (n : ℝ)^2)
-  have hy : y ∈ U := hball (by
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-    dsimp [y]
-    have : 0 < 1 / (3 * (q : ℝ) * (n : ℝ)^2) := by positivity
-    constructor <;> linarith)
-  have hyw : y ∈ windows k := by
-    unfold windows
-    refine mem_iUnion.2 ⟨r.num, mem_iUnion.2 ⟨q, mem_iUnion.2 ⟨r.den_pos,
-      mem_iUnion.2 ⟨n, mem_iUnion.2 ⟨hkn, mem_iUnion.2 ⟨?_, ?_⟩⟩⟩⟩⟩⟩
-    · exact lt_of_le_of_lt (le_max_left ..) hn₂
-    · rw [mem_Ioo]
-      dsimp [y]
-      rw [ratCast]
-      change (r.num : ℝ) / q + _ < (r.num : ℝ) / q + _ ∧
-        (r.num : ℝ) / q + _ < (r.num : ℝ) / q + _
-      constructor <;> apply add_lt_add_right <;> apply one_div_lt_one_div_of_lt
-      all_goals first | positivity | (nlinarith [show 0 < (q : ℝ) * (n : ℝ)^2 by positivity])
-  exact ⟨y, hy, hyw⟩
+/-- The approximations from above. -/
+lemma approx (k : ℕ) : ∃ p : ℕ, L - (p : ℝ) / ((10 : ℝ) ^ k.factorial) > 0 ∧
+    L - (p : ℝ) / ((10 : ℝ) ^ k.factorial) < 1 / ((10 : ℝ) ^ k.factorial) ^ k := by
+  obtain ⟨p, hp⟩ := LiouvilleNumber.partialSum_eq_rat (m := 10) (by norm_num) k
+  have h1 : (1 : ℝ) < ((10 : ℕ) : ℝ) := by norm_num
+  have h2 := LiouvilleNumber.partialSum_add_remainder h1 k
+  have h3 := LiouvilleNumber.remainder_pos h1 k
+  have h4 := LiouvilleNumber.remainder_lt k (m := ((10 : ℕ) : ℝ)) (by norm_num)
+  push_cast at hp h2 h3 h4
+  have h5 : L = LiouvilleNumber.partialSum 10 k + LiouvilleNumber.remainder 10 k := by rw [h2]; simp [L]
+  refine ⟨p, ?_, ?_⟩ <;> rw [h5, hp]
+  · linarith
+  · linarith
 
+lemma L_pos : 0 < L ∧ L < 1 := by
+  have h1 : (1 : ℝ) < ((10 : ℕ) : ℝ) := by norm_num
+  have h2 := LiouvilleNumber.partialSum_add_remainder h1 1
+  have h3 := LiouvilleNumber.remainder_pos h1 1
+  have h4 := LiouvilleNumber.remainder_lt 1 (m := ((10 : ℕ) : ℝ)) (by norm_num)
+  have h5 : LiouvilleNumber.partialSum ((10 : ℕ) : ℝ) 1 = 1 / 10 + 1 / 10 := by
+    simp [LiouvilleNumber.partialSum, Finset.sum_range_succ]
+  norm_num at h4
+  have h6 : L = LiouvilleNumber.partialSum ((10 : ℕ) : ℝ) 1 + LiouvilleNumber.remainder ((10 : ℕ) : ℝ) 1 := h2.symm
+  rw [h5] at h6
+  norm_num at h6 h3
+  constructor <;> linarith
+
+/-- Products below `α` stay away from a fraction `a / b` above `α`. -/
+lemma gap {n : ℕ} {z α b : ℝ} {a : ℤ} {B : ℕ} (hB : 0 < B) (hb : b = B) (hz : ProductAt n z) (hzα : z ≤ α) (hα : α < a / b) :
+    1 / (b * (n : ℝ) ^ 2) ≤ a / b - z := by
+  obtain ⟨p, q, r, s, h1, h2, h3, h4, rfl⟩ := hz
+  have hq : (0 : ℝ) < q := by exact_mod_cast (Nat.zero_le p).trans_lt h1
+  have hs : (0 : ℝ) < s := by exact_mod_cast (Nat.zero_le r).trans_lt h3
+  have hb0 : 0 < b := by rw [hb]; exact_mod_cast hB
+  have e : (a : ℝ) / b - (p : ℝ) / q * ((r : ℝ) / s) = (a * (q * s) - b * (p * r)) / (b * (q * s)) := by
+    field_simp
+  have h5 : 0 < (a : ℝ) / b - (p : ℝ) / q * ((r : ℝ) / s) := by linarith
+  rw [e] at h5 ⊢
+  have h6 : 0 < (a : ℝ) * (q * s) - b * (p * r) := (div_pos_iff_of_pos_right (by positivity)).1 h5
+  have h7 : (1 : ℝ) ≤ a * (q * s) - b * (p * r) := by
+    rw [hb] at h6 ⊢
+    have h8 : (0 : ℤ) < a * (q * s) - B * (p * r) := by exact_mod_cast h6
+    exact_mod_cast h8
+  have h9 : (q : ℝ) * s ≤ (n : ℝ) ^ 2 := by
+    rw [sq]
+    exact mul_le_mul (by exact_mod_cast h2) (by exact_mod_cast h4) hs.le (by positivity)
+  exact div_le_div₀ (by linarith) h7 (by positivity) (mul_le_mul_of_nonneg_left h9 hb0.le)
+
+end OMA.MO359592
+
+open OMA.MO359592 OMA.S_mo_359592_c2 Filter Asymptotics in
 theorem OMA.solution : type_of% @OMA.S_mo_359592_c2.main := by
-  have hd : Dense (⋂ k : ℕ, windows k) :=
-    dense_iInter_of_isOpen_nat windowsOpen windowsDense
-  rw [dense_iff_inter_open] at hd
-  obtain ⟨α, h01, hα⟩ := hd (Ioo 0 1) isOpen_Ioo ⟨1 / 2, by norm_num⟩
-  have get : ∀ k : ℕ, α ∈ windows k := mem_iInter.mp hα
-  simp only [windows, mem_iUnion, mem_Ioo] at get
-  refine ⟨α, h01.1, h01.2, ?_, ?_⟩
-  · intro h
-    obtain ⟨r, hr⟩ := h
-    have he : α = (r : ℝ) := hr.symm
-    obtain ⟨a, q, hq, n, hn, hpower, hlo, hhi⟩ := get r.den
-    have Q : (0 : ℝ) < q := by exact_mod_cast hq
-    have N : (1 : ℝ) ≤ n := by exact_mod_cast (r.den_pos.trans_le hn)
-    have H : (r.den : ℝ) ≤ n := by exact_mod_cast hn
-    have hdpos : (0 : ℝ) < r.den := by exact_mod_cast r.den_pos
-    have hg := fracGap a r.num q r.den hq r.den_pos (by
-      rw [← ratCast, ← he]
-      have : 0 < 1 / (4 * (q : ℝ) * (n : ℝ)^2) := by positivity
-      linarith)
-    rw [← ratCast, ← he] at hg
-    have hh : 1 / (2 * (q : ℝ) * (n : ℝ)^2) ≤ 1 / ((q : ℝ) * r.den) := by
-      apply one_div_le_one_div_of_le (by positivity)
-      have ht : (n : ℝ) ≤ (n : ℝ)^2 := by nlinarith [mul_nonneg (show 0 ≤ (n : ℝ) by positivity) (sub_nonneg.mpr N)]
-      calc
-        (q : ℝ) * r.den ≤ (q : ℝ) * (n : ℝ)^2 := mul_le_mul_of_nonneg_left (H.trans ht) Q.le
-        _ ≤ _ := by nlinarith [mul_nonneg Q.le (sq_nonneg (n : ℝ))]
-    linarith
-  · intro c hc hO
-    obtain ⟨C, _, hC⟩ := hO.exists_nonneg
-    obtain ⟨m, hm⟩ := eventually_atTop.1 hC.bound
-    obtain ⟨k, hk⟩ := exists_nat_gt (max (max (m : ℝ) C) (1 / (c - 2)))
-    have hk₁ : max (m : ℝ) C < (k : ℝ) := lt_of_le_of_lt (le_max_left ..) hk
-    have hk₂ : 1 / (c - 2) < (k : ℝ) := lt_of_le_of_lt (le_max_right ..) hk
-    obtain ⟨a, q, hq, n, hkn, hpower, hlo, hhi⟩ := get k
-    have hmk : m ≤ k := by exact_mod_cast (lt_of_le_of_lt (le_max_left ..) hk₁).le
-    have hkp : 0 < k := by
-      exact_mod_cast (lt_trans (show 0 < 1 / (c - 2) by positivity) hk₂)
-    have HN : (1 : ℝ) ≤ n := by exact_mod_cast (hkp.trans_le hkn)
-    have N : (0 : ℝ) < n := by positivity
-    have Q : (0 : ℝ) < q := by exact_mod_cast hq
-    have hD : D n α ≤ (a : ℝ) / q := by
-      apply csSup_le
-      · exact ⟨0, ⟨⟨0, 1, 0, 1, by omega, by omega, by omega, by omega, by simp⟩, h01.1.le⟩⟩
-      · rintro z ⟨⟨p, u, r, s, hpu, hu, hrs, hs, rfl⟩, hz⟩
-        have U : (0 : ℝ) < u := by exact_mod_cast (show 0 < u by omega)
-        have S : (0 : ℝ) < s := by exact_mod_cast (show 0 < s by omega)
-        rw [div_mul_div_comm] at hz ⊢
-        by_contra! hlt
-        have hg := fracGap a ((p * r : ℕ) : ℤ) q (u * s) hq (Nat.mul_pos (by omega) (by omega)) (by push_cast; exact hlt)
-        push_cast at hg
-        have hden : (q : ℝ) * ((u : ℝ) * s) ≤ 2 * q * (n : ℝ)^2 := by
-          have hprod : (u : ℝ) * s ≤ (n : ℝ) * n :=
-            mul_le_mul (by exact_mod_cast hu) (by exact_mod_cast hs) S.le N.le
-          have hh := mul_le_mul_of_nonneg_left hprod Q.le
-          nlinarith [mul_nonneg Q.le (sq_nonneg (n : ℝ))]
-        have hh := one_div_le_one_div_of_le (show 0 < (q : ℝ) * ((u : ℝ) * s) by positivity) hden
-        linarith
-    have hb := hm n (hmk.trans hkn)
-    have hΔ : 0 < α - D n α := by
-      have : 0 < 1 / (4 * (q : ℝ) * (n : ℝ)^2) := by positivity
+  obtain ⟨l0, l1⟩ := L_pos
+  refine ⟨1 - L, by linarith, by linarith, by simpa using L_irr.ratCast_sub 1, fun c hc hO => ?_⟩
+  obtain ⟨C, hC⟩ := hO.bound
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hC
+  obtain ⟨j0, hj0⟩ := exists_nat_ge (2 / (c - 2))
+  obtain ⟨C0, hC0⟩ := exists_nat_ge (2 * C)
+  obtain ⟨j, hj1, hj2, hj3, hj4⟩ : ∃ j : ℕ, j0 ≤ j ∧ N ≤ j ∧ C0 ≤ j ∧ 1 ≤ j := ⟨j0 + N + C0 + 1, by omega, by omega, by omega, by omega⟩
+  set k := 2 * j + 3 with hk
+  obtain ⟨p, hp1, hp2⟩ := approx k
+  set B : ℕ := 10 ^ k.factorial with hBdef
+  have hbB : ((10 : ℝ) ^ k.factorial) = (B : ℝ) := by rw [hBdef]; push_cast; rfl
+  rw [hbB] at hp1 hp2
+  have hkB : k < B := (Nat.self_le_factorial k).trans_lt (Nat.lt_pow_self (by norm_num))
+  have hB0 : 0 < B := by omega
+  have hBr : (0 : ℝ) < B := by exact_mod_cast hB0
+  have hB2 : (2 : ℝ) ≤ B := by exact_mod_cast (by omega : 2 ≤ B)
+  have hCB : 2 * C < B := hC0.trans_lt (by exact_mod_cast (by omega : C0 < B))
+  have hnN : N ≤ B ^ j := by
+    have : j < B ^ j := Nat.lt_pow_self (by omega)
+    omega
+  have h1 := hN (B ^ j) hnN
+  have hn1 : 1 ≤ B ^ j := Nat.one_le_pow _ _ hB0
+  -- lower bound for the error
+  have h2 : (1 : ℝ) / (2 * (B : ℝ) ^ (2 * j + 1)) ≤ 1 - L - D (B ^ j) (1 - L) := by
+    have h3 : D (B ^ j) (1 - L) ≤ 1 - L - 1 / (2 * (B : ℝ) ^ (2 * j + 1)) := by
+      refine csSup_le ⟨0, ⟨0, 1, 0, 1, by norm_num, hn1, by norm_num, hn1, by norm_num⟩, by linarith⟩ ?_
+      rintro z ⟨hz, hzα⟩
+      have e1 : (((B : ℤ) - p : ℤ) : ℝ) / (B : ℝ) = 1 - (p : ℝ) / B := by push_cast; field_simp
+      have h4 := gap (b := (B : ℝ)) (a := (B : ℤ) - p) hB0 rfl hz hzα (by rw [e1]; linarith)
+      rw [e1] at h4
+      have e2 : (B : ℝ) * ((B ^ j : ℕ) : ℝ) ^ 2 = (B : ℝ) ^ (2 * j + 1) := by push_cast; ring
+      rw [e2] at h4
+      have e3 : (1 : ℝ) / (B : ℝ) ^ k ≤ 1 / (2 * (B : ℝ) ^ (2 * j + 1)) := by
+        refine one_div_le_one_div_of_le (by positivity) ?_
+        have : (B : ℝ) ^ k = (B : ℝ) ^ 2 * (B : ℝ) ^ (2 * j + 1) := by rw [hk]; ring
+        rw [this]
+        exact mul_le_mul_of_nonneg_right (by nlinarith) (by positivity)
+      have e4 : (1 : ℝ) / (B : ℝ) ^ (2 * j + 1) = 1 / (2 * (B : ℝ) ^ (2 * j + 1)) + 1 / (2 * (B : ℝ) ^ (2 * j + 1)) := by
+        field_simp; norm_num
       linarith
-    simp only [Real.norm_eq_abs, abs_of_pos hΔ, abs_of_pos (Real.rpow_pos_of_pos N (-c))] at hb
-    let K : ℝ := (k : ℝ) + 1
-    have Kpos : 0 < K := by dsimp [K]; positivity
-    have hCK : C < K := by dsimp [K]; have := lt_of_le_of_lt (le_max_right (m : ℝ) C) hk₁; linarith
-    have hpow : 4 * (q : ℝ) * K < (n : ℝ) ^ (1 / K) := by
-      have hp : (4 * (q : ℝ) * K) ^ K < (n : ℝ) := by
-        rw [show K = ((k + 1 : ℕ) : ℝ) by simp [K], Real.rpow_natCast]
-        simpa only [Nat.cast_add, Nat.cast_one] using hpower
-      have hh := Real.rpow_lt_rpow (show 0 ≤ (4 * (q : ℝ) * K) ^ K by positivity) hp
-        (one_div_pos.mpr Kpos)
-      rw [← Real.rpow_mul (by positivity : 0 ≤ 4 * (q : ℝ) * K),
-        mul_one_div_cancel Kpos.ne', Real.rpow_one] at hh
-      exact hh
-    have hexp : 1 / K ≤ c - 2 := by
-      have hprod := (div_lt_iff₀ (sub_pos.mpr hc)).mp hk₂
-      apply (div_le_iff₀ Kpos).mpr
-      dsimp [K]
-      nlinarith
-    have hnc := hpow.trans_le (Real.rpow_le_rpow_of_exponent_le HN hexp)
-    have heq : (n : ℝ) ^ (c - 2) * (n : ℝ) ^ (-c) = 1 / (n : ℝ)^2 := by
-      rw [← Real.rpow_add N, show c - 2 + -c = -(2 : ℝ) by ring, Real.rpow_neg N.le]
-      norm_num [Real.rpow_natCast, one_div]
-    have hmul := mul_lt_mul_of_pos_right hnc (Real.rpow_pos_of_pos N (-c))
-    rw [heq] at hmul
-    have hsmall : C * (n : ℝ) ^ (-c) < 1 / (4 * (q : ℝ) * (n : ℝ)^2) := by
-      calc
-        _ < K * (n : ℝ) ^ (-c) :=
-          mul_lt_mul_of_pos_right hCK (Real.rpow_pos_of_pos N (-c))
-        _ < _ := by
-          apply (lt_div_iff₀ (by positivity)).mpr
-          have hh := mul_lt_mul_of_pos_right hmul (show 0 < (n : ℝ)^2 by positivity)
-          rw [one_div_mul_cancel (by positivity : (n : ℝ)^2 ≠ 0)] at hh
-          convert hh using 1 <;> ring
     linarith
+  -- upper bound for `n ^ (-c)`
+  have h5 : ((B ^ j : ℕ) : ℝ) ^ (-c) ≤ 1 / (B : ℝ) ^ (2 * j + 2) := by
+    have h6 : (2 * j + 2 : ℝ) ≤ j * c := by
+      have hj : 2 / (c - 2) ≤ (j : ℝ) := hj0.trans (by exact_mod_cast hj1)
+      rw [div_le_iff₀ (by linarith)] at hj
+      linarith
+    rw [one_div, ← Real.rpow_natCast (B : ℝ) (2 * j + 2), ← Real.rpow_neg hBr.le]
+    push_cast
+    rw [← Real.rpow_natCast (B : ℝ) j, ← Real.rpow_mul hBr.le]
+    exact Real.rpow_le_rpow_of_exponent_le (by linarith) (by push_cast; linarith)
+  have hpos : (0 : ℝ) ≤ ((B ^ j : ℕ) : ℝ) ^ (-c) := by positivity
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hpos] at h1
+  have h7 := h2.trans ((le_abs_self _).trans h1)
+  have h8 : (0 : ℝ) < 1 / (2 * (B : ℝ) ^ (2 * j + 1)) := by positivity
+  have hCpos : 0 < C := by
+    by_contra hneg
+    have := mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hneg) hpos
+    linarith
+  have h9 := h7.trans (mul_le_mul_of_nonneg_left h5 hCpos.le)
+  have h10 : C * (1 / (B : ℝ) ^ (2 * j + 2)) < 1 / (2 * (B : ℝ) ^ (2 * j + 1)) := by
+    rw [mul_one_div, div_lt_div_iff₀ (by positivity) (by positivity)]
+    have : (B : ℝ) ^ (2 * j + 2) = B * (B : ℝ) ^ (2 * j + 1) := by ring
+    rw [this, one_mul, ← mul_assoc]
+    exact mul_lt_mul_of_pos_right (by linarith) (by positivity)
+  linarith

@@ -4,6 +4,10 @@ import OMAStatements.S_oeis_a068819
 -- A binomial-coefficient proof of the prime-window estimate and factorial divisibility.
 namespace Arith07
 
+open Nat renaming sqrt → rt, pow_le_pow_right → pwR, mul_dvd_mul → dM, le_of_dvd → leD
+open Finset renaming dvd_prod_of_mem → dP
+open _root_ renaming dvd_mul_of_dvd_right → dR, dvd_mul_of_dvd_left → dL, le_trans → leT
+
 open Finset Nat
 lemma vand (a b i j : ℕ) : a.choose i * b.choose j ≤ (a+b).choose (i+j) := by
   rw [Nat.add_choose_eq]
@@ -50,11 +54,11 @@ lemma big_carry (m p : ℕ) (hp : p.Prime) (hs : 6*m < p^2)
 
 lemma upper (m : ℕ) (hm : 2 ≤ m)
     (absent : ∀ p : ℕ, p.Prime → 4*m+3 < p → 6*m < p) :
-    (6*m).choose (2*m) ≤ (3*m).choose m * ((6*m)^(Nat.sqrt (6*m)+4) * 4^(6*m/5)) := by
+    (6*m).choose (2*m) ≤ (3*m).choose m * ((6*m)^(rt (6*m)+4) * 4^(6*m/5)) := by
   classical
   let A := (6*m).choose (2*m)
   let B := (3*m).choose m
-  let S := ∏ p ∈ range (Nat.sqrt (6*m)+1), p^A.factorization p
+  let S := ∏ p ∈ range (rt (6*m)+1), p^A.factorization p
   let E := ∏ p ∈ Ico (4*m+1) (4*m+4), p
   let P := primorial (6*m/5)
   have hA : A ≠ 0 := Nat.choose_ne_zero (by omega)
@@ -70,9 +74,9 @@ lemma upper (m : ℕ) (hm : 2 ≤ m)
     rw [Nat.dvd_iff_prime_pow_dvd_dvd]
     intro p k hp hk
     have hk' := (hp.pow_dvd_iff_le_factorization hA).mp hk
-    by_cases small : p ≤ Nat.sqrt (6*m)
-    · exact (pow_dvd_pow p hk').trans ((Finset.dvd_prod_of_mem (λ i ↦ i^A.factorization i)
-        (mem_range.mpr (show p < Nat.sqrt (6*m)+1 by omega))).trans (show S ∣ B*(S*P*E) by exact dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_right S P) E) B))
+    by_cases small : p ≤ rt (6*m)
+    · exact (pow_dvd_pow p hk').trans ((dP (λ i ↦ i^A.factorization i)
+        (mem_range.mpr (show p < rt (6*m)+1 by omega))).trans (show S ∣ B*(S*P*E) by exact dR (dL (dvd_mul_right S P) E) B))
     have hs2 := Nat.sqrt_lt'.mp (lt_of_not_ge small)
     have e1 : A.factorization p ≤ 1 := Nat.factorization_choose_le_one hs2
     by_cases e0 : k=0
@@ -80,21 +84,21 @@ lemma upper (m : ℕ) (hm : 2 ≤ m)
     have ek : k=1 := by omega
     subst k; rw [pow_one]
     by_cases mid : p ≤ 6*m/5
-    · have hdP : p ∣ P := Finset.dvd_prod_of_mem id (Finset.mem_filter.mpr ⟨mem_range.mpr (by omega),hp⟩)
-      exact hdP.trans (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_left P S) E) B)
+    · have hdP : p ∣ P := dP id (Finset.mem_filter.mpr ⟨mem_range.mpr (by omega),hp⟩)
+      exact hdP.trans (dR (dL (dvd_mul_left P S) E) B)
     by_cases hi : p ≤ 4*m
     · have he := big_carry m p hp hs2 (by omega) hi (by omega)
-      exact dvd_mul_of_dvd_left ((hp.dvd_iff_one_le_factorization hB).mpr (hk'.trans he)) _
+      exact dL ((hp.dvd_iff_one_le_factorization hB).mpr (hk'.trans he)) _
     have lim : p ≤ 6*m := by
       by_contra! H
       have eq0 : A.factorization p=0 := Nat.factorization_choose_eq_zero_of_lt H
       omega
-    have hdE : p ∣ E := Finset.dvd_prod_of_mem id (mem_Ico.mpr ⟨by omega,by
+    have hdE : p ∣ E := dP id (mem_Ico.2 ⟨by omega,by
       by_contra! h; exact (absent p hp (by omega)).not_ge lim⟩)
-    exact hdE.trans (dvd_mul_of_dvd_right (dvd_mul_left E _) B)
-  have smax : S ≤ (6*m)^(Nat.sqrt (6*m)+1) := by
+    exact hdE.trans (dR (dvd_mul_left E _) B)
+  have smax : S ≤ (6*m)^(rt (6*m)+1) := by
     calc
-      _ ≤ ∏ _p ∈ range (Nat.sqrt (6*m)+1), (6*m) := by
+      _ ≤ ∏ _p ∈ range (rt (6*m)+1), (6*m) := by
         apply Finset.prod_le_prod'; intro i hi; exact Nat.pow_factorization_choose_le (by omega)
       _ = _ := by simp
   have emax : E ≤ (6*m)^3 := by
@@ -104,19 +108,19 @@ lemma upper (m : ℕ) (hm : 2 ≤ m)
         have := (mem_Ico.mp hi).2
         omega
       _ = _ := by simp
-  have ds := Nat.le_of_dvd (show 0 < B*(S*P*E) by positivity) hd
+  have ds := leD (show 0 < B*(S*P*E) by positivity) hd
   calc
     A ≤ B*(S*P*E) := ds
-    _ ≤ B*((6*m)^(Nat.sqrt (6*m)+1)*4^(6*m/5)*(6*m)^3) :=
+    _ ≤ B*((6*m)^(rt (6*m)+1)*4^(6*m/5)*(6*m)^3) :=
       Nat.mul_le_mul_left _ (Nat.mul_le_mul (Nat.mul_le_mul smax (primorial_le_four_pow _)) emax)
-    _ = _ := by rw [show Nat.sqrt (6*m)+4=Nat.sqrt (6*m)+1+3 by omega,pow_add]; ring
+    _ = _ := by rw [show rt (6*m)+4=rt (6*m)+1+3 by omega,pow_add]; ring
 
 lemma scale (m : ℕ) (hm : 4^11 ≤ m) :
-    (6*m)^(Nat.sqrt (6*m)+4) * 4^(6*m/5) < 2^(40*(m/16)) := by
+    (6*m)^(rt (6*m)+4) * 4^(6*m/5) < 2^(40*(m/16)) := by
   let b := Nat.log 4 m
   let d := 2^b
   have hb : 11 ≤ b := Nat.le_log_of_pow_le (by decide) hm
-  have hd4 : 4 ≤ d := by dsimp [d]; exact (by decide : 4 ≤ 2^11).trans (Nat.pow_le_pow_right (by decide) hb)
+  have hd4 : 4 ≤ d := by dsimp [d]; exact (by decide : 4 ≤ 2^11).trans (pwR (by decide) hb)
   have inc (j : ℕ) (hj : 11≤j) : 12*(2*j+5)*6 ≤ 2^j := by
     induction j,hj using Nat.le_induction with
     | base => decide
@@ -137,12 +141,12 @@ lemma scale (m : ℕ) (hm : 4^11 ≤ m) :
     rw [pow_add,show 2*b=b+b by omega,pow_add]
     change 6*m ≤ d*d*32
     omega
-  have hs : Nat.sqrt (6*m) ≤ 5*d := by
+  have hs : rt (6*m) ≤ 5*d := by
     have sq := Nat.sqrt_le (6*m)
     by_contra! bad
     nlinarith only [sq,du,Nat.mul_self_lt_mul_self bad]
-  have hs' : Nat.sqrt (6*m)+4 ≤ 6*d := by omega
-  have count : 12*((2*b+5)*(Nat.sqrt (6*m)+4)) ≤ m := by
+  have hs' : rt (6*m)+4 ≤ 6*d := by omega
+  have count : 12*((2*b+5)*(rt (6*m)+4)) ≤ m := by
     calc
       _ ≤ (12*(2*b+5)*6)*d := by
         rw [show 12*(2*b+5)*6*d=12*((2*b+5)*(6*d)) by ring]
@@ -150,9 +154,9 @@ lemma scale (m : ℕ) (hm : 4^11 ≤ m) :
       _ ≤ d*d := Nat.mul_le_mul_right d hd
       _ ≤ m := dl
   calc
-    _ ≤ (2^(2*b+5))^(Nat.sqrt (6*m)+4) * (2^2)^(6*m/5) :=
+    _ ≤ (2^(2*b+5))^(rt (6*m)+4) * (2^2)^(6*m/5) :=
       Nat.mul_le_mul (Nat.pow_le_pow_left hbase _) (by rfl)
-    _ = 2^((2*b+5)*(Nat.sqrt (6*m)+4)+2*(6*m/5)) := by rw [pow_add 2 _ (2*(6*m/5)),pow_mul,pow_mul]
+    _ = 2^((2*b+5)*(rt (6*m)+4)+2*(6*m/5)) := by rw [pow_add 2 _ (2*(6*m/5)),pow_mul,pow_mul]
     _ < _ := by apply Nat.pow_lt_pow_right (by decide); norm_num at hm; omega
 
 open Finset Nat
@@ -180,22 +184,22 @@ lemma factors (n k : ℕ) (hn : 100 ≤ n) (hk : 2*k ≤ n)
   apply (Nat.dvd_iff_prime_pow_dvd_dvd _ _).mpr
   intro p e hp he
   have maxPow : p^e ≤ n+k :=
-    (Nat.pow_le_pow_right hp.pos ((hp.pow_dvd_iff_le_factorization hC).mp he)).trans
+    (pwR hp.pos ((hp.pow_dvd_iff_le_factorization hC).mp he)).trans
       (Nat.pow_factorization_choose_le (by omega))
   by_cases pr : p^e ≤ n
   · obtain ⟨u,h1,h2,h3⟩ := last_multiple n (p^e) (pow_pos hp.pos _) pr
-    exact h3.trans (Finset.dvd_prod_of_mem id (mem_Ico.mpr ⟨by omega,by omega⟩))
+    exact h3.trans (dP id (mem_Ico.2 ⟨by omega,by omega⟩))
   cases e with
   | zero => simp
   | succ f =>
-    have pf : p ≤ p^f.succ := by simpa using Nat.pow_le_pow_right hp.pos (show 1 ≤ f+1 by omega)
+    have pf : p ≤ p^f.succ := by simpa using pwR hp.pos (show 1 ≤ f+1 by omega)
     have pn : p ≤ n := by by_contra! bad; exact (noP p hp bad).not_ge (pf.trans maxPow)
     have fpos : 1 ≤ f := by
       by_contra! bad
       have hf : f=0 := by omega
       rw [hf] at pr
       simp [pn] at pr
-    have pp : p^2 ≤ n+k := (Nat.pow_le_pow_right hp.pos (by omega : 2 ≤ f+1)).trans maxPow
+    have pp : p^2 ≤ n+k := (pwR hp.pos (by omega : 2 ≤ f+1)).trans maxPow
     have h4 : 4*p ≤ n := by
       by_contra! bad
       have s := Nat.mul_self_lt_mul_self bad
@@ -205,21 +209,21 @@ lemma factors (n k : ℕ) (hn : 100 ≤ n) (hk : 2*k ≤ n)
       have h2 := Nat.mul_le_mul_left (p^f) hp.two_le
       omega
     obtain ⟨u,h1,h2,hq⟩ := last_multiple n (p^f) (pow_pos hp.pos _) fq
-    have ui : u ∈ I := mem_Ico.mpr ⟨by omega,by omega⟩
+    have ui : u ∈ I := mem_Ico.2 ⟨by omega,by omega⟩
     let a := p*(k/p+1)
     have ha := Nat.lt_mul_div_succ k hp.pos
     have ha' : a ≤ k+p := by
       have h := Nat.div_mul_le_self k p
       dsimp [a];rw [Nat.mul_add,Nat.mul_one,Nat.mul_comm p (k/p)];omega
-    have ai : a ∈ I := mem_Ico.mpr ⟨by change k+1 ≤ p*(k/p+1);omega,by omega⟩
+    have ai : a ∈ I := mem_Ico.2 ⟨by change k+1 ≤ p*(k/p+1);omega,by omega⟩
     have ap : p ∣ a := dvd_mul_right ..
-    have api : a+p ∈ I := mem_Ico.mpr ⟨by change k+1 ≤ p*(k/p+1)+p;omega,by omega⟩
+    have api : a+p ∈ I := mem_Ico.2 ⟨by change k+1 ≤ p*(k/p+1)+p;omega,by omega⟩
     obtain ⟨b,hb,hbu,hpb⟩ : ∃ b, b ∈ I ∧ b ≠ u ∧ p ∣ b := by
       by_cases h : a=u
       · exact ⟨a+p,api,by have := hp.pos;omega,dvd_add ap (dvd_refl p)⟩
       · exact ⟨a,ai,h,ap⟩
     rw [← Finset.mul_prod_erase I (λ i ↦ i) ui,pow_succ]
-    exact Nat.mul_dvd_mul hq (hpb.trans (Finset.dvd_prod_of_mem id (mem_erase.mpr ⟨hbu,hb⟩)))
+    exact dM hq (hpb.trans (dP id (mem_erase.2 ⟨hbu,hb⟩)))
 
 
 lemma wide (n : ℕ) (hn : 4^12 ≤ n) : ∃ p : ℕ, p.Prime ∧ n < p ∧ 2*p ≤ 3*n := by
@@ -241,42 +245,41 @@ lemma prime_window (n : ℕ) (hn : 100 ≤ n) : ∃ p : ℕ, p.Prime ∧ n < p �
   · exact wide n H
   norm_num at H
   let target := ∃ p : ℕ, p.Prime ∧ n < p ∧ 2*p ≤ 3*n
-  have step (p : ℕ) (rest : p ≤ n → target)
+  have st (p : ℕ) (rest : p ≤ n → target)
       (hp : p.Prime := by norm_num) (bound : 2*p ≤ 3*n := by omega) : target := by
     rcases lt_or_ge n p with h | h
     · exact ⟨p,hp,h,bound⟩
     · exact rest h
-  refine step 149 (λ _ ↦ ?_)
-  refine step 223 (λ _ ↦ ?_)
-  refine step 331 (λ _ ↦ ?_)
-  refine step 491 (λ _ ↦ ?_)
-  refine step 733 (λ _ ↦ ?_)
-  refine step 1097 (λ _ ↦ ?_)
-  refine step 1637 (λ _ ↦ ?_)
-  refine step 2447 (λ _ ↦ ?_)
-  refine step 3659 (λ _ ↦ ?_)
-  refine step 5483 (λ _ ↦ ?_)
-  refine step 8221 (λ _ ↦ ?_)
-  refine step 12329 (λ _ ↦ ?_)
-  refine step 18493 (λ _ ↦ ?_)
-  refine step 27739 (λ _ ↦ ?_)
-  refine step 41603 (λ _ ↦ ?_)
-  refine step 62401 (λ _ ↦ ?_)
-  refine step 93601 (λ _ ↦ ?_)
-  refine step 140401 (λ _ ↦ ?_)
-  refine step 210601 (λ _ ↦ ?_)
-  refine step 315899 (λ _ ↦ ?_)
-  refine step 473839 (λ _ ↦ ?_)
-  refine step 710713 (λ _ ↦ ?_)
-  refine step 1066067 (λ _ ↦ ?_)
-  refine step 1599083 (λ _ ↦ ?_)
-  refine step 2398607 (λ _ ↦ ?_)
-  refine step 3597907 (λ _ ↦ ?_)
-  refine step 5396819 (λ _ ↦ ?_)
-  refine step 8095211 (λ _ ↦ ?_)
-  refine step 12142807 (λ _ ↦ ?_)
-  refine step 18214201 (λ _ ↦ ?_)
-  omega
+  exact st 149 λ _ ↦
+    st 223 λ _ ↦
+    st 331 λ _ ↦
+    st 491 λ _ ↦
+    st 733 λ _ ↦
+    st 1097 λ _ ↦
+    st 1637 λ _ ↦
+    st 2447 λ _ ↦
+    st 3659 λ _ ↦
+    st 5483 λ _ ↦
+    st 8221 λ _ ↦
+    st 12329 λ _ ↦
+    st 18493 λ _ ↦
+    st 27739 λ _ ↦
+    st 41603 λ _ ↦
+    st 62401 λ _ ↦
+    st 93601 λ _ ↦
+    st 140401 λ _ ↦
+    st 210601 λ _ ↦
+    st 315899 λ _ ↦
+    st 473839 λ _ ↦
+    st 710713 λ _ ↦
+    st 1066067 λ _ ↦
+    st 1599083 λ _ ↦
+    st 2398607 λ _ ↦
+    st 3597907 λ _ ↦
+    st 5396819 λ _ ↦
+    st 8095211 λ _ ↦
+    st 12142807 λ _ ↦
+    st 18214201 λ _ ↦ by omega
 
 lemma source_prod (n k : ℕ) :
     (∏ j ∈ Icc 1 k, (n+j)) = (n+1).ascFactorial k := by

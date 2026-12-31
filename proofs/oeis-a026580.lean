@@ -21,43 +21,49 @@ in F_0 (`ode`); its coefficient of X^n is the recurrence (`OMA.solution`).
 namespace OMA.S_oeis_a026580
 
 open Finset PowerSeries
+open Polynomial renaming X → pX, C → pC, coeff_C_mul_X_pow → coeffMon, coeff_add → cAdd, coeff_X_mul → cXm, coeff_C → cC, finsetSum_coeff → cSum, aeval → evalAt, aeval_X → evalAtX, eval → evalP, eval_X → evX, eval_mul → evMul, eval_C → evC, eval_one → evOne, eval_add → evAdd
+
+
+noncomputable section
+
+abbrev PS := ℚ⟦X⟧
 
 
 /-! ### The operator θ = X d/dX on rational power series -/
 
 /-- θ multiplies the n-th coefficient by n. -/
-noncomputable def θ : Derivation ℚ ℚ⟦X⟧ ℚ⟦X⟧ := (X : ℚ⟦X⟧) • derivative ℚ
+def θ : Derivation ℚ PS PS := (X : PS) • derivative ℚ
 
-lemma coeff_θ (F : ℚ⟦X⟧) (n : ℕ) : coeff n (θ F) = n * coeff n F := by
+lemma coeff_θ (F : PS) (n : ℕ) : coeff n (θ F) = n * coeff n F := by
   cases n <;> simp [θ, Derivation.smul_apply, coeff_succ_X_mul, coeff_derivative, mul_comm]
 
-lemma θ_ofNat (c : ℕ) [c.AtLeastTwo] : θ (no_index (OfNat.ofNat c : ℚ⟦X⟧)) = 0 :=
+lemma θ_ofNat (c : ℕ) [c.AtLeastTwo] : θ (no_index (OfNat.ofNat c : PS)) = 0 :=
   θ.map_natCast c
 
 lemma θ_X : θ X = X := by simp [θ, Derivation.smul_apply]
 
-lemma coeff_mul_low (A B : ℚ⟦X⟧) (K : ℕ) (h : ∀ j ≤ K, coeff j B = 0) : coeff K (A * B) = 0 := by
+lemma coeff_mul_low (A B : PS) (K : ℕ) (h : ∀ j ≤ K, coeff j B = 0) : coeff K (A * B) = 0 := by
   rw [coeff_mul]
   refine sum_eq_zero (fun p hp => ?_)
   rw [HasAntidiagonal.mem_antidiagonal] at hp
   rw [h p.2 (by omega), mul_zero]
 
-lemma coeff_X_pow_mul_low (W : ℚ⟦X⟧) (K : ℕ) : coeff K (X ^ (K + 1) * W) = 0 := by
+lemma coeff_X_pow_mul_low (W : PS) (K : ℕ) : coeff K (X ^ (K + 1) * W) = 0 := by
   rw [coeff_X_pow_mul', if_neg (by omega)]
 
-lemma ne_zero_of_constantCoeff {G : ℚ⟦X⟧} (h : constantCoeff G ≠ 0) : G ≠ 0 := by
+lemma ne_zero_of_constantCoeff {G : PS} (h : constantCoeff G ≠ 0) : G ≠ 0 := by
   intro hG
   rw [hG, map_zero] at h
   exact h rfl
 
 lemma cc_ofNat (c : ℕ) [c.AtLeastTwo] :
-    constantCoeff (no_index (OfNat.ofNat c : ℚ⟦X⟧)) = OfNat.ofNat c := by
+    constantCoeff (no_index (OfNat.ofNat c : PS)) = OfNat.ofNat c := by
   rw [← map_ofNat C c, constantCoeff_C]
 
 /-- The polynomial sum_i cs_i X^i. -/
-noncomputable def pl (cs : List ℚ) : ℚ⟦X⟧ := ∑ i ∈ range cs.length, C (cs.getD i 0) * X ^ i
+def pl (cs : List ℚ) : PS := ∑ i ∈ range cs.length, C (cs.getD i 0) * X ^ i
 
-lemma coeff_pl_mul (cs : List ℚ) (G : ℚ⟦X⟧) (n : ℕ) (h : cs.length ≤ n + 1) :
+lemma coeff_pl_mul (cs : List ℚ) (G : PS) (n : ℕ) (h : cs.length ≤ n + 1) :
     coeff n (pl cs * G) = ∑ i ∈ range cs.length, cs.getD i 0 * coeff (n - i) G := by
   unfold pl
   rw [sum_mul, map_sum]
@@ -81,7 +87,7 @@ def wz : ℕ → ℚ
 
 /-- W = 1 - X + X W + X^2 W^2, so that Z = W - 1 solves the kernel equation
 Z (1 - X) = X^2 (Z + 1)^2. -/
-noncomputable def W : ℚ⟦X⟧ := PowerSeries.mk wz
+def W : PS := PowerSeries.mk wz
 
 lemma W_quad : W = 1 - X + X * W + X ^ 2 * W ^ 2 := by
   ext n
@@ -120,16 +126,8 @@ lemma T_zero (i : ℕ) : T i 0 = 1 := by
   | zero => rfl
   | succ i => rw [T, if_neg (by omega), if_pos (Or.inl rfl)]
 
-lemma T_top (i : ℕ) : T i (2 * i) = 1 := by
-  cases i with
-  | zero => rfl
-  | succ i => rw [T, if_neg (by omega), if_pos (Or.inr rfl)]
-
 lemma T_one (i : ℕ) : T (i + 1) 1 = (i + 2) / 2 := by
   rw [T, if_neg (by omega), if_neg (by omega), if_pos (Or.inl rfl)]
-
-lemma T_top1 (i : ℕ) : T (i + 1) (2 * (i + 1) - 1) = (i + 2) / 2 := by
-  rw [T, if_neg (by omega), if_neg (by omega), if_pos (Or.inr rfl)]
 
 lemma T_rec (i j : ℕ) (h1 : 2 ≤ j) (h2 : j ≤ 2 * i) :
     T (i + 1) j = T i (j - 2) + T i j + (if (i + 1 + j) % 2 = 0 then T i (j - 1) else 0) := by
@@ -175,7 +173,7 @@ lemma v_rec (n s : ℕ) (hs : 1 ≤ s) :
     grind [v]
   rcases (show n < s ∨ s = n by omega) with h | rfl
   · rcases (show s = n+1 ∨ n+1 < s by omega) with rfl|h
-    · simp [v,T_zero] <;> omega
+    · simp [v,T_zero]
     · simp (disch := omega) only [v, if_neg]
       split <;> omega
   cases s with
@@ -188,16 +186,16 @@ lemma v_rec (n s : ℕ) (hs : 1 ≤ s) :
 
 /-- The even and odd parts of the half row n as polynomials in z = y^2:
 alpha_n = sum_m v(n, 2m) z^m, beta_n = sum_m v(n, 2m + 1) z^m. -/
-noncomputable def α (n : ℕ) : Polynomial ℚ :=
-  ∑ m ∈ range (n + 1), Polynomial.C (v n (2 * m) : ℚ) * Polynomial.X ^ m
+def α (n : ℕ) : Polynomial ℚ :=
+  ∑ m ∈ range (n + 1), pC (v n (2 * m) : ℚ) * pX ^ m
 
-noncomputable def β (n : ℕ) : Polynomial ℚ :=
-  ∑ m ∈ range (n + 1), Polynomial.C (v n (2 * m + 1) : ℚ) * Polynomial.X ^ m
+def β (n : ℕ) : Polynomial ℚ :=
+  ∑ m ∈ range (n + 1), pC (v n (2 * m + 1) : ℚ) * pX ^ m
 
 lemma coeff_α (n m : ℕ) : (α n).coeff m = (v n (2 * m) : ℚ) := by
   unfold α
-  rw [Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_C_mul_X_pow]
+  rw [cSum]
+  simp only [coeffMon]
   rw [sum_ite_eq]
   split_ifs with h
   · rfl
@@ -207,8 +205,8 @@ lemma coeff_α (n m : ℕ) : (α n).coeff m = (v n (2 * m) : ℚ) := by
 
 lemma coeff_β (n m : ℕ) : (β n).coeff m = (v n (2 * m + 1) : ℚ) := by
   unfold β
-  rw [Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_C_mul_X_pow]
+  rw [cSum]
+  simp only [coeffMon]
   rw [sum_ite_eq]
   split_ifs with h
   · rfl
@@ -218,12 +216,12 @@ lemma coeff_β (n m : ℕ) : (β n).coeff m = (v n (2 * m + 1) : ℚ) := by
 
 /-- The odd values: z beta_(n+1) = (z + 1) alpha_n - v(n, 0). -/
 lemma polyI (n : ℕ) :
-    Polynomial.X * β (n + 1) = (Polynomial.X + 1) * α n - Polynomial.C (v n 0 : ℚ) := by
+    pX * β (n + 1) = (pX + 1) * α n - pC (v n 0 : ℚ) := by
   ext m
-  rw [Polynomial.coeff_sub, add_mul, one_mul, Polynomial.coeff_add, Polynomial.coeff_C]
+  rw [Polynomial.coeff_sub, add_mul, one_mul, cAdd, cC]
   rcases m with _ | m
   · simp [coeff_α]
-  · rw [Polynomial.coeff_X_mul, Polynomial.coeff_X_mul, coeff_β, coeff_α, coeff_α, if_neg (by omega),
+  · rw [cXm, cXm, coeff_β, coeff_α, coeff_α, if_neg (by omega),
       v_rec n (2 * m + 1) (by omega), if_neg (by omega), show 2 * m + 1 - 1 = 2 * m by omega,
       show 2 * m + 1 + 1 = 2 * (m + 1) by ring]
     push_cast
@@ -231,34 +229,34 @@ lemma polyI (n : ℕ) :
 
 /-- The even values: alpha_(n+1) = alpha_n + (z + 1) beta_n + v(n, 1). -/
 lemma polyII (n : ℕ) :
-    α (n + 1) = α n + (Polynomial.X + 1) * β n + Polynomial.C (v n 1 : ℚ) := by
+    α (n + 1) = α n + (pX + 1) * β n + pC (v n 1 : ℚ) := by
   ext m
-  rw [Polynomial.coeff_add, Polynomial.coeff_add, add_mul, one_mul, Polynomial.coeff_add,
-    Polynomial.coeff_C]
+  rw [cAdd, cAdd, add_mul, one_mul, cAdd,
+    cC]
   rcases m with _ | m
   · simp only [coeff_α, coeff_β, Polynomial.coeff_X_mul_zero, mul_zero, zero_add]
     rw [v_edge]
     push_cast
     ring
-  · rw [Polynomial.coeff_X_mul, coeff_α, coeff_α, coeff_β, coeff_β, if_neg (by omega),
+  · rw [cXm, coeff_α, coeff_α, coeff_β, coeff_β, if_neg (by omega),
       v_rec n (2 * (m + 1)) (by omega), if_pos (by omega), show 2 * (m + 1) - 1 = 2 * m + 1 by omega]
     push_cast
     ring
 
 /-- The half rows at the kernel root z = W - 1. -/
-noncomputable def e (n : ℕ) : ℚ⟦X⟧ := Polynomial.aeval (W - 1) (α n)
+def e (n : ℕ) : PS := evalAt (W - 1) (α n)
 
-noncomputable def f (n : ℕ) : ℚ⟦X⟧ := Polynomial.aeval (W - 1) (β n)
+def f (n : ℕ) : PS := evalAt (W - 1) (β n)
 
-lemma ef_I (n : ℕ) : (W - 1) * f (n + 1) = W * e n - (v n 0 : ℚ⟦X⟧) := by
-  have h := congrArg (Polynomial.aeval (W - 1)) (polyI n)
-  simp only [map_mul, map_sub, map_add, Polynomial.aeval_X, map_one, map_natCast] at h
+lemma ef_I (n : ℕ) : (W - 1) * f (n + 1) = W * e n - (v n 0 : PS) := by
+  have h := congrArg (evalAt (W - 1)) (polyI n)
+  simp only [map_mul, map_sub, map_add, evalAtX, map_one, map_natCast] at h
   unfold e f
   linear_combination h
 
-lemma ef_II (n : ℕ) : e (n + 1) = e n + W * f n + (v n 1 : ℚ⟦X⟧) := by
-  have h := congrArg (Polynomial.aeval (W - 1)) (polyII n)
-  simp only [map_mul, map_add, Polynomial.aeval_X, map_one, map_natCast] at h
+lemma ef_II (n : ℕ) : e (n + 1) = e n + W * f n + (v n 1 : PS) := by
+  have h := congrArg (evalAt (W - 1)) (polyII n)
+  simp only [map_mul, map_add, evalAtX, map_one, map_natCast] at h
   unfold e f
   linear_combination h
 
@@ -272,8 +270,8 @@ lemma f_zero : f 0 = 0 := by
 
 /-- The truncated kernel identity: the partial sums of the series below. -/
 lemma ker_partial (N : ℕ) :
-    (W - 1) - X ^ 2 * W * (∑ n ∈ range N, X ^ n * (v n 0 : ℚ⟦X⟧))
-      + X * (W - 1) * (∑ n ∈ range N, X ^ n * (v n 1 : ℚ⟦X⟧)) =
+    (W - 1) - X ^ 2 * W * (∑ n ∈ range N, X ^ n * (v n 0 : PS))
+      + X * (W - 1) * (∑ n ∈ range N, X ^ n * (v n 1 : PS)) =
       X ^ N * ((W - 1) * e N + X * W * (W - 1) * f N) := by
   induction N with
   | zero => simp [e_zero, f_zero]
@@ -283,10 +281,10 @@ lemma ker_partial (N : ℕ) :
       X ^ N * e N * kerW
 
 /-- The diagonal series F_s = sum_n v(n, s) X^n. -/
-noncomputable def F (s : ℕ) : ℚ⟦X⟧ := PowerSeries.mk fun n => (v n s : ℚ)
+def F (s : ℕ) : PS := PowerSeries.mk fun n => (v n s : ℚ)
 
 lemma trunc_F (s N j : ℕ) (hj : j < N) :
-    coeff j (∑ n ∈ range N, X ^ n * ((v n s : ℕ) : ℚ⟦X⟧)) = coeff j (F s) := by
+    coeff j (∑ n ∈ range N, X ^ n * ((v n s : ℕ) : PS)) = coeff j (F s) := by
   rw [map_sum, sum_eq_single j]
   · rw [coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self, ← map_natCast C, coeff_zero_C]
     simp [F]
@@ -304,13 +302,13 @@ lemma kernel : (W - 1) - X ^ 2 * W * F 0 + X * (W - 1) * F 1 = 0 := by
   ext K
   have h := congrArg (coeff K) (ker_partial (K + 1))
   rw [coeff_X_pow_mul_low] at h
-  have d0 : coeff K (X ^ 2 * W * (∑ n ∈ range (K + 1), X ^ n * ((v n 0 : ℕ) : ℚ⟦X⟧)) -
+  have d0 : coeff K (X ^ 2 * W * (∑ n ∈ range (K + 1), X ^ n * ((v n 0 : ℕ) : PS)) -
       X ^ 2 * W * F 0) = 0 := by
     rw [← mul_sub]
     apply coeff_mul_low
     intro j hj
     rw [map_sub, trunc_F 0 (K + 1) j (by omega), sub_self]
-  have d1 : coeff K (X * (W - 1) * (∑ n ∈ range (K + 1), X ^ n * ((v n 1 : ℕ) : ℚ⟦X⟧)) -
+  have d1 : coeff K (X * (W - 1) * (∑ n ∈ range (K + 1), X ^ n * ((v n 1 : ℕ) : PS)) -
       X * (W - 1) * F 1) = 0 := by
     rw [← mul_sub]
     apply coeff_mul_low
@@ -335,7 +333,7 @@ lemma edge : F 0 = 1 + X * (F 0 + F 1 + F 1) := by
 
 /-- The middle column from the kernel identity: F_0 (2 X^2 W - (1 - X)(W - 1)) = W - 1. -/
 lemma hF0 : F 0 * (2 * X ^ 2 * W - (1 - X) * (W - 1)) = W - 1 := by
-  linear_combination (-2 : ℚ⟦X⟧) * kernel - (W - 1) * edge
+  linear_combination (-2 : PS) * kernel - (W - 1) * edge
 
 /-- F_0^2 (1 - X)(1 - X - 4X^2) = 1. -/
 lemma KL : F 0 ^ 2 * (1 - 2 * X - 3 * X ^ 2 + 4 * X ^ 3) = 1 := by
@@ -349,21 +347,21 @@ lemma KL : F 0 ^ 2 * (1 - 2 * X - 3 * X ^ 2 + 4 * X ^ 3) = 1 := by
 
 /-- The first diagonal from the middle column: 2 X F_1 = P_1 + Q_1 F_0. -/
 lemma hF1 : (2 * X) * F 1 = (-1) + (1 - X) * F 0 := by
-  linear_combination (-1 : ℚ⟦X⟧) * edge
+  linear_combination (-1 : PS) * edge
 
 /-- The even and odd parts of the half rows at z = 1. -/
-noncomputable def As : ℚ⟦X⟧ := PowerSeries.mk fun n => (α n).eval 1
+def As : PS := PowerSeries.mk fun n => (α n).eval 1
 
-noncomputable def Bs : ℚ⟦X⟧ := PowerSeries.mk fun n => (β n).eval 1
+def Bs : PS := PowerSeries.mk fun n => (β n).eval 1
 
 lemma evI : Bs = X * (As + As - F 0) := by
   ext n
   rcases n with _ | m
   · have : v 0 1 = 0 := by decide
     simp [Bs, β, this]
-  · have h := congrArg (Polynomial.eval 1) (polyI m)
-    simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_X,
-      Polynomial.eval_C, Polynomial.eval_one, one_mul] at h
+  · have h := congrArg (evalP 1) (polyI m)
+    simp only [evMul, Polynomial.eval_sub, evAdd, evX,
+      evC, evOne, one_mul] at h
     rw [coeff_succ_X_mul]
     simp only [As, Bs, F, map_sub, map_add, coeff_mk]
     linear_combination h
@@ -373,9 +371,9 @@ lemma evII : As = 1 + X * (As + Bs + Bs + F 1) := by
   rcases n with _ | m
   · have : v 0 0 = 1 := by decide
     simp [As, α, this]
-  · have h := congrArg (Polynomial.eval 1) (polyII m)
-    simp only [Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C,
-      Polynomial.eval_one] at h
+  · have h := congrArg (evalP 1) (polyII m)
+    simp only [evMul, evAdd, evX, evC,
+      evOne] at h
     rw [map_add, coeff_succ_X_mul, coeff_one, if_neg (by omega), zero_add]
     simp only [As, Bs, F, map_add, coeff_mk]
     linear_combination h
@@ -408,11 +406,11 @@ lemma half_eq (n : ℕ) :
   rw [h1]
   push_cast
   rw [h2, sum_split, sum_add_distrib]
-  simp only [α, β, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-    Polynomial.eval_pow, Polynomial.eval_X, one_pow, mul_one]
+  simp only [α, β, Polynomial.eval_finsetSum, evMul, evC,
+    Polynomial.eval_pow, evX, one_pow, mul_one]
 
 /-- The half-row sums as a series. -/
-noncomputable def G : ℚ⟦X⟧ := PowerSeries.mk fun n => (a n : ℚ)
+def G : PS := PowerSeries.mk fun n => (a n : ℚ)
 
 lemma G_eq : G = As + Bs := by
   ext n
@@ -437,11 +435,14 @@ lemma ode : pl [1, 1, -17, -5, 68, 16, -64] * θ (G) + pl [0, -1, -6, 5, 58, 0, 
   have o1 := ode0
   simp only [map_add,map_sub,θ.leibniz, smul_eq_mul,θ.leibniz_pow,θ_X,θ_ofNat,θ.map_one_eq_zero] at e2
   simp [pl, sum_range_succ, map_ofNat C]
-  have hK : ((4) : ℚ⟦X⟧) ≠ 0 := ne_zero_of_constantCoeff (by simp [cc_ofNat])
+  have hK : ((4) : PS) ≠ 0 := ne_zero_of_constantCoeff (by simp [cc_ofNat])
   apply mul_left_cancel₀ hK
   linear_combination (8 * X ^ 2 + 28 * X ^ 3 - 16 * X ^ 4) * e1
     + (2 + 4 * X - 22 * X ^ 2 - 16 * X ^ 3 + 32 * X ^ 4) * e2
     + (1 + 3 * X - 8 * X ^ 2 - 16 * X ^ 3) * o1
+
+
+end
 
 end OMA.S_oeis_a026580
 
