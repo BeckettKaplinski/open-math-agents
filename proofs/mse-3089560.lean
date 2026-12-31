@@ -1,37 +1,42 @@
 import OMAStatements.S_mse_3089560
-import Mathlib
 
-namespace P11j0W3089560
 open OMA.S_mse_3089560
 
-
-theorem mainP : ∀ (n : ℕ),
-    (∀ i ≤ n, label n i ≤ n) ∧
-    (∀ i j, i ≤ n → j ≤ n → label n i = label n j → i = j) ∧
-    (∀ v ≤ n, ∃ i ≤ n, label n i = v) ∧
-    (∀ i < n,
-      ((label n (i+1) : ℤ) - label n i).natAbs = n-i) := by
+theorem OMA.solution : type_of% @OMA.S_mse_3089560.main := by
   intro n
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro i hi; unfold label; split_ifs <;> omega
-  · intro i j hi hj h; unfold label at h; split_ifs at h <;> omega
+  · intro i hi
+    simp only [label]
+    split <;> omega
+  · intro i j hi hj hij
+    simp only [label] at hij
+    split at hij <;> split at hij <;> omega
   · intro v hv
     by_cases h : 2 * v ≤ n
-    · exact ⟨2 * v, h, by unfold label; split_ifs <;> omega⟩
-    · exact ⟨2 * (n - v) + 1, by omega, by unfold label; split_ifs <;> omega⟩
+    · refine ⟨2 * v, h, ?_⟩
+      have he : (2 * v) % 2 = 0 := by omega
+      rw [label, if_pos he]
+      omega
+    · refine ⟨2 * (n - v) + 1, by omega, ?_⟩
+      have ho : (2 * (n - v) + 1) % 2 ≠ 0 := by omega
+      rw [label, if_neg ho]
+      omega
   · intro i hi
-    rcases Nat.even_or_odd i with ⟨b, hb⟩ | ⟨b, hb⟩
-    · have e1 : label n i = b := by unfold label; split_ifs <;> omega
-      have e2 : label n (i + 1) = n - b := by unfold label; split_ifs <;> omega
-      rw [e1, e2]
-      have : ((n - b : ℕ) : ℤ) - (b : ℤ) = ((n - i : ℕ) : ℤ) := by omega
-      rw [this, Int.natAbs_natCast]
-    · have e1 : label n i = n - b := by unfold label; split_ifs <;> omega
-      have e2 : label n (i + 1) = b + 1 := by unfold label; split_ifs <;> omega
-      rw [e1, e2]
-      have : ((b + 1 : ℕ) : ℤ) - ((n - b : ℕ) : ℤ) = -((n - i : ℕ) : ℤ) := by omega
-      rw [this, Int.natAbs_neg, Int.natAbs_natCast]
-
-end P11j0W3089560
-
-theorem OMA.solution : type_of% @OMA.S_mse_3089560.main := P11j0W3089560.mainP
+    by_cases h : i % 2 = 0
+    · have hnext : (i + 1) % 2 ≠ 0 := by omega
+      simp only [label]
+      rw [if_neg hnext, if_pos h]
+      have heq :
+          ((n - (i + 1) / 2 : ℕ) : ℤ) - (i / 2 : ℕ) = (n - i : ℕ) := by
+        omega
+      rw [heq]
+      simp
+    · have hnext : (i + 1) % 2 = 0 := by omega
+      simp only [label]
+      rw [if_pos hnext, if_neg h]
+      have heq :
+          (((i + 1) / 2 : ℕ) : ℤ) - ((n - i / 2 : ℕ) : ℤ) =
+            -((n - i : ℕ) : ℤ) := by
+        omega
+      rw [heq]
+      simp
