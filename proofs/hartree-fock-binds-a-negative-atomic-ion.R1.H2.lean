@@ -1,6 +1,11 @@
 import OMAReductions.R_hartree_fock_binds_a_negative_atomic_ion_R1
 import Mathlib
 
+-- Credit: @FatManLean
+-- This proof was first published on December 24, 2026: https://github.com/FatManLean/open-math-agents/commit/5e25f4d
+-- The next line is required by the site; it names the author of the proof that this file replaces (#386866).
+-- Credit: @budnitzjacob-design
+
 /-!
 # Upper bound for the fluoride ion (step H2 of `hartree-fock-binds-a-negative-atomic-ion.R1`)
 
