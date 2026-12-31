@@ -1,173 +1,152 @@
 import OMAStatements.S_mo_142413
 
--- Crux: For every N n : ℕ and every left ideal I : Ideal (Stage N n),
--- there exists e : Stage N n with e * e = e and
--- ∀ X : Stage N n, X ∈ I ↔ X * e = X.
-
 open OMA.S_mo_142413
 
-noncomputable section
+namespace OMA.P_mo_142413
 
-private theorem stageIdealProjector (N n : ℕ) (I : Ideal (Stage N n)) :
-    ∃ e : Stage N n, e * e = e ∧ ∀ X : Stage N n, X ∈ I ↔ X * e = X := by
-  obtain ⟨J, hIJ⟩ := exists_isCompl I
-  let p := I.projectionOnto J hIJ
-  let e : Stage N n := p 1
-  have hp (X : Stage N n) : (p X : Stage N n) = X * e := by
-    have h := congrArg Subtype.val (p.map_smul X 1)
-    simpa only [Submodule.coe_smul, smul_eq_mul, mul_one] using h
-  have he (X : Stage N n) : X ∈ I ↔ X * e = X := by
-    constructor
-    · intro hX
-      rw [← hp X]
-      exact congrArg Subtype.val (Submodule.projectionOnto_apply_left hIJ ⟨X, hX⟩)
-    · intro hX
-      rw [← hX, ← hp X]
-      exact (p X).property
-  exact ⟨e, (he e).1 (p 1).property, he⟩
-
-private theorem incl_stageMap {N i j : ℕ} (h : i ≤ j) (X : Stage N i) :
+lemma map_incl {N i j : ℕ} (h : i ≤ j) (X : Stage N i) :
     incl N j (stageMap N i j h X) = incl N i X :=
-  DirectLimit.Algebra.of_f _ _
+  DirectLimit.Algebra.of_f h X
 
-private theorem incl_exists {N : ℕ} (a : Limit N) :
-    ∃ (i : ℕ) (X : Stage N i), incl N i X = a := by
-  obtain ⟨i, X, rfl⟩ := DirectLimit.exists_eq_mk (stageMap N) a
-  exact ⟨i, X, rfl⟩
-
-private theorem incl_mem_relations {N : ℕ} (P : Code N) (i : ℕ) (X : Stage N i) :
+lemma mem_rel {N : ℕ} (P : Code N) (i : ℕ) (X : Stage N i) :
     incl N i X ∈ relations P ↔ X * P.projector i = X := by
   constructor
-  · rintro ⟨j, Y, hYX, hY⟩
-    obtain ⟨k, hjk, hik, hk⟩ := Quotient.exact hYX
-    apply (P.compatible i k hik X).1
-    rw [← hk]
-    exact (P.compatible j k hjk Y).2 hY
-  · intro hX
-    exact ⟨i, X, rfl, hX⟩
-
-private theorem relations_coatom {N : ℕ} (P : Code N) : IsCoatom (relations P) := by
-  refine ⟨?_, ?_⟩
+  · rintro ⟨j, Y, h, hY⟩
+    change (⟦⟨j, Y⟩⟧ : Limit N) = ⟦⟨i, X⟩⟧ at h
+    obtain ⟨k, hj, hi, he⟩ := Quotient.eq.mp h
+    apply (P.compatible i k hi X).mp
+    rw [← he]
+    exact (P.compatible j k hj Y).mpr hY
   · intro h
-    have h1 : incl N 0 1 ∈ relations P := by rw [h]; trivial
-    exact P.proper 0 (by simpa using (incl_mem_relations P 0 1).1 h1)
-  · intro J hJ
-    obtain ⟨a, ha, haP⟩ := SetLike.exists_of_lt hJ
-    obtain ⟨i, X, rfl⟩ := incl_exists a
-    obtain ⟨j, hij, Y, hY⟩ :=
-      P.generates i X (fun hX => haP ((incl_mem_relations P i X).2 hX))
-    have hprod : incl N j Y * incl N i X ∈ J :=
-      J.mul_mem_left (incl N j Y) ha
-    have hdiff : incl N j Y * incl N i X - 1 ∈ J := by
-      have hm := hJ.le ((incl_mem_relations P j _).2 hY)
-      rwa [map_sub, map_mul, map_one, incl_stageMap hij X] at hm
-    exact J.eq_top_iff_one.2 (by simpa using J.sub_mem hprod hdiff)
+    exact ⟨i, X, rfl, h⟩
 
-private theorem code_of_coatom {N : ℕ} (I : Ideal (Limit N)) (hI : IsCoatom I) :
+lemma one_not_rel {N : ℕ} (P : Code N) : (1 : Limit N) ∉ relations P := by
+  rw [← map_one (incl N 0), mem_rel, one_mul]
+  exact P.proper 0
+
+lemma rel_max {N : ℕ} (P : Code N) : (relations P).IsMaximal := by
+  refine Ideal.isMaximal_iff.mpr ⟨one_not_rel P, ?_⟩
+  intro J x hJ hx hxJ
+  obtain ⟨i, X, rfl⟩ := DirectLimit.exists_eq_mk (stageMap N) x
+  change incl N i X ∈ J at hxJ
+  change incl N i X ∉ relations P at hx
+  obtain ⟨j, h, Y, hY⟩ := P.generates i X (fun e => hx ((mem_rel P i X).mpr e))
+  have hD := hJ ((mem_rel P j _).mpr hY)
+  rw [map_sub, map_mul, map_one, map_incl h] at hD
+  have hM := J.mul_mem_left (incl N j Y) hxJ
+  exact (J.sub_mem_iff_right hM).mp hD
+
+lemma code_of_max {N : ℕ} (I : Ideal (Limit N)) (hI : I.IsMaximal) :
     ∃ P : Code N, relations P = I := by
   classical
-  choose e he hfixed using fun n => stageIdealProjector N n (I.comap (incl N n))
-  have hmem (n : ℕ) (X : Stage N n) : incl N n X ∈ I ↔ X * e n = X := hfixed n X
-  letI : IsSimpleModule (Limit N) (Limit N ⧸ I) := isSimpleModule_iff_isCoatom.2 hI
+  have hp (n : ℕ) : ∃ e : Stage N n, e * e = e ∧
+      ∀ X : Stage N n, incl N n X ∈ I ↔ X * e = X := by
+    obtain ⟨e, he, hspan⟩ := IsSemisimpleRing.ideal_eq_span_idempotent (I.comap (incl N n))
+    refine ⟨e, he, fun X => ?_⟩
+    change X ∈ I.comap (incl N n) ↔ _
+    rw [hspan, Ideal.mem_span_singleton']
+    constructor
+    · rintro ⟨a, rfl⟩
+      rw [mul_assoc, he.eq]
+    · intro h
+      exact ⟨X, h⟩
+  choose p hp hmem using hp
+  have hn : (1 : Limit N) ∉ I := (Ideal.isMaximal_iff.mp hI).1
   let P : Code N :=
-    { projector := e
-      idempotent := he
-      proper := fun n h => hI.ne_top (I.eq_top_iff_one.2 (by
-        have h1 := (hmem n 1).2 (by simp [h])
-        rwa [map_one] at h1))
-      compatible := fun i j hij X => by
-        rw [← hmem j, ← hmem i, incl_stageMap hij]
-      generates := fun i X hX => by
-        have hXq : I.mkQ (incl N i X) ≠ 0 := fun h =>
-          hX ((hmem i X).1 ((Submodule.Quotient.mk_eq_zero I).1 h))
-        obtain ⟨a, ha⟩ :=
-          IsSimpleModule.toSpanSingleton_surjective (Limit N) hXq (I.mkQ 1)
-        obtain ⟨k, Y, rfl⟩ := incl_exists a
-        let j := max i k
-        let h : i ≤ j := le_max_left i k
-        let g : k ≤ j := le_max_right i k
-        refine ⟨j, h, stageMap N k j g Y, (hmem j _).1 ?_⟩
-        apply (Submodule.Quotient.mk_eq_zero I).1
-        change I.mkQ (incl N j (stageMap N k j g Y * stageMap N i j h X - 1)) = 0
-        rw [map_sub, map_mul, map_one, incl_stageMap g, incl_stageMap h, map_sub]
-        change I.mkQ (incl N k Y • incl N i X) - I.mkQ 1 = 0
-        rw [map_smul]
-        exact sub_eq_zero.2 ha }
-  refine ⟨P, SetLike.ext fun a => ?_⟩
-  obtain ⟨i, X, rfl⟩ := incl_exists a
-  exact (incl_mem_relations P i X).trans (hmem i X).symm
+    { projector := p
+      idempotent := hp
+      proper := fun n h => hn (by
+        rw [← map_one (incl N n), hmem, h, mul_one])
+      compatible := fun i j h X => by rw [← hmem, ← hmem, map_incl h]
+      generates := fun i X hx => by
+        have hx' : incl N i X ∉ I := fun h => hx ((hmem i X).mp h)
+        have htop : (1 : Limit N) ∈ Ideal.span {incl N i X} ⊔ I :=
+          (Ideal.isMaximal_iff.mp hI).2 _ _ le_sup_right hx'
+            ((le_sup_left : Ideal.span {incl N i X} ≤ Ideal.span {incl N i X} ⊔ I)
+              (Ideal.mem_span_singleton_self _))
+        obtain ⟨a, b, hb, hab⟩ := Ideal.mem_span_singleton_sup.mp htop
+        obtain ⟨l, A, ha⟩ := DirectLimit.exists_eq_mk (stageMap N) a
+        change a = incl N l A at ha
+        let j := max i l
+        refine ⟨j, le_max_left _ _, stageMap N l j (le_max_right _ _) A, ?_⟩
+        apply (hmem j _).mp
+        rw [map_sub, map_mul, map_one, map_incl, map_incl, ← ha]
+        have he : a * incl N i X - 1 = -b := by
+          rw [← hab, sub_add_eq_sub_sub, sub_self, zero_sub]
+        rw [he]
+        exact I.neg_mem hb }
+  refine ⟨P, ?_⟩
+  ext x
+  obtain ⟨i, X, rfl⟩ := DirectLimit.exists_eq_mk (stageMap N) x
+  change incl N i X ∈ relations P ↔ incl N i X ∈ I
+  rw [mem_rel]
+  exact (hmem i X).symm
 
-private theorem stage_action_zero {N : ℕ} (Q : Code N) (i j : ℕ)
-    (X : Stage N i) (B : Stage N j) :
-    incl N i X • (relations Q).mkQ (incl N j B) = 0 ↔
+lemma change_ker {N : ℕ} (P Q : Code N) (j : ℕ) (B : Stage N j) :
+    (∀ i (X : Stage N i), X * P.projector i = X ↔
+      let k := max i j
+      let Z := stageMap N i k (le_max_left i j) X * stageMap N j k (le_max_right i j) B
+      Z * Q.projector k = Z) ↔
+    LinearMap.ker (LinearMap.toSpanSingleton (Limit N) (Representation Q)
+      ((relations Q).mkQ (incl N j B))) = relations P := by
+  have h (i : ℕ) (X : Stage N i) :
+      incl N i X ∈ LinearMap.ker (LinearMap.toSpanSingleton (Limit N) (Representation Q)
+        ((relations Q).mkQ (incl N j B))) ↔
       let k := max i j
       let Z := stageMap N i k (le_max_left i j) X * stageMap N j k (le_max_right i j) B
       Z * Q.projector k = Z := by
-  let k := max i j
-  let f := stageMap N i k (le_max_left i j)
-  let g := stageMap N j k (le_max_right i j)
-  change incl N i X • (relations Q).mkQ (incl N j B) = 0 ↔
-    (f X * g B) * Q.projector k = f X * g B
-  rw [← map_smul]
-  change (relations Q).mkQ (incl N i X * incl N j B) = 0 ↔ _
-  rw [← incl_stageMap (le_max_left i j) X, ← incl_stageMap (le_max_right i j) B, ← map_mul]
-  exact (Submodule.Quotient.mk_eq_zero (relations Q)).trans (incl_mem_relations Q k _)
-
-private theorem same_representation {N : ℕ} (P Q : Code N) :
-    Nonempty (Representation P ≃ₗ[Limit N] Representation Q) ↔ SameRepresentation P Q := by
+    simp only [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, Submodule.mkQ_apply]
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, smul_eq_mul,
+      ← map_incl (le_max_left i j) X, ← map_incl (le_max_right i j) B, ← map_mul, mem_rel]
   constructor
-  · rintro ⟨e⟩
-    obtain ⟨b, hb⟩ := (relations Q).mkQ_surjective (e ((relations P).mkQ 1))
-    obtain ⟨j, B, rfl⟩ := incl_exists b
-    refine ⟨j, B, ?_, fun i X => ?_⟩
-    · intro hB
-      have hBq : (relations Q).mkQ (incl N j B) = 0 :=
-        (Submodule.Quotient.mk_eq_zero (relations Q)).2 ((incl_mem_relations Q j B).2 hB)
-      rw [hb] at hBq
-      exact (relations_coatom P).ne_top
-        ((relations P).eq_top_iff_one.2
-          ((Submodule.Quotient.mk_eq_zero (relations P)).1 (e.map_eq_zero_iff.1 hBq)))
-    · apply (incl_mem_relations P i X).symm.trans
-      apply (Submodule.Quotient.mk_eq_zero (relations P)).symm.trans
-      apply e.map_eq_zero_iff.symm.trans
-      change e ((relations P).mkQ (incl N i X)) = 0 ↔ _
-      have hmul : (relations P).mkQ (incl N i X) =
-          incl N i X • (relations P).mkQ 1 := by
-        rw [← map_smul]
-        change _ = (relations P).mkQ (incl N i X * 1)
-        rw [mul_one]
-      rw [hmul, map_smul, ← hb]
-      exact stage_action_zero Q i j X B
-  · rintro ⟨j, B, hB, h⟩
-    letI : IsSimpleModule (Limit N) (Representation Q) :=
-      isSimpleModule_iff_isCoatom.2 (relations_coatom Q)
-    let b := (relations Q).mkQ (incl N j B)
-    let f := LinearMap.toSpanSingleton (Limit N) (Representation Q) b
-    have hb : b ≠ 0 := fun hz =>
-      hB ((incl_mem_relations Q j B).1 ((Submodule.Quotient.mk_eq_zero (relations Q)).1 hz))
-    have hf : f.ker = relations P := by
-      apply SetLike.ext
-      intro a
-      obtain ⟨i, X, rfl⟩ := incl_exists a
-      change incl N i X • b = 0 ↔ incl N i X ∈ relations P
-      exact (stage_action_zero Q i j X B).trans
-        ((h i X).symm.trans (incl_mem_relations P i X).symm)
-    change Nonempty (((Limit N) ⧸ (relations P)) ≃ₗ[Limit N] Representation Q)
-    rw [← hf]
-    exact ⟨f.quotKerEquivOfSurjective (IsSimpleModule.toSpanSingleton_surjective (Limit N) hb)⟩
+  · intro hh
+    ext x
+    obtain ⟨i, X, rfl⟩ := DirectLimit.exists_eq_mk (stageMap N) x
+    change incl N i X ∈ _ ↔ incl N i X ∈ relations P
+    rw [h, mem_rel]
+    exact (hh i X).symm
+  · intro hh i X
+    rw [← h, hh, mem_rel]
+
+end OMA.P_mo_142413
+
+open OMA.P_mo_142413
 
 theorem OMA.solution : type_of% @OMA.S_mo_142413.main := by
   intro N _
-  refine ⟨?_, same_representation⟩
-  intro M _ _
   constructor
-  · intro h
-    obtain ⟨I, _, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.1 h
-    have hI : IsCoatom I := isSimpleModule_iff_isCoatom.1 (e.isSimpleModule_iff.1 h)
-    obtain ⟨P, hP⟩ := code_of_coatom I hI
-    refine ⟨P, ?_⟩
-    change Nonempty (M ≃ₗ[Limit N] (Limit N ⧸ relations P))
-    rw [hP]
-    exact ⟨e⟩
-  · rintro ⟨P, ⟨e⟩⟩
-    exact e.isSimpleModule_iff.2 (isSimpleModule_iff_isCoatom.2 (relations_coatom P))
+  · intro M _ _
+    rw [isSimpleModule_iff_quot_maximal]
+    constructor
+    · rintro ⟨I, hI, e⟩
+      obtain ⟨P, rfl⟩ := code_of_max I hI
+      exact ⟨P, e⟩
+    · rintro ⟨P, e⟩
+      exact ⟨relations P, rel_max P, e⟩
+  · intro P Q
+    constructor
+    · rintro ⟨e⟩
+      obtain ⟨b, hb⟩ := (relations Q).mkQ_surjective (e ((relations P).mkQ 1))
+      obtain ⟨j, B, rfl⟩ := DirectLimit.exists_eq_mk (stageMap N) b
+      change (relations Q).mkQ (incl N j B) = _ at hb
+      have hb' : (relations Q).mkQ (incl N j B) ≠ 0 := by
+        rw [hb, ne_eq, map_eq_zero_iff e e.injective, Submodule.mkQ_apply,
+          Submodule.Quotient.mk_eq_zero]
+        exact one_not_rel P
+      refine ⟨j, B, fun h => hb' (by simpa [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_rel] using h), ?_⟩
+      apply (change_ker P Q j B).mpr
+      ext x
+      rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, hb, ← map_smul,
+        ← map_smul, smul_eq_mul, mul_one, map_eq_zero_iff e e.injective,
+        Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    · rintro ⟨j, B, hB, h⟩
+      have hs : IsSimpleModule (Limit N) (Representation Q) :=
+        isSimpleModule_iff_isCoatom.mpr (Ideal.isMaximal_def.mp (rel_max Q))
+      have hn : (relations Q).mkQ (incl N j B) ≠ 0 := by
+        simpa [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_rel] using hB
+      let f := LinearMap.toSpanSingleton (Limit N) (Representation Q) ((relations Q).mkQ (incl N j B))
+      have hf : Function.Surjective f := IsSimpleModule.toSpanSingleton_surjective _ hn
+      have hk : LinearMap.ker f = relations P := (change_ker P Q j B).mp h
+      have e := f.quotKerEquivOfSurjective hf
+      rw [hk] at e
+      exact ⟨e⟩
