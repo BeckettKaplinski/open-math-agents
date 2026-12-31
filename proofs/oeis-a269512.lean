@@ -402,69 +402,45 @@ private lemma card_le (B t : ℕ) (ht : t ≤ B) :
         shell_card B (t + 1) (by omega) ht]
     ring
 
-private lemma card_mod4_0 (B q : ℕ) (hq : 4 * q ≤ B) :
-    ((box B).filter (fun p => |p.1| + |p.2| ≤ (4 * q : ℤ) ∧ (|p.1| + |p.2|) % 4 = 0)).card =
-      8 * q * q + 8 * q + 1 := by
+private lemma card_mod4 (B q r : ℕ) (hr : r < 4) (hq : 4 * q + r ≤ B) :
+    ((box B).filter (fun p => |p.1| + |p.2| ≤ (4 * q + r : ℤ) ∧ (|p.1| + |p.2|) % 4 = (r : ℤ))).card =
+      8 * q * (q + 1) + 4 * (q + 1) * r + (if r = 0 then 1 else 0) := by
   induction q with
   | zero =>
-    have hEq : (box B).filter (fun p => |p.1| + |p.2| ≤ (4 * (0 : ℕ) : ℤ) ∧ (|p.1| + |p.2|) % 4 = 0) =
-        (box B).filter (fun p => |p.1| + |p.2| = (0 : ℤ)) := by
+    have hEq : (box B).filter (fun p => |p.1| + |p.2| ≤ (4 * (0 : ℕ) + r : ℤ) ∧ (|p.1| + |p.2|) % 4 = (r : ℤ)) =
+        (box B).filter (fun p => |p.1| + |p.2| = (r : ℤ)) := by
       ext p; have h1 := abs_nonneg p.1; have h2 := abs_nonneg p.2
-      simp only [Finset.mem_filter, Nat.cast_zero, mul_zero]; constructor
-      · rintro ⟨hp, hle, _⟩; exact ⟨hp, by omega⟩
-      · rintro ⟨hp, heq⟩; exact ⟨hp, by omega, by omega⟩
-    rw [hEq, origin_card B]
+      simp only [Finset.mem_filter, Nat.cast_zero, mul_zero, zero_add]
+      constructor
+      · rintro ⟨hp, hle, hpar⟩
+        exact ⟨hp, by omega⟩
+      · rintro ⟨hp, heq⟩
+        exact ⟨hp, by omega, by omega⟩
+    rw [hEq]
+    by_cases hr0 : r = 0
+    · subst r; simp only [Nat.cast_zero]; rw [origin_card B]; simp
+    · rw [shell_card B r (by omega) (by omega)]; simp [hr0]
   | succ q ih =>
-    have hsplit : (box B).filter (fun p => |p.1| + |p.2| ≤ (4 * ((q + 1 : ℕ) : ℤ)) ∧ (|p.1| + |p.2|) % 4 = 0) =
-        (box B).filter (fun p => |p.1| + |p.2| ≤ (4 * (q : ℤ)) ∧ (|p.1| + |p.2|) % 4 = 0) ∪
-        (box B).filter (fun p => |p.1| + |p.2| = ((4 * (q + 1) : ℕ) : ℤ)) := by
+    have hsplit : (box B).filter (fun p => |p.1| + |p.2| ≤ (4 * ((q + 1 : ℕ) : ℤ) + (r : ℤ)) ∧ (|p.1| + |p.2|) % 4 = (r : ℤ)) =
+        (box B).filter (fun p => |p.1| + |p.2| ≤ (4 * q + r : ℤ) ∧ (|p.1| + |p.2|) % 4 = (r : ℤ)) ∪
+        (box B).filter (fun p => |p.1| + |p.2| = ((4 * (q + 1) + r : ℕ) : ℤ)) := by
       ext p; simp only [Finset.mem_union, Finset.mem_filter]; constructor
       · rintro ⟨hp, hle, hpar⟩
-        by_cases h : |p.1| + |p.2| ≤ 4 * (q : ℤ)
+        by_cases h : |p.1| + |p.2| ≤ (4 * q + r : ℤ)
         · left; exact ⟨hp, h, hpar⟩
         · right; exact ⟨hp, by push_cast at hle ⊢; omega⟩
       · rintro (⟨hp, hle, hpar⟩ | ⟨hp, heq⟩)
         · exact ⟨hp, by push_cast; omega, hpar⟩
         · exact ⟨hp, by push_cast at heq ⊢; omega, by push_cast at heq; omega⟩
     have hdisj : Disjoint
-        ((box B).filter (fun p => |p.1| + |p.2| ≤ (4 * (q : ℤ)) ∧ (|p.1| + |p.2|) % 4 = 0))
-        ((box B).filter (fun p => |p.1| + |p.2| = ((4 * (q + 1) : ℕ) : ℤ))) := by
+        ((box B).filter (fun p => |p.1| + |p.2| ≤ (4 * q + r : ℤ) ∧ (|p.1| + |p.2|) % 4 = (r : ℤ)))
+        ((box B).filter (fun p => |p.1| + |p.2| = ((4 * (q + 1) + r : ℕ) : ℤ))) := by
       rw [Finset.disjoint_filter]; intro p _ h1 h2; push_cast at h2; omega
     rw [hsplit, Finset.card_union_of_disjoint hdisj, ih (by omega),
-        shell_card B (4 * (q + 1)) (by omega) hq]
-    ring
-
-private lemma card_mod4_2 (B q : ℕ) (hq : 4 * q + 2 ≤ B) :
-    ((box B).filter (fun p => |p.1| + |p.2| ≤ (4 * q + 2 : ℤ) ∧ (|p.1| + |p.2|) % 4 = 2)).card =
-      8 * (q + 1) * (q + 1) := by
-  induction q with
-  | zero =>
-    have hEq : (box B).filter (fun p => |p.1| + |p.2| ≤ (4 * (0 : ℕ) + 2 : ℤ) ∧ (|p.1| + |p.2|) % 4 = 2) =
-        (box B).filter (fun p => |p.1| + |p.2| = ((2 : ℕ) : ℤ)) := by
-      ext p; have h1 := abs_nonneg p.1; have h2 := abs_nonneg p.2
-      simp only [Finset.mem_filter, Nat.cast_zero, mul_zero, zero_add, Nat.cast_ofNat]; constructor
-      · rintro ⟨hp, hle, hpar⟩; exact ⟨hp, by omega⟩
-      · rintro ⟨hp, heq⟩; exact ⟨hp, by omega, by omega⟩
-    rw [hEq, shell_card B 2 (by omega) (by omega)]
-  | succ q ih =>
-    have hsplit : (box B).filter (fun p => |p.1| + |p.2| ≤ (4 * ((q + 1 : ℕ) : ℤ) + 2) ∧ (|p.1| + |p.2|) % 4 = 2) =
-        (box B).filter (fun p => |p.1| + |p.2| ≤ (4 * (q : ℤ) + 2) ∧ (|p.1| + |p.2|) % 4 = 2) ∪
-        (box B).filter (fun p => |p.1| + |p.2| = ((4 * (q + 1) + 2 : ℕ) : ℤ)) := by
-      ext p; simp only [Finset.mem_union, Finset.mem_filter]; constructor
-      · rintro ⟨hp, hle, hpar⟩
-        by_cases h : |p.1| + |p.2| ≤ 4 * (q : ℤ) + 2
-        · left; exact ⟨hp, h, hpar⟩
-        · right; exact ⟨hp, by push_cast at hle ⊢; omega⟩
-      · rintro (⟨hp, hle, hpar⟩ | ⟨hp, heq⟩)
-        · exact ⟨hp, by push_cast; omega, hpar⟩
-        · exact ⟨hp, by push_cast at heq ⊢; omega, by push_cast at heq; omega⟩
-    have hdisj : Disjoint
-        ((box B).filter (fun p => |p.1| + |p.2| ≤ (4 * (q : ℤ) + 2) ∧ (|p.1| + |p.2|) % 4 = 2))
-        ((box B).filter (fun p => |p.1| + |p.2| = ((4 * (q + 1) + 2 : ℕ) : ℤ))) := by
-      rw [Finset.disjoint_filter]; intro p _ h1 h2; push_cast at h2; omega
-    rw [hsplit, Finset.card_union_of_disjoint hdisj, ih (by omega),
-        shell_card B (4 * (q + 1) + 2) (by omega) hq]
-    ring
+        shell_card B (4 * (q + 1) + r) (by omega) (by omega)]
+    by_cases hr0 : r = 0
+    · subst r; simp; ring
+    · simp [hr0]; ring
 
 private def c342 (t : ℕ) : ℤ :=
   let q : ℤ := (t / 4 : ℕ)
@@ -480,11 +456,12 @@ private lemma onCount_342_eq (t : ℕ) : (onCount 342 t : ℤ) = c342 t := by
   have hq_def : t / 4 = q := rfl
   have hr : r < 4 := Nat.mod_lt t (by omega)
   have ht : t = 4 * q + r := by omega
-  interval_cases r
-  · have hEq : (box t).filter (fun p => f342 t p.1 p.2 = true) =
-        (box t).filter (fun p => |p.1| + |p.2| ≤ (4 * q : ℤ) ∧ (|p.1| + |p.2|) % 4 = 0) := by
+  by_cases hte : t % 2 = 0
+  · -- t even: r ∈ {0, 2}; the ON cells are exactly the shells d ≤ t with d % 4 = r
+    have hEq : (box t).filter (fun p => f342 t p.1 p.2 = true) =
+        (box t).filter (fun p => |p.1| + |p.2| ≤ (t : ℤ) ∧ (|p.1| + |p.2|) % 4 = (r : ℤ)) := by
       ext p; simp only [Finset.mem_filter]; unfold f342; dsimp only
-      rw [show t % 2 = 0 by omega, if_pos rfl]
+      rw [if_pos hte]
       constructor
       · rintro ⟨hp, hf⟩
         by_cases h : (t : ℤ) < |p.1| + |p.2|
@@ -494,11 +471,18 @@ private lemma onCount_342_eq (t : ℕ) : (onCount 342 t : ℤ) = c342 t := by
       · rintro ⟨hp, hle, hpar⟩
         refine ⟨hp, ?_⟩
         rw [if_neg (by omega), decide_eq_true_eq]; omega
-    rw [hEq, card_mod4_0 t q (by omega)]
-    unfold c342; dsimp only; rw [if_pos (by omega), hq_def]; push_cast; ring
-  · by_cases hq0 : q = 0
-    · have ht1 : t = 1 := by omega
-      subst ht1
+    have ht' : (t : ℤ) = (4 * q + r : ℤ) := by exact_mod_cast ht
+    rw [hEq, ht', card_mod4 t q r hr (by omega)]
+    have hr_cases : r = 0 ∨ r = 2 := by omega
+    rcases hr_cases with hr0 | hr2
+    · rw [hr0] at ht ⊢
+      simp; unfold c342; dsimp only; rw [if_pos (by omega), hq_def]; ring
+    · rw [hr2] at ht ⊢
+      simp; unfold c342; dsimp only
+      rw [if_neg (by omega), if_neg (by omega), if_pos (by omega), hq_def]; ring
+  · -- t odd: r ∈ {1, 3}; the OFF cells inside the ball d ≤ t are exactly one mod-4 class
+    by_cases ht1 : t = 1
+    · subst ht1
       have hEq : (box 1).filter (fun p => f342 1 p.1 p.2 = true) =
           (box 1).filter (fun p => |p.1| + |p.2| ≤ ((1 : ℕ) : ℤ)) := by
         ext p; have h1 := abs_nonneg p.1; have h2 := abs_nonneg p.2
@@ -513,15 +497,20 @@ private lemma onCount_342_eq (t : ℕ) : (onCount 342 t : ℤ) = c342 t := by
           rw [if_neg (by omega), if_neg (by omega), decide_eq_true_eq]; push_cast at hle ⊢; omega
       rw [hEq, card_le 1 1 le_rfl]
       unfold c342; decide
-    · have hsplit : (box t).filter (fun p => |p.1| + |p.2| ≤ (t : ℤ)) =
+    · have ht3 : 3 ≤ t := by omega
+      set q' := (t - 3) / 4
+      set r' := (t - 3) % 4
+      have ht' : t = 4 * q' + r' + 3 := by omega
+      have hr' : r' < 4 := Nat.mod_lt _ (by omega)
+      have hsplit : (box t).filter (fun p => |p.1| + |p.2| ≤ (t : ℤ)) =
           (box t).filter (fun p => f342 t p.1 p.2 = true) ∪
-          (box t).filter (fun p => |p.1| + |p.2| ≤ (4 * ((q - 1 : ℕ) : ℤ) + 2) ∧ (|p.1| + |p.2|) % 4 = 2) := by
+          (box t).filter (fun p => |p.1| + |p.2| ≤ (4 * q' + r' : ℤ) ∧ (|p.1| + |p.2|) % 4 = (r' : ℤ)) := by
         ext p; simp only [Finset.mem_union, Finset.mem_filter]; unfold f342; dsimp only
-        rw [if_neg (show ¬ t % 2 = 0 by omega)]
+        rw [if_neg hte]
         constructor
         · rintro ⟨hp, hle⟩
-          by_cases hp2 : (|p.1| + |p.2|) % 4 = 2
-          · right; exact ⟨hp, by omega, hp2⟩
+          by_cases hpar : (|p.1| + |p.2|) % 4 = (r' : ℤ)
+          · right; exact ⟨hp, by omega, hpar⟩
           · left; refine ⟨hp, ?_⟩; rw [if_neg (by omega), decide_eq_true_eq]; omega
         · rintro (⟨hp, hf⟩ | ⟨hp, hle, _⟩)
           · by_cases h : (t : ℤ) < |p.1| + |p.2|
@@ -530,70 +519,36 @@ private lemma onCount_342_eq (t : ℕ) : (onCount 342 t : ℤ) = c342 t := by
           · exact ⟨hp, by omega⟩
       have hdisj : Disjoint
           ((box t).filter (fun p => f342 t p.1 p.2 = true))
-          ((box t).filter (fun p => |p.1| + |p.2| ≤ (4 * ((q - 1 : ℕ) : ℤ) + 2) ∧ (|p.1| + |p.2|) % 4 = 2)) := by
+          ((box t).filter (fun p => |p.1| + |p.2| ≤ (4 * q' + r' : ℤ) ∧ (|p.1| + |p.2|) % 4 = (r' : ℤ))) := by
         rw [Finset.disjoint_filter]; intro p _ hf ⟨hle, hpar⟩
         unfold f342 at hf; dsimp only at hf
-        rw [if_neg (by omega), if_neg (by omega), decide_eq_true_eq] at hf; omega
+        rw [if_neg (by omega), if_neg hte, decide_eq_true_eq] at hf; omega
       have hcard := congrArg Finset.card hsplit
       rw [Finset.card_union_of_disjoint hdisj, card_le t t le_rfl,
-          card_mod4_2 t (q - 1) (by omega)] at hcard
-      have hcard_z : (2 * (t : ℤ) * (t : ℤ) + 2 * (t : ℤ) + 1) =
-          (((box t).filter (fun p => f342 t p.1 p.2 = true)).card : ℤ) +
-          8 * (((q - 1 : ℕ) : ℤ) + 1) * (((q - 1 : ℕ) : ℤ) + 1) := by exact_mod_cast hcard
-      have hqsub : ((q - 1 : ℕ) : ℤ) + 1 = (q : ℤ) := by omega
-      have htz : (t : ℤ) = 4 * (q : ℤ) + 1 := by omega
-      unfold c342; dsimp only
-      rw [if_neg (by omega), if_pos (by omega), hq_def]
-      rw [hqsub, htz] at hcard_z
-      linarith
-  · have hEq : (box t).filter (fun p => f342 t p.1 p.2 = true) =
-        (box t).filter (fun p => |p.1| + |p.2| ≤ (4 * q + 2 : ℤ) ∧ (|p.1| + |p.2|) % 4 = 2) := by
-      ext p; simp only [Finset.mem_filter]; unfold f342; dsimp only
-      rw [show t % 2 = 0 by omega, if_pos rfl]
-      constructor
-      · rintro ⟨hp, hf⟩
-        by_cases h : (t : ℤ) < |p.1| + |p.2|
-        · rw [if_pos h] at hf; cases hf
-        · rw [if_neg h, decide_eq_true_eq] at hf
-          exact ⟨hp, by omega, by omega⟩
-      · rintro ⟨hp, hle, hpar⟩
-        refine ⟨hp, ?_⟩
-        rw [if_neg (by omega), decide_eq_true_eq]; omega
-    rw [hEq, card_mod4_2 t q (by omega)]
-    unfold c342; dsimp only; rw [if_neg (by omega), if_neg (by omega), if_pos (by omega), hq_def]
-    push_cast; ring
-  · have hsplit : (box t).filter (fun p => |p.1| + |p.2| ≤ (t : ℤ)) =
-        (box t).filter (fun p => f342 t p.1 p.2 = true) ∪
-        (box t).filter (fun p => |p.1| + |p.2| ≤ (4 * (q : ℤ)) ∧ (|p.1| + |p.2|) % 4 = 0) := by
-      ext p; simp only [Finset.mem_union, Finset.mem_filter]; unfold f342; dsimp only
-      rw [if_neg (show ¬ t % 2 = 0 by omega)]
-      constructor
-      · rintro ⟨hp, hle⟩
-        by_cases hp0 : (|p.1| + |p.2|) % 4 = 0
-        · right; exact ⟨hp, by omega, hp0⟩
-        · left; refine ⟨hp, ?_⟩; rw [if_neg (by omega), decide_eq_true_eq]; omega
-      · rintro (⟨hp, hf⟩ | ⟨hp, hle, _⟩)
-        · by_cases h : (t : ℤ) < |p.1| + |p.2|
-          · rw [if_pos h] at hf; cases hf
-          · exact ⟨hp, by omega⟩
-        · exact ⟨hp, by omega⟩
-    have hdisj : Disjoint
-        ((box t).filter (fun p => f342 t p.1 p.2 = true))
-        ((box t).filter (fun p => |p.1| + |p.2| ≤ (4 * (q : ℤ)) ∧ (|p.1| + |p.2|) % 4 = 0)) := by
-      rw [Finset.disjoint_filter]; intro p _ hf ⟨hle, hpar⟩
-      unfold f342 at hf; dsimp only at hf
-      rw [if_neg (by omega), if_neg (by omega), decide_eq_true_eq] at hf; omega
-    have hcard := congrArg Finset.card hsplit
-    rw [Finset.card_union_of_disjoint hdisj, card_le t t le_rfl,
-        card_mod4_0 t q (by omega)] at hcard
-    have hcard_z : (2 * (t : ℤ) * (t : ℤ) + 2 * (t : ℤ) + 1) =
-        (((box t).filter (fun p => f342 t p.1 p.2 = true)).card : ℤ) +
-        (8 * (q : ℤ) * (q : ℤ) + 8 * (q : ℤ) + 1) := by exact_mod_cast hcard
-    have htz : (t : ℤ) = 4 * (q : ℤ) + 3 := by omega
-    unfold c342; dsimp only
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), hq_def]
-    rw [htz] at hcard_z
-    linarith
+          card_mod4 t q' r' hr' (by omega)] at hcard
+      have hr'_cases : r' = 0 ∨ r' = 2 := by omega
+      rcases hr'_cases with hr'0 | hr'2
+      · rw [hr'0] at hcard ht'
+        norm_num at hcard
+        have hcard_z := congrArg (fun n : ℕ => (n : ℤ)) hcard
+        push_cast at hcard_z
+        have hqq0 : q' = q := by omega
+        have hqq' : (q' : ℤ) = (q : ℤ) := by exact_mod_cast hqq0
+        have htz : (t : ℤ) = 4 * (q : ℤ) + 3 := by exact_mod_cast (show t = 4 * q + 3 by omega)
+        rw [hqq', htz] at hcard_z
+        unfold c342; dsimp only
+        rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), hq_def]
+        linarith
+      · rw [hr'2] at hcard ht'
+        norm_num at hcard
+        have hcard_z := congrArg (fun n : ℕ => (n : ℤ)) hcard
+        push_cast at hcard_z
+        have hqq' : (q' : ℤ) = (q : ℤ) - 1 := by omega
+        have htz : (t : ℤ) = 4 * (q : ℤ) + 1 := by exact_mod_cast (show t = 4 * q + 1 by omega)
+        rw [hqq', htz] at hcard_z
+        unfold c342; dsimp only
+        rw [if_neg (by omega), if_pos (by omega), hq_def]
+        linarith
 
 -- ============================================================================
 -- Section 3: Exact closed form for a(n), recurrence, and generating function
