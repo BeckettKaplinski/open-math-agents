@@ -1,3 +1,4 @@
+-- Credit: @pankajarm. Two-digit witnesses for A336744 via PR #292789.
 import OMAReductions.R_oeis_a336744_R2_H1_R1
 
 -- Credit: @vavo
