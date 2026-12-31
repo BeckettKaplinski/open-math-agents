@@ -1,11 +1,11 @@
 import OMAStatements.S_mo_158709
-import Mathlib
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/6e7406787e9f1449d1420d8272af75c6ecae03fa/proofs/mo-158709.lean
 open OMA.S_mo_158709 Letter
 namespace Counter
 def P : Tree := fun _ => p
-def A : Tree := fun n => if n%2=0 then a else b
-def B : Tree := fun n => if n%2=0 then b else a
+def alt (x y : Letter) : Tree := fun n => if n%2=0 then x else y
+def A : Tree := alt a b
+def B : Tree := alt b a
 def Q : Tree := fun n => if n=0 then a else p
 def Step (R : Tree → Tree → Prop) (x y : Tree) := ∃ (n : ℕ) (u v : Term n) (s t : Fin n → Tree), u.1 ≠ [] ∧ v.1 ≠ [] ∧ x = plug u s ∧ y = plug v t ∧ (∀ z, value u z = value v z) ∧ ∀ i, R (s i) (t i)
 theorem step {R : Tree → Tree → Prop} {x y w d s t} (hw : w ≠ []) (hd : d ≠ []) (hx : x = plug (n:=1) (w,0) (fun _ => s)) (hy : y = plug (n:=1) (d,0) (fun _ => t)) (h : cost w = cost d) (hr : R s t) : Step R x y :=
@@ -13,35 +13,28 @@ theorem step {R : Tree → Tree → Prop} {x y w d s t} (hw : w ≠ []) (hd : d 
 theorem selfStep {R : Tree → Tree → Prop} (h : ∀ x, R x x) (x : Tree) : Step R x x := by
   have e : x = plug (n:=1) ([x 0],0) (fun _ i => x (i+1)) := by funext i; cases i <;> rfl
   exact step (by simp) (by simp) e e rfl (h _)
-theorem revStep {R : Tree → Tree → Prop} (hs : ∀ {x y}, R x y → R y x) {x y} (h : Step R x y) : Step R y x := by
-  obtain ⟨n,u,v,s,t,hu,hv,hx,hy,he,hr⟩ := h
-  exact ⟨n,v,u,t,s,hv,hu,hy,hx,fun z => (he z).symm,fun i => hs (hr i)⟩
 theorem ep : P = plug (n:=1) ([p],0) (fun _ => P) := by funext i; cases i <;> rfl
 theorem eqQ : Q = plug (n:=1) ([a],0) (fun _ => P) := by funext i; cases i <;> rfl
 theorem ea : A = plug (n:=1) ([a],0) (fun _ => B) := by
   funext i; cases i with
   | zero => rfl
-  | succ i => simp [plug,A,B]; split <;> split <;> (first | rfl | omega)
-theorem eab : A = plug (n:=1) ([a,b],0) (fun _ => A) := by
+  | succ i => simp [plug,A,B,alt]; split <;> split <;> (first | rfl | omega)
+theorem pair (x y : Letter) :
+    alt x y = plug (n:=1) ([x,y],0) (fun _ => alt x y) := by
   funext i
   match i with
   | 0 | 1 => rfl
-  | i+2 => simp [plug, A]
-theorem eba : B = plug (n:=1) ([b,a],0) (fun _ => B) := by
-  funext i
-  match i with
-  | 0 | 1 => rfl
-  | i+2 => simp [plug, B]
+  | i+2 => simp [plug, alt]
 def R (x y : Tree) := x=y ∨ x=P ∧ y=A ∨ x=A ∧ y=P
 theorem rOK : Admissible R := by
   have eqv : Equivalence R := by constructor <;> unfold R <;> grind
   refine ⟨eqv, ?_⟩
   intro x y h
-  have f : Step R P A := step (by simp) (by simp) ep eab rfl (Or.inr (Or.inl ⟨rfl,rfl⟩) : R P A)
+  have f : R P A := by unfold R; tauto
   rcases h with h|⟨rfl,rfl⟩|⟨rfl,rfl⟩
   · subst y; exact selfStep eqv.refl _
-  · exact f
-  · exact revStep eqv.symm f
+  · exact step (by simp) (by simp) ep (pair a b) rfl f
+  · exact step (by simp) (by simp) (pair a b) ep rfl (eqv.symm f)
 def S (x y : Tree) := x=y ∨ x=A ∧ y=Q ∨ x=Q ∧ y=A ∨ x=B ∧ y=P ∨ x=P ∧ y=B
 theorem sOK : Admissible S := by
   -- The two classes {A,Q} and {B,P} are disjoint by their first letters.
@@ -54,21 +47,19 @@ theorem sOK : Admissible S := by
   refine ⟨eqv, ?_⟩
   intro x y h
   have bp : S B P := by unfold S; tauto
-  have g : Step S B P := step (by simp) (by simp) eba ep rfl bp
-  have f : Step S A Q := step (by simp) (by simp) ea eqQ rfl bp
   rcases h with h|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
   · subst y; exact selfStep eqv.refl _
-  · exact f
-  · exact revStep eqv.symm f
-  · exact g
-  · exact revStep eqv.symm g
+  · exact step (by simp) (by simp) ea eqQ rfl bp
+  · exact step (by simp) (by simp) eqQ ea rfl (eqv.symm bp)
+  · exact step (by simp) (by simp) (pair b a) ep rfl bp
+  · exact step (by simp) (by simp) ep (pair b a) rfl (eqv.symm bp)
 theorem prefixCost (w : List Letter) (h : ∀ i (hi : i < w.length), w[i] = p) : cost w = 2*w.length := by
-  induction w with
-  | nil => rfl
-  | cons c w ih =>
-    have hc : c = p := h 0 (by simp)
-    have ht := ih (fun i hi => h (i+1) (by simpa using hi))
-    subst hc; simp [cost,weight] at ht ⊢; omega
+  have e : w = List.replicate w.length p :=
+    List.eq_replicate_of_mem fun _ hx => by
+      obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
+      exact h i hi
+  rw [e]
+  simp [cost, weight, mul_comm]
 end Counter
 open Counter
 theorem OMA.solution : type_of% @OMA.S_mo_158709.main := by

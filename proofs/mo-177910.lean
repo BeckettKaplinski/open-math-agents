@@ -29,42 +29,35 @@ def dT : Fin 7 → Fin 7 → ℕ :=
     ![2, 1, 2, 0, 2, 3, 4], ![2, 1, 2, 2, 0, 3, 4], ![1, 2, 3, 3, 3, 0, 1],
     ![2, 3, 4, 4, 4, 1, 0]]
 
-lemma walk_bound {V : Type} {G : SimpleGraph V} (f : V → ℕ)
-    (hf : ∀ x y, G.Adj x y → f y ≤ f x + 1) :
-    ∀ {u w : V} (p : G.Walk u w), f w ≤ f u + p.length
-  | _, _, .nil => by simp
-  | _, _, .cons h p => by
-    have h1 := walk_bound f hf p
-    have h2 := hf _ _ h
-    rw [SimpleGraph.Walk.length_cons]
-    omega
-
-lemma exists_walk {V : Type} {G : SimpleGraph V} (u : V) (f : V → ℕ)
-    (h0 : ∀ w, f w = 0 → w = u)
-    (hs : ∀ w, f w ≠ 0 → ∃ y, G.Adj w y ∧ f y + 1 = f w) :
-    ∀ n, ∀ w, f w = n → ∃ p : G.Walk u w, p.length = n := by
-  intro n
-  induction n with
-  | zero =>
-    intro w hw
-    obtain rfl := h0 w hw
-    exact ⟨SimpleGraph.Walk.nil, rfl⟩
-  | succ n ih =>
-    intro w hw
-    obtain ⟨y, hy, hyw⟩ := hs w (by omega)
-    obtain ⟨p, hp⟩ := ih y (by omega)
-    exact ⟨p.concat hy.symm, by simp [hp]⟩
-
-/-- The descending walk witnesses connectivity and provides the upper distance bound.
-The edge inequalities give the matching lower bound along any shortest walk. -/
 lemma distT (u w : Fin 7) : T.Reachable u w ∧ T.dist u w = dT u w := by
   have hz : ∀ u w, dT u w = 0 ↔ w = u := by decide
   have hs : ∀ u w, dT u w ≠ 0 → ∃ y, T.Adj w y ∧ dT u y + 1 = dT u w := by decide
   have hlip : ∀ u x y, T.Adj x y → dT u y ≤ dT u x + 1 := by decide
-  obtain ⟨p, hp⟩ := exists_walk u (dT u) (fun w h => (hz u w).1 h) (hs u) _ w rfl
+  -- The table supplies one descending edge at each positive entry.
+  have build : ∀ n w, dT u w = n → ∃ p : T.Walk u w, p.length = n := by
+    intro n
+    induction n with
+    | zero =>
+      intro v hv
+      obtain rfl := (hz u v).1 hv
+      exact ⟨.nil, rfl⟩
+    | succ n ih =>
+      intro v hv
+      obtain ⟨y, hy, h⟩ := hs u v (by omega)
+      obtain ⟨p, hp⟩ := ih y (by omega)
+      exact ⟨p.concat hy.symm, by simp [hp]⟩
+  -- Along any walk the entries rise by at most one per edge.
+  have bound {x y : Fin 7} (p : T.Walk x y) : dT u y ≤ dT u x + p.length := by
+    induction p with
+    | nil => simp
+    | cons h p ih =>
+      have := hlip u _ _ h
+      rw [SimpleGraph.Walk.length_cons]
+      omega
+  obtain ⟨p, hp⟩ := build _ w rfl
   have hr : T.Reachable u w := ⟨p⟩
   obtain ⟨q, hq⟩ := hr.exists_walk_length_eq_dist
-  have lower := walk_bound (dT u) (hlip u) q
+  have lower := bound q
   rw [(hz u u).2 rfl] at lower
   exact ⟨hr, le_antisymm ((SimpleGraph.dist_le p).trans_eq hp) (by omega)⟩
 
@@ -85,9 +78,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_177910.main) := by
   intro h
   have hd (u w : Fin 7) : T.dist u w = dT u w := (distT u w).2
   have scores : (∀ w, bfsCentrality T w ≤ bfsCentrality T 0) ∧
-      totalDist T 0 = 10 ∧ totalDist T 1 = 9 := by
+      ¬ totalDist T 0 ≤ totalDist T 1 := by
     simp only [bfsCentrality, layer, totalDist, hd, Fintype.card_fin]
     constructor <;> decide
-  have key := h (Fin 7) T T_isTree 0 scores.1 1
-  rw [scores.2.1, scores.2.2] at key
-  omega
+  exact scores.2 (h (Fin 7) T T_isTree 0 scores.1 1)

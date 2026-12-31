@@ -1,2848 +1,2158 @@
 import OMAStatements.S_mo_242171
 
 /-!
-# A finite obstruction to inverting the cross distances of two cliques
+# A negative answer to MathOverflow 242171
 
-We disprove the assertion for the Euclidean plane. The proof is by contradiction,
-so it gives existence of a finite counterexample without a bound on its size.
+We argue by contradiction. We use the hypothesis only on finite sets, in
+family. The ultrafilters serve two distinct purposes.
 
-* A chart about the unit vertical vector makes every distance test the sign of
-  a sum of two heights, a product of two horizontal coordinates, and a remainder.
-  Rationalization gives a uniform expansion even for unequal horizontal scales.
-* A rational Pappus configuration carries a stress on 27 incidences. An explicit
-  perturbation makes the source signs agree with the signs of the stress.
-* Many separated copies and two universal labels force inverted realizations
-  in arbitrarily small charts. Extra strict tests calibrate the leading
-  coordinates up to a relative reflection. The ultrafilter is taken over finite
-  tests, and the inversion hypothesis is applied only to finite sets.
-* A Pappus identity annihilates normalized variations of the linear incidences.
-  The next term in the distance test pairs strictly positively with the stress
-  at every limiting aspect ratio, contradicting the required inverse signs.
+* First, localize finds a patch where any finite number of strict input
+  tests can be inverted with arbitrarily small image diameters. To get it,
+  take limits of the two translated images of each pair of vertically
+  separated points. Baire gives a set dense in a ball on which these
+  limits have small oscillation. Perturbing finitely many strict tests
+  into this set preserves all their signs.
+* Second, transfer takes germs over finite sets of labels and precision
+  levels. It gives two infinitesimal clusters in the ordered field K.
+  Here S x r means that x is finite and its standard part is r.
 
-The geometric and algebraic parts meet in CrossArcs.impossible.
+A tag prescribes two leading coordinates and two perturbations. Away
+from incidences its comparison is the sign of a + b + x t. The extra
+labels with arbitrary real coordinates calibrate horizontal spacings
+using alternating six-cycles. This makes it possible to read a geometric
+correction at incidences even if one image cluster is much smaller
+than the other.
+
+The identity expand controls the correction for unit circles. The
+source uses equal scales. For the target, we treat all scale ratios at
+once. Correcting its coordinates gives strict line comparisons. Nine
+Pappus triples force determinant signs incompatible with twelve
+Grassmann-Plücker identities. These nine triples are the final
+obstruction inside the calibrated configuration.
 -/
 
--- Template
+open OMA.S_mo_242171
+open Filter ArchimedeanClass Topology
+open scoped Classical
 noncomputable section
-namespace CrossArcs
+namespace Cap
 
-def p₀ : Fin 9 → ℝ :=
-  ![-4/5, 12/13, 4/15, 8/3, -12/13, -4/11, 8, -4/3, -4/7]
+structure Tag where
+  x : ℝ
+  a : ℝ
+  u : ℝ
+  v : ℝ
 
-def a₀ : Fin 9 → ℝ :=
-  ![0, 0, 0, 8/3, 16/13, 16/11, -8, -16/9, -16/7]
+def pt (x a : ℝ) : Tag := ⟨x,a,0,0⟩
+def o := pt 0 0
+def e := pt 1 0
+def lin (i j : Tag) := i.a + j.a + i.x * j.x
+def corr (i j : Tag) := i.v + j.v + i.u * j.x + i.x * j.u -
+  3/32 * (i.x ^ 4 * j.x ^ 2 + i.x ^ 2 * j.x ^ 4)
+def Wins (i j : Tag) := 0 < lin i j ∨ lin i j = 0 ∧ 0 < corr i j
+def Loses (i j : Tag) := lin i j < 0 ∨ lin i j = 0 ∧ corr i j < 0
 
-def q₀ : Fin 9 → ℝ :=
-  ![0, -2/5, 2/3, -10/3, 10, 26/23, -26/17, 30/29, -10/9]
+abbrev Idx := Finset Tag × ℕ
+def U : Ultrafilter Idx := Ultrafilter.of atTop
+def K := Germ (U : Filter Idx) ℝ
+instance : Field K := inferInstanceAs (Field (Germ (U : Filter Idx) ℝ))
+instance : LinearOrder K := inferInstanceAs (LinearOrder (Germ (U : Filter Idx) ℝ))
+instance : IsStrictOrderedRing K := inferInstanceAs (IsStrictOrderedRing (Germ (U : Filter Idx) ℝ))
 
-def b₀ : Fin 9 → ℝ :=
-  ![0, -8/5, 8/3, -8/3, 8, -24/23, 24/17, -8/29, 8/27]
+def seq (f : Idx → ℝ) : K := (↑f : Germ (U : Filter Idx) ℝ)
+def E : ℝ →+*o K where
+  toFun r := seq (fun _ => r)
+  map_zero' := rfl
+  map_one' := rfl
+  map_add' _ _ := rfl
+  map_mul' _ _ := rfl
+  monotone' _ _ := Germ.const_le_iff.2
 
-def er : Fin 27 → Fin 9 :=
-  ![2, 1, 0, 3, 4, 5, 6, 7, 8, 7, 0, 5, 4, 0, 8, 1, 6, 5, 1, 3, 8, 2, 6, 4, 2, 3, 7]
+theorem seq_lt {f g : Idx → ℝ} : seq f < seq g ↔ ∀ᶠ n in (U : Filter Idx), f n < g n :=
+  Germ.coe_lt
+theorem seq_le {f g : Idx → ℝ} : seq f ≤ seq g ↔ ∀ᶠ n in (U : Filter Idx), f n ≤ g n :=
+  Germ.coe_le
+theorem seq_surj : Function.Surjective seq := Quot.exists_rep
+theorem Ut : (U : Filter Idx) ≤ atTop := Ultrafilter.of_le (atTop : Filter Idx)
+theorem EL {r s : ℝ} : E r < E s ↔ r < s := Germ.const_lt_iff
+theorem EP {r : ℝ} : 0 < E r ↔ 0 < r := EL (r := 0)
 
-def ec : Fin 27 → Fin 9 :=
-  ![0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8]
+structure S (x : K) (r : ℝ) : Prop where
+  fin : 0 ≤ mk x
+  val : stdPart x = r
 
-def wt : Fin 27 → ℝ :=
-  ![840, -520, -320, -60, -325, 385, -12, -135, 147, -108, 240, -132, -52, 80, -28, 299, -46, -253, 221, -102, -119, -435, 58, 377, -405, 162, 243]
+variable {x y z : K} {r s t : ℝ}
 
-theorem wt_start : wt 0 = 840 := by norm_num [wt]
+theorem se (r : ℝ) : S (E r) r :=
+  ⟨mk_map_nonneg_of_archimedean E r, stdPart_map_real E r⟩
+theorem sz : S 0 0 := se 0
+theorem so : S 1 1 := se 1
+theorem sn (n : ℕ) [n.AtLeastTwo] : S (ofNat(n)) (ofNat(n)) := by
+  exact ⟨mk_natCast_nonneg n, stdPart_ofNat n⟩
+theorem S.add (h : S x r) (g : S y s) : S (x+y) (r+s) :=
+  ⟨(le_min h.fin g.fin).trans (min_le_mk_add ..), (stdPart_add h.fin g.fin).trans (by rw [h.val,g.val])⟩
+theorem S.sub (h : S x r) (g : S y s) : S (x-y) (r-s) :=
+  ⟨(le_min h.fin g.fin).trans (min_le_mk_sub ..), (stdPart_sub h.fin g.fin).trans (by rw [h.val,g.val])⟩
+theorem S.neg (h : S x r) : S (-x) (-r) := by
+  simpa using sz.sub h
+theorem S.mul (h : S x r) (g : S y s) : S (x*y) (r*s) :=
+  ⟨by rw [mk_mul]; exact add_nonneg h.fin g.fin, (stdPart_mul h.fin g.fin).trans (by rw [h.val,g.val])⟩
+theorem S.pow (h : S x r) (n : ℕ) : S (x^n) (r^n) := by
+  induction n with
+  | zero => simpa using so
+  | succ n ih => simpa only [pow_succ] using ih.mul h
+theorem S.div (h : S x r) (g : S y s) (hs : s ≠ 0) : S (x/y) (r/s) := by
+  have hg : ArchimedeanClass.mk y = 0 := by
+    by_contra hn
+    exact hs (g.val.symm.trans (stdPart_eq_zero.mpr hn))
+  simpa only [div_eq_mul_inv] using h.mul
+    (show S y⁻¹ s⁻¹ from ⟨by simp [mk_inv,hg], by rw [stdPart_inv,g.val]⟩)
+theorem S.le (h : S x r) (g : S y s) (hxy : x ≤ y) : r ≤ s := by
+  rw [← h.val, ← g.val]
+  exact stdPart_monotoneOn h.fin g.fin hxy
+theorem S.lt (h : S x r) (g : S y s) (hrs : r < s) : x < y :=
+  lt_of_not_ge fun hy => hrs.not_ge (g.le h hy)
+theorem S.pos (h : S x r) (hr : 0 < r) : 0 < x := sz.lt h hr
+theorem S.negv (h : S x r) (hr : r < 0) : x < 0 := h.lt sz hr
+theorem S.uniq (h : S x r) (g : S x s) : r = s := h.val.symm.trans g.val
+theorem S.eq (h : S x r) (he : r = s) : S x s := he ▸ h
+theorem S.congr (h : S x r) (he : x = y) : S y r := he ▸ h
+theorem sBound (a : S x r) (b : S z t) (h : x ≤ y) (k : y ≤ z) : S y (stdPart y) :=
+  ⟨mk_nonneg_of_le_of_le_of_archimedean E
+     (((se (r-1)).lt a (by linarith)).le.trans h)
+     (k.trans (b.lt (se (t+1)) (by linarith)).le), rfl⟩
+theorem squeeze (a : S x r) (b : S z r) (h : x ≤ y) (k : y ≤ z) : S y r := by
+  have g := sBound a b h k
+  exact g.eq (le_antisymm (g.le b k) (a.le g h))
+theorem sBy (hl : ∀ s < r, E s ≤ x) (hr : ∀ s > r, x ≤ E s) : S x r :=
+  ⟨mk_nonneg_of_le_of_le_of_archimedean E (hl (r-1) (by linarith)) (hr (r+1) (by linarith)),
+   stdPart_eq E hl hr⟩
+theorem sAbs (h : S x 0) : S |x| 0 := by
+  rcases le_total 0 x with k|k
+  · rwa [abs_of_nonneg k]
+  · rw [abs_of_nonpos k]
+    simpa using h.neg
+theorem sSmall (h : ∀ r : ℝ, 0 < r → |x| ≤ E r) : S x 0 := by
+  apply sBy
+  · intro s hs
+    simpa using (abs_le.mp (h (-s) (by linarith))).1
+  · exact fun r hr => (abs_le.mp (h r hr)).2
 
-end CrossArcs
+def score {F : Type} [Field F] (x h t k : F) := (1 - (x-t)^2 - (1-h-k)^2) / 2
 
-end
+structure Picture where
+  x : Tag → K
+  a : Tag → K
+  t : Tag → K
+  b : Tag → K
+  sx : ∀ i, S (x i) 0
+  sa : ∀ i, S (a i) 0
+  st : ∀ i, S (t i) 0
+  sb : ∀ i, S (b i) 0
+  xo : x o = 0
+  to' : t o = 0
+  ao : a o = 0
+  win : ∀ i j, Wins i j → score (x i) (a i) (t j) (b j) < 0
+  lose : ∀ i j, Loses i j → 0 ≤ score (x i) (a i) (t j) (b j)
 
--- TemplateFacts
-noncomputable section
-namespace CrossArcs
+structure Side where
+  x : Tag → K
+  a : Tag → K
+  sx : ∀ i, S (x i) 0
+  sa : ∀ i, S (a i) 0
+  xo : x o = 0
 
-theorem all27 (P : Fin 27 → Prop) (h :
-    P 0 ∧ P 1 ∧ P 2 ∧ P 3 ∧ P 4 ∧ P 5 ∧ P 6 ∧ P 7 ∧ P 8 ∧
-    P 9 ∧ P 10 ∧ P 11 ∧ P 12 ∧ P 13 ∧ P 14 ∧ P 15 ∧ P 16 ∧ P 17 ∧
-    P 18 ∧ P 19 ∧ P 20 ∧ P 21 ∧ P 22 ∧ P 23 ∧ P 24 ∧ P 25 ∧ P 26) :
-    ∀ e, P e := by
-  simp only [Fin.forall_fin_succ, IsEmpty.forall_iff, and_true]
-  exact h
+def V (A B : Side) (i j : Tag) := -score (A.x i) (A.a i) (-B.x j) (B.a j)
+structure Match (A B : Side) : Prop where
+  win : ∀ i j, Wins i j → 0 < V A B i j
+  lose : ∀ i j, Loses i j → V A B i j ≤ 0
 
-theorem all9 (P : Fin 9 → Prop) (h :
-    P 0 ∧ P 1 ∧ P 2 ∧ P 3 ∧ P 4 ∧ P 5 ∧ P 6 ∧ P 7 ∧ P 8) : ∀ e, P e := by
-  simp only [Fin.forall_fin_succ, IsEmpty.forall_iff, and_true]
-  exact h
-
-theorem template_zero (e : Fin 27) :
-    a₀ (er e) + b₀ (ec e) + p₀ (er e) * q₀ (ec e) = 0 := by
-  revert e
-  apply all27
-  simp only [a₀, b₀, p₀, q₀, er, ec, Matrix.cons_val]
-  norm_num
-
-theorem wt_ne (e : Fin 27) : wt e ≠ 0 := by
-  revert e
-  apply all27
-  simp only [wt, Matrix.cons_val]
-  norm_num
-
-end CrossArcs
-
-end
-
--- Jets
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-variable {ι : Type} {l : Filter ι} {t f g : ι → ℝ} {a b da db : ℝ}
-
-/-- Value and normalized first difference along the chosen filter. -/
-structure Jet (l : Filter ι) (t f : ι → ℝ) (a da : ℝ) : Prop where
-  lim : Tendsto f l (𝓝 a)
-  coeff : Tendsto (fun x => (f x - a) / t x) l (𝓝 da)
-
-namespace Jet
-
-theorem const (l : Filter ι) (t : ι → ℝ) (a : ℝ) : Jet l t (fun _ => a) a 0 :=
-  ⟨tendsto_const_nhds, by simp only [sub_self, zero_div]; exact tendsto_const_nhds⟩
-
-theorem add (u : Jet l t f a da) (v : Jet l t g b db) :
-    Jet l t (fun x => f x + g x) (a + b) (da + db) := by
-  refine ⟨u.lim.add v.lim, (u.coeff.add v.coeff).congr' ?_⟩
-  exact Eventually.of_forall fun x => by dsimp; ring
-
-theorem sub (u : Jet l t f a da) (v : Jet l t g b db) :
-    Jet l t (fun x => f x - g x) (a - b) (da - db) := by
-  refine ⟨u.lim.sub v.lim, (u.coeff.sub v.coeff).congr' ?_⟩
-  exact Eventually.of_forall fun x => by dsimp; ring
-
-theorem mul (u : Jet l t f a da) (v : Jet l t g b db) :
-    Jet l t (fun x => f x * g x) (a * b) (da * b + a * db) := by
-  refine ⟨u.lim.mul v.lim, ((u.coeff.mul v.lim).add (v.coeff.const_mul a)).congr' ?_⟩
-  exact Eventually.of_forall fun x => by dsimp; ring
-
-theorem div (u : Jet l t f a da) (v : Jet l t g b db) (hb : b ≠ 0) :
-    Jet l t (fun x => f x / g x) (a / b) ((da * b - a * db) / (b * b)) := by
-  refine ⟨u.lim.div v.lim hb, (((u.coeff.mul_const b).sub
-    (v.coeff.const_mul a)).div (v.lim.mul_const b) (mul_ne_zero hb hb)).congr' ?_⟩
-  filter_upwards [v.lim.eventually_ne hb] with x hx
-  dsimp
-  simp only [div_eq_mul_inv, mul_inv_rev]
-  ring_nf
-  field_simp
-
-theorem sqrt (u : Jet l t f 1 da) :
-    Jet l t (fun x => Real.sqrt (f x)) 1 (da / 2) := by
-  have h : Tendsto (fun x => Real.sqrt (f x)) l (𝓝 1) := by
-    simpa only [Real.sqrt_one] using u.lim.sqrt
-  have h2 : Tendsto (fun x => Real.sqrt (f x) + 1) l (𝓝 2) := by
-    convert h.add_const 1 using 2
-    norm_num
-  refine ⟨h, (u.coeff.div h2 (by norm_num)).congr' ?_⟩
-  filter_upwards [u.lim.eventually (lt_mem_nhds (by norm_num : (0:ℝ) < 1))] with x hx
-  change (f x - 1) / t x / (Real.sqrt (f x) + 1) = (Real.sqrt (f x) - 1) / t x
-  rw [show f x - 1 = (Real.sqrt (f x) - 1) * (Real.sqrt (f x) + 1) by
-    nlinarith [Real.sq_sqrt (le_of_lt hx)]]
-  rw [div_right_comm, mul_div_cancel_right₀ _ (by positivity : Real.sqrt (f x) + 1 ≠ 0)]
-
-end Jet
-end CrossArcs
-
-end
-
--- JetExp
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-def bump (z : ℝ) := (Real.exp (3 / 2 * z) - 1) / (3 / 2)
-
-def bumpR (z : ℝ) :=
-  if z = 0 then 3 / 8 else (bump z - z - (3 / 4) * z ^ 2) / z ^ 3
-
-theorem bump_eq (z : ℝ) : bump z = z + z ^ 2 * (3 / 4 + z * bumpR z) := by
-  by_cases h : z = 0
-  · simp [h, bump]
-  · rw [bumpR, if_neg h]
-    field_simp
-    ring
-
-theorem bumpR_bound {z : ℝ} (h : |3 / 2 * z| ≤ 1) :
-    |bumpR z - 3 / 8| ≤ |z| := by
-  by_cases hz : z = 0
-  · simp [hz, bumpR]
-  have hb := Real.exp_bound h (show 0 < 4 by decide)
-  norm_num [Finset.sum_range_succ, Nat.factorial, abs_mul] at hb
-  have hi : Real.exp (3 / 2 * z) - (1 + 3 / 2 * z +
-      (3 / 2 * z) ^ 2 / 2 + (3 / 2 * z) ^ 3 / 6) =
-      3 / 2 * (bumpR z - 3 / 8) * z ^ 3 := by
-    unfold bumpR
-    rw [if_neg hz]
-    unfold bump
-    field_simp
-    ring
-  rw [hi, abs_mul, abs_mul, abs_pow, abs_of_pos (by norm_num : (0 : ℝ) < 3 / 2)] at hb
-  apply le_of_mul_le_mul_right _ (by positivity : 0 < |z| ^ 3)
-  linarith only [hb, show (0 : ℝ) ≤ |z| ^ 4 by positivity]
-
-theorem bumpR_lim : Tendsto bumpR (𝓝 0) (𝓝 (3 / 8)) := by
-  refine Metric.tendsto_nhds_nhds.2 ?_
-  intro ε he
-  refine ⟨min (1/2) ε, by positivity, ?_⟩
-  intro z hz
-  rw [Real.dist_eq, sub_zero] at hz
-  rw [Real.dist_eq]
-  apply lt_of_le_of_lt (bumpR_bound ?_) (lt_of_lt_of_le hz (min_le_right _ _))
-  rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3 / 2)]
-  linarith [lt_of_lt_of_le hz (min_le_left _ _)]
-
-variable {ι : Type} {l : Filter ι} {t f : ι → ℝ} {d : ℝ}
-
-theorem Jet.bumpCoeff (h : Jet l t f 0 d) :
-    Jet l t (fun x => 3 / 4 + f x * bumpR (f x)) (3 / 4) (d * (3 / 8)) := by
-  have hc := bumpR_lim.comp h.lim
+variable {A B : Side}
+theorem Match.flip (h : Match A B) : Match B A := by
+  have eq : ∀ i j, V B A i j = V A B j i := by intro i j; unfold V score; ring
+  have l : ∀ i j, lin i j = lin j i := by intro i j; unfold lin; ring
+  have c : ∀ i j, corr i j = corr j i := by intro i j; unfold corr; ring
   constructor
-  · simpa only [Function.comp_def, zero_mul, add_zero] using
-      (h.lim.mul hc).const_add (3 / 4)
-  · refine (h.coeff.mul hc).congr' (Eventually.of_forall fun x => ?_)
-    dsimp
-    ring
-
-end CrossArcs
-
-end
-
--- Kernel
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-def rad (z : ℝ) := Real.sqrt (1 + z ^ 2)
-def hRoot (r s w : ℝ) := Real.sqrt (1 + 2 * w * (r * s) - w * w)
-def defect (r s w : ℝ) :=
-  (1 / ((r + 1) * (s + 1)) -
-    (1 + (r * s) * (r * s)) / (hRoot r s w + 1 + w * (r * s))) / (r * s)
-
-def Kd (u v : ℝ) := defect (rad u) (rad v) (u * v)
-def Kr (u v : ℝ) := 1 + (u * v) * Kd u v
-def K (u v : ℝ) := (u * v) * Kr u v
-def errorCoeff (u v : ℝ) :=
-  Kd u v + (Kr u v * Kr u v) * (3 / 4 + K u v * bumpR (K u v))
-
-theorem bump_K (u v : ℝ) :
-    bump (K u v) = u * v + (u * v)^2 * errorCoeff u v := by
-  rw [bump_eq]
-  unfold errorCoeff K Kr
-  ring
-
-variable {ι : Type} {l : Filter ι} {t u v w r s : ι → ℝ} {A B D : ℝ}
-
-theorem Jet.align {a da b db : ℝ} (hf : Jet l t u a da) (h : a = b) (h' : da = db) :
-    Jet l t u b db := h ▸ h' ▸ hf
-
-theorem Jet.rad (hu : Jet l t (fun i => u i ^ 2) 0 A) :
-    Jet l t (fun i => CrossArcs.rad (u i)) 1 (A / 2) := by
-  exact (((Jet.const l t 1).add hu).align (by norm_num) (by simp : 0 + A = A)).sqrt
-
-theorem Jet.hRoot (hr : Jet l t r 1 A) (hs : Jet l t s 1 B) (hw : Jet l t w 0 D) :
-    Jet l t (fun i => CrossArcs.hRoot (r i) (s i) (w i)) 1 D := by
-  have hx := ((Jet.const l t 1).add (((Jet.const l t 2).mul hw).mul
-    (hr.mul hs))).sub (hw.mul hw)
-  have hy := hx.align (by norm_num : (1:ℝ) + 2 * 0 * (1 * 1) - 0 * 0 = 1) (db := 2 * D)
-    (by ring)
-  exact hy.sqrt.align rfl (by ring)
-
-theorem Jet.defect (hr : Jet l t r 1 A) (hs : Jet l t s 1 B) (hw : Jet l t w 0 D) :
-    Jet l t (fun i => CrossArcs.defect (r i) (s i) (w i)) (-3 / 4)
-      (-3 / 8 * (A + B) + D) := by
-  have h₁ := Jet.const l t 1
-  have m := hr.mul hs
-  have left := h₁.div ((hr.add h₁).mul (hs.add h₁)) (by norm_num)
-  have right := (h₁.add (m.mul m)).div
-    (((hr.hRoot hs hw).add h₁).add (hw.mul m)) (by norm_num)
-  exact ((left.sub right).div m (by norm_num)).align (by norm_num) (by ring)
-
-theorem jet_error (hu : Jet l t (fun i => u i ^ 2) 0 A)
-    (hv : Jet l t (fun i => v i ^ 2) 0 B) (hw : Jet l t (fun i => u i * v i) 0 D) :
-    Jet l t (fun i => errorCoeff (u i) (v i)) 0 (-3 / 16 * (A + B) + D / 4) := by
-  have hd := hu.rad.defect hv.rad hw
-  have hr : Jet l t (fun i => Kr (u i) (v i)) 1 (-3 / 4 * D) :=
-    ((Jet.const l t 1).add (hw.mul hd)).align (by norm_num) (by ring)
-  have hk : Jet l t (fun i => K (u i) (v i)) 0 D :=
-    (hw.mul hr).align (by norm_num) (by ring)
-  exact (hd.add ((hr.mul hr).mul hk.bumpCoeff)).align (by norm_num) (by ring)
-
-end CrossArcs
-
-end
-
--- LocalizeDefs
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-abbrev Pt := ℝ × ℝ
-
-def dsq (x y : Pt) := (x.1 - y.1)^2 + (x.2 - y.2)^2
-
-def Inverts : Prop :=
-  ∀ (R C : Type) [Fintype R] [Fintype C] (x : R → Pt) (y : C → Pt),
-    (∀ i j, x i ≠ y j) →
-    (∀ i k, dsq (x i) (x k) ≤ 1) → (∀ j l, dsq (y j) (y l) ≤ 1) →
-    ∃ X : R → Pt, ∃ Y : C → Pt,
-      (∀ i k, dsq (X i) (X k) ≤ 1) ∧ (∀ j l, dsq (Y j) (Y l) ≤ 1) ∧
-      (∀ i j, dsq (x i) (y j) ≤ 1 ↔ 1 < dsq (X i) (Y j))
-
-variable {R C : Type}
-
-def withUniversal (test : R → C → ℝ) : Option R → Option C → ℝ
-  | some i, some j => test i j
-  | _, _ => 1
-
-def NearSource (test : R → C → ℝ) : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ x : Option R → Pt, ∃ y : Option C → Pt,
-    (∀ i, |(x i).1| < ε ∧ |(x i).2| < ε) ∧
-    (∀ j, |(y j).1| < ε ∧ |(y j).2 - 1| < ε) ∧
-    (∀ i j, 0 < withUniversal test i j → dsq (x i) (y j) < 1) ∧
-    (∀ i j, withUniversal test i j < 0 → 1 < dsq (x i) (y j))
-
-def NearInverse (test : R → C → ℝ) (r : R) (c : C) : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ x : R → Pt, ∃ y : C → Pt,
-    x r = (0,0) ∧ (y c).1 = 0 ∧
-    (∀ i, |(x i).1| < ε ∧ |(x i).2| < ε) ∧
-    (∀ j, |(y j).1| < ε ∧ |(y j).2 - 1| < ε) ∧
-    (∀ i j, 0 < test i j → 1 < dsq (x i) (y j)) ∧
-    (∀ i j, test i j < 0 → dsq (x i) (y j) ≤ 1)
-
-end CrossArcs
-
-end
-
--- CapGeom
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-def horizontal (u : ℝ) := u / rad u
-def capRow (u a : ℝ) : Pt := (horizontal u, a + 1 - 1 / rad u)
-def capCol (v b : ℝ) : Pt := (horizontal v, 1 / rad v - b)
-def stretch (a : ℝ) := Real.exp (3 / 2 * a)
-
-def E (u v a b : ℝ) :=
-  bump a - bump (-b) + stretch a * u * v +
-    stretch a * (u * v)^2 * errorCoeff u v
-
-def Regular (u v a b : ℝ) : Prop :=
-  0 < 1 + 2 * (u * v) * (rad u * rad v) - (u * v) * (u * v) ∧
-  0 < 1 + (u * v) * (rad u * rad v) ∧
-  0 < (1 / rad v - b) - (a + 1 - 1 / rad u)
-
-theorem rad_pos (u : ℝ) : 0 < rad u := by unfold rad; positivity
-theorem rad_sq (u : ℝ) : rad u ^ 2 = 1 + u ^ 2 := Real.sq_sqrt (by positivity)
-theorem rad_zero : rad 0 = 1 := by simp [rad]
-
-theorem rad_shift (u : ℝ) : u ^ 2 / (rad u + 1) = rad u - 1 := by
-  have hr := rad_pos u
-  exact (div_eq_iff (by positivity : rad u + 1 ≠ 0)).2 (by nlinarith [rad_sq u])
-
-theorem cap_alg (r s w : ℝ) (h : 0 < 1 + 2 * w * (r * s) - w * w)
-    (h' : 0 < 1 + w * (r * s)) :
-    w ^ 2 * ((1 + (r * s) * (r * s)) / (hRoot r s w + 1 + w * (r * s))) =
-      1 + w * (r * s) - hRoot r s w := by
-  have hh : hRoot r s w ^ 2 = 1 + 2 * w * (r * s) - w * w :=
-    Real.sq_sqrt h.le
-  have hd : 0 < hRoot r s w + 1 + w * (r * s) := by
-    have : 0 ≤ hRoot r s w := Real.sqrt_nonneg _
-    linarith
-  rw [← mul_div_assoc, div_eq_iff hd.ne']
-  linear_combination hh
-
-theorem cap_ident {u v a b : ℝ} (h : Regular u v a b) :
-    K u v = hRoot (rad u) (rad v) (u*v) / (rad u * rad v)
-      - 1 / rad u - 1 / rad v + 1 := by
-  have hu := rad_pos u
-  have hv := rad_pos v
-  have hi : (u * v) ^ 2 * (1 / ((rad u + 1) * (rad v + 1))) =
-      (rad u - 1) * (rad v - 1) := by
-    rw [← rad_shift u, ← rad_shift v, div_mul_div_comm, mul_pow]
-    ring
-  have hh := cap_alg (rad u) (rad v) (u*v) h.1 h.2.1
-  let r := rad u
-  let s := rad v
-  calc
-    K u v = u*v + ((r - 1)*(s - 1) - (1 + (u*v)*(r*s) - hRoot r s (u*v))) / (r*s) := by
-      dsimp only [r,s]
-      rw [← hi, ← hh]
-      unfold K Kr Kd defect
-      ring
-    _ = _ := by dsimp only [r,s]; field_simp; ring
-
-theorem cap_circle {u v a b : ℝ} (h : Regular u v a b) :
-    (horizontal u - horizontal v) ^ 2 +
-      (hRoot (rad u) (rad v) (u*v) / (rad u * rad v)) ^ 2 = 1 := by
-  have hu := rad_pos u
-  have hv := rad_pos v
-  have hh : hRoot (rad u) (rad v) (u*v) ^ 2 =
-      1 + 2 * (u*v) * (rad u * rad v) - (u*v) * (u*v) :=
-    Real.sq_sqrt h.1.le
-  unfold horizontal
-  field_simp
-  rw [hh]
-  ring_nf
-  rw [rad_sq, rad_sq]
-  ring
-
-theorem E_ident (u v a b : ℝ) : E u v a b = bump (a + K u v) - bump (-b) := by
-  have hh : bump (a + K u v) = bump a + stretch a * bump (K u v) := by
-    unfold bump stretch
-    rw [mul_add, Real.exp_add]
-    ring
-  rw [hh, bump_K]
-  unfold E
-  ring
-
-theorem bump_strict : StrictMono bump := by
-  intro x y h
-  unfold bump
-  exact div_lt_div_of_pos_right (sub_lt_sub_right
-    (Real.exp_lt_exp.mpr (mul_lt_mul_of_pos_left h (by norm_num))) _) (by norm_num)
-
-theorem cap_sign {u v a b : ℝ} (h : Regular u v a b) :
-    (dsq (capRow u a) (capCol v b) < 1 ↔ 0 < E u v a b) ∧
-    (1 < dsq (capRow u a) (capCol v b) ↔ E u v a b < 0) := by
-  have hc := cap_circle h
-  have hk := cap_ident h
-  have hs : 0 ≤ hRoot (rad u) (rad v) (u*v) / (rad u * rad v) :=
-    div_nonneg (Real.sqrt_nonneg _) (mul_pos (rad_pos u) (rad_pos v)).le
-  have hd := h.2.2
-  rw [E_ident, sub_pos, sub_neg, bump_strict.lt_iff_lt, bump_strict.lt_iff_lt]
-  rw [← hc]
-  have hs' (a b : ℝ) : (a - b)^2 = (b - a)^2 := by ring
-  simp only [dsq, capRow, capCol, hs' (a + 1 - 1 / rad u)]
-  constructor
-  · rw [add_lt_add_iff_left, sq_lt_sq₀ hd.le hs]
-    constructor <;> intro hh <;> linarith
-  · rw [add_lt_add_iff_left, sq_lt_sq₀ hs hd.le]
-    constructor <;> intro hh <;> linarith
-
-end CrossArcs
-
-end
-
--- Scale
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-def size (x y : ℝ) := x ^ 2 + y ^ 2
-def amp (x y : ℝ) := x * y * size x y
-
-def profile (h k d p q : ℝ) :=
-  -(3/16) * (h * p^4 * q^2 + k * p^2 * q^4) + d/4 * p^3 * q^3
-
-def correction (x y u v a : ℝ) :=
-  stretch a * (u / x * (v / y))^2 * (errorCoeff u v / size x y)
-
-theorem size_pos {x y : ℝ} (h : 0 < x*y) : 0 < size x y := by
-  have hx := left_ne_zero_of_mul h.ne'
-  unfold size
-  positivity
-
-theorem amp_pos {x y : ℝ} (h : 0 < x*y) : 0 < amp x y := mul_pos h (size_pos h)
-
-theorem E_scaled {x y : ℝ} (hxy : 0 < x*y) (u v a b : ℝ) :
-    E u v a b / (x*y) =
-      bump a / (x*y) + (-bump (-b)) / (x*y) +
-      (stretch a * u / x) * (v / y) + amp x y * correction x y u v a := by
-  have hx := left_ne_zero_of_mul hxy.ne'
-  have hy := right_ne_zero_of_mul hxy.ne'
-  have hs := (size_pos hxy).ne'
-  unfold E amp correction
-  field_simp
-  ring
-
-variable {ι : Type} {l : Filter ι} {x y u v a b : ι → ℝ}
-  {h k d p q : ℝ}
-
-theorem rad_lim (hu : Tendsto u l (𝓝 0)) : Tendsto (fun i => rad (u i)) l (𝓝 1) := by
-  simpa [rad] using ((hu.pow 2).const_add 1).sqrt
-
-theorem stretch_lim (ha : Tendsto a l (𝓝 0)) :
-    Tendsto (fun i => stretch (a i)) l (𝓝 1) := by
-  simpa [stretch] using (ha.const_mul (3 / 2)).rexp
-
-theorem suff_regular (hu : Tendsto u l (𝓝 0)) (hv : Tendsto v l (𝓝 0))
-    (ha : Tendsto a l (𝓝 0)) (hb : Tendsto b l (𝓝 0)) :
-    ∀ᶠ i in l, Regular (u i) (v i) (a i) (b i) := by
-  have m := (rad_lim hu).mul (rad_lim hv)
-  have w := hu.mul hv
-  have h₁ := ((((w.const_mul 2).mul m).const_add 1).sub (w.mul w)).eventually
-    (lt_mem_nhds (by norm_num : (0:ℝ) < 1 + 2 * (0 * 0) * (1 * 1) - 0 * 0 * (0 * 0)))
-  have h₂ := ((w.mul m).const_add 1).eventually
-    (lt_mem_nhds (by norm_num : (0:ℝ) < 1 + 0 * 0 * (1 * 1)))
-  have f := fun (u : ι → ℝ) (hu : Tendsto u l (𝓝 0)) =>
-    (tendsto_const_nhds (x := (1:ℝ))).div (rad_lim hu) (by norm_num)
-  have h₃ := (((f v hv).sub hb).sub ((ha.add_const 1).sub (f u hu))).eventually
-    (lt_mem_nhds (by norm_num : (0:ℝ) < 1 / 1 - 0 - (0 + 1 - 1 / 1)))
-  exact h₁.and (h₂.and h₃)
-
-structure Scales (l : Filter ι) (x y : ι → ℝ) (h k d : ℝ) : Prop where
-  pos : ∀ᶠ i in l, 0 < x i * y i
-  xl : Tendsto x l (𝓝 0)
-  yl : Tendsto y l (𝓝 0)
-  xx : Tendsto (fun i => x i ^ 2 / size (x i) (y i)) l (𝓝 h)
-  yy : Tendsto (fun i => y i ^ 2 / size (x i) (y i)) l (𝓝 k)
-  xy : Tendsto (fun i => x i * y i / size (x i) (y i)) l (𝓝 d)
-
-theorem Scales.amp_lim (H : Scales l x y h k d) :
-    Tendsto (fun i => amp (x i) (y i)) l (𝓝 0) := by
-  simpa [amp, size] using (H.xl.mul H.yl).mul ((H.xl.pow 2).add (H.yl.pow 2))
-
-theorem correction_lim (H : Scales l x y h k d)
-    (hu : Tendsto u l (𝓝 0)) (hv : Tendsto v l (𝓝 0)) (ha : Tendsto a l (𝓝 0))
-    (hp : Tendsto (fun i => u i / x i) l (𝓝 p))
-    (hq : Tendsto (fun i => v i / y i) l (𝓝 q)) :
-    Tendsto (fun i => correction (x i) (y i) (u i) (v i) (a i)) l (𝓝 (profile h k d p q)) := by
-  let S := fun i => size (x i) (y i)
-  have ju : Jet l S (fun i => u i ^ 2) 0 (h * p^2) := by
-    refine ⟨by simpa using hu.pow 2, (H.xx.mul (hp.pow 2)).congr' ?_⟩
-    filter_upwards [H.pos] with i hi
-    have hx := left_ne_zero_of_mul hi.ne'
-    simp only [S, sub_zero]
-    field_simp
-  have jv : Jet l S (fun i => v i ^ 2) 0 (k * q^2) := by
-    refine ⟨by simpa using hv.pow 2, (H.yy.mul (hq.pow 2)).congr' ?_⟩
-    filter_upwards [H.pos] with i hi
-    have hy := right_ne_zero_of_mul hi.ne'
-    simp only [S, sub_zero]
-    field_simp
-  have jw : Jet l S (fun i => u i * v i) 0 (d * (p*q)) := by
-    refine ⟨by simpa using hu.mul hv, (H.xy.mul (hp.mul hq)).congr' ?_⟩
-    filter_upwards [H.pos] with i hi
-    have hx := left_ne_zero_of_mul hi.ne'
-    have hy := right_ne_zero_of_mul hi.ne'
-    simp only [S, sub_zero]
-    field_simp
-  have je := (jet_error ju jv jw).coeff
-  simp only [sub_zero] at je
-  unfold correction profile
-  convert ((stretch_lim ha).mul ((hp.mul hq).pow 2)).mul je using 2
-  ring
-
-end CrossArcs
-
-end
-
--- Certificate
-noncomputable section
-namespace CrossArcs
-
-def markR (i : Fin 9) : Pt := (p₀ i, a₀ i)
-def markC (j : Fin 9) : Pt := (q₀ j, b₀ j)
-
-private def pRat : Fin 9 → ℚ :=
-  ![-4/5, 12/13, 4/15, 8/3, -12/13, -4/11, 8, -4/3, -4/7]
-
-private def qRat : Fin 9 → ℚ :=
-  ![0, -2/5, 2/3, -10/3, 10, 26/23, -26/17, 30/29, -10/9]
-
-theorem marks_rat (i : Fin 9) : (∃ x : ℚ, (x:ℝ) = p₀ i) ∧ (∃ y : ℚ, (y:ℝ) = q₀ i) := by
-  refine ⟨⟨pRat i, ?_⟩, ⟨qRat i, ?_⟩⟩ <;> revert i <;> apply all9 <;>
-    simp only [pRat, qRat, p₀, q₀, Matrix.cons_val] <;> norm_num
-
-private theorem injR : Function.Injective markR := by
-  have hf : ∀ i j : Fin 9, p₀ i = p₀ j → i = j := by
-    apply all9
-    repeat' first | apply And.intro | apply all9
-    all_goals simp only [p₀, Matrix.cons_val]; norm_num
-  exact fun _ _ h => hf _ _ (congrArg Prod.fst h)
-
-private theorem injC : Function.Injective markC := by
-  have hf : ∀ i j : Fin 9, q₀ i = q₀ j → i = j := by
-    apply all9
-    repeat' first | apply And.intro | apply all9
-    all_goals simp only [q₀, Matrix.cons_val]; norm_num
-  exact fun _ _ h => hf _ _ (congrArg Prod.fst h)
-
-/-- An explicit tangent perturbation for the 27 strict inequalities. -/
-def da₀ : Fin 9 → ℝ :=
-  ![15961/200, 12933/40, 117017/500, -12701/500, 438917/1000, 207771/500, -509341/500, 463/1000, 91/125]
-
-def db₀ : Fin 9 → ℝ :=
-  ![-96559/500, -318819/1000, -461/1000, 12181/1000, 329467/1000, -560449/1000, -871/1000, -452391/1000, 0]
-
-def dp₀ : Fin 9 → ℝ :=
-  ![12941/500, 52513/250, 210843/1000, -6439/200, 1353/100, 63997/500, 1757673/1000, 0, 0]
-
-def dq₀ : Fin 9 → ℝ :=
-  ![-17666/125, 124507/1000, 0, 0, 0, 0, 0, 0, 0]
-
-def perturbR : Pt → Pt := Function.extend markR (fun i => (dp₀ i, da₀ i)) (fun _ => (0,0))
-def perturbC : Pt → Pt := Function.extend markC (fun j => (dq₀ j, db₀ j)) (fun _ => (0,0))
-
-def lead (p q : Pt) := p.2 + q.2 + p.1 * q.1
-
-def variation (p q : Pt) :=
-  (perturbR p).2 + (perturbC q).2 +
-  (perturbR p).1 * q.1 + p.1 * (perturbC q).1 + profile (1/2) (1/2) (1/2) p.1 q.1
-
-def tests (p q : Pt) : ℝ := if lead p q = 0 then variation p q else lead p q
-
-set_option maxHeartbeats 1200000 in
-private theorem variation_sign : ∀ e : Fin 27, 0 < wt e *
-    (da₀ (er e) + db₀ (ec e) + dp₀ (er e) * q₀ (ec e) + p₀ (er e) * dq₀ (ec e) +
-      profile (1/2) (1/2) (1/2) (p₀ (er e)) (q₀ (ec e))) := by
-  apply all27
-  simp only [er, ec, p₀, q₀, da₀, db₀, dp₀, dq₀, wt, Matrix.cons_val]
-  norm_num [profile]
-
-theorem tests_sign (e : Fin 27) : 0 < wt e * tests (markR (er e)) (markC (ec e)) := by
-  have h0 : lead (markR (er e)) (markC (ec e)) = 0 := template_zero e
-  rw [tests, if_pos h0]
-  unfold variation perturbR perturbC
-  rw [injR.extend_apply, injC.extend_apply]
-  exact variation_sign e
-
-end CrossArcs
-
-end
-
--- SourceScale
-noncomputable section
-open Filter Topology
-namespace CrossArcs.Source
-
-abbrev small := 𝓝[>] (0 : ℝ)
-theorem small_pos : ∀ᶠ r in small, 0 < r := self_mem_nhdsWithin
-theorem small_lim : Tendsto (fun r => r) small (𝓝 (0 : ℝ)) :=
-  tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
-
-theorem small_scales :
-    Scales small (fun r => r) (fun r => r) (1/2) (1/2) (1/2) := by
-  have hp : ∀ᶠ r in small, 0 < r*r := small_pos.mono fun _ h => mul_pos h h
-  have hl : Tendsto (fun r => r^2 / size r r) small (𝓝 (1/2)) := by
-    apply tendsto_const_nhds.congr'
-    filter_upwards [small_pos] with r hr
-    unfold size
-    field_simp
-    ring
-  exact ⟨hp, small_lim, small_lim, hl, hl, by simpa only [sq] using hl⟩
-
-def invBump (x : ℝ) := Real.log (1 + 3 / 2 * x) / (3 / 2)
-
-theorem invBump_lim {f : ℝ → ℝ} (hf : Tendsto f small (𝓝 0)) :
-    Tendsto (fun r => invBump (f r)) small (𝓝 0) := by
-  simpa [invBump] using
-    ((((hf.const_mul (3/2)).const_add 1).log (by norm_num)).div_const (3/2))
-
-theorem bump_inv {f : ℝ → ℝ} (hf : Tendsto f small (𝓝 0)) :
-    ∀ᶠ r in small, bump (invBump (f r)) = f r := by
-  filter_upwards [((hf.const_mul (3/2)).const_add 1).eventually
-    (lt_mem_nhds (by norm_num : (0:ℝ) < 1 + 3/2 * 0))] with r hr
-  unfold bump invBump
-  rw [mul_div_cancel₀ _ (by norm_num : (3/2:ℝ) ≠ 0), Real.exp_log hr]
-  ring
-
-def drift (x dx r : ℝ) := x + amp r r * dx
-def liftHeight (x dx r : ℝ) := r * r * drift x dx r
-
-theorem drift_lim (x dx : ℝ) : Tendsto (drift x dx) small (𝓝 x) := by
-  simpa only [zero_mul, add_zero] using! (small_scales.amp_lim.mul_const dx).const_add x
-
-theorem height_lim (x dx : ℝ) : Tendsto (liftHeight x dx) small (𝓝 0) := by
-  simpa only [zero_mul] using! (small_lim.mul small_lim).mul (drift_lim x dx)
-
-def ra (p : Pt) (r : ℝ) := invBump (liftHeight p.2 (perturbR p).2 r)
-def cb (q : Pt) (r : ℝ) := -invBump (-liftHeight q.2 (perturbC q).2 r)
-def ru (p : Pt) (r : ℝ) := r * drift p.1 (perturbR p).1 r / stretch (ra p r)
-def cv (q : Pt) (r : ℝ) := r * drift q.1 (perturbC q).1 r
-
-theorem ra_lim (p : Pt) : Tendsto (ra p) small (𝓝 0) := invBump_lim (height_lim _ _)
-
-theorem cb_lim (q : Pt) : Tendsto (cb q) small (𝓝 0) := by
-  have h : Tendsto (fun r => -liftHeight q.2 (perturbC q).2 r) small (𝓝 0) := by
-    simpa using (height_lim q.2 (perturbC q).2).neg
-  simpa using! (invBump_lim h).neg
-
-theorem ru_lim (p : Pt) : Tendsto (ru p) small (𝓝 0) := by
-  simpa only [zero_mul, zero_div] using!
-    (small_lim.mul (drift_lim p.1 (perturbR p).1)).div (stretch_lim (ra_lim p)) one_ne_zero
-
-theorem cv_lim (q : Pt) : Tendsto (cv q) small (𝓝 0) := by
-  simpa only [zero_mul] using! small_lim.mul (drift_lim q.1 (perturbC q).1)
-
-theorem ru_scaled (p : Pt) : Tendsto (fun r => ru p r / r) small (𝓝 p.1) := by
-  have h := (drift_lim p.1 (perturbR p).1).div (stretch_lim (ra_lim p)) one_ne_zero
-  rw [div_one] at h
-  refine h.congr' ?_
-  filter_upwards [small_pos] with r hr
-  unfold ru
-  rw [div_right_comm, mul_div_cancel_left₀ _ hr.ne']
-  rfl
-
-theorem cv_scaled (q : Pt) : Tendsto (fun r => cv q r / r) small (𝓝 q.1) := by
-  refine (drift_lim q.1 (perturbC q).1).congr' ?_
-  filter_upwards [small_pos] with r hr
-  exact (mul_div_cancel_left₀ _ hr.ne').symm
-
-def srcR (p : Pt) (r : ℝ) := capRow (ru p r) (ra p r)
-def srcC (q : Pt) (r : ℝ) := capCol (cv q r) (cb q r)
-def slope (p q : Pt) (r : ℝ) :=
-  (perturbR p).2 + (perturbC q).2 + (perturbR p).1 * q.1 + p.1 * (perturbC q).1 +
-  amp r r * ((perturbR p).1 * (perturbC q).1) + correction r r (ru p r) (cv q r) (ra p r)
-
-theorem slope_lim (p q : Pt) : Tendsto (slope p q) small (𝓝 (variation p q)) := by
-  have h := correction_lim small_scales (ru_lim p) (cv_lim q) (ra_lim p)
-    (ru_scaled p) (cv_scaled q)
-  simpa only [zero_mul, add_zero, variation] using!
-    (((small_scales.amp_lim.mul_const ((perturbR p).1 * (perturbC q).1)).const_add
-      ((perturbR p).2 + (perturbC q).2 + (perturbR p).1 * q.1 + p.1 * (perturbC q).1)).add h)
-
-theorem expand (p q : Pt) :
-    ∀ᶠ r in small, E (ru p r) (cv q r) (ra p r) (cb q r) / (r*r) =
-      lead p q + amp r r * slope p q r := by
-  have hb : Tendsto (fun r => -liftHeight q.2 (perturbC q).2 r) small (𝓝 0) := by
-    simpa using (height_lim q.2 (perturbC q).2).neg
-  filter_upwards [small_pos, bump_inv (height_lim p.2 (perturbR p).2), bump_inv hb]
-    with r hr ha hb'
-  have h₁ : bump (ra p r) = liftHeight p.2 (perturbR p).2 r := ha
-  have h₂ : bump (-(cb q r)) = -liftHeight q.2 (perturbC q).2 r := by
-    rw [cb, neg_neg]; exact hb'
-  have h₃ : stretch (ra p r) * ru p r = r * drift p.1 (perturbR p).1 r := by
-    unfold ru
-    apply mul_div_cancel₀
-    exact (Real.exp_pos _).ne'
-  rw [E_scaled (mul_pos hr hr), h₁, h₂, h₃, neg_neg]
-  unfold liftHeight cv
-  rw [mul_div_cancel_left₀ _ (mul_pos hr hr).ne', mul_div_cancel_left₀ _ (mul_pos hr hr).ne',
-    mul_div_cancel_left₀ _ hr.ne', mul_div_cancel_left₀ _ hr.ne']
-  unfold lead slope cv drift
-  ring
-
-end CrossArcs.Source
-
-end
-
--- FamiliesDefs
-noncomputable section
-namespace CrossArcs
-
-/-- The leading score controls strict signs. Each finite restriction has source charts. -/
-structure TestSystem (test : Pt → Pt → ℝ) : Prop where
-  pos : ∀ p q : Pt, 0 < p.2 + q.2 + p.1*q.1 → 0 < test p q
-  neg : ∀ p q : Pt, p.2 + q.2 + p.1*q.1 < 0 → test p q < 0
-  src : ∀ (R C : Type) [Fintype R] [Fintype C] (p : R → Pt) (q : C → Pt),
-    NearSource (fun r c => test (p r) (q c))
-
-end CrossArcs
-
-end
-
--- Source
-noncomputable section
-open Filter Topology
-namespace CrossArcs.Source
-
-theorem R_lim (p : Pt) : Tendsto (srcR p) small (𝓝 (0,0)) := by
-  have h := rad_lim (ru_lim p)
-  have h₁ := (ru_lim p).div h one_ne_zero
-  have h₂ := ((ra_lim p).add_const 1).sub
-    ((tendsto_const_nhds (x := (1:ℝ))).div h one_ne_zero)
-  simpa only [zero_div, zero_add, div_one, sub_self, sub_zero] using! h₁.prodMk_nhds h₂
-
-theorem C_lim (q : Pt) : Tendsto (srcC q) small (𝓝 (0,1)) := by
-  have h := rad_lim (cv_lim q)
-  have h₁ := (cv_lim q).div h one_ne_zero
-  have h₂ := ((tendsto_const_nhds (x := (1:ℝ))).div h one_ne_zero).sub (cb_lim q)
-  simpa only [zero_div, zero_add, div_one, sub_self, sub_zero] using! h₁.prodMk_nhds h₂
-
-def direction (x y : ℝ) : Prop := (0 < x → 0 < y) ∧ (x < 0 → y < 0)
-
-theorem sign_lim {f : ℝ → ℝ} {x : ℝ} (h : Tendsto f small (𝓝 x)) :
-    ∀ᶠ r in small, direction x (f r) := by
-  rcases lt_trichotomy 0 x with hp | hz | hn
-  · exact (h.eventually (lt_mem_nhds hp)).mono fun _ hh =>
-      ⟨fun _ => hh, fun h' => (hp.not_gt h').elim⟩
-  · exact Eventually.of_forall fun _ =>
-      ⟨fun h' => (hz.not_lt h').elim, fun h' => (hz.not_gt h').elim⟩
-  · exact (h.eventually (gt_mem_nhds hn)).mono fun _ hh =>
-      ⟨fun h' => (hn.not_gt h').elim, fun _ => hh⟩
-
-theorem tests_dir (p q : Pt) :
-    ∀ᶠ r in small, direction (tests p q) (lead p q + amp r r * slope p q r) := by
-  by_cases h : lead p q = 0
-  · rw [tests, if_pos h, h]
-    filter_upwards [small_pos, sign_lim (slope_lim p q)] with r hr hs
-    rw [zero_add]
-    have ht := amp_pos (mul_pos hr hr)
-    exact ⟨fun hp => mul_pos ht (hs.1 hp), fun hn => mul_neg_of_pos_of_neg ht (hs.2 hn)⟩
-  · rw [tests, if_neg h]
-    apply sign_lim
-    simpa using ((small_scales.amp_lim.mul (slope_lim p q)).const_add (lead p q))
-
-theorem source_sign (p q : Pt) :
-    ∀ᶠ r in small, (0 < tests p q → dsq (srcR p r) (srcC q r) < 1) ∧
-      (tests p q < 0 → 1 < dsq (srcR p r) (srcC q r)) := by
-  filter_upwards [small_pos, suff_regular (ru_lim p) (cv_lim q) (ra_lim p) (cb_lim q),
-    tests_dir p q, expand p q] with r hr hr' hs he
-  rw [← he] at hs
-  have hm := mul_pos hr hr
-  obtain ⟨hp, hn⟩ := cap_sign hr'
-  exact ⟨fun h => hp.mpr ((div_pos_iff_of_pos_right hm).mp (hs.1 h)),
-    fun h => hn.mpr (by simpa only [zero_mul] using (div_lt_iff₀ hm).mp (hs.2 h))⟩
-
-theorem tests_pos (p q : Pt) (h : 0 < p.2 + q.2 + p.1*q.1) : 0 < tests p q := by
-  have hh : 0 < lead p q := h
-  rw [tests, if_neg hh.ne']
-  exact hh
-
-theorem tests_neg (p q : Pt) (h : p.2 + q.2 + p.1*q.1 < 0) : tests p q < 0 := by
-  have hh : lead p q < 0 := h
-  rw [tests, if_neg hh.ne]
-  exact hh
-
-theorem src_realize (R C : Type) [Fintype R] [Fintype C] (p : R → Pt) (q : C → Pt) :
-    NearSource (fun i j => tests (p i) (q j)) := by
-  intro ε hε
-  obtain ⟨a, ha⟩ := (Set.finite_range (fun i => (p i).2)).bddBelow
-  obtain ⟨b, hb⟩ := (Set.finite_range (fun j => (q j).2)).bddBelow
-  let u : Pt := (0, |a| + |b| + 1)
-  let P : Option R → Pt := fun i => i.elim u p
-  let Q : Option C → Pt := fun j => j.elim u q
-  have hdir : ∀ i j, direction (withUniversal (fun i j => tests (p i) (q j)) i j)
-      (tests (P i) (Q j)) := by
-    rintro (_ | i) (_ | j)
-    · change direction 1 (tests u u)
-      exact ⟨fun _ => tests_pos _ _ (by simp only [u]; positivity),
-        fun h => (one_pos.not_gt h).elim⟩
-    · change direction 1 (tests u (q j))
-      refine ⟨fun _ => tests_pos _ _ ?_, fun h => (one_pos.not_gt h).elim⟩
-      simp only [u, zero_mul, add_zero]
-      have hh : b ≤ (q j).2 := hb ⟨j, rfl⟩
-      linarith [abs_nonneg a, neg_le_abs b]
-    · change direction 1 (tests (p i) u)
-      refine ⟨fun _ => tests_pos _ _ ?_, fun h => (one_pos.not_gt h).elim⟩
-      simp only [u, mul_zero, add_zero]
-      have hh : a ≤ (p i).2 := ha ⟨i, rfl⟩
-      linarith [abs_nonneg b, neg_le_abs a]
-    · exact ⟨id, id⟩
-  have hx : ∀ᶠ r in small, ∀ i, |(srcR (P i) r).1| < ε ∧ |(srcR (P i) r).2| < ε := by
-    apply eventually_all.mpr
-    intro i
-    have hh := (R_lim (P i)).eventually (Metric.ball_mem_nhds _ hε)
-    simpa [Metric.mem_ball, Prod.dist_eq, Real.dist_eq, max_lt_iff] using hh
-  have hy : ∀ᶠ r in small, ∀ j, |(srcC (Q j) r).1| < ε ∧ |(srcC (Q j) r).2 - 1| < ε := by
-    apply eventually_all.mpr
-    intro j
-    have hh := (C_lim (Q j)).eventually (Metric.ball_mem_nhds _ hε)
-    simpa [Metric.mem_ball, Prod.dist_eq, Real.dist_eq, max_lt_iff] using hh
-  have hs : ∀ᶠ r in small, ∀ i j,
-      (0 < tests (P i) (Q j) → dsq (srcR (P i) r) (srcC (Q j) r) < 1) ∧
-      (tests (P i) (Q j) < 0 → 1 < dsq (srcR (P i) r) (srcC (Q j) r)) :=
-    eventually_all.mpr fun i => eventually_all.mpr fun j => source_sign (P i) (Q j)
-  obtain ⟨r, h₁, h₂, h₃⟩ := (hx.and (hy.and hs)).exists
-  exact ⟨fun i => srcR (P i) r, fun j => srcC (Q j) r, h₁, h₂,
-    fun i j h => (h₃ i j).1 ((hdir i j).1 h), fun i j h => (h₃ i j).2 ((hdir i j).2 h)⟩
-
-theorem system : TestSystem tests := ⟨tests_pos, tests_neg, src_realize⟩
-
-end CrossArcs.Source
-
-end
-
--- RawDefs
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-/-- An inverse chart on all probes, with zero horizontal reference labels. -/
-structure RawChart {ι : Type} (l : Filter ι) (R C : ι → Pt → Pt) : Prop where
-  row : ∀ p, Tendsto (fun i => R i p) l (𝓝 (0,0))
-  col : ∀ q, Tendsto (fun i => C i q) l (𝓝 (0,1))
-  row0 : ∀ᶠ i in l, (R i (0,0)).1 = 0
-  col0 : ∀ᶠ i in l, (C i (0,0)).1 = 0
-  pos : ∀ p q : Pt, 0 < p.2 + q.2 + p.1*q.1 → ∀ᶠ i in l, 1 < dsq (R i p) (C i q)
-  neg : ∀ p q : Pt, p.2 + q.2 + p.1*q.1 < 0 → ∀ᶠ i in l, dsq (R i p) (C i q) ≤ 1
-
-end CrossArcs
-
-end
-
--- Localize
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-private lemma loc_symm (a b : Pt) : dsq a b = dsq b a := by
-  unfold dsq
-  ring
-
-private lemma loc_axes (x y : ℝ) :
-    ∃ u v t : ℝ, 0 ≤ t ∧ u^2 + v^2 = 1 ∧ x = u * t ∧ y = v * t := by
-  by_cases h : x^2 + y^2 = 0
-  · have hx : x = 0 := by nlinarith [sq_nonneg y]
-    have hy : y = 0 := by nlinarith [sq_nonneg x]
-    exact ⟨0, 1, 0, by norm_num [hx, hy]⟩
-  have hp : 0 < x^2 + y^2 := lt_of_le_of_ne (add_nonneg (sq_nonneg x) (sq_nonneg y)) (Ne.symm h)
-  let t := Real.sqrt (x^2 + y^2)
-  have ht : 0 < t := Real.sqrt_pos.2 hp
-  have hsq : t^2 = x^2 + y^2 := Real.sq_sqrt hp.le
-  refine ⟨x / t, y / t, t, ht.le, ?_, (div_mul_cancel₀ _ ht.ne').symm,
-    (div_mul_cancel₀ _ ht.ne').symm⟩
-  rw [div_pow, div_pow, ← add_div, hsq, div_self h]
-
-/-- Align the two distinguished labels by a translation and an orthogonal map. -/
-private lemma loc_align (a b : Pt) :
-    ∃ (f : Pt → Pt) (t : ℝ), 0 ≤ t ∧ f a = (0,0) ∧ f b = (0,t) ∧
-    ∀ x y, dsq (f x) (f y) = dsq x y := by
-  obtain ⟨u, v, t, ht, huv, hx, hy⟩ := loc_axes (b.1 - a.1) (b.2 - a.2)
-  let f : Pt → Pt := fun z =>
-    (v * (z.1 - a.1) - u * (z.2 - a.2), u * (z.1 - a.1) + v * (z.2 - a.2))
-  refine ⟨f, t, ht, by simp [f], ?_, ?_⟩
-  · dsimp [f]
-    rw [hx, hy]
-    apply Prod.ext
-    · dsimp
-      ring
-    · change u * (u * t) + v * (v * t) = t
-      calc
-        _ = (u^2 + v^2) * t := by ring
-        _ = t := by rw [huv, one_mul]
-  · intro x y
-    calc
-      _ = (u^2 + v^2) * dsq x y := by dsimp [f, dsq]; ring
-      _ = _ := by rw [huv, one_mul]
-
-private lemma loc_abs {a b : Pt} (h : dsq a b ≤ 1) :
-    |a.1 - b.1| ≤ 1 ∧ |a.2 - b.2| ≤ 1 := by
-  unfold dsq at h
-  constructor
-  · exact abs_le_of_sq_le_sq (by linarith [sq_nonneg (a.2 - b.2)]) zero_le_one
-  · exact abs_le_of_sq_le_sq (by linarith [sq_nonneg (a.1 - b.1)]) zero_le_one
-
-private lemma loc_close {a b : Pt} {δ : ℝ} (hp : 0 < δ) (h : dsq a b < δ^2) :
-    |a.1 - b.1| < δ ∧ |a.2 - b.2| < δ := by
-  unfold dsq at h
-  constructor
-  · exact abs_lt_of_sq_lt_sq (by linarith [sq_nonneg (a.2 - b.2)]) hp.le
-  · exact abs_lt_of_sq_lt_sq (by linarith [sq_nonneg (a.1 - b.1)]) hp.le
-
-private lemma loc_large {x y δ : ℝ} (hp : 0 < δ) (hs : δ < 1/2)
-    (h : 1 < x^2 + y^2) (hy : |y| < δ) :
-    1 - δ < x ∨ x < -(1 - δ) := by
-  have hys := sq_lt_sq.mpr (hy.trans_le (le_abs_self δ))
-  by_contra! hn
-  have hxs := sq_le_sq' hn.2 hn.1
-  nlinarith [mul_lt_mul_of_pos_left hs hp]
-
-/-- Two corresponding labels across the bisector have small vertical coordinate. -/
-private lemma loc_strip {p q : Pt} {δ t : ℝ} (hp : 0 < δ) (hs : δ < 1/2)
-    (ht : 0 ≤ t) (htδ : t < δ) (hd : dsq p q < (δ/2)^2)
-    (h₁ : 1 < dsq p (0,0)) (h₂ : dsq p (0,t) ≤ 1)
-    (h₃ : 1 < dsq q (0,t)) (h₄ : dsq q (0,0) ≤ 1) :
-    |p.1| ≤ 1 ∧ |p.2| < δ ∧ (1 - δ < p.1 ∨ p.1 < -(1 - δ)) := by
-  have hy := abs_lt.mp (loc_close (half_pos hp) hd).2
-  have hx : |p.1| ≤ 1 := by simpa using (loc_abs h₂).1
-  simp only [dsq, sub_zero] at h₁ h₂ h₃ h₄
-  have hq : q.2 < t/2 := by
-    by_contra! hn
-    nlinarith only [h₃, h₄, mul_le_mul_of_nonneg_left hn ht]
-  have hp' : t/2 < p.2 := by
-    by_contra! hn
-    nlinarith only [h₁, h₂, mul_le_mul_of_nonneg_left hn ht]
-  have hb : |p.2| < δ := by
-    rw [abs_lt]
-    constructor <;> linarith
-  exact ⟨hx, hb, loc_large hp hs h₁ hb⟩
-
-private lemma loc_collapse {I : Type} (x y : Pt) (p q : I → Pt)
-    {δ : ℝ} (hp : 0 < δ) (hs : δ < 1/2)
-    (hxy : dsq y x < (δ/2)^2) (hd : ∀ i, dsq (p i) (q i) < (δ/2)^2)
-    (h₁ : ∀ i, 1 < dsq (p i) x) (h₂ : ∀ i, dsq (p i) y ≤ 1)
-    (h₃ : ∀ i, 1 < dsq (q i) y) (h₄ : ∀ i, dsq (q i) x ≤ 1)
-    (hdiam : ∀ i j, dsq (p i) (p j) ≤ 1) (i j : I) :
-    dsq (p i) (p j) < (3*δ)^2 := by
-  obtain ⟨f, t, ht, hfx, hfy, hf⟩ := loc_align x y
-  rw [← hf, hfx, hfy] at hxy
-  have htδ : t < δ := by
-    have := (loc_close (half_pos hp) hxy).2
-    simp only [sub_zero, abs_of_nonneg ht] at this
-    linarith
-  have hstrip (k : I) := loc_strip hp hs ht htδ
-    (p := f (p k)) (q := f (q k)) (by rw [hf]; exact hd k)
-    (by rw [← hfx, hf]; exact h₁ k) (by rw [← hfy, hf]; exact h₂ k)
-    (by rw [← hfy, hf]; exact h₃ k) (by rw [← hfx, hf]; exact h₄ k)
-  obtain ⟨ix, iy, ix'⟩ := hstrip i
-  obtain ⟨jx, jy, jx'⟩ := hstrip j
-  have hdist : dsq (f (p i)) (f (p j)) ≤ 1 := by rw [hf]; exact hdiam i j
-  have hbound := abs_le.mp (loc_abs hdist).1
-  rw [abs_le] at ix jx
-  rw [abs_lt] at iy jy
-  have hxx : ((f (p i)).1 - (f (p j)).1)^2 < δ^2 := by
-    apply sq_lt_sq' <;> rcases ix' with h|h <;> rcases jx' with g|g <;> linarith
-  have hyy : ((f (p i)).2 - (f (p j)).2)^2 < (2*δ)^2 :=
-    sq_lt_sq' (by linarith) (by linarith)
-  rw [← hf]
-  unfold dsq
-  linarith [sq_nonneg δ]
-
-/-- Subtract the reference copy label by label before applying the finite covering. -/
-private lemma loc_pack (I : Type) [Fintype I] {δ : ℝ} (hp : 0 < δ) :
-    ∃ N : ℕ, ∀ f : Fin (N+1) → I → Pt, (∀ i j k, dsq (f i k) (f j k) ≤ 1) →
-      ∃ i j, i ≠ j ∧ ∀ k, dsq (f i k) (f j k) < (δ/2)^2 := by
-  classical
-  let lo : I → Pt := fun _ => (-1,-1)
-  let hi : I → Pt := fun _ => (1,1)
-  have he : 0 < δ/8 := by linarith
-  obtain ⟨s, _, hs, hs'⟩ := (isCompact_Icc (a := lo) (b := hi)).finite_cover_balls he
-  let _ := hs.fintype
-  refine ⟨Fintype.card s, ?_⟩
-  intro f hd
-  let g := fun i k => f i k - f 0 k
-  have hg (i) : g i ∈ Set.Icc lo hi := by
-    have hb (k : I) := loc_abs (hd i 0 k)
-    exact ⟨fun k => ⟨(abs_le.mp (hb k).1).1, (abs_le.mp (hb k).2).1⟩,
-      fun k => ⟨(abs_le.mp (hb k).1).2, (abs_le.mp (hb k).2).2⟩⟩
-  have cover (i) : ∃ u : s, dist (g i) u.val < δ/8 := by
-    obtain ⟨u, hu, h⟩ := Set.mem_iUnion₂.mp (hs' (hg i))
-    exact ⟨⟨u, hu⟩, h⟩
-  choose center hc using cover
-  obtain ⟨i, j, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt center (by simp)
-  have hci := hc i
-  rw [heq] at hci
-  have hij : dist (g i) (g j) < δ/4 := by
-    linarith [dist_triangle_right (g i) (g j) (center j).val, hc j]
-  refine ⟨i, j, hne, ?_⟩
-  intro k
-  have h := (dist_le_pi_dist (g i) (g j) k).trans_lt hij
-  simp only [g, dist_sub_right, Prod.dist_eq, Real.dist_eq, max_lt_iff, abs_lt] at h
-  unfold dsq
-  linarith [sq_lt_sq' h.1.1 h.1.2, sq_lt_sq' h.2.1 h.2.2, sq_nonneg δ]
-
-private def loc_shift (s : ℝ) (x : Pt) : Pt := (x.1 + s, x.2)
-
-private lemma loc_same (s : ℝ) (x y : Pt) :
-    dsq (loc_shift s x) (loc_shift s y) = dsq x y := by
-  simp [dsq, loc_shift]
-
-private lemma loc_diam {a b : Pt} {s t h e : ℝ} (he : e < 1/8)
-    (hs : 0 ≤ s ∧ s ≤ 1/4) (ht : 0 ≤ t ∧ t ≤ 1/4)
-    (ha : |a.1| < e ∧ |a.2 - h| < e) (hb : |b.1| < e ∧ |b.2 - h| < e) :
-    dsq (loc_shift s a) (loc_shift t b) ≤ 1 := by
-  simp only [abs_lt] at ha hb
-  have hx : (a.1 + s - (b.1 + t))^2 < (1/2 : ℝ)^2 := sq_lt_sq' (by linarith) (by linarith)
-  have hy : (a.2 - b.2)^2 < (1/2 : ℝ)^2 := sq_lt_sq' (by linarith) (by linarith)
-  dsimp [dsq, loc_shift]
-  linarith
-
-private lemma loc_sep {a b : Pt} {s t d : ℝ} (hd : 0 < d) (hd' : d ≤ 1/4)
-    (hst : s + d ≤ t ∨ t + d ≤ s)
-    (ha : |a.1| < d^2/32 ∧ |a.2| < d^2/32)
-    (hb : |b.1| < d^2/32 ∧ |b.2 - 1| < d^2/32) :
-    1 < dsq (loc_shift s a) (loc_shift t b) := by
-  simp only [abs_lt] at ha hb
-  have hl := mul_le_mul_of_nonneg_left hd' hd.le
-  have hx : (d/2)^2 < (a.1 + s - (b.1 + t))^2 := by
-    rw [sq_lt_sq, abs_of_pos (half_pos hd)]
-    rcases hst with h|h
-    · linarith [neg_le_abs (a.1 + s - (b.1 + t))]
-    · linarith [le_abs_self (a.1 + s - (b.1 + t))]
-  dsimp [dsq, loc_shift]
-  linarith [sq_nonneg (a.2 - b.2 + 1), sq_nonneg d]
-
-private lemma loc_offsets (N : ℕ) :
-    ∃ (d : ℝ) (s : Fin (N+1) → ℝ), 0 < d ∧ d ≤ 1/4 ∧
-    (∀ i, 0 ≤ s i ∧ s i ≤ 1/4) ∧ (∀ i j, i ≠ j → s i + d ≤ s j ∨ s j + d ≤ s i) := by
-  let d : ℝ := 1 / (4 * ((N : ℝ) + 1))
-  have hd : 0 < d := by unfold d; positivity
-  have h : ((N : ℝ) + 1) * d = 1/4 := by
-    unfold d
-    field_simp
-  let s := fun i : Fin (N+1) => (i.val : ℝ) * d
-  have hstep (i j : Fin (N+1)) (hij : i < j) : s i + d ≤ s j := by
-    have hn : i.val + 1 ≤ j.val := hij
-    have hr : (i.val : ℝ) + 1 ≤ (j.val : ℝ) := by exact_mod_cast hn
-    dsimp [s]
-    linarith [mul_le_mul_of_nonneg_right hr hd.le]
-  refine ⟨d, s, hd, ?_, ?_, ?_⟩
-  · linarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) N) hd.le]
-  · intro i
-    have hi : (i.val : ℝ) ≤ (N : ℝ) + 1 := by exact_mod_cast i.isLt.le
-    exact ⟨mul_nonneg (Nat.cast_nonneg _) hd.le, (mul_le_mul_of_nonneg_right hi hd.le).trans_eq h⟩
   · intro i j hij
-    exact (lt_or_gt_of_ne hij).imp (hstep i j) (hstep j i)
+    rw [eq]
+    exact h.win _ _ (by rwa [Wins,l,c] at hij)
+  · intro i j hij
+    rw [eq]
+    exact h.lose _ _ (by rwa [Loses,l,c] at hij)
 
-variable {R C : Type} [Fintype R] [Fintype C]
+-- Two opposite cuts witness the order of a pair and of any enclosing pair.
+theorem cut {i k p q : Tag} (h : i.x < k.x) (hp : p.x ≤ i.x) (hq : k.x ≤ q.x) :
+    ∃ j l : Tag, j.x < l.x ∧ 0 < lin i j ∧ lin k j < 0 ∧ lin i l < 0 ∧ 0 < lin k l ∧
+       0 < lin p j ∧ lin q j < 0 ∧ lin p l < 0 ∧ 0 < lin q l := by
+  let r := (|i.a|+|k.a|+|p.a|+|q.a|+1) * 2 / (k.x-i.x)
+  have rp : 0 < r := div_pos (by positivity) (sub_pos.mpr h)
+  have eq : r * (k.x-i.x) = (|i.a|+|k.a|+|p.a|+|q.a|+1) * 2 :=
+    div_mul_cancel₀ _ (sub_ne_zero.mpr h.ne')
+  refine ⟨pt (-r) ((i.x+k.x)*r/2),pt r (-((i.x+k.x)*r/2)),?_⟩
+  have hi := abs_le.mp (le_refl |i.a|)
+  have hk := abs_le.mp (le_refl |k.a|)
+  have hj := abs_le.mp (le_refl |p.a|)
+  have hl := abs_le.mp (le_refl |q.a|)
+  have h1 := mul_le_mul_of_nonneg_right hp rp.le
+  have h2 := mul_le_mul_of_nonneg_right hq rp.le
+  dsimp only [pt,lin]
+  refine ⟨by linarith, ?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> linarith
 
-/-- Invert many horizontally shifted copies simultaneously. -/
-private lemma loc_copies (inv : Inverts) (test : R → C → ℝ) (src : NearSource test) (N : ℕ) :
-    ∃ X : Fin (N+1) → Option R → Pt, ∃ Y : Fin (N+1) → Option C → Pt,
-      (∀ i j a b, dsq (X i a) (X j b) ≤ 1) ∧
-      (∀ i j a b, dsq (Y i a) (Y j b) ≤ 1) ∧
-      (∀ i a b, 0 < withUniversal test a b → 1 < dsq (X i a) (Y i b)) ∧
-      (∀ i a b, withUniversal test a b < 0 → dsq (X i a) (Y i b) ≤ 1) ∧
-      (∀ i j, i ≠ j → ∀ a b, dsq (X i a) (Y j b) ≤ 1) := by
-  obtain ⟨d, s, hd, hd', hs, hsep⟩ := loc_offsets N
-  have he : d^2/32 < 1/8 := by nlinarith
-  obtain ⟨x, y, hx, hy, hpos, hneg⟩ := src (d^2/32) (by positivity)
-  let u := fun z : Fin (N+1) × Option R => loc_shift (s z.1) (x z.2)
-  let v := fun z : Fin (N+1) × Option C => loc_shift (s z.1) (y z.2)
-  have hdj (i j) : u i ≠ v j := by
-    have ha := abs_lt.mp (hx i.2).2
-    have hb := abs_lt.mp (hy j.2).2
-    intro h
-    have h' := congrArg Prod.snd h
-    change (x i.2).2 = (y j.2).2 at h'
-    linarith
-  have hdu (i j) : dsq (u i) (u j) ≤ 1 :=
-    loc_diam (h := 0) he (hs i.1) (hs j.1) (by simpa using hx i.2) (by simpa using hx j.2)
-  have hdv (i j) : dsq (v i) (v j) ≤ 1 :=
-    loc_diam he (hs i.1) (hs j.1) (hy i.2) (hy j.2)
-  obtain ⟨X, Y, hX, hY, hxy⟩ := inv _ _ u v hdj hdu hdv
-  refine ⟨fun i a => X (i,a), fun i b => Y (i,b),
-          fun i j a b => hX (i,a) (j,b), fun i j a b => hY (i,a) (j,b), ?_, ?_, ?_⟩
-  · intro i a b h
-    apply (hxy (i,a) (i,b)).mp
-    dsimp [u, v]
-    rw [loc_same]
-    exact (hpos a b h).le
-  · intro i a b h
-    apply le_of_not_gt
-    rw [← hxy (i,a) (i,b)]
-    dsimp [u, v]
-    rw [loc_same]
-    exact (hneg a b h).not_ge
-  · intro i j hij a b
-    apply le_of_not_gt
-    rw [← hxy (i,a) (j,b)]
-    exact (loc_sep hd hd' (hsep i j hij) (hx a) (hy b)).not_ge
+def slope (A : Side) (i k : Tag) := (A.a k-A.a i)/(A.x k-A.x i)
+def bd (A B : Side) (i k j : Tag) :=
+  ((A.x k+A.x i)/2+B.x j) / (1-(A.a k+A.a i)/2-B.a j)
 
-/-- The two close copies have small internal diameters in both parts. -/
-private lemma loc_small (inv : Inverts) (test : R → C → ℝ) (src : NearSource test)
-    {δ : ℝ} (hp : 0 < δ) (hs : δ < 1/2) :
-    ∃ x : Option R → Pt, ∃ y z : Option C → Pt,
-      (∀ a b, dsq (x a) (x b) < (3*δ)^2) ∧
-      (∀ a b, dsq (y a) (y b) < (3*δ)^2) ∧
-      (∀ a b, 0 < withUniversal test a b → 1 < dsq (x a) (y b)) ∧
-      (∀ a b, withUniversal test a b < 0 → dsq (x a) (y b) ≤ 1) ∧
-      (∀ b, dsq (y b) (z b) < (δ/2)^2) ∧
-      (∀ a b, dsq (x a) (z b) ≤ 1) := by
-  obtain ⟨N, pack⟩ := loc_pack (Option R ⊕ Option C) hp
-  obtain ⟨X, Y, hX, hY, hpos, hneg, hoff⟩ := loc_copies inv test src N
-  let F := fun i => Sum.elim (X i) (Y i)
-  have hF (i j k) : dsq (F i k) (F j k) ≤ 1 := by
-    cases k with
-    | inl a => exact hX i j a a
-    | inr b => exact hY i j b b
-  obtain ⟨i, j, hij, h⟩ := pack F hF
-  have hx (a) : dsq (X i a) (X j a) < (δ/2)^2 := h (Sum.inl a)
-  have hy (b) : dsq (Y i b) (Y j b) < (δ/2)^2 := h (Sum.inr b)
-  have hrow (k a) : 1 < dsq (X k a) (Y k none) :=
-    hpos k a none (by cases a <;> simp [withUniversal])
-  have hcol (k b) : 1 < dsq (Y k b) (X k none) := by
-    rw [loc_symm]
-    exact hpos k none b (by cases b <;> simp [withUniversal])
-  refine ⟨X i, Y i, Y j, ?_, ?_, hpos i, hneg i, hy, hoff i j hij⟩
-  · exact loc_collapse (Y i none) (Y j none) (X i) (X j) hp hs
-      (by rw [loc_symm]; exact hy none) hx (hrow i) (fun a => hoff i j hij a none)
-      (hrow j) (fun a => hoff j i hij.symm a none) (hX i i)
-  · exact loc_collapse (X i none) (X j none) (Y i) (Y j) hp hs
-      (by rw [loc_symm]; exact hx none) hy (hcol i)
-      (fun b => by rw [loc_symm]; exact hoff j i hij.symm none b) (hcol j)
-      (fun b => by rw [loc_symm]; exact hoff i j hij none b) (hY i i)
+theorem bdS (A B : Side) (i k j : Tag) : S (bd A B i k j) 0 := by
+  have g := ((((A.sx k).add (A.sx i)).div (sn 2) (by norm_num)).add (B.sx j)).div
+    ((so.sub (((A.sa k).add (A.sa i)).div (sn 2) (by norm_num))).sub (B.sa j)) (by norm_num)
+  exact g.eq (by norm_num)
 
-private lemma loc_column {t δ ε : ℝ} {p q z : Pt}
-    (ht : 0 ≤ t) (hp : 0 < δ) (hs : 3*δ < 1/2) (he : 6*δ < ε)
-    (h₁ : dsq p (0,t) < (3*δ)^2) (h₂ : dsq q (0,t) < (3*δ)^2)
-    (h₃ : dsq p q < (3*δ)^2) (h₄ : 1 < dsq (0,0) q)
-    (h₅ : dsq p z < (δ/2)^2) (h₆ : dsq (0,0) z ≤ 1) :
-    |p.1| < ε ∧ |p.2 - 1| < ε := by
-  have h3 : 0 < 3*δ := by positivity
-  have hx := (loc_close h3 h₁).1
-  obtain ⟨hq, hqt⟩ := loc_close h3 h₂
-  have hpq := abs_lt.mp (loc_close h3 h₃).2
-  have hpz := abs_lt.mp (loc_close (half_pos hp) h₅).2
-  have hz := (loc_abs h₆).2
-  simp only [sub_zero, zero_sub, abs_neg, dsq, neg_sq, abs_lt, abs_le] at hx hqt hz h₄
-  simp only [sub_zero] at hq
-  have hq' : 1 - 3*δ < q.2 := by
-    rcases loc_large h3 hs (x := q.2) (by linarith only [h₄]) hq with h|h <;> linarith
-  rw [abs_lt, abs_lt]
-  constructor <;> constructor <;> linarith
+theorem compareBd (A B : Side) (i k j : Tag) :
+    V A B i j < V A B k j ↔ A.a k-A.a i < (A.x k-A.x i)*bd A B i k j := by
+  have h := ((so.sub (((A.sa k).add (A.sa i)).div (sn 2) (by norm_num))).sub (B.sa j)).pos
+    (by norm_num)
+  unfold bd
+  rw [← mul_div_assoc,lt_div_iff₀ h]
+  unfold V score
+  constructor <;> intro H <;> linarith only [H]
 
-/-- Finite inversion forces inverted signs in arbitrarily small anchored charts. -/
-theorem localize (inv : Inverts) (test : R → C → ℝ) (r : R) (c : C)
-    (src : NearSource test) : NearInverse test r c := by
-  intro ε hε
-  let δ := min (ε/8) (1/10)
-  have hp : 0 < δ := lt_min (by linarith) (by norm_num)
-  have hu : δ ≤ 1/10 := min_le_right _ _
-  have he : 6*δ < ε := by linarith [show δ ≤ ε/8 from min_le_left _ _]
-  obtain ⟨x, y, z, hx, hy, hpos, hneg, hz, hxz⟩ := loc_small inv test src hp (by linarith)
-  obtain ⟨f, t, ht, hr, hc, hf⟩ := loc_align (x (some r)) (y (some c))
-  refine ⟨fun a => f (x (some a)), fun b => f (y (some b)), hr, congrArg Prod.fst hc, ?_, ?_, ?_, ?_⟩
-  · intro a
-    have hd : dsq (f (x (some a))) (0,0) < (3*δ)^2 := by
-      rw [← hr, hf]
-      exact hx _ _
-    have ha := loc_close (by positivity : 0 < 3*δ) hd
-    simp only [sub_zero] at ha
-    exact ⟨ha.1.trans (by linarith), ha.2.trans (by linarith)⟩
-  · intro b
-    apply loc_column (q := f (y none)) (z := f (z (some b))) ht hp (by linarith) he
-    · rw [← hc, hf]; exact hy _ _
-    · rw [← hc, hf]; exact hy _ _
-    · rw [hf]; exact hy _ _
-    · rw [← hr, hf]; exact hpos _ _ (by simp [withUniversal])
-    · rw [hf]; exact hz _
-    · rw [← hr, hf]; exact hxz _ _
-  · intro a b ha
-    rw [hf]
-    exact hpos _ _ ha
-  · intro a b ha
-    rw [hf]
-    exact hneg _ _ ha
+theorem Match.steep (h : Match A B) {i k : Tag} (hik : i.x < k.x) :
+    A.x i ≠ A.x k ∧ S (slope A i k) 0 := by
+  obtain ⟨j,l,_,ji,jk,li,lk,_⟩ := cut hik le_rfl le_rfl
+  have h1 := (compareBd A B k i j).mp ((h.lose k j (.inl jk)).trans_lt (h.win i j (.inl ji)))
+  have h2 := (compareBd A B i k l).mp ((h.lose i l (.inl li)).trans_lt (h.win k l (.inl lk)))
+  have h3 : (A.x k-A.x i)*bd A B k i j < A.a k-A.a i := by linarith only [h1]
+  unfold slope
+  rcases lt_trichotomy (A.x i) (A.x k) with H|H|H
+  · exact ⟨H.ne,squeeze (bdS A B k i j) (bdS A B i k l)
+      ((lt_div_iff₀ (sub_pos.mpr H)).mpr (by rwa [mul_comm])).le
+      ((div_lt_iff₀ (sub_pos.mpr H)).mpr (by rwa [mul_comm])).le⟩
+  · rw [H] at h2 h3
+    simp only [sub_self,zero_mul] at h2 h3
+    exact (h2.not_ge h3.le).elim
+  · exact ⟨H.ne',squeeze (bdS A B i k l) (bdS A B k i j)
+      ((lt_div_iff_of_neg (sub_neg.mpr H)).mpr (by rwa [mul_comm])).le
+      ((div_lt_iff_of_neg (sub_neg.mpr H)).mpr (by rwa [mul_comm])).le⟩
 
-end CrossArcs
-
-end
-
--- Families
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-/-- Extend one finite chart to all labels by retracting to its distinguished point. -/
-private theorem family_chart (inv : Inverts) {test : Pt → Pt → ℝ} (ht : TestSystem test)
-    (s : Finset Pt) {ε : ℝ} (he : 0 < ε) :
-    ∃ x y : Pt → Pt, (x (0,0)).1 = 0 ∧ (y (0,0)).1 = 0 ∧
-      (∀ p, dist (x p) (0,0) < ε) ∧ (∀ q, dist (y q) (0,1) < ε) ∧
-      ∀ p ∈ s, ∀ q ∈ s, (0 < test p q → 1 < dsq (x p) (y q)) ∧
-                           (test p q < 0 → dsq (x p) (y q) ≤ 1) := by
-  classical
-  let S := insert ((0,0) : Pt) s
-  let a : S := ⟨(0,0), Finset.mem_insert_self _ _⟩
-  let π : Pt → S := fun p => if h : p ∈ S then ⟨p,h⟩ else a
-  have hzero : π (0,0) = a := by simp [π, a, S]
-  have hmem (p : Pt) (hp : p ∈ s) : (π p).val = p := by simp [π, S, hp]
-  obtain ⟨x, y, hx, hy, hdx, hdy, hpos, hneg⟩ :=
-    localize inv _ a a (ht.src S S Subtype.val Subtype.val) ε he
-  refine ⟨fun p => x (π p), fun q => y (π q), ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [hzero, hx]
-  · simp only [hzero, hy]
-  · intro p
-    simpa [Prod.dist_eq, Real.dist_eq, max_lt_iff] using hdx (π p)
-  · intro q
-    simpa [Prod.dist_eq, Real.dist_eq, max_lt_iff] using hdy (π q)
-  · intro p hp q hq
-    constructor
-    · intro h
-      apply hpos
-      simpa only [hmem p hp, hmem q hq] using h
-    · intro h
-      apply hneg
-      simpa only [hmem p hp, hmem q hq] using h
-
-private theorem family_tendsto {l : Filter (Finset Pt × ℕ)} (hl : l ≤ atTop)
-    {f : Finset Pt × ℕ → Pt} {a : Pt}
-    (h : ∀ i, dist (f i) a < 1 / ((i.2 : ℝ) + 1)) : Tendsto f l (𝓝 a) := by
-  refine Metric.tendsto_nhds.mpr ?_
-  intro ε hε
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
-  filter_upwards [(eventually_ge_atTop ((∅, n) : Finset Pt × ℕ)).filter_mono hl] with i hi
-  have hni : (n : ℝ) ≤ (i.2 : ℝ) := Nat.cast_le.mpr hi.2
-  exact (h i).trans_le ((one_div_le_one_div_of_le (by positivity)
-    (add_le_add_left hni 1)).trans hn.le)
-
-/-- One ultrafilter realizes all finite sign constraints and arbitrarily small charts. -/
-theorem globalize (inv : Inverts) {test : Pt → Pt → ℝ} (ht : TestSystem test) :
-    ∃ (ι : Type) (l : Ultrafilter ι) (R C : ι → Pt → Pt),
-      RawChart (l : Filter ι) R C ∧
-      ∀ p q, ∀ᶠ i in (l : Filter ι), test p q * (1 - dsq (R i p) (C i q)) ≤ 0 := by
-  classical
-  let l := Ultrafilter.of (atTop : Filter (Finset Pt × ℕ))
-  have hl : (l : Filter (Finset Pt × ℕ)) ≤ atTop := Ultrafilter.of_le _
-  have charts (i : Finset Pt × ℕ) := family_chart inv ht i.1
-    (by positivity : 0 < 1 / ((i.2 : ℝ) + 1))
-  choose R C hR hC hrow hcol hsign using charts
-  have pair (p q : Pt) : ∀ᶠ i in (l : Filter (Finset Pt × ℕ)),
-      (0 < test p q → 1 < dsq (R i p) (C i q)) ∧
-      (test p q < 0 → dsq (R i p) (C i q) ≤ 1) := by
-    filter_upwards [(eventually_ge_atTop (({p,q}, 0) : Finset Pt × ℕ)).filter_mono hl] with i hi
-    have hs : ({p,q} : Finset Pt) ⊆ i.1 := hi.1
-    exact hsign i p (hs (by simp)) q (hs (by simp))
-  refine ⟨Finset Pt × ℕ, l, R, C, ?_, ?_⟩
-  · exact ⟨fun p => family_tendsto hl (fun i => hrow i p),
-           fun q => family_tendsto hl (fun i => hcol i q),
-           Eventually.of_forall hR, Eventually.of_forall hC,
-           fun p q h => (pair p q).mono fun _ hi => hi.1 (ht.pos p q h),
-           fun p q h => (pair p q).mono fun _ hi => hi.2 (ht.neg p q h)⟩
-  · intro p q
-    filter_upwards [pair p q] with i hi
-    rcases lt_trichotomy (test p q) 0 with h|h|h
-    · exact mul_nonpos_of_nonpos_of_nonneg h.le (sub_nonneg.mpr (hi.2 h))
-    · rw [h, zero_mul]
-    · exact mul_nonpos_of_nonneg_of_nonpos h.le (sub_nonpos.mpr (hi.1 h).le)
-
-end CrossArcs
-
-end
-
--- Calibrate
-noncomputable section
-
-open Filter Topology
-
-namespace CrossArcs
-
-variable {ι : Type}
-
-/-- Strict order of horizontal coordinates is eventually preserved. -/
-def CalOrder (l : Filter ι) (u : ι → ℝ × ℝ → ℝ) : Prop :=
-  ∀ a b : ℝ × ℝ, a.1 < b.1 → ∀ᶠ i in l, u i a < u i b
-
-/-- Strict comparisons of spacing ratios survive up to an arbitrary relative error. -/
-def CalCompare (l : Filter ι) (u v : ι → ℝ × ℝ → ℝ) : Prop :=
-  ∀ a b c d e f : ℝ × ℝ, a.1 < b.1 → b.1 < c.1 → d.1 < e.1 → e.1 < f.1 →
-    (b.1 - a.1) * (f.1 - e.1) > (c.1 - b.1) * (e.1 - d.1) →
-    ∀ k : ℝ, 0 < k → k < 1 →
-    ∀ᶠ i in l, (u i b - u i a) * (v i f - v i e) ≥
-      k * ((u i c - u i b) * (v i e - v i d))
-
-variable {l : Filter ι} {u v : ι → ℝ × ℝ → ℝ}
-
-/-- First telescope adjacent spacings into blocks, then shift each block by its length. -/
-private lemma calGrow (n : ℕ) (z : ℕ → ℝ) {q : ℝ} (hq : 1 ≤ q)
-    (h : ∀ j : ℕ, j + 2 ≤ 3 * n →
-      q * (z (j+2) - z (j+1)) ≤ z (j+1) - z j)
-    (hz : z (2*n) < z (3*n)) :
-    q ^ n * (z (3*n) - z n) ≤ 2 * (z n - z 0) := by
-  have hq₀ : 0 ≤ q := zero_le_one.trans hq
-  have step : ∀ m j : ℕ, j + m + 1 ≤ 3 * n →
-      q * (z (j+m+1) - z (j+1)) ≤ z (j+m) - z j := by
-    intro m
-    induction m with
-    | zero => intro j _; simp
-    | succ m ih =>
-      intro j hj
-      rw [← Nat.add_assoc j m 1]
-      linarith only [ih j (by omega), h (j+m) (by omega)]
-  have shift : ∀ r j : ℕ, j + n + r ≤ 3 * n →
-      q ^ r * (z (j+r+n) - z (j+r)) ≤ z (j+n) - z j := by
-    intro r
-    induction r with
-    | zero => intro j _; simp
-    | succ r ih =>
-      intro j hj
-      rw [show j + r.succ + n = j + r + n + 1 by omega,
-        show j + r.succ = j + r + 1 by omega, pow_succ, mul_assoc]
-      exact (mul_le_mul_of_nonneg_left (step n (j+r) (by omega))
-        (pow_nonneg hq₀ r)).trans (ih j (by omega))
-  have h₁ := shift n 0 (by omega)
-  have h₂ := shift n n (by omega)
-  rw [zero_add, show n + n = 2*n by omega] at h₁
-  rw [show n + n + n = 3*n by omega, show n + n = 2*n by omega] at h₂
-  have h₃ : z (3*n) - z (2*n) ≤ z (2*n) - z n :=
-    (le_mul_of_one_le_left (sub_nonneg.mpr hz.le) (one_le_pow₀ hq)).trans h₂
-  linarith only [h₁, mul_le_mul_of_nonneg_left h₃ (pow_nonneg hq₀ n)]
-
-/-- The source spacings decrease, but the first third is shorter than the remainder. -/
-private def calArc (n j : ℕ) : ℝ × ℝ := ((12 * n - (j : ℝ)) * j, 0)
-
-private lemma calArcStep {n j : ℕ} (hj : j + 2 ≤ 3 * n) :
-    (calArc n j).1 < (calArc n (j+1)).1 ∧
-    (calArc n (j+1)).1 < (calArc n (j+2)).1 ∧
-    (calArc n (j+2)).1 - (calArc n (j+1)).1 <
-      (calArc n (j+1)).1 - (calArc n j).1 := by
-  have hj' : (j : ℝ) + 2 ≤ 3 * n := by exact_mod_cast hj
-  have hj₀ : (0 : ℝ) ≤ j := Nat.cast_nonneg j
-  simp only [calArc, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]
-  constructor
-  · linarith
-  constructor <;> linarith
-
-private lemma calArcWide {n : ℕ} (hn : 0 < n) :
-    (calArc n 0).1 < (calArc n n).1 ∧ (calArc n n).1 < (calArc n (3*n)).1 ∧
-    (calArc n (2*n)).1 < (calArc n (3*n)).1 ∧
-    (calArc n n).1 - (calArc n 0).1 <
-      (calArc n (3*n)).1 - (calArc n n).1 := by
-  have h : (0 : ℝ) < n := by exact_mod_cast hn
-  have h₂ := mul_pos h h
-  simp only [calArc, Nat.cast_mul, Nat.cast_zero, Nat.cast_ofNat]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith only [h₂]
-
-private lemma calImpossible {m : ℕ} {r k T : ℝ} (hk : 0 < k) (hkr : 1 < k*r)
-    (hm : 2 / k^2 < (k*r)^m) (hT : r ≤ T) (z : ℕ → ℝ)
-    (hz₁ : z (m+1) < z (3*(m+1))) (hz₂ : z (2*(m+1)) < z (3*(m+1)))
-    (h : ∀ j : ℕ, j + 2 ≤ 3 * (m+1) →
-      k*T * (z (j+2) - z (j+1)) ≤ z (j+1) - z j)
-    (hs : k * (z (m+1) - z 0) ≤ T * (z (3*(m+1)) - z (m+1))) : False := by
-  have hq := hkr.trans_le (mul_le_mul_of_nonneg_left hT hk.le)
-  have hT₀ : 0 < T := pos_of_mul_pos_right (zero_lt_one.trans hq) hk.le
-  have h₁ := calGrow (m+1) z hq.le h hz₂
-  have h₂ : k * (k*T)^(m+1) ≤ 2 * T := by
-    apply le_of_mul_le_mul_right _ (sub_pos.mpr hz₁)
-    linarith only [mul_le_mul_of_nonneg_left h₁ hk.le, hs]
-  have h₃ : 2 / k^2 < (k*T)^m :=
-    hm.trans_le (pow_le_pow_left₀ (zero_lt_one.trans hkr).le
-      (mul_le_mul_of_nonneg_left hT hk.le) m)
-  rw [pow_succ] at h₂
-  linarith only [h₂, mul_lt_mul_of_pos_right ((div_lt_iff₀ (pow_pos hk 2)).mp h₃) hT₀]
-
-private lemma calUpper (hu : CalOrder l u) (hv : CalOrder l v)
-    (huv : CalCompare l u v) (hvu : CalCompare l v u) (a b c : ℝ × ℝ)
-    (hab : a.1 < b.1) (hbc : b.1 < c.1) (heq : b.1 - a.1 = c.1 - b.1)
-    (r : ℝ) (hr : 1 < r) :
-    ∀ᶠ i in l, (u i b - u i a) / (u i c - u i b) < r := by
-  have hr₀ := zero_lt_one.trans hr
-  obtain ⟨k, hk₁, hk₂⟩ := exists_between ((div_lt_iff₀ hr₀).mpr (by simpa using hr) :
-    (1 : ℝ) / r < 1)
-  have hk := (div_pos zero_lt_one hr₀).trans hk₁
-  have hkr := (div_lt_iff₀ hr₀).mp hk₁
-  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (2 / k^2) hkr
-  let n := m + 1
-  have hn : 0 < n := Nat.succ_pos m
-  obtain ⟨hd, he, hf, hw⟩ := calArcWide hn
-  have hwide := huv a b c (calArc n 0) (calArc n n) (calArc n (3*n)) hab hbc hd he
-    (by rw [heq]; exact mul_lt_mul_of_pos_left hw (sub_pos.mpr hbc)) k hk hk₂
-  have hlocal : ∀ᶠ i in l, ∀ j ∈ Finset.range (3*n), j + 2 ≤ 3*n →
-      (v i (calArc n (j+1)) - v i (calArc n j)) * (u i c - u i b) ≥
-      k * ((v i (calArc n (j+2)) - v i (calArc n (j+1))) * (u i b - u i a)) := by
-    apply (eventually_all_finset _).mpr
-    intro j _
-    by_cases hj : j + 2 ≤ 3*n
-    · obtain ⟨hj₁, hj₂, hj₃⟩ := calArcStep hj
-      exact (hvu (calArc n j) (calArc n (j+1)) (calArc n (j+2)) a b c hj₁ hj₂ hab hbc
-        (by rw [heq]; exact mul_lt_mul_of_pos_right hj₃ (sub_pos.mpr hbc)) k hk hk₂).mono
-        fun _ hi _ => hi
-    · exact Eventually.of_forall fun _ h => (hj h).elim
-  filter_upwards [hu b c hbc, hv _ _ he, hv _ _ hf, hlocal, hwide] with i hi hi₁ hi₂ h hs
-  have hi₀ := sub_pos.mpr hi
-  by_contra! hT
-  apply calImpossible hk hkr hm hT (fun j => v i (calArc n j)) hi₁ hi₂
-  · intro j hj
-    apply le_of_mul_le_mul_right _ hi₀
-    rw [mul_right_comm, mul_assoc k _ (u i c - u i b), div_mul_cancel₀ _ hi₀.ne']
-    simpa only [mul_comm (u i b - u i a), mul_assoc] using
-      h j (Finset.mem_range.mpr (by omega)) hj
-  · apply le_of_mul_le_mul_right _ hi₀
-    rw [mul_right_comm _ (v i (calArc n (3*n)) - v i (calArc n n)), div_mul_cancel₀ _ hi₀.ne']
-    linarith only [hs]
-
-private def calReverse (u : ι → ℝ × ℝ → ℝ) (i : ι) (a : ℝ × ℝ) : ℝ :=
-  -u i (-a.1, a.2)
-
-private lemma calReverseOrder (hu : CalOrder l u) : CalOrder l (calReverse u) := by
-  intro a b hab
-  exact (hu (-b.1,b.2) (-a.1,a.2) (neg_lt_neg hab)).mono fun _ hi => neg_lt_neg hi
-
-private lemma calReverseCompare (hvu : CalCompare l v u) :
-    CalCompare l (calReverse u) (calReverse v) := by
-  intro a b c d e f hab hbc hde hef h k hk hk'
-  have h' := hvu (-f.1,f.2) (-e.1,e.2) (-d.1,d.2) (-c.1,c.2) (-b.1,b.2) (-a.1,a.2)
-    (neg_lt_neg hef) (neg_lt_neg hde) (neg_lt_neg hbc) (neg_lt_neg hab)
-    (by simpa only [neg_sub_neg, mul_comm] using h) k hk hk'
-  simpa only [calReverse, neg_sub_neg, mul_comm] using h'
-
-/-- Adjacent equal source spacings have target ratio tending to one. -/
-private lemma calStep (hu : CalOrder l u) (hv : CalOrder l v)
-    (huv : CalCompare l u v) (hvu : CalCompare l v u) (a b c : ℝ × ℝ)
-    (hab : a.1 < b.1) (hbc : b.1 < c.1) (heq : b.1 - a.1 = c.1 - b.1) :
-    Tendsto (fun i => (u i b - u i a) / (u i c - u i b)) l (𝓝 1) := by
-  refine tendsto_order.mpr ⟨?_, calUpper hu hv huv hvu a b c hab hbc heq⟩
-  intro r hr
-  by_cases hr₀ : 0 < r
-  · have hr' : 1 < 1 / r := (lt_div_iff₀ hr₀).mpr (by simpa using hr)
-    have h := calUpper (calReverseOrder hu) (calReverseOrder hv)
-      (calReverseCompare hvu) (calReverseCompare huv) (-c.1,c.2) (-b.1,b.2) (-a.1,a.2)
-      (neg_lt_neg hbc) (neg_lt_neg hab) (by simpa only [neg_sub_neg] using heq.symm) _ hr'
-    simp only [calReverse, neg_neg, Prod.mk.eta, neg_sub_neg] at h
-    filter_upwards [hu a b hab, hu b c hbc, h] with i hi hj h'
-    rw [div_lt_div_iff₀ (sub_pos.mpr hi) hr₀] at h'
-    exact (lt_div_iff₀ (sub_pos.mpr hj)).mpr (by linarith only [h'])
-  · filter_upwards [hu a b hab, hu b c hbc] with i hi hj
-    exact (le_of_not_gt hr₀).trans_lt (div_pos (sub_pos.mpr hi) (sub_pos.mpr hj))
-
-private def calScaled (u : ι → ℝ × ℝ → ℝ) (d : ℝ) (a : ℝ × ℝ) (i : ι) : ℝ :=
-  (u i a - u i (0,0)) / (u i (d,0) - u i (0,0))
-
-/-- Extrapolation along the rational grid, in either direction. -/
-private lemma calForward (hu : CalOrder l u) (hv : CalOrder l v)
-    (huv : CalCompare l u v) (hvu : CalCompare l v u) (a b c : ℝ × ℝ)
-    (hab : a.1 ≠ b.1) (heq : b.1 - a.1 = c.1 - b.1) {d s t : ℝ}
-    (ha : Tendsto (calScaled u d a) l (𝓝 s)) (hb : Tendsto (calScaled u d b) l (𝓝 t)) :
-    Tendsto (calScaled u d c) l (𝓝 (t - s + t)) := by
-  have hs : Tendsto (fun i => (u i c - u i b) / (u i b - u i a)) l (𝓝 1) := by
-    rcases lt_or_gt_of_ne hab with h | h
-    · simpa only [inv_div, inv_one] using
-        (calStep hu hv huv hvu a b c h (by linarith) heq).inv₀ one_ne_zero
-    · have h' := calStep hu hv huv hvu c b a (by linarith) h (by linarith)
-      exact h'.congr' (Eventually.of_forall fun i => by
-        rw [← neg_sub (u i c) (u i b), ← neg_sub (u i b) (u i a), neg_div_neg_eq])
-  have hn : ∀ᶠ i in l, u i b - u i a ≠ 0 := by
-    rcases lt_or_gt_of_ne hab with h | h
-    · exact (hu a b h).mono fun _ hi => (sub_pos.mpr hi).ne'
-    · exact (hu b a h).mono fun _ hi => (sub_neg.mpr hi).ne
-  have hl := ((hb.sub ha).mul hs).add hb
-  rw [mul_one] at hl
-  apply hl.congr'
-  filter_upwards [hn] with i hi
-  simp only [calScaled]
-  rw [← sub_div, sub_sub_sub_cancel_right]
-  rw [div_mul_div_comm, mul_comm (u i b - u i a),
-    mul_div_mul_right _ _ hi, ← add_div, sub_add_sub_cancel]
-
-private lemma calGrid (hu : CalOrder l u) (hv : CalOrder l v)
-    (huv : CalCompare l u v) (hvu : CalCompare l v u) (d : ℝ) (hd : 0 < d)
-    (z : ℤ) (h : ℝ) :
-    Tendsto (calScaled u d ((z : ℝ) * d, h)) l (𝓝 (z : ℝ)) := by
-  let G : ℤ → ℝ → Prop := fun p t =>
-    Tendsto (calScaled u d ((p : ℝ) * d, t)) l (𝓝 (p : ℝ))
-  have move (p q s : ℤ) (hpq : p ≠ q) (hs : s = q - p + q)
-      (hp : G p 0) (hq : G q 0) (t : ℝ) : G s t := by
-    have hpq' : (p : ℝ) ≠ (q : ℝ) := by exact_mod_cast hpq
-    subst s
-    simp only [G, Int.cast_add, Int.cast_sub]
-    apply calForward hu hv huv hvu ((p : ℝ)*d,0) ((q : ℝ)*d,0) _ _ _ hp hq
-    · exact fun he => hpq' (mul_right_cancel₀ hd.ne' he)
-    · dsimp; ring
-  have grid : ∀ p : ℤ, G p 0 ∧ G (p + 1) 0 := by
-    intro p
-    induction p with
-    | zero =>
-      simp only [G, zero_add, Int.cast_zero, Int.cast_one, zero_mul, one_mul]
-      constructor
-      · apply tendsto_const_nhds.congr'
-        exact Eventually.of_forall fun i => by simp [calScaled]
-      · apply tendsto_const_nhds.congr'
-        filter_upwards [hu (0,0) (d,0) hd] with i hi
-        exact (div_self (sub_pos.mpr hi).ne').symm
-    | succ p ih =>
-      exact ⟨ih.2, move p (p+1) _ (by omega) (by omega) ih.1 ih.2 0⟩
-    | pred p ih =>
-      rw [sub_add_cancel]
-      exact ⟨move (-(p : ℤ)+1) (-p) _ (by omega) (by omega) ih.2 ih.1 0, ih.1⟩
-  obtain ⟨h₁, h₂⟩ := grid (z + 1)
-  exact move (z+1+1) (z+1) z (by omega) (by omega) h₂ h₁ h
-
-/-- Strict comparisons pin down all rational coordinates after normalization,
-even for labels sharing a horizontal coordinate with a reference label. -/
-theorem calibrate [l.NeBot] (hu : CalOrder l u) (hv : CalOrder l v)
-    (huv : CalCompare l u v) (hvu : CalCompare l v u) (x : ℚ) (h : ℝ) :
-    Tendsto (fun i => (u i (x,h) - u i (0,0)) / (u i (1,0) - u i (0,0))) l (𝓝 (x : ℝ)) := by
-  have hden : (0 : ℝ) < x.den := by exact_mod_cast x.den_pos
-  let d : ℝ := (x.den : ℝ)⁻¹
-  have hd : 0 < d := inv_pos.mpr hden
-  have hx := calGrid hu hv huv hvu d hd x.num h
-  have h₁ := calGrid hu hv huv hvu d hd x.den 0
-  have hnum : (x.num : ℝ) * d = x := by rw [Rat.cast_def, div_eq_mul_inv]
-  rw [hnum] at hx
-  rw [Int.cast_natCast, show (x.den : ℝ) * d = 1 from mul_inv_cancel₀ hden.ne'] at h₁
-  have hr := hx.div h₁ hden.ne'
-  rw [← Rat.cast_def] at hr
-  apply hr.congr'
-  filter_upwards [hu (0,0) (d,0) hd] with i hi
-  exact div_div_div_cancel_right₀ (sub_pos.mpr hi).ne' _ _
-
-end CrossArcs
-
-end
-
--- OrdersCore
-noncomputable section
-open Filter Topology
-namespace CrossArcs.RawChart
-
-variable {ι : Type} {l : Filter ι} {R C : ι → Pt → Pt}
-
-def turn (R : ι → Pt → Pt) (i : ι) (p : Pt) : Pt :=
-  ((R i p).1, 1 - (R i p).2)
-
-def orient (R : ι → Pt → Pt) (i : ι) (p : Pt) : ℝ :=
-  (R i p).1 * (R i (1,0)).1
-
-private lemma turn_dsq (i : ι) (p q : Pt) :
-    dsq (turn C i p) (turn R i q) = dsq (R i q) (C i p) := by
-  dsimp [dsq, turn]
+def err (A B : Side) (i k j l : Tag) := 1 + slope A i k * slope B j l
+theorem Match.errS (h : Match A B) {i k j l : Tag} (hik : i.x < k.x) (hjl : j.x < l.x) :
+    S (err A B i k j l) 1 :=
+  (so.add ((h.steep hik).2.mul (h.flip.steep hjl).2)).eq (by norm_num)
+theorem Match.mix (h : Match A B) {i k j l : Tag} (hik : i.x < k.x) (hjl : j.x < l.x) :
+    (A.x k-A.x i)*(B.x l-B.x j)*err A B i k j l =
+    V A B i j + V A B k l - V A B i l - V A B k j := by
+  have ha := sub_ne_zero.mpr (h.steep hik).1.symm
+  have hb := sub_ne_zero.mpr (h.flip.steep hjl).1.symm
+  unfold err slope
+  rw [mul_add,mul_one,mul_mul_mul_comm (A.x k-A.x i) (B.x l-B.x j),
+    mul_div_cancel₀ _ ha, mul_div_cancel₀ _ hb]
+  unfold V score
   ring
 
-lemma swap (H : RawChart l R C) : RawChart l (turn C) (turn R) := by
-  refine ⟨?_, ?_, H.col0, H.row0, ?_, ?_⟩
-  · intro p
-    simpa only [turn, sub_self] using (H.col p).fst_nhds.prodMk_nhds
-      (tendsto_const_nhds (x := (1 : ℝ)) |>.sub (H.col p).snd_nhds)
-  · intro q
-    simpa only [turn, sub_zero] using (H.row q).fst_nhds.prodMk_nhds
-      (tendsto_const_nhds (x := (1 : ℝ)) |>.sub (H.row q).snd_nhds)
-  · intro p q hp
-    simpa only [turn_dsq] using H.pos q p (by linarith)
-  · intro p q hp
-    simpa only [turn_dsq] using H.neg q p (by linarith)
+theorem Match.agree (h : Match A B) {i k j l : Tag} (hik : i.x < k.x) (hjl : j.x < l.x)
+    (ji : 0 < lin i j) (jk : lin k j < 0) (li : lin i l < 0) (lk : 0 < lin k l) :
+    A.x i < A.x k ↔ B.x j < B.x l := by
+  have p : 0 < (A.x k-A.x i)*(B.x l-B.x j)*err A B i k j l := by
+    rw [h.mix hik hjl]
+    linarith only [h.win _ _ (.inl ji),h.win _ _ (.inl lk),h.lose _ _ (.inl li),h.lose _ _ (.inl jk)]
+  have q := pos_of_mul_pos_left p ((h.errS hik hjl).pos zero_lt_one).le
+  rw [← sub_pos (a := A.x k), ← sub_pos (a := B.x l)]
+  exact ⟨fun g => pos_of_mul_pos_right q g.le, fun g => pos_of_mul_pos_left q g.le⟩
 
-private def cut (z t : ℝ) : Pt := (t,-z*t)
+theorem Match.direction (h : Match A B) {i k : Tag} (hik : i.x < k.x) :
+    A.x i < A.x k ↔ A.x o < A.x e := by
+  let p := pt (min i.x 0) 0
+  let q := pt (max k.x 1) 0
+  have go : ∀ u v : Tag, u.x < v.x → p.x ≤ u.x → v.x ≤ q.x →
+      (A.x u < A.x v ↔ A.x p < A.x q) := by
+    intro u v huv h1 h2
+    obtain ⟨j,l,hjl,a,b,c,d,f,g,m,n⟩ := cut huv h1 h2
+    exact (h.agree huv hjl a b c d).trans (h.agree (lt_of_le_of_lt h1 (huv.trans_le h2)) hjl f g m n).symm
+  exact (go i k hik (min_le_left ..) (le_max_left ..)).trans
+    (go o e zero_lt_one (min_le_right ..) (le_max_right ..)).symm
 
-private def checkSigns (a b c d : Pt) : Prop :=
-  0 < a.2 + c.2 + a.1*c.1 ∧ b.2 + c.2 + b.1*c.1 < 0 ∧
-  0 < b.2 + d.2 + b.1*d.1 ∧ a.2 + d.2 + a.1*d.1 < 0
+def Inc (f : Tag → K) := ∀ ⦃i k : Tag⦄, i.x < k.x → f i < f k
+def Link (f g : Tag → K) := ∀ (i k m j l n : Tag), i.x < k.x → k.x < m.x →
+  j.x < l.x → l.x < n.x → (m.x-k.x)*(l.x-j.x) < (k.x-i.x)*(n.x-l.x) →
+  ∀ q : ℝ, 1 < q →
+    (f m-f k)*(g l-g j) ≤ E q * ((f k-f i)*(g n-g l))
 
-/-- One common pair of probes works across any finite list straddling the cut. -/
-private lemma cutSigns {a b : Pt} {z : ℝ} (ha : a.1 < z) (hb : z < b.1) :
-    ∀ᶠ t : ℝ in atTop, checkSigns a b (cut z (-t)) (cut z t) := by
-  filter_upwards [eventually_gt_atTop (|a.2| / (z - a.1)),
-    eventually_gt_atTop (|b.2| / (b.1 - z))] with t hat hbt
-  have h₁ := (div_lt_iff₀ (sub_pos.mpr ha)).mp hat
-  have h₂ := (div_lt_iff₀ (sub_pos.mpr hb)).mp hbt
-  dsimp [checkSigns, cut]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith only [h₁, h₂, le_abs_self a.2, neg_le_abs a.2,
-    le_abs_self b.2, neg_le_abs b.2]
+-- The six signed entries cancel the row and column heights. The remaining
+-- inequality compares the ratios of consecutive gaps on the two axes.
+theorem six {x y z a b c : ℝ} (h : (z-y)*(b-a) < (y-x)*(c-b)) :
+    ∃ u v w p q r : ℝ,
+      0 < lin (pt x u) (pt b q) ∧ 0 < lin (pt y v) (pt c r) ∧ 0 < lin (pt z w) (pt a p) ∧
+      lin (pt x u) (pt c r) < 0 ∧ lin (pt y v) (pt a p) < 0 ∧ lin (pt z w) (pt b q) < 0 := by
+  let d := ((y-x)*(c-b) - (z-y)*(b-a))/6
+  let r := -d-x*c
+  let v := d-r-y*c
+  let p := -d-v-y*a
+  refine ⟨0,v,d-p-z*a,p,d-x*b,r,?_⟩
+  dsimp only [lin,pt,p,v,r,d]
+  exact ⟨by linarith,by linarith,by linarith,by linarith,by linarith,by linarith⟩
 
-private lemma tiltLower (a b c : Pt) {ε : ℝ}
-    (h : dsq b c < dsq a c) (hx : |b.1 + a.1 - 2*c.1| < ε)
-    (hy : b.2 + a.2 - 2*c.2 < -1) :
-    -(ε * |b.1 - a.1|) < b.2 - a.2 := by
-  by_contra! hn
-  have hn₀ : b.2 - a.2 ≤ 0 :=
-    hn.trans (neg_nonpos.mpr (mul_nonneg ((abs_nonneg _).trans hx.le) (abs_nonneg _)))
-  have hb := neg_abs_le ((b.1 + a.1 - 2*c.1) * (b.1 - a.1))
-  rw [abs_mul] at hb
-  unfold dsq at h
-  linarith only [h, hn, hb, mul_le_mul_of_nonpos_left hy.le hn₀,
-    mul_le_mul_of_nonneg_right hx.le (abs_nonneg (b.1 - a.1))]
+theorem wiggle {x y z a b c : ℝ} (xy : x < y) (bc : b < c)
+    (h : (z-y)*(b-a) < (y-x)*(c-b)) :
+    ∃ d : ℝ, 0 < d ∧ x+d < y-d ∧ b+d < c-d ∧
+      (z+d-(y-d))*(b+d-(a-d)) < (y-d-(x+d))*(c-d-(b+d)) := by
+  have p : ∀ᶠ d : ℝ in 𝓝 0, x+d < y-d := by
+    apply ContinuousAt.eventually_lt <;> first | fun_prop | simpa using xy
+  have q : ∀ᶠ d : ℝ in 𝓝 0, b+d < c-d := by
+    apply ContinuousAt.eventually_lt <;> first | fun_prop | simpa using bc
+  have r : ∀ᶠ d : ℝ in 𝓝 0, (z+d-(y-d))*(b+d-(a-d)) < (y-d-(x+d))*(c-d-(b+d)) := by
+    apply ContinuousAt.eventually_lt <;> first | fun_prop | simpa using h
+  exact (Filter.Eventually.and (self_mem_nhdsWithin : ∀ᶠ d : ℝ in 𝓝[>] 0, 0 < d)
+    ((p.and (q.and r)).filter_mono nhdsWithin_le_nhds)).exists
 
-private lemma tiltOne (H : RawChart l R C) (a b c : Pt)
-    (ha : 0 < a.2 + c.2 + a.1*c.1) (hb : b.2 + c.2 + b.1*c.1 < 0)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ i in l, -(ε * |(R i b).1 - (R i a).1|) < (R i b).2 - (R i a).2 := by
-  have hx := ((H.row b).fst_nhds.add (H.row a).fst_nhds).sub
-    ((H.col c).fst_nhds.const_mul 2)
-  have hy := ((H.row b).snd_nhds.add (H.row a).snd_nhds).sub
-    ((H.col c).snd_nhds.const_mul 2)
-  filter_upwards [H.pos a c ha, H.neg b c hb,
-    hx.abs.eventually_lt_const (show |(0:ℝ) + 0 - 2*0| < ε by simpa),
-    hy.eventually_lt_const (show (0:ℝ) + 0 - 2*1 < -1 by norm_num)] with i hi hj hx' hy'
-  exact tiltLower _ _ _ (hj.trans_lt hi) hx' hy'
+theorem Match.link (h : Match A B) (ha : Inc A.x) (hb : Inc B.x) : Link A.x B.x := by
+  intro i k m j l n hik hkm hjl hln hcmp s hs
+  obtain ⟨d,hd,a,b,c⟩ := wiggle hik hln hcmp
+  obtain ⟨u,v,w,p,q,r,j1,j2,j3,j4,j5,j6⟩ := six c
+  let I := pt (i.x+d) u
+  let M := pt (m.x+d) w
+  let Y := pt (k.x-d) v
+  let J := pt (j.x-d) p
+  let L := pt (l.x+d) q
+  let N := pt (n.x-d) r
+  have ii : i.x < I.x := lt_add_of_pos_right _ hd
+  have yy : Y.x < k.x := sub_lt_self _ hd
+  have mm : m.x < M.x := lt_add_of_pos_right _ hd
+  have jj : J.x < j.x := sub_lt_self _ hd
+  have ll : l.x < L.x := lt_add_of_pos_right _ hd
+  have nn : N.x < n.x := sub_lt_self _ hd
+  have iy : I.x < Y.x := a
+  have ym := yy.trans (hkm.trans mm)
+  have jl := jj.trans (hjl.trans ll)
+  have ln : L.x < N.x := b
+  have t : (A.x M-A.x Y)*(B.x L-B.x J)*err A B Y M J L <
+      (A.x Y-A.x I)*(B.x N-B.x L)*err A B I Y L N := by
+    rw [h.mix ym jl, h.mix iy ln]
+    linarith only [h.win I L (.inl j1), h.win Y N (.inl j2), h.win M J (.inl j3),
+      h.lose I N (.inl j4),h.lose Y J (.inl j5),h.lose M L (.inl j6)]
+  have g := (h.errS iy ln).lt ((se s).mul (h.errS ym jl)) (by simpa using hs)
+  have s0 := EP.mpr (zero_lt_one.trans hs)
+  calc
+    _ ≤ (A.x M-A.x Y)*(B.x L-B.x J) :=
+      mul_le_mul (sub_le_sub (ha mm).le (ha yy).le) (sub_le_sub (hb ll).le (hb jj).le)
+        (sub_nonneg.mpr (hb hjl).le) (sub_nonneg.mpr (ha ym).le)
+    _ ≤ E s * ((A.x Y-A.x I)*(B.x N-B.x L)) := by
+      apply le_of_mul_le_mul_right _ ((h.errS ym jl).pos zero_lt_one)
+      refine t.le.trans ?_
+      rw [mul_assoc (E s),mul_left_comm (E s)]
+      exact mul_le_mul_of_nonneg_left g.le
+        (mul_nonneg (sub_nonneg.mpr (ha iy).le) (sub_nonneg.mpr (hb ln).le))
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+      (mul_le_mul (sub_le_sub (ha yy).le (ha ii).le) (sub_le_sub (hb nn).le (hb ll).le)
+        (sub_nonneg.mpr (hb ln).le) (sub_nonneg.mpr (ha hik).le)) s0.le
 
-lemma tilt (H : RawChart l R C) (a b : Pt) (hab : a.1 < b.1) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ i in l, |(R i b).2 - (R i a).2| < ε * |(R i b).1 - (R i a).1| := by
-  obtain ⟨z, ha, hb⟩ := exists_between hab
-  obtain ⟨t, h₁, h₂, h₃, h₄⟩ := (cutSigns ha hb).exists
-  filter_upwards [H.tiltOne a b _ h₁ h₂ hε, H.tiltOne b a _ h₃ h₄ hε] with i h h'
-  rw [abs_sub_comm] at h'
-  exact abs_lt.mpr ⟨h, by linarith only [h']⟩
+variable {f g : Tag → K}
+def Strong (f : Tag → K) (L : K) :=
+  ∀ i k m : Tag, i.x < k.x → k.x < m.x → m.x-k.x < k.x-i.x →
+    L*(f m-f k) ≤ f k-f i
 
-lemma colTilt (H : RawChart l R C) (a b : Pt) (hab : a.1 < b.1) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ i in l, |(C i b).2 - (C i a).2| < ε * |(C i b).1 - (C i a).1| := by
-  filter_upwards [H.swap.tilt a b hab hε] with i hi
-  dsimp [turn] at hi
-  rwa [sub_sub_sub_cancel_left, abs_sub_comm (C i a).2] at hi
+-- Split the two gaps into four decreasing gaps. A uniform lower bound
+-- on each of the adjacent ratios then squares on the original pair.
+theorem Strong.square {L : K} (h : Strong f L) (hp : 0 ≤ L) : Strong f (L*L) := by
+  intro i k m a b c
+  obtain ⟨d,hd,h1,h2⟩ : ∃ d : ℝ, 0 < d ∧ 4*d < k.x-i.x-(m.x-k.x) ∧ 2*d < m.x-k.x := by
+    obtain ⟨d,hd,hd'⟩ := exists_between
+      (show 0 < min ((k.x-i.x-(m.x-k.x))/4) ((m.x-k.x)/2) from lt_min (by linarith) (by linarith))
+    exact ⟨d,hd,by linarith [(lt_min_iff.mp hd').1],by linarith [(lt_min_iff.mp hd').2]⟩
+  let p := pt ((i.x+k.x)/2+d) 0
+  let q := pt ((k.x+m.x)/2+d) 0
+  have ip : i.x < p.x := by dsimp [p,pt]; linarith
+  have pk : p.x < k.x := by dsimp [p,pt]; linarith
+  have kq : k.x < q.x := by dsimp [q,pt]; linarith
+  have qm : q.x < m.x := by dsimp [q,pt]; linarith
+  have h3 := h i p k ip pk (by dsimp [p,pt]; linarith)
+  have h4 := h p k q pk kq (by dsimp [p,q,pt]; linarith)
+  have h5 := h k q m kq qm (by dsimp [q,pt]; linarith)
+  linarith only [h3,h4,mul_le_mul_of_nonneg_left h4 hp,mul_le_mul_of_nonneg_left h5 hp]
 
-private lemma checkProd (H : RawChart l R C) {a b c d : Pt}
-    (hab : a.1 < b.1) (hcd : c.1 < d.1) (hs : checkSigns a b c d) :
-    ∀ᶠ i in l, ((R i b).1 - (R i a).1) * ((C i d).1 - (C i c).1) < 0 := by
-  obtain ⟨ha, hb, hc, hd⟩ := hs
-  filter_upwards [H.pos a c ha, H.neg b c hb, H.pos b d hc, H.neg a d hd,
-    H.tilt a b hab zero_lt_one, H.colTilt c d hcd zero_lt_one] with i h₁ h₂ h₃ h₄ hu hv
-  rw [one_mul] at hu hv
-  have hm := mul_lt_mul' hu.le hv (abs_nonneg _) ((abs_nonneg _).trans_lt hu)
-  rw [← abs_mul, ← abs_mul] at hm
-  by_contra! hn
-  rw [abs_of_nonneg hn] at hm
-  unfold dsq at h₁ h₂ h₃ h₄
-  linarith only [h₁, h₂, h₃, h₄, neg_le_abs
-    (((R i b).2 - (R i a).2) * ((C i d).2 - (C i c).2)), hm]
+-- A visibly distorted midpoint would give a growing family of lower
+-- bounds. The fixed quadruple 0,4,7,9 gives the opposite inequality.
+theorem mid_up (F : Inc f) (G : Inc g) (u : Link f g) (v : Link g f)
+    {j l n : Tag} (a : j.x < l.x) (b : l.x < n.x) (c : l.x-j.x = n.x-l.x)
+    (r : ℝ) (hr : 1 < r) : g l-g j ≤ E r * (g n-g l) := by
+  obtain ⟨q,hq,hqr⟩ : ∃ q : ℝ, 1 < q ∧ q*q < r :=
+    (Filter.Eventually.and (self_mem_nhdsWithin : ∀ᶠ q : ℝ in 𝓝[>] 1, 1 < q)
+      (show ∀ᶠ q : ℝ in 𝓝[>] 1, q*q < r from
+        (show ContinuousAt (fun x : ℝ => x*x) 1 by fun_prop).eventually_lt continuousAt_const
+          (by simpa using hr) |>.filter_mono nhdsWithin_le_nhds)).exists
+  have q1 : 1 < E q := EL.mpr hq
+  have qp := zero_lt_one.trans q1
+  have ga := sub_pos.mpr (G a)
+  have gb := sub_pos.mpr (G b)
+  let L := (g l-g j)/(E q*(g n-g l))
+  have lp : 0 < L := div_pos ga (mul_pos qp gb)
+  by_contra! wrong
+  have lq : E q < L := by
+    apply (lt_div_iff₀ (mul_pos qp gb)).mpr
+    rw [← mul_assoc,← map_mul]
+    exact (mul_lt_mul_of_pos_right (EL.mpr hqr) gb).trans wrong
+  have hh : Strong f L := by
+    intro i k m ik km cmp
+    rw [show L = _ from (rfl : L = (g l-g j)/(E q*(g n-g l))),div_mul_eq_mul_div,
+      div_le_iff₀ (mul_pos qp gb)]
+    have H := u i k m j l n ik km a b (by rw [c]; exact mul_lt_mul_of_pos_right cmp (sub_pos.mpr b)) q hq
+    linarith only [H]
+  have iter : ∀ z : ℕ, Strong f (E q ^ z * L) := by
+    intro z
+    induction z with
+    | zero => simpa using hh
+    | succ z ih =>
+      have p := mul_pos (pow_pos qp z) lp
+      have pq : E q ≤ E q ^ z * L := lq.le.trans (le_mul_of_one_le_left lp.le (one_le_pow₀ q1.le))
+      intro i k m a' b' c'
+      apply le_trans _ (ih.square p.le i k m a' b' c')
+      apply mul_le_mul_of_nonneg_right _ (sub_nonneg.mpr (F b').le)
+      rw [pow_succ',mul_assoc]
+      exact mul_le_mul_of_nonneg_right pq p.le
+  let i := pt 0 0
+  let k := pt 4 0
+  let m := pt 7 0
+  let w := pt 9 0
+  have ik : i.x < k.x := by norm_num [i,k,pt]
+  have km : k.x < m.x := by norm_num [k,m,pt]
+  have mw : m.x < w.x := by norm_num [m,w,pt]
+  have hmw : f w-f m ≤ f m-f k :=
+    (le_mul_of_one_le_left (sub_nonneg.mpr (F mw).le) (q1.le.trans lq.le)).trans
+      (hh k m w km mw (by norm_num [k,m,w,pt]))
+  have H := v j l n i k w a b ik (km.trans mw)
+    (by rw [c]
+        exact mul_lt_mul_of_pos_left (by norm_num [i,k,w,pt]) (sub_pos.mpr b)) q hq
+  obtain ⟨z,hz⟩ := pow_unbounded_of_one_lt (2*q*q) hq
+  have hz' : 2*E q*E q < E q ^ z := by simpa only [map_mul,map_ofNat,map_pow] using EL.mpr hz
+  have hl := iter z i k m ik km (by norm_num [i,k,m,pt])
+  have eq : L * (E q*(g n-g l)) = g l-g j := div_mul_cancel₀ _ (mul_pos qp gb).ne'
+  have hb : E q ^ z * L * (f m-f k) ≤ E q * (E q * L) * (2 * (f m-f k)) := by
+    apply hl.trans
+    apply le_of_mul_le_mul_left _ gb
+    apply H.trans
+    rw [← eq]
+    linarith only [mul_le_mul_of_nonneg_left hmw (mul_pos qp (mul_pos lp (mul_pos qp gb))).le]
+  exact (not_lt_of_ge hb) (by
+    linarith only [mul_lt_mul_of_pos_right (mul_lt_mul_of_pos_right hz' lp) (sub_pos.mpr (F km))])
 
-private lemma commonSign {x y t : ℝ} (hx : x*t < 0) (hy : y*t < 0) : 0 < x*y := by
-  rcases mul_neg_iff.mp hx with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
-    rcases mul_neg_iff.mp hy with ⟨h₃, h₄⟩ | ⟨h₃, h₄⟩
-  · exact mul_pos h₁ h₃
-  · linarith
-  · linarith
-  · exact mul_pos_of_neg_of_neg h₁ h₃
+def rev (i : Tag) : Tag := ⟨-i.x,i.a,i.u,i.v⟩
+def flipX (f : Tag → K) (i : Tag) := -f (rev i)
+theorem Inc.rev (h : Inc f) : Inc (flipX f) := by
+  intro i k a
+  exact neg_lt_neg (h (show (Cap.rev k).x < (Cap.rev i).x from neg_lt_neg a))
+theorem Link.rev (h : Link g f) : Link (flipX f) (flipX g) := by
+  intro i k m j l n a b c d e' q hq
+  have H := h (Cap.rev n) (Cap.rev l) (Cap.rev j) (Cap.rev m) (Cap.rev k) (Cap.rev i)
+    (neg_lt_neg d) (neg_lt_neg c) (neg_lt_neg b) (neg_lt_neg a)
+    (by dsimp [Cap.rev]; linarith only [e']) q hq
+  unfold flipX
+  linarith only [H]
+theorem midpoint (F : Inc f) (G : Inc g) (u : Link f g) (v : Link g f)
+    {j l n : Tag} (a : j.x < l.x) (b : l.x < n.x) (c : l.x-j.x = n.x-l.x) :
+    S ((g l-g j)/(g n-g l)) 1 := by
+  have pg := sub_pos.mpr (G b)
+  apply sBy
+  · intro s hs
+    by_cases h : s ≤ 0
+    · exact (show E s ≤ 0 by simpa using E.monotone' h).trans (div_pos (sub_pos.mpr (G a)) pg).le
+    have hp := lt_of_not_ge h
+    have H := mid_up F.rev G.rev v.rev u.rev (j:=rev n) (l:=rev l) (n:=rev j)
+      (neg_lt_neg b) (neg_lt_neg a) (by dsimp [rev]; linarith only [c]) s⁻¹ ((one_lt_inv₀ hp).mpr hs)
+    have rr : ∀ i, rev (rev i) = i := by intro i; simp [rev]
+    simp only [flipX,rr] at H
+    change -g l - -g n ≤ E s⁻¹ * (-g j - -g l) at H
+    change -g l - -g n ≤ (E s)⁻¹ * (-g j - -g l) at H
+    rw [← div_eq_inv_mul,le_div_iff₀ (EP.mpr hp)] at H
+    rw [le_div_iff₀ pg]
+    linarith only [H]
+  · intro s hs
+    exact (div_le_iff₀ pg).mpr (mid_up F G u v a b c s hs)
 
-private lemma sameCut (H : RawChart l R C) {a b p q : Pt} {z : ℝ}
-    (ha : a.1 < z) (hb : z < b.1) (hp : p.1 < z) (hq : z < q.1) :
-    ∀ᶠ i in l, 0 < ((R i b).1 - (R i a).1) * ((R i q).1 - (R i p).1) := by
-  obtain ⟨t, ht, hs, hs'⟩ :=
-    ((eventually_gt_atTop (0:ℝ)).and ((cutSigns ha hb).and (cutSigns hp hq))).exists
-  have hcd : (cut z (-t)).1 < (cut z t).1 := neg_lt_self ht
-  filter_upwards [H.checkProd (ha.trans hb) hcd hs, H.checkProd (hp.trans hq) hcd hs']
-    with i hi hj
-  exact commonSign hi hj
+def axis (x : ℝ) := pt x 0
+theorem steps (F : Inc f) (G : Inc g) (u : Link f g) (v : Link g f) (g0 : g o = 0)
+    (d : ℝ) (hd : 0 < d) (n : ℕ) : S (g (axis (n*d)) / g (axis d)) n := by
+  have hp : 0 < g (axis d) := g0 ▸ G (show o.x < (axis d).x from hd)
+  let p (k : ℕ) := axis (k*d)
+  have inc : ∀ k : ℕ, (p k).x < (p (k+1)).x := by
+    intro k
+    dsimp [p,axis,pt]
+    push_cast
+    linarith
+  have d0 : g (p 0) = 0 := by simpa [p,axis] using (show g (axis 0) = 0 from g0)
+  have d1 : g (p 1) = g (axis d) := by simp [p]
+  have step : ∀ k : ℕ, S ((g (p (k+1))-g (p k))/g (axis d)) 1 := by
+    intro k
+    induction k with
+    | zero => simpa only [zero_add,d0,d1,sub_zero,div_self hp.ne'] using so
+    | succ k ih =>
+      have z := midpoint F G u v (inc k) (inc (k+1)) (by
+        dsimp [p,axis,pt]
+        push_cast
+        ring)
+      have h1 := sub_ne_zero.mpr (G (inc k)).ne'
+      have h2 := sub_ne_zero.mpr (G (inc (k+1))).ne'
+      exact ((ih.div z one_ne_zero).eq (by norm_num : (1:ℝ)/1 = 1)).congr (by field_simp)
+  change S (g (p n) / g (axis d)) n
+  induction n with
+  | zero => rw [d0,zero_div,Nat.cast_zero]; exact sz
+  | succ n ih =>
+    exact ((ih.add (step n)).eq (Nat.cast_succ n).symm).congr (by ring)
 
-lemma order (H : RawChart l R C) : CalOrder l (orient R) := by
-  intro a b hab
-  obtain ⟨z, ha, hb⟩ := exists_between hab
-  let p : Pt := (min z 0 - 1, 0)
-  let q : Pt := (max z 1 + 1, 0)
-  have hp : p.1 < z := by dsimp [p]; linarith [min_le_left z (0:ℝ)]
-  have hq : z < q.1 := by dsimp [q]; linarith [le_max_left z (1:ℝ)]
-  have hp' : p.1 < 1/2 := by dsimp [p]; linarith [min_le_right z (0:ℝ)]
-  have hq' : 1/2 < q.1 := by dsimp [q]; linarith [le_max_right z (1:ℝ)]
-  filter_upwards [H.row0, H.sameCut ha hb hp hq,
-    H.sameCut (a := (0,0)) (b := (1,0)) (by norm_num) (by norm_num) hp' hq']
-    with i hz h₁ h₂
-  rw [hz, sub_zero] at h₂
-  have h := commonSign (t := -((R i q).1 - (R i p).1))
-    (x := (R i b).1 - (R i a).1) (y := (R i (1,0)).1)
-    (by rw [mul_neg]; exact neg_lt_zero.mpr h₁)
-    (by rw [mul_neg]; exact neg_lt_zero.mpr h₂)
-  unfold orient
-  rwa [← sub_pos, ← sub_mul]
+theorem stepsZ (F : Inc f) (G : Inc g) (u : Link f g) (v : Link g f) (g0 : g o = 0)
+    (d : ℝ) (hd : 0 < d) (n : ℤ) : S (g (axis (n*d)) / g (axis d)) n := by
+  rcases n with n|n
+  · simpa using steps F G u v g0 d hd n
+  have pg : 0 < g (axis d) := g0 ▸ G (show o.x < (axis d).x from hd)
+  have h := midpoint F G u v (j:=axis (-d)) (l:=o) (n:=axis d)
+    (by change -d < 0; linarith) hd (by change 0 - -d = d - 0; ring)
+  rw [g0,zero_sub,sub_zero,neg_div] at h
+  have hn : g (axis (-d)) < 0 := g0 ▸ G (show (axis (-d)).x < o.x from neg_lt_zero.mpr hd)
+  have t := steps F.rev G.rev v.rev u.rev (by simpa [flipX,rev,o,pt] using g0) d hd (n+1)
+  have a : ∀ r, flipX g (axis r) = -g (axis (-r)) := by intro r; rfl
+  simp only [a,neg_div_neg_eq] at t
+  have j := t.mul h.neg
+  rw [neg_neg,div_mul_div_cancel₀ hn.ne] at j
+  simp [Int.cast_negSucc] at j ⊢
+  rw [show ((-1 + -(n:ℝ)) * d) = -(((n:ℝ) + 1)*d) by ring]
+  exact j
 
-lemma sign (H : RawChart l R C) :
-    ∀ᶠ i in l, (R i (1,0)).1 * (C i (1,0)).1 < 0 := by
-  let c : Pt := (-1,1/2)
-  let d : Pt := (1,-1/2)
-  have hcd : c.1 < d.1 := by norm_num [c,d]
-  have hs : checkSigns (0,0) (1,0) c d := by norm_num [checkSigns,c,d]
-  filter_upwards [H.row0, H.checkProd (by norm_num) hcd hs, H.swap.order c d hcd]
-    with i hz hi hj
-  rw [hz, sub_zero] at hi
-  dsimp [orient, turn] at hj
-  rw [← sub_pos, ← sub_mul, mul_comm] at hj
-  have h := commonSign hi (y := -(C i (1,0)).1) (by rw [neg_mul]; exact neg_lt_zero.mpr hj)
-  rwa [mul_neg, neg_pos] at h
+-- Equal steps determine the standard parts at rational coordinates.
+-- Order then determines the standard part for every label.
+theorem calibrate (F : Inc f) (G : Inc g) (u : Link f g) (v : Link g f) (g0 : g o = 0)
+    (i : Tag) : S (g i / g e) i.x := by
+  have gp : 0 < g e := g0 ▸ G (show o.x < e.x from zero_lt_one)
+  have rat : ∀ q : ℚ, S (g (axis q) / g e) q := by
+    intro q
+    have hd : 0 < (q.den:ℝ) := by exact_mod_cast q.den_pos
+    have a := stepsZ F G u v g0 _ (inv_pos.mpr hd) q.num
+    have b := steps F G u v g0 _ (inv_pos.mpr hd) q.den
+    have t := a.div b hd.ne'
+    have p : 0 < g (axis (q.den:ℝ)⁻¹) :=
+      g0 ▸ G (show o.x < (axis (q.den:ℝ)⁻¹).x from inv_pos.mpr hd)
+    rw [mul_inv_cancel₀ hd.ne',div_div_div_cancel_right₀ p.ne',← div_eq_mul_inv,← Rat.cast_def] at t
+    exact t
+  apply sBy
+  · intro r hr
+    obtain ⟨q,hq,hqi⟩ := exists_rat_btwn hr
+    exact ((se r).lt (rat q) hq).le.trans (div_le_div_of_nonneg_right
+      (G (show (axis q).x < i.x from hqi)).le gp.le)
+  · intro r hr
+    obtain ⟨q,hq,hqi⟩ := exists_rat_btwn hr
+    exact (div_le_div_of_nonneg_right (G (show i.x < (axis q).x from hq)).le gp.le).trans
+      ((rat q).lt (se r) hqi).le
 
-end CrossArcs.RawChart
+theorem Vsym (A B : Side) (i j : Tag) : V A B i j = V B A j i := by
+  unfold V score
+  ring
 
-end
+structure Fit (A B : Side) : Prop extends Match A B where
+  p : 0 < A.x e
+  q : 0 < B.x e
+  xa : ∀ i, S (A.x i / A.x e) i.x
+  xb : ∀ i, S (B.x i / B.x e) i.x
 
--- OrdersProbes
-noncomputable section
-open Filter Topology
-namespace CrossArcs.RawChart
+theorem Match.fit (h : Match A B) (p : A.x o < A.x e) : Fit A B := by
+  have F : Inc A.x := fun _ _ hik => (h.direction hik).mpr p
+  obtain ⟨j,l,hjl,a,b,c,d,_⟩ := cut (show o.x < e.x from zero_lt_one) le_rfl le_rfl
+  have q := (h.flip.direction hjl).mp ((h.agree zero_lt_one hjl a b c d).mp p)
+  have G : Inc B.x := fun _ _ hik => (h.flip.direction hik).mpr q
+  exact ⟨h,A.xo ▸ p,B.xo ▸ q,
+    calibrate G F (h.flip.link G F) (h.link F G) A.xo,
+    calibrate F G (h.link F G) (h.flip.link G F) B.xo⟩
 
-def CycleSigns (a b c d e f : Pt) : Prop :=
-  0 < a.2 + e.2 + a.1*e.1 ∧ 0 < b.2 + f.2 + b.1*f.1 ∧
-  0 < c.2 + d.2 + c.1*d.1 ∧ a.2 + f.2 + a.1*f.1 < 0 ∧
-  b.2 + d.2 + b.1*d.1 < 0 ∧ c.2 + e.2 + c.1*e.1 < 0
+theorem Fit.swap (h : Fit A B) : Fit B A := ⟨h.toMatch.flip,h.q,h.p,h.xb,h.xa⟩
 
-private lemma cycleHeights (x y z p q r : ℝ)
-    (h : (y-x)*(r-q) > (z-y)*(q-p)) :
-    ∃ a b c d e f : ℝ, CycleSigns (x,a) (y,b) (z,c) (p,d) (q,e) (r,f) := by
-  let δ := ((y-x)*(r-q) - (z-y)*(q-p))/6
-  let e := δ - x*q
-  let f := -δ - x*r
-  let b := δ - f - y*r
-  let d := -δ - b - y*p
-  let c := δ - d - z*p
-  refine ⟨0,b,c,d,e,f,?_⟩
-  dsimp [CycleSigns, c, d, b, f, e, δ]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> linarith only [h]
+theorem Fit.shallow (h : Fit A B) (i : Tag) : S ((A.a i-A.a o) / A.x e) 0 := by
+  have aux : ∀ j k : Tag, j.x ≠ k.x → S ((A.a k-A.a j) / A.x e) 0 := by
+    have aux' : ∀ j k : Tag, j.x < k.x → S ((A.a k-A.a j) / A.x e) 0 := by
+      intro j k hj
+      have t := h.toMatch.steep hj
+      have d := t.2.mul ((h.xa k).sub (h.xa j))
+      rw [slope,← sub_div,div_mul_div_cancel₀ (sub_ne_zero.mpr t.1.symm),zero_mul] at d
+      exact d
+    intro j k hj
+    rcases lt_or_gt_of_ne hj with g|g
+    · exact aux' _ _ g
+    · exact ((aux' _ _ g).neg.eq neg_zero).congr (by ring)
+  by_cases j : i.x = o.x
+  · have a := aux o e zero_lt_one.ne
+    have b := aux i e (by rw [j]; exact zero_lt_one.ne)
+    have t := a.sub b
+    exact (t.eq (sub_zero _)).congr (by ring)
+  · exact aux o i (Ne.symm j)
 
-/-- Shifting the probes inward for the longer ratio and outward for the shorter
-one changes the determinant linearly. Choose a displacement preserving its sign. -/
-lemma cycleProbes (a b c d e f : Pt)
-    (hab : a.1 < b.1) (hbc : b.1 < c.1) (hde : d.1 < e.1) (hef : e.1 < f.1)
-    (h : (b.1-a.1)*(f.1-e.1) > (c.1-b.1)*(e.1-d.1)) :
-    ∃ A B C D E F : Pt,
-      a.1 < A.1 ∧ A.1 < B.1 ∧ B.1 < b.1 ∧ c.1 < C.1 ∧ D.1 < d.1 ∧
-      e.1 < E.1 ∧ E.1 < F.1 ∧ F.1 < f.1 ∧ CycleSigns A B C D E F := by
-  let gap := (b.1-a.1)*(f.1-e.1) - (c.1-b.1)*(e.1-d.1)
-  let span := 2 * (c.1 - a.1 + (f.1 - d.1))
-  have hp : 0 < span := by unfold span; linarith
-  have hg : 0 < gap := sub_pos.mpr h
-  obtain ⟨t, ht, hmin⟩ := exists_between
-    (lt_min (half_pos (sub_pos.mpr hab))
-      (lt_min (half_pos (sub_pos.mpr hef)) (div_pos hg hp)))
-  simp only [lt_min_iff] at hmin
-  obtain ⟨ht₁, ht₂, ht₃⟩ := hmin
-  have hg' := (lt_div_iff₀ hp).mp ht₃
-  dsimp [span,gap] at hg'
-  obtain ⟨u,v,w,x,y,z,hs⟩ := cycleHeights (a.1+t) (b.1-t) (c.1+t)
-    (d.1-t) (e.1+t) (f.1-t) (by linarith only [hg'])
-  refine ⟨(_,u), (_,v), (_,w), (_,x), (_,y), (_,z), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hs⟩
-    <;> dsimp <;> linarith only [ht, ht₁, ht₂]
+def den (A B : Side) := A.x e * B.x e
+def Q (A B : Side) (i j : Tag) := V A B i j / den A B
 
-lemma cycleRectangle (a b c d e f : Pt)
-    (ha : 1 < dsq a e) (hb : 1 < dsq b f) (hc : 1 < dsq c d)
-    (hd : dsq a f ≤ 1) (he : dsq b d ≤ 1) (hf : dsq c e ≤ 1) :
-    (b.1-a.1)*(f.1-e.1) + (b.2-a.2)*(f.2-e.2) <
-      (c.1-b.1)*(e.1-d.1) + (c.2-b.2)*(e.2-d.2) := by
-  unfold dsq at *
-  linarith only [ha,hb,hc,hd,he,hf]
+theorem Fit.mixS (h : Fit A B) (i j : Tag) :
+    S (Q A B i j - Q A B i o - Q A B o j + Q A B o o) (i.x*j.x) := by
+  have u := ((h.xa i).mul (h.xb j)).add
+    ((h.shallow i).mul (h.swap.shallow j))
+  apply (u.eq (by ring : i.x*j.x+0*0 = i.x*j.x)).congr
+  unfold Q V score den
+  rw [A.xo,B.xo]
+  ring
 
-private lemma cycleError {x X y Y δ : ℝ} (hx : |X| < δ*|x|) (hy : |Y| < 1*|y|) :
-    |X*Y| ≤ δ*|x*y| := by
-  rw [one_mul] at hy
-  rw [abs_mul, abs_mul, ← mul_assoc]
-  exact mul_le_mul hx.le hy.le (abs_nonneg _) ((abs_nonneg _).trans hx.le)
+theorem Fit.diff (h : Fit A B) {i k : Tag} (hik : i.x ≠ k.x) :
+    S (Q A B i o - Q A B k o) (i.a-k.a) := by
+  have dd := mul_pos h.p h.q
+  have aux : ∀ r : ℝ, ∃ j : Tag, lin i j = (i.a-k.a-r)/2 ∧ lin k j = -(i.a-k.a-r)/2 ∧
+      S (Q A B i o - Q A B k o - (Q A B i j-Q A B k j)) r := by
+    intro r
+    let t := -r/(i.x-k.x)
+    have ht : (i.x-k.x)*t = -r := mul_div_cancel₀ _ (sub_ne_zero.mpr hik)
+    let j := pt t (-(i.a+k.a+(i.x+k.x)*t)/2)
+    refine ⟨j,by dsimp [lin,j,pt]; linarith, by dsimp [lin,j,pt]; linarith,?_⟩
+    exact (((h.mixS k j).sub (h.mixS i j)).eq (by change k.x*t-i.x*t = r; linarith)).congr (by ring)
+  apply sBy
+  · intro r hr
+    obtain ⟨s,hs,hst⟩ := exists_between hr
+    obtain ⟨j,hi,hk,g⟩ := aux s
+    have a : 0 < Q A B i j := div_pos (h.win _ _ (.inl (by linarith))) dd
+    have b : Q A B k j ≤ 0 := div_nonpos_of_nonpos_of_nonneg (h.lose _ _ (.inl (by linarith))) dd.le
+    linarith only [a,b,(se r).lt g hs]
+  · intro r hr
+    obtain ⟨s,hs,hst⟩ := exists_between hr
+    obtain ⟨j,hi,hk,g⟩ := aux s
+    have a : 0 < Q A B k j := div_pos (h.win _ _ (.inl (by linarith))) dd
+    have b : Q A B i j ≤ 0 := div_nonpos_of_nonpos_of_nonneg (h.lose _ _ (.inl (by linarith))) dd.le
+    linarith only [a,b,g.lt (se r) hst]
 
-private lemma cycleNeg {x y s t : ℝ} (hx : 0 < x*s) (hy : 0 < y*t) (hst : s*t < 0) :
-    x*y < 0 := by
-  have hh : 0 < (x*y)*(s*t) := by linarith only [mul_pos hx hy]
-  exact neg_of_mul_pos_left hh hst.le
+theorem Fit.axisS (h : Fit A B) (i : Tag) : S (Q A B i o-Q A B o o) i.a := by
+  by_cases u : i.x = o.x
+  · have a := h.diff (i:=i) (k:=e) (by rw [u]; exact zero_lt_one.ne)
+    have b := h.diff (i:=o) (k:=e) zero_lt_one.ne
+    exact ((a.sub b).eq (by change i.a-0-(0-0) = _; ring)).congr (by ring)
+  · exact (h.diff u).eq (sub_zero _)
 
-private lemma cycleEstimate {X Y x y k δ : ℝ} (hk : k < 1) (hδ : δ = (1-k)/2)
-    (hX : X < 0) (hY : Y < 0) (hx : |x| ≤ δ * |X|) (hy : |y| ≤ δ * |Y|)
-    (h : X + x < Y + y) : X ≤ k * Y := by
-  rw [abs_of_neg hX] at hx
-  rw [abs_of_neg hY] at hy
-  have h₁ : (1+δ) * X < (1-δ) * Y := by
-    linarith only [h, (abs_le.mp hx).1, (abs_le.mp hy).2]
-  have h₂ : (1+δ)*k ≤ 1-δ := by rw [hδ]; linarith only [sq_nonneg (1-k)]
-  apply le_of_mul_le_mul_left _ (show 0 < 1+δ by linarith)
-  rw [← mul_assoc]
-  exact h₁.le.trans (mul_le_mul_of_nonpos_right h₂ hY.le)
+theorem Fit.center (h : Fit A B) : S (Q A B o o) 0 := by
+  have dd := mul_pos h.p h.q
+  apply sBy
+  · intro r hr
+    have a := h.axisS (pt 0 (-r/2))
+    have b : 0 < Q A B (pt 0 (-r/2)) o := div_pos
+      (h.win _ _ (.inl (by dsimp [lin,pt,o]; linarith))) dd
+    have c := a.lt (se (-r)) (by change -r/2 < -r; linarith)
+    rw [map_neg] at c
+    linarith only [b,c]
+  · intro r hr
+    have a := h.axisS (pt 0 (-r/2))
+    have b : Q A B (pt 0 (-r/2)) o ≤ 0 := div_nonpos_of_nonpos_of_nonneg
+      (h.lose _ _ (.inl (by dsimp [lin,pt,o]; linarith))) dd.le
+    have c := (se (-r)).lt a (by change -r < -r/2; linarith)
+    rw [map_neg] at c
+    linarith only [b,c]
 
-/-- From the two rectangle differences to a relative comparison, including
-the reversal of orientation between the two parts. -/
-lemma cycleOriented {x y z w X Y Z W s t k δ : ℝ} (hk : k < 1) (hδ : δ = (1-k)/2)
-    (hst : s*t < 0) (hx : 0 < x*s) (hy : 0 < y*s) (hz : 0 < z*t) (hw : 0 < w*t)
-    (hX : |X| < δ*|x|) (hY : |Y| < δ*|y|) (hZ : |Z| < 1*|z|) (hW : |W| < 1*|w|)
-    (h : x*w + X*W < y*z + Y*Z) :
-    k * ((y*s)*(z*t)) ≤ (x*s)*(w*t) := by
-  have hh := cycleEstimate hk hδ (cycleNeg hx hw hst) (cycleNeg hy hz hst)
-    (cycleError hX hW) (cycleError hY hZ) h
-  linarith only [mul_le_mul_of_nonpos_right hh hst.le]
+theorem Fit.allS (h : Fit A B) (i j : Tag) : S (Q A B i j) (lin i j) := by
+  have t := h.swap.axisS j
+  unfold Q den at t
+  rw [Vsym B A j o,Vsym B A o o,mul_comm (B.x e)] at t
+  change S (Q A B o j - Q A B o o) j.a at t
+  exact (((((h.mixS i j).add (h.axisS i)).add t).add h.center).eq
+    (by unfold lin; ring)).congr (by ring)
 
-end CrossArcs.RawChart
+theorem rootK {z : K} (h : S z 1) : ∃ y : K, y^2 = z ∧ S y 1 := by
+  obtain ⟨f,rfl⟩ := seq_surj z
+  let y := seq (fun i => Real.sqrt (f i))
+  have p : 0 ≤ y := seq_le.mpr (Eventually.of_forall fun i => Real.sqrt_nonneg (f i))
+  have e' : y^2 = seq f := by
+    have a : ∀ᶠ i in (U : Filter Idx), 0 < f i := seq_lt.mp (h.pos zero_lt_one)
+    rw [sq]
+    apply Germ.coe_eq.mpr
+    filter_upwards [a] with i hi
+    exact Real.mul_self_sqrt hi.le
+  have b := sBound sz (sn 2) p (show y ≤ 2 by nlinarith [h.lt (sn 2) (by norm_num)])
+  have a := (b.pow 2).congr e'
+  have q := a.uniq h
+  exact ⟨y,e', b.eq (by nlinarith [sz.le b p])⟩
 
-end
+structure Coord where
+  x : K
+  h : K
+  y : K
+  u : K
+  a : K
+  c : K
 
--- Orders
-noncomputable section
-open Filter Topology
-namespace CrossArcs.RawChart
+-- p.y is the rise of the unit circle at p.x. The scale R normalizes
+-- the slope, and k normalizes the inward offset from the circle.
+structure Valid (R k : K) (p : Coord) (x a : ℝ) : Prop where
+  sy : S p.y 0
+  su : S p.u x
+  sa : S p.a a
+  sc : S p.c (x^2/2)
+  xx : p.x = (1-p.y)*R*p.u
+  hh : p.h = p.y+k*p.a
+  yy : p.y = (1-p.y)*R^2*p.c
+  circ : p.x^2 = p.y*(2-p.y)
+  ident : p.c*(2+R^2*p.c) = p.u^2
 
-variable {ι : Type} {l : Filter ι} {R C : ι → Pt → Pt}
-
-private lemma orientGap (H : RawChart l R C) {a b : Pt} (hab : a.1 < b.1) :
-    ∀ᶠ i in l, 0 < ((R i b).1 - (R i a).1) * (R i (1,0)).1 := by
-  filter_upwards [H.order a b hab] with i hi
-  rw [sub_mul, sub_pos]
-  exact hi
-
-private lemma cycleCompare (H : RawChart l R C) (a b c d e f : Pt)
-    (hab : a.1 < b.1) (hbc : b.1 < c.1) (hde : d.1 < e.1) (hef : e.1 < f.1)
-    (h : CycleSigns a b c d e f) (k : ℝ) (hk : k < 1) :
-    ∀ᶠ i in l, k * ((orient R i c - orient R i b) * (orient C i e - orient C i d)) ≤
-      (orient R i b - orient R i a) * (orient C i f - orient C i e) := by
-  obtain ⟨h₁,h₂,h₃,h₄,h₅,h₆⟩ := h
-  have hδ := half_pos (sub_pos.mpr hk)
-  filter_upwards [H.pos a e h₁, H.pos b f h₂, H.pos c d h₃,
-    H.neg a f h₄, H.neg b d h₅, H.neg c e h₆, H.sign,
-    H.orientGap hab, H.orientGap hbc, H.swap.orientGap hde, H.swap.orientGap hef,
-    H.tilt a b hab hδ, H.tilt b c hbc hδ, H.colTilt d e hde zero_lt_one,
-    H.colTilt e f hef zero_lt_one] with i ha hb hc hd he hf hs hx hy hz hw hX hY hZ hW
-  dsimp [orient]
-  rw [← sub_mul, ← sub_mul, ← sub_mul, ← sub_mul]
-  exact cycleOriented hk rfl hs hx hy hz hw hX hY hZ hW
-    (cycleRectangle _ _ _ _ _ _ ha hb hc hd he hf)
-
-/-- Nested probe intervals transfer the six-cycle inequality to the original labels. -/
-lemma compare (H : RawChart l R C) : CalCompare l (orient R) (orient C) := by
-  intro a b c d e f hab hbc hde hef h k hk hk'
-  obtain ⟨A,B,P,D,E,F,ha,hAB,hb,hc,hd,he,hEF,hf,hs⟩ :=
-    cycleProbes a b c d e f hab hbc hde hef h
-  have hBP := hb.trans (hbc.trans hc)
-  have hDE := hd.trans (hde.trans he)
-  have ho : CalOrder l (orient C) := H.swap.order
-  filter_upwards [H.cycleCompare A B P D E F hAB hBP hDE hEF hs k hk',
-    H.order a A ha, H.order A B hAB, H.order B b hb, H.order b c hbc, H.order c P hc,
-    ho D d hd, ho d e hde, ho e E he, ho E F hEF, ho F f hf]
-    with i hi ia iAB ib ibc ic id' ide ie iEF iF
-  refine (mul_le_mul_of_nonneg_left ?_ hk.le).trans (hi.trans ?_)
-  · exact mul_le_mul (sub_le_sub ic.le ib.le) (sub_le_sub ie.le id'.le)
-      (sub_nonneg.mpr ide.le) (sub_nonneg.mpr (ib.trans (ibc.trans ic)).le)
-  · exact mul_le_mul (sub_le_sub ib.le ia.le) (sub_le_sub iF.le ie.le)
-      (sub_nonneg.mpr iEF.le) (sub_nonneg.mpr (ia.trans (iAB.trans ib)).le)
-
-private lemma rational [l.NeBot] (H : RawChart l R C) (x : ℚ) (h : ℝ) :
-    Tendsto (fun i => (R i (x,h)).1 / (R i (1,0)).1) l (𝓝 (x:ℝ)) := by
-  have ho : CalOrder l (orient C) := H.swap.order
-  have hc : CalCompare l (orient C) (orient R) := H.swap.compare
-  apply (calibrate H.order ho H.compare hc x h).congr'
-  filter_upwards [H.row0, H.sign] with i hz hi
-  have hn : (R i (1,0)).1 ≠ 0 := left_ne_zero_of_mul hi.ne
-  dsimp [orient]
-  rw [hz, zero_mul, sub_zero, sub_zero, mul_div_mul_right _ _ hn]
-
-/-- The two calibrations reverse their relative orientation. -/
-theorem calibration [l.NeBot] (H : RawChart l R C) :
-    (∀ᶠ i in l, (R i (1,0)).1 * (C i (1,0)).1 < 0) ∧
-    (∀ (x : ℚ) (h : ℝ), Tendsto (fun i => (R i (x,h)).1 / (R i (1,0)).1) l (𝓝 (x:ℝ))) ∧
-    (∀ (x : ℚ) (h : ℝ), Tendsto (fun i => (C i (x,h)).1 / (C i (1,0)).1) l (𝓝 (x:ℝ))) :=
-  ⟨H.sign, H.rational, H.swap.rational⟩
-
-end CrossArcs.RawChart
-
-end
-
--- Inverse
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-variable {ι : Type}
-
-private lemma invUnitRatio (l : Ultrafilter ι) (s f : ι → ℝ)
-    (hs : ∀ᶠ i in (l : Filter ι), 0 < s i)
-    (hf : ∀ᶠ i in (l : Filter ι), 0 ≤ f i ∧ f i ≤ s i) :
-    ∃ r : ℝ, 0 ≤ r ∧ Tendsto (fun i => f i / s i) (l : Filter ι) (𝓝 r) := by
-  have he : Set.Icc (0:ℝ) 1 ∈ l.map (fun i => f i / s i) := by
-    change ∀ᶠ i in (l : Filter ι), f i / s i ∈ Set.Icc (0:ℝ) 1
-    filter_upwards [hs, hf] with i hi hi'
-    exact ⟨div_nonneg hi'.1 hi.le, (div_le_iff₀ hi).mpr (by simpa only [one_mul] using hi'.2)⟩
-  obtain ⟨r, hr, ht⟩ := isCompact_Icc.ultrafilter_le_nhds' _ he
-  exact ⟨r, hr.1, ht⟩
-
-private lemma invScales (l : Ultrafilter ι) (x y : ι → ℝ)
-    (hm : ∀ᶠ i in (l : Filter ι), 0 < x i * y i)
-    (hx : Tendsto x (l : Filter ι) (𝓝 0)) (hy : Tendsto y (l : Filter ι) (𝓝 0)) :
-    ∃ h k d : ℝ, 0 ≤ h ∧ 0 ≤ k ∧ h+k = 1 ∧ Scales (l : Filter ι) x y h k d := by
-  let s := fun i => size (x i) (y i)
-  have hs : ∀ᶠ i in (l : Filter ι), 0 < s i := hm.mono fun _ hi => size_pos hi
-  obtain ⟨h, hh, hxx⟩ := invUnitRatio l s (fun i => x i ^ 2) hs
-    (Eventually.of_forall fun i => ⟨sq_nonneg _, le_add_of_nonneg_right (sq_nonneg _)⟩)
-  obtain ⟨k, hk, hyy⟩ := invUnitRatio l s (fun i => y i ^ 2) hs
-    (Eventually.of_forall fun i => ⟨sq_nonneg _, le_add_of_nonneg_left (sq_nonneg _)⟩)
-  obtain ⟨d, _, hxy⟩ := invUnitRatio l s (fun i => x i * y i) hs (by
-    filter_upwards [hm] with i hi
-    refine ⟨hi.le, ?_⟩
-    dsimp [s, size]
-    linarith only [sq_nonneg (x i - y i), hi])
-  refine ⟨h,k,d,hh,hk,?_,⟨hm,hx,hy,hxx,hyy,hxy⟩⟩
-  apply tendsto_nhds_unique (hxx.add hyy)
-  apply tendsto_const_nhds.congr'
-  filter_upwards [hs] with i hi
-  rw [← add_div]
-  exact (div_self hi.ne').symm
-
-private def invRoot (x : ℝ) := Real.sqrt (1 - x^2)
-private def invH (x : ℝ) := x / invRoot x
-private def invA (r : Pt) := r.2 - 1 + 1 / rad (invH r.1)
-private def invB (c : Pt) := 1 / rad (invH c.1) - c.2
-
-/-- Local inversion of the horizontal chart. -/
-private lemma invHorizontal {x : ℝ} (hx : x^2 < 1) : horizontal (invH x) = x := by
-  have hz : 0 < invRoot x := Real.sqrt_pos.mpr (sub_pos.mpr hx)
-  have hz₂ : invRoot x ^ 2 = 1 - x^2 := Real.sq_sqrt (sub_nonneg.mpr hx.le)
-  have hr : (rad (invH x) * invRoot x)^2 = 1 := by
-    rw [mul_pow, rad_sq, add_mul, one_mul]
-    unfold invH
-    rw [div_pow, div_mul_cancel₀ _ (pow_pos hz 2).ne', hz₂, sub_add_cancel]
-  have he : rad (invH x) * invRoot x = 1 := by
-    nlinarith only [hr, mul_pos (rad_pos (invH x)) hz]
-  change x / invRoot x / rad (invH x) = x
-  rw [div_div, mul_comm, he, div_one]
-
-private lemma invWeighted {r c : Pt} {w : ℝ} (hr : r.1^2 < 1) (hc : c.1^2 < 1)
-    (hreg : Regular (invH r.1) (invH c.1) (invA r) (invB c))
-    (h : w * (1 - dsq r c) ≤ 0) :
-    w * E (invH r.1) (invH c.1) (invA r) (invB c) ≤ 0 := by
-  have he : capRow (invH r.1) (invA r) = r := by
-    refine Prod.ext (invHorizontal hr) ?_
-    dsimp [capRow, invA]
+theorem Fit.mkCoord (h : Fit A B) (oB : S (B.a o / den A B) 0) (i : Tag) :
+    ∃ p : Coord, p.x = A.x i ∧ p.h = A.a i ∧ Valid (A.x e) (den A B) p i.x (-i.a) := by
+  let R := A.x e
+  let k := den A B
+  let x := A.x i
+  let v := A.a i
+  let b := B.a o
+  have rp : 0 < R := h.p
+  have kp : 0 < k := mul_pos h.p h.q
+  have sx : S x 0 := A.sx i
+  have sv : S v 0 := A.sa i
+  have sb : S b 0 := B.sa o
+  obtain ⟨w,hw,sw⟩ := rootK ((so.sub (sx.pow 2)).eq (by norm_num))
+  let y := 1-w
+  have sy : S y 0 := (so.sub sw).eq (by ring)
+  have cy : x^2 = y*(2-y) := by dsimp [y]; linarith only [hw]
+  have d := so.sub sy
+  have dp := d.pos (by norm_num)
+  let u := x/R/(1-y)
+  have su : S u i.x := ((h.xa i).div d (by norm_num)).eq (by ring)
+  let a := (v-y)/k
+  have gh : S (-(score x v 0 b) / k) i.a := by
+    have j := h.allS i o
+    unfold Q V at j
+    rw [B.xo,neg_zero] at j
+    exact j.eq (by simp [lin,o,pt])
+  have hz := so.sub (((sv.add sb).add sy).div (sn 2) (by norm_num))
+  have zp := hz.pos (by norm_num)
+  have he : -(score x v 0 b) = -(v+b-y) * (1-(v+b+y)/2) := by
+    unfold score
+    linarith only [cy]
+  have sa : S a (-i.a) := by
+    have hh := ((gh.div hz (by norm_num)).neg.sub oB)
+    apply (hh.eq (by ring)).congr
+    rw [he]
+    change -(-(v+b-y)*(1-(v+b+y)/2)/k/(1-(v+b+y)/2))-b/k = (v-y)/k
+    rw [div_right_comm, mul_div_cancel_right₀ _ zp.ne']
     ring
-  have hf : capCol (invH c.1) (invB c) = c := by
-    refine Prod.ext (invHorizontal hc) ?_
-    dsimp [capCol, invB]
+  let c := u^2*(1-y)/(2-y)
+  have sc : S c (i.x^2/2) := (((su.pow 2).mul d).div ((sn 2).sub sy)
+    (by norm_num)).eq (by ring)
+  have xx : x = (1-y)*R*u := by unfold u; field_simp
+  have hh : v = y+k*a := by unfold a; field_simp; ring
+  have ty := ((sn 2).sub sy).pos (by norm_num)
+  have yy : y = (1-y)*R^2*c := by
+    unfold c
+    rw [xx] at cy
+    field_simp
+    linarith only [cy]
+  have ident : c*(2+R^2*c) = u^2 := by
+    have hg : (1-y)*(2+R^2*c) = 2-y := by linarith only [yy]
+    apply mul_left_cancel₀ dp.ne'
+    calc
+      _ = (2-y)*c := by rw [← hg]; ring
+      _ = _ := by unfold c; field_simp
+  exact ⟨⟨x,v,y,u,a,c⟩,rfl,rfl,sy,su,sa,sc,xx,hh,yy,cy,ident⟩
+
+def Coord.reflect (p : Coord) : Coord := ⟨-p.x,p.h,p.y,-p.u,p.a,p.c⟩
+theorem Valid.reflect {R k : K} {p : Coord} {x a : ℝ}
+    (h : Valid R k p x a) : Valid R k p.reflect (-x) a := by
+  unfold Coord.reflect
+  exact ⟨h.sy,h.su.neg,h.sa,by simpa using h.sc,by dsimp; rw [h.xx];ring,h.hh,h.yy,
+    by simpa using h.circ,by simpa using h.ident⟩
+
+theorem Fit.smallO (h : Fit A B) (a0 : A.a o = 0) : S (B.a o / den A B) 0 := by
+  have g := h.center
+  unfold Q V score at g
+  rw [A.xo,B.xo,a0] at g
+  have z := so.sub ((B.sa o).div (sn 2) (by norm_num))
+  have p := z.pos (by norm_num)
+  have kp : 0 < den A B := mul_pos h.p h.q
+  apply ((g.neg.div z (by norm_num)).eq (by norm_num)).congr
+  rw [div_eq_iff p.ne']
+  ring
+
+-- Separate changes of coordinates on the two sides. The score of a
+-- pair is half of one minus its squared distance.
+def fac (k a : K) := 1 + 3/4*k*a + 3/4*k^2*a^2
+def nx (k : K) (p : Coord) := p.u * fac k p.a
+def na (k : K) (p : Coord) := p.a + 5/16 * k^2 * p.a^3
+def pairL (k : K) (p q : Coord) := na k p + na k q + nx k p*nx k q
+def sm (R T : K) := R^2+T^2
+def delta (R T : K) := R*T*sm R T
+
+def core (k w z c d C D : K) :=
+  w + z - k * (C*D + z^2/2) - k^2*C*D*z - k/2*(c+d+c*d)*z^2
+
+def factor (k w z : K) := 1+k/4*(w+2*z)
+def rem1 (k w a b : K) :=
+  5/16 * (a^3+b^3) + w*(3/4*(a^2+b^2)+9/16*a*b+
+    9/16*k*(a^2*b+a*b^2)+9/16*k^2*a^2*b^2)
+def rem2 (k t u v w a b C D : K) :=
+  let z := a+b
+  let j := u*C+v*D
+  t * (rem1 k w a b + (w^2/4+z^2/2)*(w+2*z)/4) -
+    (C*D*(j/2+k*t*C*D/4)-t*C*D*z-(j+k*t*C*D)/2*z^2)*factor k w z
+
+theorem phys {R T : K} {p q : Coord} {x a y b : ℝ}
+    (h : Valid R (R*T) p x a) (g : Valid T (R*T) q y b) :
+    score p.x p.h q.x q.h =
+      ((1-p.y)*(1-q.y)*(R*T)) *
+        core (R*T) (p.u*q.u) (p.a+q.a) (R^2*p.c) (T^2*q.c) p.c q.c := by
+  let k := R*T
+  let z := p.a+q.a
+  have r : score p.x p.h q.x q.h =
+      p.x*q.x-p.y*q.y+(1-p.y-q.y)*k*z-k^2*z^2/2 := by
+    unfold score
+    rw [h.hh,g.hh]
+    dsimp [k,z]
+    linarith only [h.circ,g.circ]
+  have h1 : (1-p.y)*(1+R^2*p.c) = 1 := by linarith only [h.yy]
+  have h2 : (1-q.y)*(1+T^2*q.c) = 1 := by linarith only [g.yy]
+  have h3 : p.y*q.y = (1-p.y)*(1-q.y)*k^2*(p.c*q.c) := by
+    calc
+      _ = ((1-p.y)*R^2*p.c)*((1-q.y)*T^2*q.c) := congrArg₂ (· * ·) h.yy g.yy
+      _ = _ := by unfold k; ring
+  have h4 : 1-p.y-q.y = (1-p.y)*(1-q.y)-p.y*q.y := by ring
+  rw [r,h4,h.xx,g.xx,h3]
+  have m : (1-p.y)*(1-q.y)*(1+R^2*p.c)*(1+T^2*q.c) = 1 := by
+    calc
+      _ = ((1-p.y)*(1+R^2*p.c))*((1-q.y)*(1+T^2*q.c)) := by ring
+      _ = _ := by rw [h1,h2,one_mul]
+  unfold core
+  dsimp [k,z]
+  linear_combination (R*T)^2*(p.a+q.a)^2/2 * m
+
+set_option maxHeartbeats 1600000 in
+theorem algebraNorm (k H w a b u v t C D : K)
+    (hk : H*t=k) (hw : w^2=(2+H*u*C)*(2+H*v*D)*C*D) (hu : H^2*u*v=k^2) :
+    (a+5/16*k^2*a^3) + (b+5/16*k^2*b^3) + w*fac k a*fac k b -
+    factor k w (a+b)*core k w (a+b) (H*u*C) (H*v*D) C D =
+      k*H*rem2 k t u v w a b C D := by
+  have h1 : w^2 = (4+2*H*(u*C+v*D)+k^2*C*D)*C*D := by
+    linear_combination hw + C^2*D^2*hu
+  have h2 : (H*u*C)*(H*v*D) = k^2*C*D := by linear_combination C*D*hu
+  unfold core
+  rw [h2]
+  unfold rem2
+  dsimp only
+  unfold factor rem1 fac
+  linear_combination -k/4*(1+k/4*(w+2*(a+b)))*h1 -
+    k*(5/16*(a^3+b^3)+w*(3/4*(a^2+b^2)+9/16*a*b+9/16*k*(a^2*b+a*b^2)+9/16*k^2*a^2*b^2)+
+      (w^2/4+(a+b)^2/2)*(w+2*(a+b))/4 -
+      (k*C^2*D^2/4-C*D*(a+b)-k*C*D/2*(a+b)^2)*(1+k/4*(w+2*(a+b))))*hk
+
+structure Rates (R T : K) (l : ℝ) : Prop where
+  rp : 0 < R
+  tp : 0 < T
+  sr : S R 0
+  st : S T 0
+  sl : S (R^2 / sm R T) l
+
+variable {R T k : K} {l : ℝ} {p q : Coord} {a b : ℝ}
+
+theorem Rates.hp (h : Rates R T l) : 0 < sm R T :=
+  add_pos (sq_pos_of_pos h.rp) (sq_pos_of_pos h.tp)
+theorem Rates.dp (h : Rates R T l) : 0 < delta R T := mul_pos (mul_pos h.rp h.tp) h.hp
+theorem Rates.sk (h : Rates R T l) : S (R*T) 0 := (h.sr.mul h.st).eq (by norm_num)
+theorem Rates.sd (h : Rates R T l) : S (delta R T) 0 :=
+  (h.sk.mul ((h.sr.pow 2).add (h.st.pow 2))).eq (by norm_num)
+theorem Rates.right (h : Rates R T l) : S (T^2 / sm R T) (1-l) := by
+  apply (so.sub h.sl).congr
+  have hp := h.hp
+  rw [sub_eq_iff_eq_add,← add_div,add_comm (T^2)]
+  exact (div_self hp.ne').symm
+theorem Rates.bounded (h : Rates R T l) : 0 ≤ l ∧ l ≤ 1 := by
+  have g := sz.le h.right (div_nonneg (sq_nonneg _) h.hp.le)
+  exact ⟨sz.le h.sl (div_nonneg (sq_nonneg _) h.hp.le),by linarith⟩
+
+theorem snFac (hk : S k 0) (ha : S x a) : S (fac k x) 1 := by
+  have t := (sn 3).div (sn 4) (by norm_num)
+  exact ((so.add ((t.mul hk).mul ha)).add ((t.mul (hk.pow 2)).mul (ha.pow 2))).eq (by ring)
+
+theorem Valid.ax {x : ℝ} (h : Valid R k p x a) (hk : S k 0) : S (nx k p) x :=
+  (h.su.mul (snFac hk h.sa)).eq (by ring)
+theorem Valid.av {x : ℝ} (h : Valid R k p x a) (hk : S k 0) : S (na k p) a :=
+  (h.sa.add ((((sn 5).div (sn 16) (by norm_num)).mul (hk.pow 2)).mul (h.sa.pow 3))).eq (by ring)
+
+def curve (l x y : ℝ) := 3/16*(l*x^4*y^2+(1-l)*x^2*y^4)
+
+theorem remS {x y : ℝ} {w m u v c d : K} {t : ℝ}
+    (hk : S k 0) (ht : S m t) (hu : S u l) (hv : S v (1-l)) (hw : S w (x*y))
+    (ha : S p.a a) (hb : S q.a b) (hc : S c (x^2/2)) (hd : S d (y^2/2))
+    (eq : a+b+x*y=0) : S (rem2 k m u v w p.a q.a c d) (curve l x y) := by
+  have f : S (factor k w (p.a+q.a)) 1 :=
+    (so.add ((hk.div (sn 4) (by norm_num)).mul (hw.add ((sn 2).mul (ha.add hb))))).eq (by ring)
+  have r : S (rem1 k w p.a q.a)
+      (5/16*(a^3+b^3)+x*y*(3/4*(a^2+b^2)+9/16*a*b)) := by
+    have n := (sn 9).div (sn 16) (by norm_num)
+    have z := (((sn 3).div (sn 4) (by norm_num)).mul ((ha.pow 2).add (hb.pow 2))).add ((n.mul ha).mul hb)
+    have r := (z.add ((n.mul hk).mul (((ha.pow 2).mul hb).add (ha.mul (hb.pow 2))))).add
+      (((n.mul (hk.pow 2)).mul (ha.pow 2)).mul (hb.pow 2))
+    exact ((((sn 5).div (sn 16) (by norm_num)).mul ((ha.pow 3).add (hb.pow 3))).add (hw.mul r)).eq (by ring)
+  have j := (hu.mul hc).add (hv.mul hd)
+  have z := ha.add hb
+  have d0 := ((hk.mul ht).mul hc).mul hd
+  have e1 := ((hc.mul hd).mul ((j.div (sn 2) (by norm_num)).add (d0.div (sn 4) (by norm_num))))
+  have e2 := (e1.sub (((ht.mul hc).mul hd).mul z)).sub (((j.add d0).div (sn 2) (by norm_num)).mul (z.pow 2))
+  have m1 := (((hw.pow 2).div (sn 4) (by norm_num)).add ((z.pow 2).div (sn 2) (by norm_num))).mul
+    (hw.add ((sn 2).mul z))
+  apply ((ht.mul (r.add (m1.div (sn 4) (by norm_num)))).sub (e2.mul f)).eq
+  unfold curve
+  rw [show a = -b-x*y by linarith only [eq]]
+  ring
+
+def coeff (R T : K) (p q : Coord) :=
+  factor (R*T) (p.u*q.u) (p.a+q.a) / ((1-p.y)*(1-q.y)*(R*T))
+
+theorem Rates.cp {x y : ℝ} (h : Rates R T l)
+    (i : Valid R (R*T) p x a) (j : Valid T (R*T) q y b) : 0 < coeff R T p q :=
+  div_pos (S.pos (so.add ((h.sk.div (sn 4) (by norm_num)).mul
+    ((i.su.mul j.su).add ((sn 2).mul (i.sa.add j.sa))))) (by norm_num))
+    (mul_pos (mul_pos ((so.sub i.sy).pos (by norm_num)) ((so.sub j.sy).pos (by norm_num)))
+      (mul_pos h.rp h.tp))
+
+-- At incidence the discrepancy between the line score and a positive
+-- multiple of the circle score is measured in units RT(R²+T²).
+-- Its standard part depends affinely on l, the standard part of
+-- R²/(R²+T²). The terms containing RT/(R²+T²) cancel in remS.
+theorem expand {x y : ℝ} (h : Rates R T l) (i : Valid R (R*T) p x a)
+    (j : Valid T (R*T) q y b) (eq : a+b+x*y = 0) :
+    S ((pairL (R*T) p q - coeff R T p q * score p.x p.h q.x q.h) / delta R T)
+      (curve l x y) := by
+  let H := sm R T
+  let m := R*T/H
+  let u := R^2/H
+  let v := T^2/H
+  have hp : 0 < H := h.hp
+  have ht : S m (stdPart m) := sBound sz so
+    (div_nonneg (mul_pos h.rp h.tp).le hp.le) ((div_le_one hp).mpr
+      (by dsimp only [H,sm]; nlinarith [sq_nonneg (R-T)]))
+  have hu : H*u = R^2 := mul_div_cancel₀ _ hp.ne'
+  have hv : H*v = T^2 := mul_div_cancel₀ _ hp.ne'
+  have h1 : H*m = R*T := mul_div_cancel₀ _ hp.ne'
+  have h2 : (p.u*q.u)^2=(2+H*u*p.c)*(2+H*v*q.c)*p.c*q.c := by
+    rw [hu,hv,mul_pow,← i.ident,← j.ident]
     ring
-  have hs := cap_sign hreg
-  rw [he,hf] at hs
-  by_contra! hn
-  rcases mul_pos_iff.mp hn with ⟨hw, hu⟩ | ⟨hw, hu⟩
-  · exact h.not_gt (mul_pos hw (sub_pos.mpr (hs.1.mpr hu)))
-  · exact h.not_gt (mul_pos_of_neg_of_neg hw (sub_neg.mpr (hs.2.mpr hu)))
+  have h3 : H^2*u*v=(R*T)^2 := by
+    rw [mul_pow,← hu,← hv]
+    ring
+  have g := algebraNorm (R*T) H (p.u*q.u) p.a q.a u v m p.c q.c h1 h2 h3
+  rw [hu,hv] at g
+  have dp := mul_pos (mul_pos ((so.sub i.sy).pos (by norm_num)) ((so.sub j.sy).pos (by norm_num)))
+    (mul_pos h.rp h.tp)
+  apply (remS h.sk ht h.sl h.right (i.su.mul j.su) i.sa j.sa i.sc j.sc eq).congr
+  rw [eq_div_iff h.dp.ne',coeff,phys i j,← mul_assoc,div_mul_cancel₀ _ dp.ne']
+  unfold pairL nx na delta
+  change _ * (R*T*H) = _
+  rw [mul_comm _ (R*T*H),← g]
+  ring
 
-variable {L : Filter ι} {x s : ι → ℝ} {p : ℝ}
 
-private lemma invRootLim (hx : Tendsto x L (𝓝 0)) :
-    Tendsto (fun i => invRoot (x i)) L (𝓝 1) := by
-  simpa [invRoot] using ((tendsto_const_nhds (x := (1:ℝ))).sub (hx.pow 2)).sqrt
+structure Input where
+  x : Tag → K
+  a : Tag → K
+  sx : ∀ i, S (x i) 0
+  sa : ∀ i, S (a i) 0
+  win : ∀ i j, Wins i j → 0 < score (x i) (a i) (x j) (a j)
+  lose : ∀ i j, Loses i j → score (x i) (a i) (x j) (a j) < 0
 
-private lemma invHLim (hx : Tendsto x L (𝓝 0)) :
-    Tendsto (fun i => invH (x i)) L (𝓝 0) := by
-  simpa only [zero_div] using! hx.div (invRootLim hx) one_ne_zero
+structure Seed (R : K) (i : Tag) (p : Coord) : Prop extends Valid R (R*R) p i.x i.a where
+  row : S ((nx (R*R) p-E i.x)/delta R R) i.u
+  col : S ((na (R*R) p-E i.a)/delta R R) i.v
 
-private lemma invRatioLim (hx : Tendsto x L (𝓝 0))
-    (hp : Tendsto (fun i => x i / s i) L (𝓝 p)) :
-    Tendsto (fun i => invH (x i) / s i) L (𝓝 p) := by
-  have h := hp.div (invRootLim hx) one_ne_zero
-  rw [div_one] at h
-  exact h.congr' (Eventually.of_forall fun i => div_right_comm (x i) (s i) (invRoot (x i)))
+theorem seed (h : Rates R R (1/2)) (i : Tag) : ∃ p : Coord, Seed R i p := by
+  let k := R*R
+  let d := delta R R
+  have dn : d ≠ 0 := h.dp.ne'
+  have de : d = 2*k^2 := by unfold d delta sm k; ring
+  let a := E i.a + d*E i.v - 5/16*k^2*(E i.a)^3
+  have s5 := (sn 5).div (sn 16) (by norm_num)
+  have sa : S a i.a := (((se i.a).add (h.sd.mul (se i.v))).sub
+    ((s5.mul (h.sk.pow 2)).mul ((se i.a).pow 3))).eq (by ring)
+  have sf := snFac h.sk sa
+  let u := (E i.x + d*E i.u)/fac k a
+  have su : S u i.x := ((((se i.x).add (h.sd.mul (se i.u))).div sf one_ne_zero)).eq (by ring)
+  obtain ⟨w,hw,sw⟩ := rootK ((so.add ((h.sr.pow 2).mul (su.pow 2))).eq (by ring))
+  have wp := sw.pos zero_lt_one
+  have wp1 := add_pos wp zero_lt_one
+  let c := u^2/(w+1)
+  let y := 1-1/w
+  let x := (1-y)*R*u
+  have sc : S c (i.x^2/2) := ((su.pow 2).div (sw.add so) (by norm_num)).eq (by ring)
+  have sy : S y 0 := (so.sub (so.div sw one_ne_zero)).eq (by norm_num)
+  have ce : R^2*c = w-1 := by
+    unfold c
+    rw [← mul_div_assoc,div_eq_iff wp1.ne']
+    linarith only [hw]
+  have we : 1-y = 1/w := by dsimp [y]; ring
+  have yy : y = (1-y)*R^2*c := by
+    rw [mul_assoc,ce,we]
+    unfold y
+    field_simp
+  have hc : x^2=y*(2-y) := by
+    unfold x
+    rw [we]
+    unfold y
+    field_simp
+    linarith only [hw]
+  have idn : c*(2+R^2*c)=u^2 := by
+    rw [ce,show 2+(w-1) = w+1 by ring]
+    exact div_mul_cancel₀ _ wp1.ne'
+  refine ⟨⟨x,y+k*a,y,u,a,c⟩,⟨sy,su,sa,sc,rfl,rfl,yy,hc,idn⟩,?_,?_⟩
+  · change S ((u * fac k a-E i.x)/d) i.u
+    rw [show u*fac k a = E i.x+d*E i.u from div_mul_cancel₀ _ (sf.pos zero_lt_one).ne',
+      add_sub_cancel_left,mul_div_cancel_left₀ _ dn]
+    exact se _
+  · change S ((a+5/16*k^2*a^3-E i.a)/d) i.v
+    have s' := (se i.v).add (((sn 5).div (sn 32) (by norm_num)).mul
+      ((sa.pow 3).sub ((se i.a).pow 3)))
+    apply (s'.eq (by ring)).congr
+    rw [eq_div_iff dn]
+    unfold a
+    rw [de]
+    ring
 
-private lemma invRecipLim (hx : Tendsto x L (𝓝 0)) :
-    Tendsto (fun i => 1 / rad (invH (x i))) L (𝓝 1) := by
-  simpa only [div_one] using! (tendsto_const_nhds (x := (1:ℝ))).div
-    (rad_lim (invHLim hx)) one_ne_zero
+theorem seedCorr {i j : Tag} (h : Rates R R (1/2)) (hi : Seed R i p) (hj : Seed R j q)
+    (z : lin i j = 0) :
+    S ((coeff R R p q * score p.x p.h q.x q.h) / delta R R) (corr i j) := by
+  have c := expand h hi.toValid hj.toValid z
+  have g := (((hi.col.add hj.col).add (hi.row.mul (hj.ax h.sk))).add ((se i.x).mul hj.row)).sub c
+  apply (g.eq (by unfold corr curve;ring)).congr
+  have e0 : E i.a+E j.a+E i.x*E j.x=0 := by
+    have e' := congrArg E z
+    simpa only [lin,map_zero,map_add,map_mul] using e'
+  unfold pairL
+  linear_combination -1 / (delta R R) * e0
 
-/-- Convert a calibrated inverse chart to normalized affine residuals plus the
-curvature profile. The signed scales have positive product. -/
-theorem inverse_data (l : Ultrafilter ι) (R C : ι → Pt → Pt)
-    (H : RawChart (l : Filter ι) R C)
-    (hneg : ∀ᶠ i in (l : Filter ι), (R i (1,0)).1 * (C i (1,0)).1 < 0)
-    (hR : ∀ j, Tendsto (fun i => (R i (p₀ j,a₀ j)).1 / (R i (1,0)).1)
-      (l : Filter ι) (𝓝 (p₀ j)))
-    (hC : ∀ j, Tendsto (fun i => (C i (q₀ j,b₀ j)).1 / (C i (1,0)).1)
-      (l : Filter ι) (𝓝 (q₀ j)))
-    (hinv : ∀ e, ∀ᶠ i in (l : Filter ι), wt e *
-      (1 - dsq (R i (p₀ (er e),a₀ (er e))) (C i (q₀ (ec e),b₀ (ec e)))) ≤ 0) :
-    ∃ (p a q b : ι → Fin 9 → ℝ) (t : ι → ℝ) (g : ι → Fin 27 → ℝ) (h k d : ℝ),
-      0 ≤ h ∧ 0 ≤ k ∧ h+k=1 ∧
-      (∀ j, Tendsto (fun i => p i j) (l : Filter ι) (𝓝 (p₀ j))) ∧
-      (∀ j, Tendsto (fun i => q i j) (l : Filter ι) (𝓝 (-q₀ j))) ∧
-      (∀ᶠ i in (l : Filter ι), 0 < t i) ∧ Tendsto t (l : Filter ι) (𝓝 0) ∧
-      (∀ e, Tendsto (fun i => g i e) (l : Filter ι)
-        (𝓝 (profile h k d (p₀ (er e)) (-q₀ (ec e))))) ∧
-      ∀ e, ∀ᶠ i in (l : Filter ι), wt e *
-        (a i (er e) + b i (ec e) + p i (er e)*q i (ec e) + t i * g i e) ≤ 0 := by
-  let x := fun i => (R i (1,0)).1
-  let y := fun i => -(C i (1,0)).1
-  have hxy : ∀ᶠ i in (l : Filter ι), 0 < x i * y i := by
-    filter_upwards [hneg] with i hi
-    dsimp [x,y]
-    rwa [mul_neg, neg_pos]
-  have hy : Tendsto y (l : Filter ι) (𝓝 0) := by
-    simpa only [neg_zero] using (H.col (1,0)).fst_nhds.neg
-  obtain ⟨h,k,d,hh,hk,h₁,hs⟩ := invScales l x y hxy (H.row (1,0)).fst_nhds hy
-  let r := fun i j => R i (p₀ j,a₀ j)
-  let c := fun i j => C i (q₀ j,b₀ j)
-  let u := fun i j => invH (r i j).1
-  let v := fun i j => invH (c i j).1
-  let A := fun i j => invA (r i j)
-  let B := fun i j => invB (c i j)
-  have hr (j) := (H.row (p₀ j,a₀ j)).fst_nhds
-  have hc (j) := (H.col (q₀ j,b₀ j)).fst_nhds
-  have hu (j) : Tendsto (fun i => u i j) (l : Filter ι) (𝓝 0) := invHLim (hr j)
-  have hv (j) : Tendsto (fun i => v i j) (l : Filter ι) (𝓝 0) := invHLim (hc j)
-  have ha (j) : Tendsto (fun i => A i j) (l : Filter ι) (𝓝 0) := by
-    simpa only [sub_add_cancel] using!
-      (((H.row (p₀ j,a₀ j)).snd_nhds.sub_const 1).add (invRecipLim (hr j)))
-  have hb (j) : Tendsto (fun i => B i j) (l : Filter ι) (𝓝 0) := by
-    simpa only [sub_self] using! ((invRecipLim (hc j)).sub (H.col (q₀ j,b₀ j)).snd_nhds)
-  have hp (j) : Tendsto (fun i => u i j / x i) (l : Filter ι) (𝓝 (p₀ j)) :=
-    invRatioLim (hr j) (hR j)
-  have hq (j) : Tendsto (fun i => v i j / y i) (l : Filter ι) (𝓝 (-q₀ j)) := by
-    apply invRatioLim (hc j)
-    simpa only [y, div_neg] using (hC j).neg
-  refine ⟨fun i j => stretch (A i j) * u i j / x i, fun i j => bump (A i j) / (x i*y i),
-    fun i j => v i j / y i, fun i j => -bump (-B i j) / (x i*y i),
-    fun i => amp (x i) (y i),
-    fun i e => correction (x i) (y i) (u i (er e)) (v i (ec e)) (A i (er e)),
-    h,k,d,hh,hk,h₁,?_,hq,hxy.mono (fun _ hi => amp_pos hi),hs.amp_lim,?_,?_⟩
-  · intro j
-    have ht := (stretch_lim (ha j)).mul (hp j)
-    rw [one_mul] at ht
-    exact ht.congr' (Eventually.of_forall fun _ => (mul_div_assoc _ _ _).symm)
-  · intro e
-    exact correction_lim hs (hu (er e)) (hv (ec e)) (ha (er e)) (hp (er e)) (hq (ec e))
-  · intro e
-    have hreg := suff_regular (hu (er e)) (hv (ec e)) (ha (er e)) (hb (ec e))
-    filter_upwards [hxy, hreg, hinv e,
-      ((hr (er e)).pow 2).eventually_lt_const (show (0:ℝ)^2 < 1 by norm_num),
-      ((hc (ec e)).pow 2).eventually_lt_const (show (0:ℝ)^2 < 1 by norm_num)]
-      with i hi hj he hri hci
-    rw [← E_scaled hi, ← mul_div_assoc]
-    exact div_nonpos_of_nonpos_of_nonneg (invWeighted hri hci hj he) hi.le
+theorem mkInput (h : Rates R R (1/2)) : Nonempty Input := by
+  choose p hp using seed h
+  have sx (i : Tag) : S (p i).x 0 := by
+    rw [(hp i).xx]
+    exact (((so.sub (hp i).sy).mul h.sr).mul (hp i).su).eq (by ring)
+  have sa (i : Tag) : S (p i).h 0 := by
+    rw [(hp i).hh]
+    exact ((hp i).sy.add (h.sk.mul (hp i).sa)).eq (by ring)
+  have first (i j : Tag) :
+      S (score (p i).x (p i).h (p j).x (p j).h / (R*R)) (lin i j) := by
+    have a := hp i
+    have b := hp j
+    rw [phys a.toValid b.toValid,mul_assoc _ (R*R),mul_div_assoc,
+      mul_div_cancel_left₀ _ (mul_pos h.rp h.rp).ne']
+    have z := a.sa.add b.sa
+    have c := (h.sr.pow 2).mul a.sc
+    have d := (h.sr.pow 2).mul b.sc
+    have u := ((a.su.mul b.su).add z).sub
+      (h.sk.mul ((a.sc.mul b.sc).add ((z.pow 2).div (sn 2) (by norm_num))))
+    have v := u.sub ((((h.sk.pow 2).mul a.sc).mul b.sc).mul z)
+    have w := v.sub (((h.sk.div (sn 2) (by norm_num)).mul ((c.add d).add (c.mul d))).mul (z.pow 2))
+    exact (((so.sub a.sy).mul (so.sub b.sy)).mul w).eq (by unfold lin;ring)
+  refine ⟨fun i => (p i).x,fun i => (p i).h,sx,sa,?_,?_⟩
+  · rintro i j (a|⟨a,b⟩)
+    · exact (div_pos_iff_of_pos_right (mul_pos h.rp h.tp)).mp ((first i j).pos a)
+    · exact pos_of_mul_pos_right ((div_pos_iff_of_pos_right h.dp).mp ((seedCorr h (hp i) (hp j) a).pos b))
+        (h.cp (hp i).toValid (hp j).toValid).le
+  · rintro i j (a|⟨a,b⟩)
+    · exact neg_of_div_neg_left ((first i j).negv a) (mul_pos h.rp h.tp).le
+    · exact neg_of_mul_neg_right (neg_of_div_neg_left ((seedCorr h (hp i) (hp j) a).negv b) h.dp.le)
+        (h.cp (hp i).toValid (hp j).toValid).le
 
-end CrossArcs
+theorem source_model : Nonempty Input := by
+  let R := seq (fun i => 1 / ((i.2:ℝ)+1))
+  have p : 0 < R := seq_lt.mpr (Eventually.of_forall (fun i => by positivity))
+  have s : S R 0 := by
+    apply sSmall
+    rw [abs_of_pos p]
+    intro r hr
+    obtain ⟨n,hn⟩ := exists_nat_gt (1/r)
+    apply seq_le.mpr
+    filter_upwards [(eventually_ge_atTop ((∅,n) : Idx)).filter_mono Ut] with i hi
+    have h1 : (n:ℝ) ≤ (i.2:ℝ) := by exact_mod_cast hi.2
+    change 1/((i.2:ℝ)+1) ≤ r
+    rw [div_le_iff₀ (by positivity)]
+    have := (div_lt_iff₀ hr).mp hn
+    nlinarith
+  have d : R^2 / sm R R = 1/2 := by unfold sm; field_simp; ring
+  exact mkInput ⟨p,p,s,s,((so.div (sn 2) (by norm_num))).congr d.symm⟩
 
-end
+open Metric Set
+def pt2 (x y : ℝ) : Plane := !₂[x,y]
+def up := pt2 0 1
+def box := ball (0 : Plane) (1/4)
 
--- ObstructionNorm
-noncomputable section
-open Filter Topology
-namespace CrossArcs.Obstruction
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9039bf7a6ba02c6ff6624e679772687078cf40d2/reductions/mo-242171.R1.lean#L314-L315 (via LTS Wiki)
+theorem cart (p q : Plane) :
+    dist p q ^ 2 = (p 0-q 0)^2+(p 1-q 1)^2 := by
+  rw [EuclideanSpace.dist_sq_eq,Fin.sum_univ_two]
+  simp [Real.dist_eq]
+theorem du : dist up 0 = 1 := by
+  have h := cart up 0
+  have j : dist up 0 ^ 2 = 1 := h.trans (by norm_num [up,pt2])
+  nlinarith only [j,show 0 ≤ dist up 0 from dist_nonneg]
+theorem spanBox {x y : Plane} (h : x ∈ box) (g : y ∈ box) : dist x y < 1 := by
+  rw [box,mem_ball] at h g
+  linarith [dist_triangle_right x y 0]
 
-variable {ι : Type}
+abbrev Widx := Finset Plane
+def W : Ultrafilter Widx := Ultrafilter.of atTop
+def pts (D : Widx) := insert (0 : Plane) (D.filter (· ∈ box))
+def paired (f : Plane → Plane) (x : Plane) :=
+  (f x - f 0, f (x+up)-f up)
+theorem Wmem {x : Plane} (hx : x ∈ box) :
+    ∀ᶠ D in (W : Filter Widx), x ∈ pts D := by
+  filter_upwards [(eventually_ge_atTop ({x} : Finset Plane)).filter_mono
+    (show (W : Filter Widx) ≤ atTop from Ultrafilter.of_le _)] with D hd
+  exact Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hd (Finset.mem_singleton_self x),hx⟩)
 
-/-- An ultrafilter limit exists for any eventually bounded normalized real quantity. -/
-private theorem ratio_limit (l : Ultrafilter ι) (f s : ι → ℝ)
-    (hs : ∀ᶠ i in (l : Filter ι), 0 < s i) (hf : ∀ᶠ i in (l : Filter ι), |f i| ≤ s i) :
-    ∃ y : ℝ, Tendsto (fun i => f i / s i) (l : Filter ι) (𝓝 y) := by
-  have hb : Set.Icc (-1 : ℝ) 1 ∈ l.map (fun i => f i / s i) := by
-    change ∀ᶠ i in (l : Filter ι), f i / s i ∈ Set.Icc (-1 : ℝ) 1
-    filter_upwards [hs, hf] with i hi hfi
-    rw [Set.mem_Icc, ← abs_le, abs_div, abs_of_pos hi, div_le_iff₀ hi, one_mul]
-    exact hfi
-  obtain ⟨y, _, hy⟩ := isCompact_Icc.ultrafilter_le_nhds' _ hb
-  exact ⟨y, hy⟩
+theorem family (H : type_of% @OMA.S_mo_242171.main) :
+    ∀ D : Widx, ∃ f : Plane → Plane,
+      (∀ x ∈ pts D, dist (paired f x) 0 ≤ 1) ∧
+      ∀ x ∈ pts D, ∀ y ∈ pts D, (dist x (y+up) ≤ 1 ↔ 1 < dist (f x) (f (y+up))) := by
+  intro D
+  let P := pts D
+  let Q := P.image (fun x => x+up)
+  have zero : (0 : Plane) ∈ P := Finset.mem_insert_self ..
+  have sub : ∀ x ∈ P, x ∈ box := by
+    intro x hx
+    rcases Finset.mem_insert.mp hx with rfl|hx
+    · exact mem_ball_self (by norm_num)
+    · exact (Finset.mem_filter.mp hx).2
+  have sep : Disjoint P Q := by
+    rw [Finset.disjoint_left]
+    intro x hx hy
+    obtain ⟨y,hyP,rfl⟩ := Finset.mem_image.mp hy
+    have g := spanBox (sub _ hx) (sub _ hyP)
+    have h : dist (y+up) y = dist up 0 := by simp
+    rw [h,du] at g
+    exact lt_irrefl _ g
+  have pa : DiamLeOne (P : Set Plane) := by
+    intro x hx y hy
+    exact (spanBox (sub x hx) (sub y hy)).le
+  have pb : DiamLeOne (Q : Set Plane) := by
+    intro x hx y hy
+    obtain ⟨x,hxP,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨y,hyP,rfl⟩ := Finset.mem_image.mp hy
+    rw [dist_add_right]
+    exact (spanBox (sub x hxP) (sub y hyP)).le
+  obtain ⟨f,a,b,c⟩ := H P Q sep pa pb
+  have qu : up ∈ Q := Finset.mem_image.mpr ⟨0,zero,zero_add _⟩
+  refine ⟨f,?_,fun x hx y hy => c x hx _ (Finset.mem_image_of_mem _ hy)⟩
+  intro x hx
+  have a1 := a (f x) (mem_image_of_mem f hx) (f 0) (mem_image_of_mem f zero)
+  have b1 := b (f (x+up)) (mem_image_of_mem f (show x+up ∈ (Q : Set Plane) from
+    Finset.mem_image_of_mem _ hx)) (f up) (mem_image_of_mem f qu)
+  rw [Prod.dist_eq,max_le_iff]
+  change dist (f x - f 0) 0 ≤ 1 ∧ dist (f (x+up) - f up) 0 ≤ 1
+  rw [dist_zero_right,dist_zero_right,← dist_eq_norm,← dist_eq_norm]
+  exact ⟨a1,b1⟩
 
-private theorem all_zero (w z G : Fin 27 → ℝ) (τ : ℝ)
-    (hw : ∀ e, w e ≠ 0) (hz : ∑ e, w e * z e = 0)
-    (hG : 0 < ∑ e, w e * G e) (hτ : 0 ≤ τ)
-    (hi : ∀ e, w e * (z e + τ * G e) ≤ 0) :
-    τ = 0 ∧ ∀ e, z e = 0 := by
-  have hsum : 0 + τ * (∑ e, w e * G e) ≤ 0 := by
-    conv_lhs => lhs; rw [← hz]
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_nonpos
-    intro e _
-    rw [mul_left_comm τ, ← mul_add]
-    exact hi e
-  have ht : τ = 0 := by
-    rw [zero_add] at hsum
-    exact hτ.eq_or_lt.elim Eq.symm fun h => (hsum.not_gt (mul_pos h hG)).elim
-  have hu : ∀ e, w e * z e ≤ 0 := by
-    simpa [ht] using hi
-  have he := (Finset.sum_eq_zero_iff_of_nonpos (fun e _ => hu e)).mp hz
-  exact ⟨ht, fun e => (mul_eq_zero.mp (he e (Finset.mem_univ e))).resolve_left (hw e)⟩
+theorem patch {ε : ℝ} (he : 0 < ε) (P : Plane → Plane × Plane) :
+    ∃ s : Set Plane, ∃ c : Plane, ∃ r : ℝ, 0 < r ∧ ball c r ⊆ closure s ∧ s ⊆ box ∧
+      ∀ x ∈ s, ∀ y ∈ s, dist (P x) (P y) < ε := by
+  obtain ⟨z,hz⟩ := TopologicalSpace.exists_dense_seq (Plane × Plane)
+  let C (n : ℕ) := {x | dist (P x) (z n) < ε/2}
+  have hC : ⋃ n, closure (C n) = univ := by
+    apply eq_univ_of_forall
+    intro x
+    obtain ⟨n,hn⟩ := Metric.denseRange_iff.mp hz (P x) (ε/2) (half_pos he)
+    exact mem_iUnion.mpr ⟨n,subset_closure (show x ∈ C n from hn)⟩
+  have g := dense_iUnion_interior_of_closed (fun n => isClosed_closure (s:=C n)) hC
+  obtain ⟨c,hn,hc⟩ := g.exists_mem_open (show IsOpen box from isOpen_ball)
+    ⟨0,mem_ball_self (by norm_num)⟩
+  obtain ⟨n,hn⟩ := mem_iUnion.mp hn
+  obtain ⟨r,hr,sub⟩ := Metric.isOpen_iff.mp (isOpen_interior.inter (show IsOpen box from isOpen_ball)) c
+    (show c ∈ interior (closure (C n)) ∩ box from ⟨hn,hc⟩)
+  refine ⟨C n ∩ box,c,r,hr,?_,inter_subset_right,?_⟩
+  · intro x hx
+    have h1 := sub hx
+    exact (show IsOpen box from isOpen_ball).closure_inter
+      (show x ∈ closure (C n) ∩ box from ⟨interior_subset h1.1,h1.2⟩)
+  · intro x hx y hy
+    have a : dist (P x) (z n) < ε/2 := hx.1
+    have b : dist (P y) (z n) < ε/2 := hy.1
+    linarith [dist_triangle_right (P x) (P y) (z n)]
 
-/-- The sum of the absolute values is used so that vanishing of *all* normalized
-errors is incompatible with the normalization itself. -/
-theorem normalized (l : Ultrafilter ι) (w : Fin 27 → ℝ)
-    (L : ι → Fin 27 → ℝ) (t : ι → ℝ) (g : ι → Fin 27 → ℝ) (G : Fin 27 → ℝ)
-    (hw : ∀ e, w e ≠ 0)
-    (ht : ∀ᶠ i in (l : Filter ι), 0 < t i) (ht0 : Tendsto t (l : Filter ι) (𝓝 0))
-    (hL : ∀ e, Tendsto (fun i => L i e) (l : Filter ι) (𝓝 0))
-    (hg : ∀ e, Tendsto (fun i => g i e) (l : Filter ι) (𝓝 (G e)))
-    (hG : 0 < ∑ e, w e * G e)
-    (hineq : ∀ e, ∀ᶠ i in (l : Filter ι), w e * (L i e + t i * g i e) ≤ 0)
-    (hP : ∀ (s : ι → ℝ) (z : Fin 27 → ℝ),
-      (∀ᶠ i in (l : Filter ι), 0 < s i) → Tendsto s (l : Filter ι) (𝓝 0) →
-      (∀ e, Tendsto (fun i => L i e / s i) (l : Filter ι) (𝓝 (z e))) →
-      ∑ e, w e * z e = 0) : False := by
-  let s := fun i => t i + ∑ e, |L i e|
-  have hsum : ∀ i, 0 ≤ ∑ e, |L i e| := fun i => Finset.sum_nonneg fun e _ => abs_nonneg _
-  have hs : ∀ᶠ i in (l : Filter ι), 0 < s i :=
-    ht.mono fun i h => add_pos_of_pos_of_nonneg h (hsum i)
-  have hs0 : Tendsto s (l : Filter ι) (𝓝 0) := by
-    have ha := tendsto_finsetSum Finset.univ (fun e _ => (hL e).abs)
-    simpa [s] using ht0.add ha
-  obtain ⟨τ, hτ⟩ := ratio_limit l t s hs (by
-    filter_upwards [ht] with i hi
-    rw [abs_of_pos hi]
-    exact le_add_of_nonneg_right (hsum i))
-  have hnτ : 0 ≤ τ :=
-    ge_of_tendsto hτ (by
-      filter_upwards [ht, hs] with i h₁ h₂
-      exact (div_pos h₁ h₂).le)
-  have hex (e : Fin 27) : ∃ x, Tendsto (fun i => L i e / s i) (l : Filter ι) (𝓝 x) := by
-    apply ratio_limit l _ _ hs
-    filter_upwards [ht] with i hi
-    exact (Finset.single_le_sum (fun j _ => abs_nonneg (L i j))
-      (Finset.mem_univ e)).trans (le_add_of_nonneg_left hi.le)
-  choose z hz using hex
-  have hwz := hP s z hs hs0 hz
-  have hi (e : Fin 27) : w e * (z e + τ * G e) ≤ 0 := by
-    apply le_of_tendsto ((hz e).add (hτ.mul (hg e)) |>.const_mul (w e))
-    filter_upwards [hs, hineq e] with i hsi he
-    change w e * (L i e / s i + t i / s i * g i e) ≤ 0
-    rw [div_mul_eq_mul_div, ← add_div, ← mul_div_assoc]
-    exact div_nonpos_of_nonpos_of_nonneg he hsi.le
-  obtain ⟨htz, hzz⟩ := all_zero w z G τ hw hwz hG hnτ hi
-  have hu : τ + (∑ e, |z e|) = 1 := by
-    have ha := tendsto_finsetSum Finset.univ (fun e _ => (hz e).abs)
-    apply tendsto_nhds_unique (hτ.add ha)
-    refine Tendsto.congr' ?_ (tendsto_const_nhds (x := (1 : ℝ)))
-    filter_upwards [hs] with i hi
-    change 1 = t i / s i + ∑ e, |L i e / s i|
-    simp only [abs_div, abs_of_pos hi]
-    simp only [div_eq_mul_inv]
-    rw [← Finset.sum_mul, ← add_mul, ← div_eq_mul_inv]
-    exact (div_self hi.ne').symm
-  simp [htz, hzz] at hu
+theorem localize (H : type_of% @OMA.S_mo_242171.main) {ε : ℝ} (he : 0 < ε) :
+    ∃ s : Set Plane, ∃ c : Plane, ∃ r : ℝ, 0 < r ∧ ball c r ⊆ closure s ∧
+    ∀ (D : Finset Tag) (X Y : Tag → Plane), (∀ i ∈ D, X i ∈ s ∧ Y i ∈ s) →
+    ∃ F G : Tag → Plane, ∀ i ∈ D, ∀ j ∈ D,
+      dist (F i) (F j) < ε ∧ dist (G i) (G j) < ε ∧
+      (dist (X i) (Y j+up) ≤ 1 ↔ 1 < dist (F i) (G j)) := by
+  choose f hf using family H
+  have ex : ∀ x : Plane, ∃ y : Plane × Plane, x ∈ box →
+      Tendsto (fun D => paired (f D) x) (W : Filter Widx) (𝓝 y) := by
+    intro x
+    by_cases h : x ∈ box
+    · have ev : ∀ᶠ D in (W : Filter Widx), paired (f D) x ∈ closedBall 0 1 :=
+        (Wmem h).mono fun D hd => (hf D).1 x hd
+      obtain ⟨p,_,hp⟩ := (isCompact_closedBall (0 : Plane × Plane) 1).ultrafilter_le_nhds'
+        (W.map fun D => paired (f D) x) ev
+      exact ⟨p,fun _ => hp⟩
+    · exact ⟨0,fun h' => (h h').elim⟩
+  choose P hp using ex
+  obtain ⟨s,c,r,hr,sub,sb,diam⟩ := patch he P
+  refine ⟨s,c,r,hr,sub,?_⟩
+  intro D X Y hc
+  have ev : ∀ᶠ n in (W : Filter Widx), ∀ i ∈ D, ∀ j ∈ D,
+      dist (paired (f n) (X i)) (paired (f n) (X j)) < ε ∧
+      dist (paired (f n) (Y i)) (paired (f n) (Y j)) < ε ∧ X i ∈ pts n ∧ Y j ∈ pts n := by
+    apply (eventually_all_finset D).mpr
+    intro i hi
+    apply (eventually_all_finset D).mpr
+    intro j hj
+    have a := (hc i hi).1
+    have b := (hc i hi).2
+    have d := (hc j hj).1
+    have e' := (hc j hj).2
+    exact (((hp _ (sb a)).dist (hp _ (sb d))).eventually (gt_mem_nhds (diam _ a _ d))).and
+      ((((hp _ (sb b)).dist (hp _ (sb e'))).eventually (gt_mem_nhds (diam _ b _ e'))).and
+        ((Wmem (sb a)).and (Wmem (sb e'))))
+  obtain ⟨n,hn⟩ := ev.exists
+  refine ⟨fun i => f n (X i),fun i => f n (Y i+up),?_⟩
+  intro i hi j hj
+  obtain ⟨u,v,a,b⟩ := hn i hi j hj
+  simp only [paired,Prod.dist_eq,max_lt_iff,dist_sub_right] at u v
+  exact ⟨u.1,v.2,(hf n).2 _ a _ b⟩
 
-end CrossArcs.Obstruction
-
-end
-
--- Moments
-noncomputable section
-namespace CrossArcs
-
-theorem sum27 (f : Fin 27 → ℝ) : (∑ e, f e) =
-  f 0 + (f 1 + (f 2 + (f 3 + (f 4 + (f 5 + (f 6 + (
-    f 7 + (f 8 + (f 9 + (f 10 + (f 11 + (f 12 + (f 13 + (
-    f 14 + (f 15 + (f 16 + (f 17 + (f 18 + (f 19 + (f 20 + (
-    f 21 + (f 22 + (f 23 + (f 24 + (f 25 + (f 26)))))))))))))))))))))))))) := by
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
+theorem SeqScore (x a y b : Idx → ℝ) :
+    score (seq x) (seq a) (seq y) (seq b) = seq (fun n => score (x n) (a n) (y n) (b n)) := by
+  unfold score
+  simp only [sq]
   rfl
 
-theorem weight_heights (a b : Fin 9 → ℝ) :
-    ∑ e, wt e * (a (er e) + b (ec e)) = 0 := by
-  rw [sum27]
-  simp only [wt, er, ec, Matrix.cons_val]
-  ring
+theorem evsmall {f : Idx → ℝ} (h : S (seq f) 0) {d : ℝ} (hd : 0 < d) :
+    ∀ᶠ n in (U : Filter Idx), |f n| < d := by
+  have hl : ∀ᶠ n in (U : Filter Idx), -d < f n := seq_lt.mp ((se (-d)).lt h (neg_lt_zero.mpr hd))
+  have hu : ∀ᶠ n in (U : Filter Idx), f n < d := seq_lt.mp (h.lt (se d) hd)
+  exact (hl.and hu).mono fun _ q => abs_lt.mpr q
 
-namespace Moments
+theorem liftSmall (I : Input) (D : Finset Tag) {r : ℝ} (hr : 0 < r) :
+    ∃ x a : Tag → ℝ, ∀ i ∈ D, |x i| < r ∧ |a i| < r ∧ ∀ j ∈ D,
+      (Wins i j → 0 < score (x i) (a i) (x j) (a j)) ∧
+      (Loses i j → score (x i) (a i) (x j) (a j) < 0) := by
+  choose X hX using fun i => seq_surj (I.x i)
+  choose A hA using fun i => seq_surj (I.a i)
+  have ev : ∀ᶠ n in (U : Filter Idx), ∀ i ∈ D, |X i n| < r ∧ |A i n| < r ∧ ∀ j ∈ D,
+      (Wins i j → 0 < score (X i n) (A i n) (X j n) (A j n)) ∧
+      (Loses i j → score (X i n) (A i n) (X j n) (A j n) < 0) := by
+    apply (eventually_all_finset D).mpr
+    intro i hi
+    refine (evsmall ((I.sx i).congr (hX i).symm) hr).and
+      ((evsmall ((I.sa i).congr (hA i).symm) hr).and ((eventually_all_finset D).mpr ?_))
+    intro j hj
+    have e' := SeqScore (X i) (A i) (X j) (A j)
+    rw [hX,hX,hA,hA] at e'
+    apply Eventually.and
+    · by_cases h : Wins i j
+      · have t := I.win i j h
+        rw [e'] at t
+        exact (seq_lt.mp t).mono (fun n hn _ => hn)
+      · exact Eventually.of_forall fun _ h' => (h h').elim
+    · by_cases h : Loses i j
+      · have t := I.lose i j h
+        rw [e'] at t
+        exact (seq_lt.mp t).mono (fun n hn _ => hn)
+      · exact Eventually.of_forall fun _ h' => (h h').elim
+  obtain ⟨n,hn⟩ := ev.exists
+  exact ⟨fun i => X i n,fun i => A i n,hn⟩
 
-def moment (r s : ℕ) : ℝ :=
-  ∑ e, wt e * (p₀ (er e) ^ r * (-q₀ (ec e)) ^ s)
+theorem bump {s : Set Plane} {P Q : Tag → Plane} {D : Finset Tag}
+    (h : ∀ i ∈ D, P i ∈ closure s ∧ Q i ∈ closure s) :
+    ∃ X Y : Tag → Plane, (∀ i ∈ D, X i ∈ s ∧ Y i ∈ s) ∧
+      ∀ i ∈ D, ∀ j ∈ D,
+      (dist (P i) (Q j+up) < 1 → dist (X i) (Y j+up) ≤ 1) ∧
+      (1 < dist (P i) (Q j+up) → 1 < dist (X i) (Y j+up)) := by
+  have ev : ∀ᶠ d : ℝ in 𝓝 0, ∀ i ∈ D, ∀ j ∈ D,
+      (dist (P i) (Q j+up) < 1 → d < (1-dist (P i) (Q j+up))/2) ∧
+      (1 < dist (P i) (Q j+up) → d < (dist (P i) (Q j+up)-1)/2) := by
+    apply (eventually_all_finset D).mpr
+    intro i hi
+    apply (eventually_all_finset D).mpr
+    intro j hj
+    apply Eventually.and
+    · by_cases hh : dist (P i) (Q j+up) < 1
+      · exact (gt_mem_nhds (half_pos (sub_pos.mpr hh))).mono (fun _ h' _ => h')
+      · exact Eventually.of_forall fun _ h' => (hh h').elim
+    · by_cases hh : 1 < dist (P i) (Q j+up)
+      · exact (gt_mem_nhds (half_pos (sub_pos.mpr hh))).mono (fun _ h' _ => h')
+      · exact Eventually.of_forall fun _ h' => (hh h').elim
+  obtain ⟨d,hd,e'⟩ := (Eventually.and (self_mem_nhdsWithin : ∀ᶠ d : ℝ in 𝓝[>] 0, 0 < d)
+    (ev.filter_mono nhdsWithin_le_nhds)).exists
+  choose! X hx dx using fun i hi => Metric.mem_closure_iff.mp (h i hi).1 d hd
+  choose! Y hy dy using fun i hi => Metric.mem_closure_iff.mp (h i hi).2 d hd
+  refine ⟨X,Y,fun i hi => ⟨hx i hi,hy i hi⟩,?_⟩
+  intro i hi j hj
+  have u := abs_dist_sub_le (P i) (X i) (Q j+up)
+  have v := abs_dist_sub_le (Q j+up) (Y j+up) (X i)
+  rw [dist_add_right,dist_comm _ (X i),dist_comm (Y j+up)] at v
+  have w := e' i hi j hj
+  constructor
+  · intro a
+    linarith [(abs_le.mp u).1,(abs_le.mp v).1,dx i hi,dy j hj,w.1 a]
+  · intro a
+    linarith [(abs_le.mp u).2,(abs_le.mp v).2,dx i hi,dy j hj,w.2 a]
 
-theorem m42 : moment 4 2 < 0 := by
-  rw [moment, sum27]
-  simp only [wt, er, ec, p₀, q₀, Matrix.cons_val]
-  norm_num
+theorem configured (H : type_of% @OMA.S_mo_242171.main) (I : Input) (D : Finset Tag)
+    {ε : ℝ} (he : 0 < ε) :
+    ∃ F G : Tag → Plane, ∀ i ∈ D, ∀ j ∈ D, dist (F i) (F j) < ε ∧ dist (G i) (G j) < ε ∧
+      (Wins i j → 1 < dist (F i) (G j)) ∧ (Loses i j → dist (F i) (G j) ≤ 1) := by
+  obtain ⟨s,c,r,hr,sub,g⟩ := localize H he
+  obtain ⟨x,a,t⟩ := liftSmall I D (half_pos hr)
+  let P := fun i => pt2 (x i) (a i)+c
+  let Q' := fun i => pt2 (x i) (-a i)+c
+  have small : ∀ i ∈ D, P i ∈ closure s ∧ Q' i ∈ closure s := by
+    intro i hi
+    have z := t i hi
+    have x2 := sq_lt_sq.mpr (show |x i| < |r/2| from z.1.trans_le (le_abs_self _))
+    have a2 := sq_lt_sq.mpr (show |a i| < |r/2| from z.2.1.trans_le (le_abs_self _))
+    have aux : ∀ w, w^2 = a i^2 → pt2 (x i) w+c ∈ closure s := by
+      intro w hw
+      apply sub
+      rw [mem_ball,show dist (pt2 (x i) w+c) c = dist (pt2 (x i) w) 0 by
+        simp]
+      have d := cart (pt2 (x i) w) 0
+      simp [pt2] at d
+      rw [dist_zero_right]
+      unfold pt2
+      nlinarith only [sq_nonneg r,hr,x2,a2,hw,d]
+    exact ⟨aux _ rfl,aux _ (neg_sq _)⟩
+  obtain ⟨X,Y,hxy,b⟩ := bump small
+  obtain ⟨F,G,m⟩ := g D X Y hxy
+  refine ⟨F,G,?_⟩
+  intro i hi j hj
+  obtain ⟨p,q,hiff⟩ := m i hi j hj
+  have d := cart (P i) (Q' j+up)
+  have a1 : dist (P i) (Q' j+up)^2 = 1-2*score (x i) (a i) (x j) (a j) := by
+    rw [d]
+    simp [score,P,Q',up,pt2]
+    ring
+  have hh := (t i hi).2.2 j hj
+  have bb := b i hi j hj
+  refine ⟨p,q,fun w => hiff.mp (bb.1 ?_),fun l => le_of_not_gt (fun u => (bb.2 ?_).not_ge (hiff.mpr u))⟩
+  · nlinarith only [hh.1 w,a1]
+  · nlinarith only [hh.2 l,a1,show 0 ≤ dist (P i) (Q' j+up) from dist_nonneg]
 
-theorem m24 : moment 2 4 < 0 := by
-  rw [moment, sum27]
-  simp only [wt, er, ec, p₀, q₀, Matrix.cons_val]
-  norm_num
+theorem rotate (p q : Plane) (hd : 0 < dist q p) :
+    ∃ X Y : Plane → ℝ, X p = 0 ∧ X q = 0 ∧ Y p = 0 ∧ Y q = dist q p ∧
+      ∀ v w, dist v w ^ 2 = (X v-X w)^2 + (Y v-Y w)^2 := by
+  let d := dist q p
+  let a := q 0-p 0
+  let b := q 1-p 1
+  let X := fun v : Plane => ((v 0-p 0)*b-(v 1-p 1)*a)/d
+  let Y := fun v : Plane => ((v 0-p 0)*a+(v 1-p 1)*b)/d
+  have dd : d^2 = a^2+b^2 := cart q p
+  have dn : d ≠ 0 := hd.ne'
+  refine ⟨X,Y,by simp [X],by simp [X,a,b,mul_comm],by simp [Y],?_,?_⟩
+  · change (a*a+b*b)/d = d
+    rw [div_eq_iff dn]
+    linarith only [dd]
+  · intro v w
+    rw [cart]
+    unfold X Y
+    field_simp
+    linear_combination ((v 0-w 0)^2+(v 1-w 1)^2)*dd
 
-theorem m33 : moment 3 3 = 0 := by
-  rw [moment, sum27]
-  simp only [wt, er, ec, p₀, q₀, Matrix.cons_val]
-  norm_num
+structure Realization (D : Finset Tag) (ε : ℝ) where
+  x : Tag → ℝ
+  h : Tag → ℝ
+  t : Tag → ℝ
+  b : Tag → ℝ
+  xo : x o = 0
+  ho : h o = 0
+  to' : t o = 0
+  small : ∀ i ∈ D, |x i| ≤ ε ∧ |h i| ≤ ε ∧ |t i| ≤ ε ∧ |b i| ≤ ε
+  win : ∀ i ∈ D, ∀ j ∈ D, Wins i j → score (x i) (h i) (t j) (b j) < 0
+  lose : ∀ i ∈ D, ∀ j ∈ D, Loses i j → 0 ≤ score (x i) (h i) (t j) (b j)
 
-theorem decompose (h k d : ℝ) :
-    (∑ e, wt e * (-(3/16) * (h * p₀ (er e)^4 * (-q₀ (ec e))^2 +
-      k * p₀ (er e)^2 * (-q₀ (ec e))^4) + d/4 * p₀ (er e)^3 * (-q₀ (ec e))^3)) =
-    -(3/16) * (h * moment 4 2 + k * moment 2 4) + d/4 * moment 3 3 := by
-  unfold moment
-  rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
-    Finset.mul_sum, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro e _
-  ring
-
-end Moments
-
-theorem weight_moments (h k d : ℝ) (hh : 0 ≤ h) (hk : 0 ≤ k) (hs : h + k = 1) :
-    0 < ∑ e, wt e * (-(3/16) * (h * p₀ (er e)^4 * (-q₀ (ec e))^2 +
-      k * p₀ (er e)^2 * (-q₀ (ec e))^4) + d/4 * p₀ (er e)^3 * (-q₀ (ec e))^3) := by
-  rw [Moments.decompose, Moments.m33, mul_zero, add_zero]
-  apply mul_pos_of_neg_of_neg (by norm_num)
-  rcases hh.eq_or_lt with he | ht
-  · rw [← he, zero_add] at hs
-    rw [← he, hs, zero_mul, zero_add, one_mul]
-    exact Moments.m24
-  · exact add_neg_of_neg_of_nonpos (mul_neg_of_pos_of_neg ht Moments.m42)
-      (mul_nonpos_of_nonneg_of_nonpos hk Moments.m24.le)
-
-end CrossArcs
-
-end
-
--- ObstructionEdges
-noncomputable section
-open Filter Topology
-namespace CrossArcs.Obstruction
-
-variable {ι : Type} {l : Filter ι}
-
-def score (p a q b : Fin 9 → ℝ) (e : Fin 27) :=
-  a (er e) + b (ec e) + p (er e) * q (ec e)
-
-private theorem height_identity (e : Fin 27) :
-    p₀ (er e) * (-q₀ (ec e)) = a₀ (er e) + b₀ (ec e) := by
-  calc
-    _ = a₀ (er e) + b₀ (ec e) -
-        (a₀ (er e) + b₀ (ec e) + p₀ (er e) * q₀ (ec e)) := by ring
-    _ = _ := by rw [template_zero, sub_zero]
-
-private theorem signed_limit (f : ι → Fin 27 → ℝ)
-    (h : Tendsto (fun i => ∑ e, f i e) l (𝓝 0)) (hn : ∀ e, ∀ᶠ i in l, f i e ≤ 0)
-    (e : Fin 27) : Tendsto (fun i => f i e) l (𝓝 0) := by
-  refine h.squeeze' tendsto_const_nhds ?_ (hn e)
-  filter_upwards [eventually_all.mpr hn] with i hi
-  have hneg := Finset.single_le_sum (f := fun j => -f i j)
-    (fun j _ => neg_nonneg.mpr (hi j)) (Finset.mem_univ e)
-  rwa [Finset.sum_neg_distrib, neg_le_neg_iff] at hneg
-
-theorem edge_limits (p a q b : ι → Fin 9 → ℝ) (t : ι → ℝ)
-    (g : ι → Fin 27 → ℝ) (G : Fin 27 → ℝ)
-    (hp : ∀ j, Tendsto (fun i => p i j) l (𝓝 (p₀ j)))
-    (hq : ∀ j, Tendsto (fun i => q i j) l (𝓝 (-q₀ j)))
-    (ht0 : Tendsto t l (𝓝 0))
-    (hg : ∀ e, Tendsto (fun i => g i e) l (𝓝 (G e)))
-    (hineq : ∀ e, ∀ᶠ i in l, wt e * (score (p i) (a i) (q i) (b i) e + t i * g i e) ≤ 0) :
-    ∀ e, Tendsto (fun i => score (p i) (a i) (q i) (b i) e) l (𝓝 0) := by
-  let f := fun i e => wt e * (score (p i) (a i) (q i) (b i) e + t i * g i e)
-  have hraw (e : Fin 27) : Tendsto
-      (fun i => wt e * (p i (er e) * q i (ec e) + t i * g i e)) l
-      (𝓝 (wt e * (a₀ (er e) + b₀ (ec e)))) := by
-    have h := (((hp (er e)).mul (hq (ec e))).add (ht0.mul (hg e))).const_mul (wt e)
-    rw [zero_mul, add_zero, height_identity] at h
-    exact h
-  have hsum : Tendsto (fun i => ∑ e, f i e) l (𝓝 0) := by
-    have h := tendsto_finsetSum Finset.univ (fun e _ => hraw e)
-    rw [weight_heights] at h
-    refine Tendsto.congr' ?_ h
-    refine Eventually.of_forall fun i => ?_
-    calc
-      _ = (∑ e, wt e * (a i (er e) + b i (ec e))) +
-          (∑ e, wt e * (p i (er e) * q i (ec e) + t i * g i e)) := by
-        rw [weight_heights, zero_add]
-      _ = _ := by
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
-        intro e _
-        unfold f score
-        ring
-  intro e
-  have hl := ((signed_limit f hsum hineq e).div_const (wt e)).sub (ht0.mul (hg e))
-  rw [zero_div, zero_mul, sub_zero] at hl
-  refine Tendsto.congr' ?_ hl
-  refine Eventually.of_forall fun i => ?_
-  change wt e * (score (p i) (a i) (q i) (b i) e + t i * g i e) / wt e - t i * g i e = _
-  rw [mul_div_cancel_left₀ _ (wt_ne e), add_sub_cancel_right]
-
-/-- A spanning tree of the incidence graph propagates convergence from column zero. -/
-private theorem connected (R C : Fin 9 → Prop) (hc : C 0)
-    (h : ∀ e, R (er e) ↔ C (ec e)) : (∀ j, R j) ∧ (∀ j, C j) := by
-  have r₀ : R 0 := (h 2).mpr hc
-  have r₁ : R 1 := (h 1).mpr hc
-  have r₂ : R 2 := (h 0).mpr hc
-  have c₃ : C 3 := (h 10).mp r₀
-  have c₄ : C 4 := (h 13).mp r₀
-  have c₅ : C 5 := (h 15).mp r₁
-  have c₆ : C 6 := (h 18).mp r₁
-  have c₇ : C 7 := (h 21).mp r₂
-  have c₈ : C 8 := (h 24).mp r₂
-  have r₃ : R 3 := (h 19).mpr c₆
-  have r₄ : R 4 := (h 12).mpr c₄
-  have r₅ : R 5 := (h 11).mpr c₃
-  have r₆ : R 6 := (h 16).mpr c₅
-  have r₇ : R 7 := (h 9).mpr c₃
-  have r₈ : R 8 := (h 14).mpr c₄
-  have c₁ : C 1 := (h 3).mp r₃
-  have c₂ : C 2 := (h 6).mp r₆
-  exact ⟨all9 R ⟨r₀,r₁,r₂,r₃,r₄,r₅,r₆,r₇,r₈⟩, all9 C ⟨hc,c₁,c₂,c₃,c₄,c₅,c₆,c₇,c₈⟩⟩
-
-theorem height_limits (p a q b : ι → Fin 9 → ℝ)
-    (hp : ∀ j, Tendsto (fun i => p i j) l (𝓝 (p₀ j)))
-    (hq : ∀ j, Tendsto (fun i => q i j) l (𝓝 (-q₀ j)))
-    (hL : ∀ e, Tendsto (fun i => score (p i) (a i) (q i) (b i) e) l (𝓝 0)) :
-    (∀ j, Tendsto (fun i => a i j + b i 0) l (𝓝 (-a₀ j))) ∧
-    (∀ j, Tendsto (fun i => b i j - b i 0) l (𝓝 (-b₀ j))) := by
-  apply connected
-  · simp only [sub_self, b₀, Matrix.cons_val, neg_zero]
-    exact tendsto_const_nhds
-  intro e
-  have h : Tendsto (fun i => a i (er e) + b i 0 + (b i (ec e) - b i 0)) l
-      (𝓝 (-a₀ (er e) + -b₀ (ec e))) := by
-    have h' := (hL e).sub ((hp (er e)).mul (hq (ec e)))
-    rw [height_identity, zero_sub, neg_add] at h'
-    refine Tendsto.congr' ?_ h'
-    refine Eventually.of_forall fun i => ?_
-    change score (p i) (a i) (q i) (b i) e - p i (er e) * q i (ec e) = _
+theorem stage (H : type_of% @OMA.S_mo_242171.main) (I : Input) (D : Finset Tag) {ε : ℝ}
+    (ep : 0 < ε) (ey : ε ≤ 1) : Nonempty (Realization D ε) := by
+  let u := pt 0 1
+  let v := pt 0 (-1)
+  let D' := insert o (insert u (insert v D))
+  have ho : o ∈ D' := by simp [D']
+  have hu : u ∈ D' := by simp [D']
+  have hv : v ∈ D' := by simp [D']
+  have sub : D ⊆ D' := fun i hi => by simp [D',hi]
+  obtain ⟨F,G,t⟩ := configured H I D' (half_pos ep)
+  have near := (t v hv o ho).2.2.2 (.inl (by norm_num [lin,pt,v,o]))
+  have far := (t u hu o ho).2.2.1 (.inl (by norm_num [lin,pt,u,o]))
+  have lo : 1-ε/2 < dist (G o) (F o) := by
+    linarith only [far,(t u hu o ho).1,dist_triangle_right (F u) (G o) (F o)]
+  have ub : dist (G o) (F o) < 1+ε/2 := by
+    linarith only [near,(t v hv o ho).1,dist_triangle_left (G o) (F o) (F v),dist_comm (F v) (G o)]
+  obtain ⟨X,Y,x0,t0,y0,b0,iso⟩ := rotate (F o) (G o) (by linarith)
+  have calcS : ∀ i j, score (X (F i)) (Y (F i)) (X (G j)) (1-Y (G j)) =
+      (1-dist (F i) (G j)^2)/2 := by
+    intro i j
+    rw [iso]
     unfold score
     ring
-  constructor
-  · intro hr
-    have ht := h.sub hr
-    rw [add_sub_cancel_left] at ht
-    refine Tendsto.congr' ?_ ht
-    exact Eventually.of_forall fun _ => add_sub_cancel_left _ _
-  · intro hc
-    have ht := h.sub hc
-    rw [add_sub_cancel_right] at ht
-    refine Tendsto.congr' ?_ ht
-    exact Eventually.of_forall fun _ => add_sub_cancel_right _ _
+  refine ⟨fun i => X (F i),fun i => Y (F i),fun i => X (G i),fun i => 1-Y (G i),
+    x0,y0,t0,?_,?_,?_⟩
+  · intro i hi
+    obtain ⟨a,b,_⟩ := t i (sub hi) o ho
+    have w := iso (F i) (F o)
+    have z := iso (G i) (G o)
+    rw [x0,y0,sub_zero,sub_zero] at w
+    rw [t0,b0,sub_zero] at z
+    have aux {m n d : ℝ} (p : d < ε/2) (q : 0 ≤ d) (r : d^2=m^2+n^2) :
+        |m| < ε/2 ∧ |n| < ε/2 :=
+      ⟨by rw [← abs_of_pos (half_pos ep),← sq_lt_sq]; nlinarith [sq_nonneg n],
+       by rw [← abs_of_pos (half_pos ep),← sq_lt_sq]; nlinarith [sq_nonneg m]⟩
+    obtain ⟨r,s⟩ := aux a dist_nonneg w
+    obtain ⟨m,n⟩ := aux b dist_nonneg z
+    exact ⟨by linarith,by linarith,by linarith,abs_le.mpr (by
+      constructor <;> linarith [(abs_lt.mp n).1,(abs_lt.mp n).2])⟩
+  · intro i hi j hj hw
+    rw [calcS]
+    nlinarith only [(t i (sub hi) j (sub hj)).2.2.1 hw]
+  · intro i hi j hj hw
+    rw [calcS]
+    nlinarith only [(t i (sub hi) j (sub hj)).2.2.2 hw,show 0 ≤ dist (F i) (G j) from dist_nonneg]
 
-end CrossArcs.Obstruction
+theorem transfer (H : type_of% @OMA.S_mo_242171.main) (I : Input) : Nonempty Picture := by
+  let eps := fun n : Idx => 1 / ((n.2:ℝ)+1)
+  have pos (n) : 0 < eps n := by unfold eps; positivity
+  have low (n) : eps n ≤ 1 := by
+    unfold eps
+    rw [div_le_iff₀ (by positivity)]
+    simp
+  let F (n : Idx) := Classical.choice (stage H I n.1 (pos n) (low n))
+  have mem (i : Tag) : ∀ᶠ n in (U : Filter Idx), i ∈ n.1 := by
+    filter_upwards [(eventually_ge_atTop (({i},0) : Idx)).filter_mono Ut] with n hn
+    exact hn.1 (Finset.mem_singleton_self i)
+  have tiny {f : Idx → ℝ} (hf : ∀ᶠ n in (U : Filter Idx), |f n| ≤ eps n) : S (seq f) 0 := by
+    apply sSmall
+    intro r hr
+    obtain ⟨N,hN⟩ := exists_nat_gt (1/r)
+    have e' : ∀ᶠ n in (U : Filter Idx), |f n| ≤ r := by
+      filter_upwards [hf,(eventually_ge_atTop ((∅,N) : Idx)).filter_mono Ut] with n h1 h2
+      have h3 : (N:ℝ) ≤ (n.2:ℝ) := by exact_mod_cast h2.2
+      apply h1.trans
+      unfold eps
+      rw [div_le_iff₀ (by positivity)]
+      have h4 := (div_lt_iff₀ hr).mp hN
+      nlinarith
+    rw [abs_le]
+    exact ⟨seq_le.mpr (e'.mono fun _ h => (abs_le.mp h).1),seq_le.mpr (e'.mono fun _ h => (abs_le.mp h).2)⟩
+  refine ⟨fun i => seq (fun n => (F n).x i), fun i => seq (fun n => (F n).h i),
+    fun i => seq (fun n => (F n).t i),fun i => seq (fun n => (F n).b i),
+    fun i => tiny ((mem i).mono fun n h => ((F n).small i h).1),
+    fun i => tiny ((mem i).mono fun n h => ((F n).small i h).2.1),
+    fun i => tiny ((mem i).mono fun n h => ((F n).small i h).2.2.1),
+    fun i => tiny ((mem i).mono fun n h => ((F n).small i h).2.2.2),?_,?_,?_,?_,?_⟩
+  · exact Germ.coe_eq.mpr (Eventually.of_forall fun n => (F n).xo)
+  · exact Germ.coe_eq.mpr (Eventually.of_forall fun n => (F n).to')
+  · exact Germ.coe_eq.mpr (Eventually.of_forall fun n => (F n).ho)
+  · intro i j hij
+    rw [SeqScore]
+    exact seq_lt.mpr (((mem i).and (mem j)).mono fun n h => (F n).win i h.1 j h.2 hij)
+  · intro i j hij
+    rw [SeqScore]
+    exact seq_le.mpr (((mem i).and (mem j)).mono fun n h => (F n).lose i h.1 j h.2 hij)
 
-end
+def mirror (A : Side) : Side :=
+  ⟨fun i => -A.x i, A.a, fun i => ((A.sx i).neg.eq neg_zero),A.sa,by simp [A.xo]⟩
 
--- PappusCore
-noncomputable section
-open Filter Topology
-namespace CrossArcs.Pappus
-
-/-- Point coordinates and coefficients of the corresponding incidence tests. -/
-structure Board where
-  p : Fin 9 → ℝ
-  a : Fin 9 → ℝ
-  q : Fin 9 → ℝ
-  b : Fin 9 → ℝ
-
-namespace Board
-variable (d : Board)
-
-def L (r j : Fin 9) := d.a r + d.b j + d.p r * d.q j
-
--- Base lines 0, 1 serve as coordinate axes.
-def X (r : Fin 9) := d.L r 1
-def Y (r : Fin 9) := d.L r 0
-def U (r : Fin 9) := (d.X r)⁻¹
-def V (r : Fin 9) := (d.Y r)⁻¹
-
-def α (j : Fin 9) := (d.q j - d.q 0) / (d.q 1 - d.q 0)
-def β (j : Fin 9) := 1 - d.α j
-def γ (j : Fin 9) := d.b j - d.α j * d.b 1 - d.β j * d.b 0
-
-theorem chart (r j : Fin 9) (hq : d.q 1 - d.q 0 ≠ 0) :
-    d.L r j = d.α j * d.X r + d.β j * d.Y r + d.γ j := by
-  unfold γ β α X Y L
-  field_simp
-  ring
-
-/-- The line through the projections of i and k onto the two base lines. -/
-def H (i k r : Fin 9) := 1 - d.X r * d.U i - d.Y r * d.V k
-
-def joinValue (i k r j : Fin 9) (zr zi zi₀ zk zk₁ : ℝ) :=
-  (zr - d.X r * d.U i * (zi - d.β j * zi₀) -
-    d.Y r * d.V k * (zk - d.α j * zk₁)) / d.γ j
-
-private theorem scaled_aux (x y u v α β γ s : ℝ) (hu : u ≠ 0) (hv : v ≠ 0)
-    (hg : γ ≠ 0) :
-    (1 - x * u⁻¹ - y * v⁻¹) / s =
-      ((α * x + β * y + γ) / s - x * u⁻¹ * ((α * u + γ) / s) -
-        y * v⁻¹ * ((β * v + γ) / s)) / γ := by
-  simp only [div_eq_mul_inv]
-  field_simp
-  ring
-
-theorem scaled (i k r j : Fin 9) (s : ℝ) (hq : d.q 1 - d.q 0 ≠ 0)
-    (hu : d.X i ≠ 0) (hv : d.Y k ≠ 0) (hg : d.γ j ≠ 0) :
-    d.H i k r / s = d.joinValue i k r j (d.L r j / s) (d.L i j / s)
-      (d.L i 0 / s) (d.L k j / s) (d.L k 1 / s) := by
-  have hi : d.L i j / s - d.β j * (d.L i 0 / s) = (d.α j * d.X i + d.γ j) / s := by
-    rw [d.chart i j hq]
-    change (_ + d.β j * d.Y i + _) / s - _ * (d.Y i / s) = _
-    ring
-  have hk : d.L k j / s - d.α j * (d.L k 1 / s) = (d.β j * d.Y k + d.γ j) / s := by
-    rw [d.chart k j hq]
-    change (d.α j * d.X k + _ + _) / s - _ * (d.X k / s) = _
-    ring
-  unfold joinValue
-  rw [hi, hk, d.chart r j hq]
-  exact scaled_aux _ _ _ _ _ _ _ _ hu hv hg
-
-end Board
-
-variable {ι : Type} {l : Filter ι} {D : ι → Board} {d : Board}
-
-structure Converges (D : ι → Board) (l : Filter ι) (d : Board) : Prop where
-  hp : ∀ i, Tendsto (fun t => (D t).p i) l (𝓝 (d.p i))
-  ha : ∀ i, Tendsto (fun t => (D t).a i) l (𝓝 (d.a i))
-  hq : ∀ j, Tendsto (fun t => (D t).q j) l (𝓝 (d.q j))
-  hb : ∀ j, Tendsto (fun t => (D t).b j) l (𝓝 (d.b j))
-
-namespace Converges
-variable (h : Converges D l d)
-include h
-
-theorem test (r j : Fin 9) : Tendsto (fun t => (D t).L r j) l (𝓝 (d.L r j)) :=
-  ((h.ha r).add (h.hb j)).add ((h.hp r).mul (h.hq j))
-
-theorem hu (r : Fin 9) (hr : d.X r ≠ 0) :
-    Tendsto (fun t => (D t).U r) l (𝓝 (d.U r)) :=
-  (h.test r 1).inv₀ hr
-
-theorem hv (r : Fin 9) (hr : d.Y r ≠ 0) :
-    Tendsto (fun t => (D t).V r) l (𝓝 (d.V r)) :=
-  (h.test r 0).inv₀ hr
-
-theorem join (i k r j : Fin 9) (s : ι → ℝ) {zr zi zi₀ zk zk₁ : ℝ}
-    (hq : d.q 1 - d.q 0 ≠ 0) (hi : d.X i ≠ 0) (hk : d.Y k ≠ 0) (hg : d.γ j ≠ 0)
-    (hrj : Tendsto (fun t => (D t).L r j / s t) l (𝓝 zr))
-    (hij : Tendsto (fun t => (D t).L i j / s t) l (𝓝 zi))
-    (hi₀ : Tendsto (fun t => (D t).L i 0 / s t) l (𝓝 zi₀))
-    (hkj : Tendsto (fun t => (D t).L k j / s t) l (𝓝 zk))
-    (hk₁ : Tendsto (fun t => (D t).L k 1 / s t) l (𝓝 zk₁)) :
-    Tendsto (fun t => (D t).H i k r / s t) l (𝓝 (d.joinValue i k r j zr zi zi₀ zk zk₁)) := by
-  have hδ : Tendsto (fun t => (D t).q 1 - (D t).q 0) l (𝓝 (d.q 1 - d.q 0)) :=
-    (h.hq 1).sub (h.hq 0)
-  have hα : Tendsto (fun t => (D t).α j) l (𝓝 (d.α j)) :=
-    ((h.hq j).sub (h.hq 0)).div hδ hq
-  have hβ : Tendsto (fun t => (D t).β j) l (𝓝 (d.β j)) :=
-    tendsto_const_nhds.sub hα
-  have hγ : Tendsto (fun t => (D t).γ j) l (𝓝 (d.γ j)) :=
-    ((h.hb j).sub (hα.mul (h.hb 1))).sub (hβ.mul (h.hb 0))
-  have h₁ := ((h.test r 1).mul (h.hu i hi)).mul (hij.sub (hβ.mul hi₀))
-  have h₂ := ((h.test r 0).mul (h.hv k hk)).mul (hkj.sub (hα.mul hk₁))
-  refine Tendsto.congr' ?_ (((hrj.sub h₁).sub h₂).div hγ hg)
-  filter_upwards [hδ.eventually_ne hq, (h.test i 1).eventually_ne hi,
-    (h.test k 0).eventually_ne hk, hγ.eventually_ne hg] with t ht hu hv hw
-  exact ((D t).scaled i k r j (s t) ht hu hv hw).symm
-
-end Converges
-
-/-- Alternating determinant with third row (1,1,1). -/
-def minor (a b c u v w : ℝ) := (a - b) * (v - w) - (b - c) * (u - v)
-
-namespace Board
-variable (d : Board)
-
-/- The three cross intersections in homogeneous coordinates are the differences
-of the vectors (V (i+3), U i, W i), for i=0,1,2. The coefficients F,G,K of
-their common line are given by the cross product of two differences. -/
-def W (i k : Fin 9) := d.U i * d.V k
-def F := minor (d.U 0) (d.U 1) (d.U 2) (d.W 0 3) (d.W 1 4) (d.W 2 5)
-def G := minor (d.W 0 3) (d.W 1 4) (d.W 2 5) (d.V 3) (d.V 4) (d.V 5)
-def K := minor (d.V 3) (d.V 4) (d.V 5) (d.U 0) (d.U 1) (d.U 2)
-def J (r : Fin 9) := d.F * d.X r + d.G * d.Y r + d.K
-
-def orth (i k j m : Fin 9) : Prop :=
-  d.F * (d.V k - d.V m) + d.G * (d.U i - d.U j) + d.K * (d.W i k - d.W j m) = 0
-
-theorem orth01 : d.orth 0 3 1 4 := by
-  unfold orth F G K minor
-  ring
-
-theorem orth12 : d.orth 1 4 2 5 := by
-  unfold orth F G K minor
-  ring
-
-theorem orth02 : d.orth 0 3 2 5 := by
-  unfold orth F G K minor
-  ring
-
-def pairValue (i j : Fin 9) (u v : ℝ) :=
-  ((d.F + d.K * d.U i) * v - (d.F + d.K * d.U j) * u) / (d.U i - d.U j)
-
-theorem pair (i k j m r : Fin 9) (s : ℝ) (ho : d.orth i k j m) (hne : d.U i - d.U j ≠ 0) :
-    d.J r / s = d.pairValue i j (d.H i m r / s) (d.H j k r / s) := by
-  unfold pairValue
-  apply (eq_div_iff hne).mpr
-  unfold orth W at ho
-  calc
-    _ = (d.F + d.K * d.U i) * (d.H j k r / s) -
-        (d.F + d.K * d.U j) * (d.H i m r / s) +
-        d.Y r / s * (d.F * (d.V k - d.V m) + d.G * (d.U i - d.U j) +
-          d.K * (d.U i * d.V k - d.U j * d.V m)) := by
-      unfold J H
+theorem align (w : Picture) : ∃ A B : Side, Fit A B ∧ A.a o = 0 := by
+  let A : Side := ⟨w.x,w.a,w.sx,w.sa,w.xo⟩
+  let B : Side := mirror ⟨w.t,w.b,w.st,w.sb,w.to'⟩
+  have h : Match A B := by
+    constructor
+    · intro i j z
+      simpa only [V,A,B,mirror,neg_neg,neg_pos] using w.win i j z
+    · intro i j z
+      simpa only [V,A,B,mirror,neg_neg,neg_nonpos] using w.lose i j z
+  rcases (h.steep (show o.x < e.x from zero_lt_one)).1.lt_or_gt with d|d
+  · exact ⟨A,B,h.fit d,w.ao⟩
+  · have eq (i j : Tag) : V (mirror A) (mirror B) i j = V A B i j := by
+      dsimp only [V,mirror,score]
       ring
-    _ = _ := by rw [ho, mul_zero, add_zero]
+    have k : Match (mirror A) (mirror B) := by
+      constructor
+      · intro i j z
+        rw [eq]
+        exact h.win i j z
+      · intro i j z
+        rw [eq]
+        exact h.lose i j z
+    exact ⟨mirror A,mirror B,k.fit (neg_lt_neg d),w.ao⟩
 
-/-- Taking the difference from the third line cancels the vertical coordinates. -/
-def Δ (u v : ℝ) := u - (d.F + d.G) * v
+structure Target where
+  R : K
+  T : K
+  l : ℝ
+  rate : Rates R T l
+  P : Tag → Coord
+  Q : Tag → Coord
+  vp : ∀ i, Valid R (R*T) (P i) i.x (-i.a)
+  vq : ∀ j, Valid T (R*T) (Q j) (-j.x) (-j.a)
+  win : ∀ i j, Wins i j → score (P i).x (P i).h (Q j).x (Q j).h < 0
+  lose : ∀ i j, Loses i j → 0 ≤ score (P i).x (P i).h (Q j).x (Q j).h
 
-def cyclicValue (x y z : ℝ) :=
-  (d.p 7 - d.p 8) * x + (d.p 8 - d.p 6) * y + (d.p 6 - d.p 7) * z
+theorem target (h : Fit A B) (ao : A.a o = 0) : Nonempty Target := by
+  have p := h.p
+  have q := h.q
+  have hp : 0 < sm (A.x e) (B.x e) := add_pos (sq_pos_of_pos p) (sq_pos_of_pos q)
+  let l := stdPart (A.x e ^ 2 / sm (A.x e) (B.x e))
+  have rate : Rates (A.x e) (B.x e) l := ⟨p,q,A.sx e,B.sx e,
+    sBound sz so (div_nonneg (sq_nonneg _) hp.le)
+      ((div_le_one hp).mpr (le_add_of_nonneg_right (sq_nonneg _)))⟩
+  choose P px ph vp using h.mkCoord (h.smallO ao)
+  have a : S (A.a o / den B A) 0 := by rw [ao,zero_div];exact sz
+  choose Q' qx qh vq using h.swap.mkCoord a
+  refine ⟨A.x e,B.x e,l,rate,P,fun j => (Q' j).reflect,vp,?_,?_,?_⟩
+  · intro j
+    have g := (vq j).reflect
+    unfold den at g
+    rw [mul_comm (B.x e)] at g
+    exact g
+  · intro i j z
+    dsimp only [Coord.reflect]
+    rw [px,ph,qx,qh]
+    exact neg_pos.mp (h.win i j z)
+  · intro i j z
+    dsimp only [Coord.reflect]
+    rw [px,ph,qx,qh]
+    exact neg_nonpos.mp (h.lose i j z)
 
-theorem cyclic (s : ℝ) :
-    d.cyclicValue (d.Δ (d.J 6 / s) (d.L 6 2 / s))
-      (d.Δ (d.J 7 / s) (d.L 7 2 / s)) (d.Δ (d.J 8 / s) (d.L 8 2 / s)) = 0 := by
-  unfold cyclicValue Δ J X Y L
+-- An atom stores the two endpoint perturbations. We use their midpoint
+-- for the input and their interpolation at the actual l for the output.
+-- The final polynomial method for line scores was also used for a
+-- different disk configuration by ddanila.
+-- https://github.com/ddanila/lefttosolve/tree/17afcea85f8f0fa105a3fec783c40b6eb79f7a9f/problems/mo-242171
+structure Atom where
+  x : ℝ
+  a : ℝ
+  u0 : ℝ
+  v0 : ℝ
+  u1 : ℝ
+  v1 : ℝ
+
+def Atom.u (i : Atom) (l : ℝ) := (1-l)*i.u0+l*i.u1
+def Atom.v (i : Atom) (l : ℝ) := (1-l)*i.v0+l*i.v1
+def tag (i : Atom) : Tag := ⟨i.x,i.a,i.u (1/2),i.v (1/2)⟩
+
+def gain (i j : Atom) (l : ℝ) :=
+  i.v l+j.v l + i.u l*j.x + i.x*j.u l - curve l i.x j.x
+
+theorem gain_mid (i j : Atom) : gain i j (1/2) = corr (tag i) (tag j) := by
+  dsimp only [gain,curve,corr,tag]
+  ring
+theorem gain_affine (i j : Atom) (l : ℝ) :
+    gain i j l = (1-l)*gain i j 0 + l*gain i j 1 := by
+  unfold gain curve Atom.v Atom.u
+  ring
+theorem gain_pos {i j : Atom} (a : 0 < gain i j 0) (b : 0 < gain i j 1) (h : 0 ≤ l ∧ l ≤ 1) :
+    0 < gain i j l := by
+  rw [gain_affine]
+  rcases h.1.eq_or_lt with g|g
+  · rw [← g]
+    simpa using a
+  · exact add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr h.2) a.le) (mul_pos g b)
+theorem gain_neg {i j : Atom} (a : gain i j 0 < 0) (b : gain i j 1 < 0) (h : 0 ≤ l ∧ l ≤ 1) :
+    gain i j l < 0 := by
+  rw [gain_affine]
+  rcases h.1.eq_or_lt with g|g
+  · rw [← g]
+    simpa using a
+  · exact add_neg_of_nonpos_of_neg (mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr h.2) a.le)
+      (mul_neg_of_pos_of_neg g b)
+
+structure Dot where
+  x : K
+  a : K
+
+def line (p q : Dot) := p.a+q.a+p.x*q.x
+def row (w : Target) (i : Atom) : Dot :=
+  ⟨nx (w.R*w.T) (w.P (tag i)) + delta w.R w.T*E (i.u w.l),
+   -na (w.R*w.T) (w.P (tag i)) + delta w.R w.T*E (i.v w.l)⟩
+def col (w : Target) (j : Atom) : Dot :=
+  ⟨-nx (w.R*w.T) (w.Q (tag j)) + delta w.R w.T*E (j.u w.l),
+   -na (w.R*w.T) (w.Q (tag j)) + delta w.R w.T*E (j.v w.l)⟩
+
+theorem rowx (w : Target) (i : Atom) : S (row w i).x i.x :=
+  (((w.vp (tag i)).ax w.rate.sk).add (w.rate.sd.mul (se (i.u w.l)))).eq (by dsimp [tag];ring)
+theorem rowa (w : Target) (i : Atom) : S (row w i).a i.a :=
+  (((w.vp (tag i)).av w.rate.sk).neg.add (w.rate.sd.mul (se (i.v w.l)))).eq (by dsimp [tag];ring)
+theorem row_lt (w : Target) {i j : Atom} (h : i.x < j.x) : (row w i).x < (row w j).x :=
+  (rowx w i).lt (rowx w j) h
+
+def signedScore (w : Target) (i j : Atom) :=
+  let p := w.P (tag i)
+  let q := w.Q (tag j)
+  coeff w.R w.T p q * score p.x p.h q.x q.h
+
+theorem correction (w : Target) (i j : Atom) (z : lin (tag i) (tag j) = 0) :
+    S ((line (row w i) (col w j) + signedScore w i j) / delta w.R w.T) (gain i j w.l) := by
+  have ip := w.vp (tag i)
+  have jq := w.vq (tag j)
+  have c := expand w.rate ip jq (by unfold lin at z; linarith only [z])
+  have u := (se (i.v w.l)).add (se (j.v w.l))
+  have t := (u.add ((se (i.u w.l)).mul (jq.ax w.rate.sk).neg)).add ((rowx w i).mul (se (j.u w.l)))
+  apply ((t.sub c).eq (by dsimp only [tag,curve,gain]; ring)).congr
+  dsimp only [line,row,col,signedScore,pairL]
+  have dp := w.rate.dp
+  field_simp
   ring
 
-end Board
+theorem plus (w : Target) {i j : Atom} (z : lin (tag i) (tag j) = 0)
+    (a : 0 < gain i j 0) (b : 0 < gain i j 1) : 0 < line (row w i) (col w j) := by
+  have wh : Wins (tag i) (tag j) :=
+    .inr ⟨z,(gain_mid i j) ▸ gain_pos a b (l:=1/2) (by norm_num)⟩
+  have g := (div_pos_iff_of_pos_right w.rate.dp).mp
+    ((correction w i j z).pos (gain_pos a b w.rate.bounded))
+  have t : signedScore w i j < 0 :=
+    mul_neg_of_pos_of_neg (w.rate.cp (w.vp _) (w.vq _)) (w.win _ _ wh)
+  linarith only [g,t]
 
-structure Regular (d : Board) : Prop where
-  hi₀ : d.X 0 ≠ 0
-  hi₁ : d.X 1 ≠ 0
-  hi₂ : d.X 2 ≠ 0
-  hk₃ : d.Y 3 ≠ 0
-  hk₄ : d.Y 4 ≠ 0
-  hk₅ : d.Y 5 ≠ 0
+theorem minus (w : Target) {i j : Atom} (z : lin (tag i) (tag j) = 0)
+    (a : gain i j 0 < 0) (b : gain i j 1 < 0) : line (row w i) (col w j) < 0 := by
+  have wh : Loses (tag i) (tag j) :=
+    .inr ⟨z,(gain_mid i j) ▸ gain_neg a b (l:=1/2) (by norm_num)⟩
+  have g := neg_of_div_neg_left
+    ((correction w i j z).negv (gain_neg a b w.rate.bounded)) w.rate.dp.le
+  have t : 0 ≤ signedScore w i j :=
+    mul_nonneg (w.rate.cp (w.vp _) (w.vq _)).le (w.lose _ _ wh)
+  linarith only [g,t]
 
-private theorem tendsto_minor {a b c u v w : ι → ℝ} {A B C U V W : ℝ}
-    (ha : Tendsto a l (𝓝 A)) (hb : Tendsto b l (𝓝 B)) (hc : Tendsto c l (𝓝 C))
-    (hu : Tendsto u l (𝓝 U)) (hv : Tendsto v l (𝓝 V)) (hw : Tendsto w l (𝓝 W)) :
-    Tendsto (fun t => minor (a t) (b t) (c t) (u t) (v t) (w t)) l (𝓝 (minor A B C U V W)) :=
-  ((ha.sub hb).mul (hv.sub hw)).sub ((hb.sub hc).mul (hu.sub hv))
+def det (p q r : Dot) := (q.x-p.x)*(r.a-p.a)-(r.x-p.x)*(q.a-p.a)
+def detR (i j k : Atom) := (j.x-i.x)*(k.a-i.a)-(k.x-i.x)*(j.a-i.a)
 
-namespace Converges
-variable (h : Converges D l d) (g : Regular d)
-include h g
+theorem detS (w : Target) (i j k : Atom) :
+    S (det (row w i) (row w j) (row w k)) (detR i j k) :=
+  (((rowx w j).sub (rowx w i)).mul ((rowa w k).sub (rowa w i))).sub
+    (((rowx w k).sub (rowx w i)).mul ((rowa w j).sub (rowa w i)))
 
-theorem hF : Tendsto (fun t => (D t).F) l (𝓝 d.F) :=
-  tendsto_minor (h.hu 0 g.hi₀) (h.hu 1 g.hi₁) (h.hu 2 g.hi₂)
-    ((h.hu 0 g.hi₀).mul (h.hv 3 g.hk₃)) ((h.hu 1 g.hi₁).mul (h.hv 4 g.hk₄))
-    ((h.hu 2 g.hi₂).mul (h.hv 5 g.hk₅))
+theorem detPos {p q r s : Dot} (h : p.x < q.x) (g : q.x < r.x)
+    (a : 0 < line p s) (b : line q s < 0) (c : 0 < line r s) : 0 < det p q r := by
+  have v := mul_pos (sub_pos.mpr g) (sub_pos.mpr (b.trans a))
+  have u := mul_pos (sub_pos.mpr h) (sub_pos.mpr (b.trans c))
+  unfold line at u v
+  unfold det
+  linarith only [u,v]
 
-theorem hG : Tendsto (fun t => (D t).G) l (𝓝 d.G) :=
-  tendsto_minor ((h.hu 0 g.hi₀).mul (h.hv 3 g.hk₃)) ((h.hu 1 g.hi₁).mul (h.hv 4 g.hk₄))
-    ((h.hu 2 g.hi₂).mul (h.hv 5 g.hk₅)) (h.hv 3 g.hk₃) (h.hv 4 g.hk₄) (h.hv 5 g.hk₅)
+theorem detNeg {p q r s : Dot} (h : p.x < q.x) (g : q.x < r.x)
+    (a : line p s < 0) (b : 0 < line q s) (c : line r s < 0) : 0 < -det p q r := by
+  have v := mul_pos (sub_pos.mpr g) (sub_pos.mpr (a.trans b))
+  have u := mul_pos (sub_pos.mpr h) (sub_pos.mpr (c.trans b))
+  unfold line at u v
+  unfold det
+  linarith only [u,v]
 
-theorem hK : Tendsto (fun t => (D t).K) l (𝓝 d.K) :=
-  tendsto_minor (h.hv 3 g.hk₃) (h.hv 4 g.hk₄) (h.hv 5 g.hk₅)
-    (h.hu 0 g.hi₀) (h.hu 1 g.hi₁) (h.hu 2 g.hi₂)
+-- The signed Grassmann-Plücker identities below give a final polynomial.
+-- All factors are positive. Multiplication cancels every factor.
+theorem chain1 {a b c d e f : K} (ha : 0 < a) (hb : 0 < b) (he : 0 < e) (hf : 0 < f)
+    (h : c*d = a*b + e*f) : 0 < a*b ∧ a*b < c*d :=
+  ⟨mul_pos ha hb, h.symm ▸ lt_add_of_pos_right _ (mul_pos he hf)⟩
 
-theorem pair (i k j m r : Fin 9) (s : ι → ℝ) {u v : ℝ}
-    (ho : ∀ d' : Board, d'.orth i k j m)
-    (hi : d.X i ≠ 0) (hj : d.X j ≠ 0) (hne : d.U i - d.U j ≠ 0)
-    (hr : Tendsto (fun t => (D t).H i m r / s t) l (𝓝 u))
-    (hs : Tendsto (fun t => (D t).H j k r / s t) l (𝓝 v)) :
-    Tendsto (fun t => (D t).J r / s t) l (𝓝 (d.pairValue i j u v)) := by
-  have h₁ := ((h.hF g).add ((h.hK g).mul (h.hu i hi))).mul hs
-  have h₂ := ((h.hF g).add ((h.hK g).mul (h.hu j hj))).mul hr
-  have h₃ := (h.hu i hi).sub (h.hu j hj)
-  refine Tendsto.congr' ?_ ((h₁.sub h₂).div h₃ hne)
-  filter_upwards [h₃.eventually_ne hne] with t ht
-  exact ((D t).pair i k j m r (s t) (ho (D t)) ht).symm
+theorem chain2 {a b c d : K} (h : 0 < a ∧ a < b) (g : 0 < c ∧ c < d) :
+    0 < a*c ∧ a*c < b*d :=
+  ⟨mul_pos h.1 g.1,mul_lt_mul h.2 g.2.le g.1 (h.1.trans h.2).le⟩
 
-theorem cyclic [l.NeBot] (s : ι → ℝ) {u v w x y z : ℝ}
-    (hu : Tendsto (fun t => (D t).J 6 / s t) l (𝓝 u))
-    (hv : Tendsto (fun t => (D t).J 7 / s t) l (𝓝 v))
-    (hw : Tendsto (fun t => (D t).J 8 / s t) l (𝓝 w))
-    (hx : Tendsto (fun t => (D t).L 6 2 / s t) l (𝓝 x))
-    (hy : Tendsto (fun t => (D t).L 7 2 / s t) l (𝓝 y))
-    (hz : Tendsto (fun t => (D t).L 8 2 / s t) l (𝓝 z)) :
-    d.cyclicValue (d.Δ u x) (d.Δ v y) (d.Δ w z) = 0 := by
-  have hfg := (h.hF g).add (h.hG g)
-  have h₁ := ((h.hp 7).sub (h.hp 8)).mul (hu.sub (hfg.mul hx))
-  have h₂ := ((h.hp 8).sub (h.hp 6)).mul (hv.sub (hfg.mul hy))
-  have h₃ := ((h.hp 6).sub (h.hp 7)).mul (hw.sub (hfg.mul hz))
-  apply tendsto_nhds_unique ((h₁.add h₂).add h₃)
-  refine Tendsto.congr' ?_ (tendsto_const_nhds (x := (0 : ℝ)))
-  exact Eventually.of_forall fun t => ((D t).cyclic (s t)).symm
-
-end Converges
-end CrossArcs.Pappus
-
-end
-
--- Pappus
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-namespace Pappus
-
-def model : Board := ⟨p₀, fun i => -a₀ i, fun j => -q₀ j, fun j => -b₀ j⟩
-
-theorem regular : Regular model := by
-  constructor <;> simp only [Matrix.cons_val, Board.X, Board.Y, Board.L, model, p₀, a₀, q₀, b₀] <;> norm_num
-
-private theorem f0 : model.F = 875 / 131072 := by
-  simp only [Matrix.cons_val, Board.F, minor, Board.W, Board.U, Board.V, Board.X, Board.Y, Board.L, model,
-    p₀, a₀, q₀, b₀]
-  norm_num
-
-private theorem g0 : model.G = -1400 / 131072 := by
-  simp only [Matrix.cons_val, Board.G, minor, Board.W, Board.U, Board.V, Board.X, Board.Y, Board.L, model,
-    p₀, a₀, q₀, b₀]
-  norm_num
-
-private theorem k0 : model.K = 0 := by
-  simp only [Matrix.cons_val, Board.K, minor, Board.U, Board.V, Board.X, Board.Y, Board.L, model,
-    p₀, a₀, q₀, b₀]
-  norm_num
-
-variable (z : Fin 27 → ℝ)
-
-def row6 := model.pairValue 1 2
-  (model.joinValue 1 5 6 5 (z 16) (z 15) (z 1) (z 17) (z 5))
-  (model.joinValue 2 4 6 7 (z 22) (z 21) (z 0) (z 23) (z 4))
-
-def row7 := model.pairValue 0 2
-  (model.joinValue 0 5 7 3 (z 9) (z 10) (z 2) (z 11) (z 5))
-  (model.joinValue 2 3 7 8 (z 26) (z 24) (z 0) (z 25) (z 3))
-
-def row8 := model.pairValue 0 1
-  (model.joinValue 0 4 8 4 (z 14) (z 13) (z 2) (z 12) (z 4))
-  (model.joinValue 1 3 8 6 (z 20) (z 18) (z 1) (z 19) (z 3))
-
-def relation := model.cyclicValue (model.Δ (row6 z) (z 6))
-  (model.Δ (row7 z) (z 7)) (model.Δ (row8 z) (z 8))
-
-private theorem q_ne : model.q 1 - model.q 0 ≠ 0 := by norm_num [model, q₀]
-
-section Limits
-variable {ι : Type} {l : Filter ι} {D : ι → Board} (h : Converges D l model)
-  (s : ι → ℝ) (hz : ∀ e, Tendsto (fun t => (D t).L (er e) (ec e) / s t) l (𝓝 (z e)))
-include h hz
-
-
-theorem lim6 : Tendsto (fun t => (D t).J 6 / s t) l (𝓝 (row6 z)) := by
-  refine h.pair regular 1 4 2 5 6 s Board.orth12 regular.hi₁ regular.hi₂ ?_ ?_ ?_
-  · simp only [Matrix.cons_val, Board.U, Board.X, Board.L, model, p₀, a₀, q₀, b₀]
-    norm_num
-  · exact h.join 1 5 6 5 s q_ne regular.hi₁ regular.hk₅
-      (by simp only [Matrix.cons_val, Board.γ, Board.β, Board.α, model, q₀, b₀]
-          norm_num)
-      (hz 16) (hz 15) (hz 1) (hz 17) (hz 5)
-  · exact h.join 2 4 6 7 s q_ne regular.hi₂ regular.hk₄
-      (by simp only [Matrix.cons_val, Board.γ, Board.β, Board.α, model, q₀, b₀]
-          norm_num)
-      (hz 22) (hz 21) (hz 0) (hz 23) (hz 4)
-
-theorem lim7 : Tendsto (fun t => (D t).J 7 / s t) l (𝓝 (row7 z)) := by
-  refine h.pair regular 0 3 2 5 7 s Board.orth02 regular.hi₀ regular.hi₂ ?_ ?_ ?_
-  · simp only [Matrix.cons_val, Board.U, Board.X, Board.L, model, p₀, a₀, q₀, b₀]
-    norm_num
-  · exact h.join 0 5 7 3 s q_ne regular.hi₀ regular.hk₅
-      (by simp only [Matrix.cons_val, Board.γ, Board.β, Board.α, model, q₀, b₀]
-          norm_num)
-      (hz 9) (hz 10) (hz 2) (hz 11) (hz 5)
-  · exact h.join 2 3 7 8 s q_ne regular.hi₂ regular.hk₃
-      (by simp only [Matrix.cons_val, Board.γ, Board.β, Board.α, model, q₀, b₀]
-          norm_num)
-      (hz 26) (hz 24) (hz 0) (hz 25) (hz 3)
-
-theorem lim8 : Tendsto (fun t => (D t).J 8 / s t) l (𝓝 (row8 z)) := by
-  refine h.pair regular 0 3 1 4 8 s Board.orth01 regular.hi₀ regular.hi₁ ?_ ?_ ?_
-  · simp only [Matrix.cons_val, Board.U, Board.X, Board.L, model, p₀, a₀, q₀, b₀]
-    norm_num
-  · exact h.join 0 4 8 4 s q_ne regular.hi₀ regular.hk₄
-      (by simp only [Matrix.cons_val, Board.γ, Board.β, Board.α, model, q₀, b₀]
-          norm_num)
-      (hz 14) (hz 13) (hz 2) (hz 12) (hz 4)
-  · exact h.join 1 3 8 6 s q_ne regular.hi₁ regular.hk₃
-      (by simp only [Matrix.cons_val, Board.γ, Board.β, Board.α, model, q₀, b₀]
-          norm_num)
-      (hz 20) (hz 18) (hz 1) (hz 19) (hz 3)
-
-theorem relation_zero [l.NeBot] : relation z = 0 :=
-  h.cyclic regular s (lim6 z h s hz) (lim7 z h s hz) (lim8 z h s hz) (hz 6) (hz 7) (hz 8)
-end Limits
-
-private theorem expand_sum : (∑ e, wt e * z e) =
-  840 * z 0 + (-520 * z 1 + (-320 * z 2 + (-60 * z 3 + (
-  -325 * z 4 + (385 * z 5 + (-12 * z 6 + (-135 * z 7 + (
-  147 * z 8 + (-108 * z 9 + (240 * z 10 + (-132 * z 11 + (
-  -52 * z 12 + (80 * z 13 + (-28 * z 14 + (299 * z 15 + (
-  -46 * z 16 + (-253 * z 17 + (221 * z 18 + (-102 * z 19 + (
-  -119 * z 20 + (-435 * z 21 + (58 * z 22 + (377 * z 23 + (
-  -405 * z 24 + (162 * z 25 + (243 * z 26)))))))))))))))))))))))))) := by
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  rfl
-
-theorem sum_relation : (∑ e, wt e * z e) = (98304 / 25) * relation z := by
-  rw [expand_sum]
-  simp only [relation, row6, row7, row8, Board.cyclicValue, Board.Δ, Board.pairValue, f0, g0, k0]
-  simp only [Matrix.cons_val, Board.joinValue, Board.γ, Board.β, Board.α, Board.U, Board.V, Board.X, Board.Y,
-    Board.L, model, p₀, a₀, q₀, b₀]
+theorem identity0 (P0 P1 P2 P4 P7 : Dot) :
+    (det P0 P1 P7) * (det P0 P2 P4) =
+      (det P0 P1 P4) * (det P0 P2 P7) + (det P0 P1 P2) * (-det P0 P4 P7) := by
+  unfold det
   ring
 
-end Pappus
-
-/-- The Pappus incidence relation annihilates all limiting normalized edge errors. -/
-theorem pappus_limit {ι : Type} {l : Filter ι} [l.NeBot]
-    (p a q b : ι → Fin 9 → ℝ) (s : ι → ℝ) (z : Fin 27 → ℝ)
-    (hp : ∀ i, Tendsto (fun t => p t i) l (𝓝 (p₀ i)))
-    (ha : ∀ i, Tendsto (fun t => a t i) l (𝓝 (-a₀ i)))
-    (hq : ∀ j, Tendsto (fun t => q t j) l (𝓝 (-q₀ j)))
-    (hb : ∀ j, Tendsto (fun t => b t j) l (𝓝 (-b₀ j)))
-    (_hs : ∀ᶠ t in l, 0 < s t) (_hs0 : Tendsto s l (𝓝 0))
-    (hz : ∀ e, Tendsto (fun t =>
-      (a t (er e) + b t (ec e) + p t (er e) * q t (ec e)) / s t) l (𝓝 (z e))) :
-    ∑ e, wt e * z e = 0 := by
-  let D : ι → Pappus.Board := fun t => ⟨p t, a t, q t, b t⟩
-  have h : Pappus.Converges D l Pappus.model := ⟨hp, ha, hq, hb⟩
-  rw [Pappus.sum_relation, Pappus.relation_zero z h s hz, mul_zero]
-
-end CrossArcs
-
-end
-
--- Obstruction
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-/-- The reflected template cannot occur as a horizontal limit with the
-prescribed stress signs, regardless of the unnormalized vertical coordinates. -/
-theorem obstruction {ι : Type} (l : Ultrafilter ι) (p a q b : ι → Fin 9 → ℝ)
-    (t : ι → ℝ) (g : ι → Fin 27 → ℝ) (G : Fin 27 → ℝ)
-    (hp : ∀ j, Tendsto (fun i => p i j) (l : Filter ι) (𝓝 (p₀ j)))
-    (hq : ∀ j, Tendsto (fun i => q i j) (l : Filter ι) (𝓝 (-q₀ j)))
-    (ht : ∀ᶠ i in (l : Filter ι), 0 < t i) (ht0 : Tendsto t (l : Filter ι) (𝓝 0))
-    (hg : ∀ e, Tendsto (fun i => g i e) (l : Filter ι) (𝓝 (G e)))
-    (hG : 0 < ∑ e, wt e * G e)
-    (hineq : ∀ e, ∀ᶠ i in (l : Filter ι), wt e *
-      (a i (er e) + b i (ec e) + p i (er e) * q i (ec e) + t i * g i e) ≤ 0) : False := by
-  let L := fun i => Obstruction.score (p i) (a i) (q i) (b i)
-  have hL := Obstruction.edge_limits p a q b t g G hp hq ht0 hg hineq
-  obtain ⟨ha, hb⟩ := Obstruction.height_limits p a q b hp hq hL
-  refine Obstruction.normalized l wt L t g G wt_ne ht ht0 hL hg hG hineq ?_
-  intro s z hs hs0 hz
-  refine pappus_limit p (fun i j => a i j + b i 0) q (fun i j => b i j - b i 0)
-    s z hp ha hq hb hs hs0 ?_
-  intro e
-  refine Tendsto.congr' ?_ (hz e)
-  refine Eventually.of_forall fun i => ?_
-  unfold L Obstruction.score
+theorem identity1 (P0 P1 P3 P7 P8 : Dot) :
+    (det P0 P1 P3) * (-det P1 P7 P8) =
+      (det P0 P1 P7) * (-det P1 P3 P8) + (det P0 P1 P8) * (det P1 P3 P7) := by
+  unfold det
   ring
 
-end CrossArcs
-
-end
-
--- Disproof
-noncomputable section
-open Filter Topology
-namespace CrossArcs
-
-theorem transfer_sign {w s z : ℝ} (h : 0 < w * s) (hz : s * z ≤ 0) : w * z ≤ 0 := by
-  have hs := right_ne_zero_of_mul h.ne'
-  apply nonpos_of_mul_nonpos_right _ (sq_pos_of_ne_zero hs)
-  convert mul_nonpos_of_nonneg_of_nonpos h.le hz using 1
+theorem identity2 (P1 P3 P5 P6 P8 : Dot) :
+    (-det P1 P3 P5) * (-det P1 P6 P8) =
+      (-det P1 P3 P8) * (det P1 P5 P6) + (-det P1 P3 P6) * (-det P1 P5 P8) := by
+  unfold det
   ring
 
-/-- Finite configurations already obstruct reversing unit-distance comparisons.
-    Exhaustion over finite charts is used only inside the proof by contradiction. -/
-theorem impossible : ¬ Inverts := by
-  intro inv
-  obtain ⟨ι, l, R, C, H, htests⟩ := globalize inv Source.system
-  obtain ⟨hneg, hr, hc⟩ := H.calibration
-  have hR (j : Fin 9) : Tendsto (fun i => (R i (p₀ j,a₀ j)).1 / (R i (1,0)).1)
-      (l : Filter ι) (𝓝 (p₀ j)) := by
-    obtain ⟨x, hx⟩ := (marks_rat j).1
-    rw [← hx]
-    exact hr x (a₀ j)
-  have hC (j : Fin 9) : Tendsto (fun i => (C i (q₀ j,b₀ j)).1 / (C i (1,0)).1)
-      (l : Filter ι) (𝓝 (q₀ j)) := by
-    obtain ⟨x, hx⟩ := (marks_rat j).2
-    rw [← hx]
-    exact hc x (b₀ j)
-  have hi (e : Fin 27) : ∀ᶠ i in (l : Filter ι), wt e *
-      (1 - dsq (R i (markR (er e))) (C i (markC (ec e)))) ≤ 0 :=
-    (htests (markR (er e)) (markC (ec e))).mono fun _ he => transfer_sign (tests_sign e) he
-  obtain ⟨p,a,q,b,t,g,h,k,d,hh,hk,h₁,hp,hq,ht,ht₀,hg,hine⟩ :=
-    inverse_data l R C H hneg hR hC hi
-  exact obstruction l p a q b t g (fun e => profile h k d (p₀ (er e)) (-q₀ (ec e)))
-    hp hq ht ht₀ hg (weight_moments h k d hh hk h₁) hine
+theorem identity3 (P1 P3 P5 P7 P8 : Dot) :
+    (-det P1 P3 P8) * (det P1 P5 P7) =
+      (-det P1 P3 P5) * (-det P1 P7 P8) + (det P1 P3 P7) * (-det P1 P5 P8) := by
+  unfold det
+  ring
 
-end CrossArcs
+theorem identity4 (P0 P2 P5 P6 P7 : Dot) :
+    (det P0 P2 P7) * (det P2 P5 P6) =
+      (det P0 P2 P6) * (det P2 P5 P7) + (-det P0 P2 P5) * (det P2 P6 P7) := by
+  unfold det
+  ring
 
-end
+theorem identity5 (P0 P1 P2 P3 P8 : Dot) :
+    (det P0 P2 P3) * (-det P1 P3 P8) =
+      (det P0 P1 P3) * (-det P2 P3 P8) + (det P0 P3 P8) * (-det P1 P2 P3) := by
+  unfold det
+  ring
 
--- Euclidean
-noncomputable section
-open Filter Topology
-namespace CrossArcs
+theorem identity6 (P0 P2 P3 P6 P8 : Dot) :
+    (det P0 P3 P6) * (-det P2 P3 P8) =
+      (det P0 P2 P3) * (-det P3 P6 P8) + (det P0 P3 P8) * (-det P2 P3 P6) := by
+  unfold det
+  ring
 
-abbrev Plane := EuclideanSpace ℝ (Fin 2)
+theorem identity7 (P0 P1 P2 P4 P7 : Dot) :
+    (det P0 P1 P4) * (-det P2 P4 P7) =
+      (det P0 P2 P4) * (-det P1 P4 P7) + (-det P0 P4 P7) * (-det P1 P2 P4) := by
+  unfold det
+  ring
 
-private def planeOfPt (p : Pt) : Plane := !₂[p.1, p.2]
-private def ptOfPlane (x : Plane) : Pt := (x 0, x 1)
+theorem identity8 (P1 P2 P4 P6 P7 : Dot) :
+    (-det P1 P4 P7) * (-det P2 P4 P6) =
+      (-det P1 P4 P6) * (-det P2 P4 P7) + (-det P1 P2 P4) * (det P4 P6 P7) := by
+  unfold det
+  ring
 
-private theorem plane_near (x y : Plane) :
-    dsq (ptOfPlane x) (ptOfPlane y) ≤ 1 ↔ dist x y ≤ 1 := by
-  have h : dist x y ^ 2 = dsq (ptOfPlane x) (ptOfPlane y) := by
-    simp only [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs, dsq, ptOfPlane]
-  rw [← h, sq_le_one_iff_abs_le_one, abs_of_nonneg dist_nonneg]
+theorem identity9 (P1 P2 P5 P6 P7 : Dot) :
+    (det P1 P5 P6) * (det P2 P5 P7) =
+      (det P1 P5 P7) * (det P2 P5 P6) + (-det P1 P2 P5) * (-det P5 P6 P7) := by
+  unfold det
+  ring
 
-private theorem plane_input (p q : Pt) :
-    dsq p q ≤ 1 ↔ dist (planeOfPt p) (planeOfPt q) ≤ 1 :=
-  plane_near (planeOfPt p) (planeOfPt q)
+theorem identity10 (P0 P2 P3 P4 P6 : Dot) :
+    (det P0 P2 P6) * (-det P3 P4 P6) =
+      (det P0 P3 P6) * (-det P2 P4 P6) + (-det P0 P4 P6) * (-det P2 P3 P6) := by
+  unfold det
+  ring
 
-private theorem plane_far (x y : Plane) :
-    1 < dist x y ↔ 1 < dsq (ptOfPlane x) (ptOfPlane y) := by
-  rw [← not_le, ← not_le, plane_near]
+theorem identity11 (P1 P3 P4 P6 P8 : Dot) :
+    (-det P1 P4 P6) * (-det P3 P6 P8) =
+      (-det P1 P6 P8) * (-det P3 P4 P6) + (-det P1 P3 P6) * (-det P4 P6 P8) := by
+  unfold det
+  ring
 
-/-- Pass to the finite image sets and pull the resulting map back to the labels.
-    Distinct labels in the same family may represent the same point. -/
-theorem euclidean_inverts
-    (h : ∀ S₁ S₂ : Finset Plane, Disjoint S₁ S₂ →
-      (∀ x ∈ S₁, ∀ y ∈ S₁, dist x y ≤ 1) →
-      (∀ x ∈ S₂, ∀ y ∈ S₂, dist x y ≤ 1) →
-      ∃ f : Plane → Plane,
-        (∀ x ∈ f '' (S₁ : Set Plane), ∀ y ∈ f '' (S₁ : Set Plane), dist x y ≤ 1) ∧
-        (∀ x ∈ f '' (S₂ : Set Plane), ∀ y ∈ f '' (S₂ : Set Plane), dist x y ≤ 1) ∧
-        ∀ s₁ ∈ S₁, ∀ s₂ ∈ S₂, (dist s₁ s₂ ≤ 1 ↔ 1 < dist (f s₁) (f s₂))) :
-    Inverts := by
-  classical
-  intro R C _ _ x y hd hx hy
-  let X := fun i => planeOfPt (x i)
-  let Y := fun j => planeOfPt (y j)
-  let S₁ := Finset.univ.image X
-  let S₂ := Finset.univ.image Y
-  have hx' (i : R) : X i ∈ S₁ := Finset.mem_image_of_mem X (Finset.mem_univ i)
-  have hy' (j : C) : Y j ∈ S₂ := Finset.mem_image_of_mem Y (Finset.mem_univ j)
-  have hdis : Disjoint S₁ S₂ := by
-    refine Finset.disjoint_left.mpr ?_
-    intro z hz hz'
-    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hz
-    obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hz'
-    exact hd i j (congrArg ptOfPlane (hi.trans hj.symm))
-  have hX : ∀ u ∈ S₁, ∀ v ∈ S₁, dist u v ≤ 1 := by
-    intro u hu v hv
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hu
-    obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hv
-    exact (plane_input _ _).mp (hx i k)
-  have hY : ∀ u ∈ S₂, ∀ v ∈ S₂, dist u v ≤ 1 := by
-    intro u hu v hv
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hu
-    obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hv
-    exact (plane_input _ _).mp (hy j k)
-  obtain ⟨f, hfX, hfY, hf⟩ := h S₁ S₂ hdis hX hY
-  have hfx (i : R) : f (X i) ∈ f '' (S₁ : Set Plane) := ⟨_, hx' i, rfl⟩
-  have hfy (j : C) : f (Y j) ∈ f '' (S₂ : Set Plane) := ⟨_, hy' j, rfl⟩
-  refine ⟨fun i => ptOfPlane (f (X i)), fun j => ptOfPlane (f (Y j)), ?_, ?_, ?_⟩
-  · exact fun i k => (plane_near _ _).mpr (hfX _ (hfx i) _ (hfx k))
-  · exact fun j k => (plane_near _ _).mpr (hfY _ (hfy j) _ (hfy k))
-  · intro i j
-    exact (plane_input (x i) (y j)).trans ((hf _ (hx' i) _ (hy' j)).trans (plane_far _ _))
+set_option maxHeartbeats 2400000 in
+theorem forbidden (P0 P1 P2 P3 P4 P5 P6 P7 P8 : Dot)
+    (h012 : 0 < det P0 P1 P2)
+    (h013 : 0 < det P0 P1 P3)
+    (h014 : 0 < det P0 P1 P4)
+    (h017 : 0 < det P0 P1 P7)
+    (h018 : 0 < det P0 P1 P8)
+    (h023 : 0 < det P0 P2 P3)
+    (h024 : 0 < det P0 P2 P4)
+    (h025 : 0 < -det P0 P2 P5)
+    (h026 : 0 < det P0 P2 P6)
+    (h027 : 0 < det P0 P2 P7)
+    (h036 : 0 < det P0 P3 P6)
+    (h038 : 0 < det P0 P3 P8)
+    (h046 : 0 < -det P0 P4 P6)
+    (h047 : 0 < -det P0 P4 P7)
+    (h123 : 0 < -det P1 P2 P3)
+    (h124 : 0 < -det P1 P2 P4)
+    (h125 : 0 < -det P1 P2 P5)
+    (h135 : 0 < -det P1 P3 P5)
+    (h136 : 0 < -det P1 P3 P6)
+    (h137 : 0 < det P1 P3 P7)
+    (h138 : 0 < -det P1 P3 P8)
+    (h146 : 0 < -det P1 P4 P6)
+    (h147 : 0 < -det P1 P4 P7)
+    (h156 : 0 < det P1 P5 P6)
+    (h157 : 0 < det P1 P5 P7)
+    (h158 : 0 < -det P1 P5 P8)
+    (h168 : 0 < -det P1 P6 P8)
+    (h178 : 0 < -det P1 P7 P8)
+    (h236 : 0 < -det P2 P3 P6)
+    (h238 : 0 < -det P2 P3 P8)
+    (h246 : 0 < -det P2 P4 P6)
+    (h247 : 0 < -det P2 P4 P7)
+    (h256 : 0 < det P2 P5 P6)
+    (h257 : 0 < det P2 P5 P7)
+    (h267 : 0 < det P2 P6 P7)
+    (h346 : 0 < -det P3 P4 P6)
+    (h368 : 0 < -det P3 P6 P8)
+    (h467 : 0 < det P4 P6 P7)
+    (h468 : 0 < -det P4 P6 P8)
+    (h567 : 0 < -det P5 P6 P7)
+    : False := by
+  have r0 := chain1 h014 h027 h012 h047 (identity0 P0 P1 P2 P4 P7)
+  have r1 := chain1 h017 h138 h018 h137 (identity1 P0 P1 P3 P7 P8)
+  have r2 := chain1 h138 h156 h136 h158 (identity2 P1 P3 P5 P6 P8)
+  have r3 := chain1 h135 h178 h137 h158 (identity3 P1 P3 P5 P7 P8)
+  have r4 := chain1 h026 h257 h025 h267 (identity4 P0 P2 P5 P6 P7)
+  have r5 := chain1 h013 h238 h038 h123 (identity5 P0 P1 P2 P3 P8)
+  have r6 := chain1 h023 h368 h038 h236 (identity6 P0 P2 P3 P6 P8)
+  have r7 := chain1 h024 h147 h047 h124 (identity7 P0 P1 P2 P4 P7)
+  have r8 := chain1 h146 h247 h124 h467 (identity8 P1 P2 P4 P6 P7)
+  have r9 := chain1 h157 h256 h125 h567 (identity9 P1 P2 P5 P6 P7)
+  have r10 := chain1 h036 h246 h046 h236 (identity10 P0 P2 P3 P4 P6)
+  have r11 := chain1 h168 h346 h136 h468 (identity11 P1 P3 P4 P6 P8)
+  have h := (chain2 (chain2 (chain2 r0 (chain2 r1 r2)) (chain2 r3 (chain2 r4 r5))) (chain2 (chain2 r6 (chain2 r7 r8)) (chain2 r9 (chain2 r10 r11))))
+  exact h.2.ne (by ac_rfl)
 
-end CrossArcs
+-- The six entries give the leading coordinates and the two endpoint perturbations.
+def P0 : Atom :=
+  ⟨-15732, -4955580,
+    3186018716389268322150 / 101, -2505686333263081122673575 / 101,
+    207839492337691112809995 / 101, -160278946858884672520658775 / 101⟩
+def P1 : Atom :=
+  ⟨-11799, -23539005,
+    2645744433252600355830 / 101, -12372636546049380216599025 / 1616,
+    173680451390886977162115 / 101, -749417096033374307874046425 / 1616⟩
+def P2 : Atom :=
+  ⟨-7452, -14866740,
+    2349844568705298416220 / 101, -1509961664655896272901325 / 101,
+    153027110332397979970110 / 101, -96089216924328587787948750 / 101⟩
+def P3 : Atom :=
+  ⟨-3420, -14866740,
+    1941081502770254558700 / 101, -1507674373312190486021325 / 101,
+    126777199711723703493750 / 101, -95931524523975385966764750 / 101⟩
+def P4 : Atom :=
+  ⟨0, 0,
+    1739036427464943811575 / 101, -2959244608789722316929075 / 101,
+    223836259377724121716875 / 202, -380903169601861932861588375 / 202⟩
+def P5 : Atom :=
+  ⟨3933, -28494585,
+    1402010745716611204335 / 101, -6067991266242180385419225 / 1616,
+    178813743540317196884055 / 202, -322730681879343771818755425 / 1616⟩
+def P6 : Atom :=
+  ⟨8740, -14866740,
+    895482557091239071500 / 101, -1509961664655896272901325 / 101,
+    56724155452413959595750 / 101, -96089216924328587787948750 / 101⟩
+def P7 : Atom :=
+  ⟨15732, 4955580,
+    0, -3509282228925700644150825 / 101,
+    0, -225748386945257373055807200 / 101⟩
+def P8 : Atom :=
+  ⟨19665, -33450165,
+    0, 962653731290681741654175 / 1616,
+    0, 129845816649319765486692375 / 1616⟩
+def L0 : Atom :=
+  ⟨-2835, 39644640,
+    -47531773336025664000 / 101, 4558671423487415853763200 / 101,
+    -3271801940933492232000 / 101, 286464718629332365631922000 / 101⟩
+def L1 : Atom :=
+  ⟨-1995, 0,
+    28418512593923020800 / 101, 6427478635910432327581200 / 101,
+    1604914787831123260800 / 101, 413649407330034176932785000 / 101⟩
+def L2 : Atom :=
+  ⟨-1035, 11327040,
+    0, 3515804260012015223695200 / 101,
+    0, 227069855311591201923954000 / 101⟩
+def L3 : Atom :=
+  ⟨-315, 0,
+    0, 3508184729113032511015200 / 101,
+    0, 225784641853099116511794000 / 101⟩
+def L4 : Atom :=
+  ⟨0, 14866740,
+    0, 1508818018984043379461325 / 101,
+    0, 96010370724151986877356750 / 101⟩
+def L5 : Atom :=
+  ⟨315, 27255690,
+    0, -606310900718260537800,
+    0, -78348526497635398042500⟩
+def L6 : Atom :=
+  ⟨805, 17619840,
+    0, -55946865935515459312800 / 101,
+    0, -6201288567326934480546000 / 101⟩
+def L7 : Atom :=
+  ⟨1197, 23786784,
+    0, -1299499676703018516177648 / 101,
+    0, -86921711669723297770099368 / 101⟩
+def L8 : Atom :=
+  ⟨1701, 0,
+    0, 0,
+    0, 0⟩
 
-end
+theorem edge50 (w : Target) : line (row w P5) (col w L0) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P5,L0]
+  · norm_num [gain,Atom.u,Atom.v,curve,P5,L0]
+  · norm_num [gain,Atom.u,Atom.v,curve,P5,L0]
 
+theorem edge60 (w : Target) : 0 < line (row w P6) (col w L0) := by
+  apply plus w
+  · norm_num [lin,tag,P6,L0]
+  · norm_num [gain,Atom.u,Atom.v,curve,P6,L0]
+  · norm_num [gain,Atom.u,Atom.v,curve,P6,L0]
+
+theorem edge70 (w : Target) : line (row w P7) (col w L0) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P7,L0]
+  · norm_num [gain,Atom.u,Atom.v,curve,P7,L0]
+  · norm_num [gain,Atom.u,Atom.v,curve,P7,L0]
+
+theorem edge11 (w : Target) : line (row w P1) (col w L1) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P1,L1]
+  · norm_num [gain,Atom.u,Atom.v,curve,P1,L1]
+  · norm_num [gain,Atom.u,Atom.v,curve,P1,L1]
+
+theorem edge21 (w : Target) : 0 < line (row w P2) (col w L1) := by
+  apply plus w
+  · norm_num [lin,tag,P2,L1]
+  · norm_num [gain,Atom.u,Atom.v,curve,P2,L1]
+  · norm_num [gain,Atom.u,Atom.v,curve,P2,L1]
+
+theorem edge41 (w : Target) : line (row w P4) (col w L1) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P4,L1]
+  · norm_num [gain,Atom.u,Atom.v,curve,P4,L1]
+  · norm_num [gain,Atom.u,Atom.v,curve,P4,L1]
+
+theorem edge12 (w : Target) : 0 < line (row w P1) (col w L2) := by
+  apply plus w
+  · norm_num [lin,tag,P1,L2]
+  · norm_num [gain,Atom.u,Atom.v,curve,P1,L2]
+  · norm_num [gain,Atom.u,Atom.v,curve,P1,L2]
+
+theorem edge32 (w : Target) : line (row w P3) (col w L2) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P3,L2]
+  · norm_num [gain,Atom.u,Atom.v,curve,P3,L2]
+  · norm_num [gain,Atom.u,Atom.v,curve,P3,L2]
+
+theorem edge72 (w : Target) : 0 < line (row w P7) (col w L2) := by
+  apply plus w
+  · norm_num [lin,tag,P7,L2]
+  · norm_num [gain,Atom.u,Atom.v,curve,P7,L2]
+  · norm_num [gain,Atom.u,Atom.v,curve,P7,L2]
+
+theorem edge03 (w : Target) : line (row w P0) (col w L3) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P0,L3]
+  · norm_num [gain,Atom.u,Atom.v,curve,P0,L3]
+  · norm_num [gain,Atom.u,Atom.v,curve,P0,L3]
+
+theorem edge43 (w : Target) : 0 < line (row w P4) (col w L3) := by
+  apply plus w
+  · norm_num [lin,tag,P4,L3]
+  · norm_num [gain,Atom.u,Atom.v,curve,P4,L3]
+  · norm_num [gain,Atom.u,Atom.v,curve,P4,L3]
+
+theorem edge73 (w : Target) : line (row w P7) (col w L3) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P7,L3]
+  · norm_num [gain,Atom.u,Atom.v,curve,P7,L3]
+  · norm_num [gain,Atom.u,Atom.v,curve,P7,L3]
+
+theorem edge24 (w : Target) : line (row w P2) (col w L4) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P2,L4]
+  · norm_num [gain,Atom.u,Atom.v,curve,P2,L4]
+  · norm_num [gain,Atom.u,Atom.v,curve,P2,L4]
+
+theorem edge34 (w : Target) : 0 < line (row w P3) (col w L4) := by
+  apply plus w
+  · norm_num [lin,tag,P3,L4]
+  · norm_num [gain,Atom.u,Atom.v,curve,P3,L4]
+  · norm_num [gain,Atom.u,Atom.v,curve,P3,L4]
+
+theorem edge64 (w : Target) : line (row w P6) (col w L4) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P6,L4]
+  · norm_num [gain,Atom.u,Atom.v,curve,P6,L4]
+  · norm_num [gain,Atom.u,Atom.v,curve,P6,L4]
+
+theorem edge15 (w : Target) : line (row w P1) (col w L5) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P1,L5]
+  · norm_num [gain,Atom.u,Atom.v,curve,P1,L5]
+  · norm_num [gain,Atom.u,Atom.v,curve,P1,L5]
+
+theorem edge55 (w : Target) : 0 < line (row w P5) (col w L5) := by
+  apply plus w
+  · norm_num [lin,tag,P5,L5]
+  · norm_num [gain,Atom.u,Atom.v,curve,P5,L5]
+  · norm_num [gain,Atom.u,Atom.v,curve,P5,L5]
+
+theorem edge85 (w : Target) : line (row w P8) (col w L5) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P8,L5]
+  · norm_num [gain,Atom.u,Atom.v,curve,P8,L5]
+  · norm_num [gain,Atom.u,Atom.v,curve,P8,L5]
+
+theorem edge06 (w : Target) : 0 < line (row w P0) (col w L6) := by
+  apply plus w
+  · norm_num [lin,tag,P0,L6]
+  · norm_num [gain,Atom.u,Atom.v,curve,P0,L6]
+  · norm_num [gain,Atom.u,Atom.v,curve,P0,L6]
+
+theorem edge36 (w : Target) : line (row w P3) (col w L6) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P3,L6]
+  · norm_num [gain,Atom.u,Atom.v,curve,P3,L6]
+  · norm_num [gain,Atom.u,Atom.v,curve,P3,L6]
+
+theorem edge86 (w : Target) : 0 < line (row w P8) (col w L6) := by
+  apply plus w
+  · norm_num [lin,tag,P8,L6]
+  · norm_num [gain,Atom.u,Atom.v,curve,P8,L6]
+  · norm_num [gain,Atom.u,Atom.v,curve,P8,L6]
+
+theorem edge07 (w : Target) : line (row w P0) (col w L7) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P0,L7]
+  · norm_num [gain,Atom.u,Atom.v,curve,P0,L7]
+  · norm_num [gain,Atom.u,Atom.v,curve,P0,L7]
+
+theorem edge27 (w : Target) : 0 < line (row w P2) (col w L7) := by
+  apply plus w
+  · norm_num [lin,tag,P2,L7]
+  · norm_num [gain,Atom.u,Atom.v,curve,P2,L7]
+  · norm_num [gain,Atom.u,Atom.v,curve,P2,L7]
+
+theorem edge57 (w : Target) : line (row w P5) (col w L7) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P5,L7]
+  · norm_num [gain,Atom.u,Atom.v,curve,P5,L7]
+  · norm_num [gain,Atom.u,Atom.v,curve,P5,L7]
+
+theorem edge48 (w : Target) : line (row w P4) (col w L8) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P4,L8]
+  · norm_num [gain,Atom.u,Atom.v,curve,P4,L8]
+  · norm_num [gain,Atom.u,Atom.v,curve,P4,L8]
+
+theorem edge68 (w : Target) : 0 < line (row w P6) (col w L8) := by
+  apply plus w
+  · norm_num [lin,tag,P6,L8]
+  · norm_num [gain,Atom.u,Atom.v,curve,P6,L8]
+  · norm_num [gain,Atom.u,Atom.v,curve,P6,L8]
+
+theorem edge88 (w : Target) : line (row w P8) (col w L8) < 0 := by
+  apply minus w
+  · norm_num [lin,tag,P8,L8]
+  · norm_num [gain,Atom.u,Atom.v,curve,P8,L8]
+  · norm_num [gain,Atom.u,Atom.v,curve,P8,L8]
+
+theorem sign012 (w : Target) : 0 < det (row w P0) (row w P1) (row w P2) := by
+  exact (detS w P0 P1 P2).pos (by norm_num [detR,P0,P1,P2])
+
+theorem sign013 (w : Target) : 0 < det (row w P0) (row w P1) (row w P3) := by
+  exact (detS w P0 P1 P3).pos (by norm_num [detR,P0,P1,P3])
+
+theorem sign014 (w : Target) : 0 < det (row w P0) (row w P1) (row w P4) := by
+  exact (detS w P0 P1 P4).pos (by norm_num [detR,P0,P1,P4])
+
+theorem sign017 (w : Target) : 0 < det (row w P0) (row w P1) (row w P7) := by
+  exact (detS w P0 P1 P7).pos (by norm_num [detR,P0,P1,P7])
+
+theorem sign018 (w : Target) : 0 < det (row w P0) (row w P1) (row w P8) := by
+  exact (detS w P0 P1 P8).pos (by norm_num [detR,P0,P1,P8])
+
+theorem sign023 (w : Target) : 0 < det (row w P0) (row w P2) (row w P3) := by
+  exact (detS w P0 P2 P3).pos (by norm_num [detR,P0,P2,P3])
+
+theorem sign024 (w : Target) : 0 < det (row w P0) (row w P2) (row w P4) := by
+  exact (detS w P0 P2 P4).pos (by norm_num [detR,P0,P2,P4])
+
+theorem sign025 (w : Target) : 0 < -det (row w P0) (row w P2) (row w P5) := by
+  exact detNeg (row_lt w (by norm_num [P0,P2])) (row_lt w (by norm_num [P2,P5]))
+    (edge07 w) (edge27 w) (edge57 w)
+
+theorem sign026 (w : Target) : 0 < det (row w P0) (row w P2) (row w P6) := by
+  exact (detS w P0 P2 P6).pos (by norm_num [detR,P0,P2,P6])
+
+theorem sign027 (w : Target) : 0 < det (row w P0) (row w P2) (row w P7) := by
+  exact (detS w P0 P2 P7).pos (by norm_num [detR,P0,P2,P7])
+
+theorem sign036 (w : Target) : 0 < det (row w P0) (row w P3) (row w P6) := by
+  exact (detS w P0 P3 P6).pos (by norm_num [detR,P0,P3,P6])
+
+theorem sign038 (w : Target) : 0 < det (row w P0) (row w P3) (row w P8) := by
+  exact detPos (row_lt w (by norm_num [P0,P3])) (row_lt w (by norm_num [P3,P8]))
+    (edge06 w) (edge36 w) (edge86 w)
+
+theorem sign046 (w : Target) : 0 < -det (row w P0) (row w P4) (row w P6) := by
+  exact (detS w P0 P4 P6).neg.pos (by norm_num [detR,P0,P4,P6])
+
+theorem sign047 (w : Target) : 0 < -det (row w P0) (row w P4) (row w P7) := by
+  exact detNeg (row_lt w (by norm_num [P0,P4])) (row_lt w (by norm_num [P4,P7]))
+    (edge03 w) (edge43 w) (edge73 w)
+
+theorem sign123 (w : Target) : 0 < -det (row w P1) (row w P2) (row w P3) := by
+  exact (detS w P1 P2 P3).neg.pos (by norm_num [detR,P1,P2,P3])
+
+theorem sign124 (w : Target) : 0 < -det (row w P1) (row w P2) (row w P4) := by
+  exact detNeg (row_lt w (by norm_num [P1,P2])) (row_lt w (by norm_num [P2,P4]))
+    (edge11 w) (edge21 w) (edge41 w)
+
+theorem sign125 (w : Target) : 0 < -det (row w P1) (row w P2) (row w P5) := by
+  exact (detS w P1 P2 P5).neg.pos (by norm_num [detR,P1,P2,P5])
+
+theorem sign135 (w : Target) : 0 < -det (row w P1) (row w P3) (row w P5) := by
+  exact (detS w P1 P3 P5).neg.pos (by norm_num [detR,P1,P3,P5])
+
+theorem sign136 (w : Target) : 0 < -det (row w P1) (row w P3) (row w P6) := by
+  exact (detS w P1 P3 P6).neg.pos (by norm_num [detR,P1,P3,P6])
+
+theorem sign137 (w : Target) : 0 < det (row w P1) (row w P3) (row w P7) := by
+  exact detPos (row_lt w (by norm_num [P1,P3])) (row_lt w (by norm_num [P3,P7]))
+    (edge12 w) (edge32 w) (edge72 w)
+
+theorem sign138 (w : Target) : 0 < -det (row w P1) (row w P3) (row w P8) := by
+  exact (detS w P1 P3 P8).neg.pos (by norm_num [detR,P1,P3,P8])
+
+theorem sign146 (w : Target) : 0 < -det (row w P1) (row w P4) (row w P6) := by
+  exact (detS w P1 P4 P6).neg.pos (by norm_num [detR,P1,P4,P6])
+
+theorem sign147 (w : Target) : 0 < -det (row w P1) (row w P4) (row w P7) := by
+  exact (detS w P1 P4 P7).neg.pos (by norm_num [detR,P1,P4,P7])
+
+theorem sign156 (w : Target) : 0 < det (row w P1) (row w P5) (row w P6) := by
+  exact (detS w P1 P5 P6).pos (by norm_num [detR,P1,P5,P6])
+
+theorem sign157 (w : Target) : 0 < det (row w P1) (row w P5) (row w P7) := by
+  exact (detS w P1 P5 P7).pos (by norm_num [detR,P1,P5,P7])
+
+theorem sign158 (w : Target) : 0 < -det (row w P1) (row w P5) (row w P8) := by
+  exact detNeg (row_lt w (by norm_num [P1,P5])) (row_lt w (by norm_num [P5,P8]))
+    (edge15 w) (edge55 w) (edge85 w)
+
+theorem sign168 (w : Target) : 0 < -det (row w P1) (row w P6) (row w P8) := by
+  exact (detS w P1 P6 P8).neg.pos (by norm_num [detR,P1,P6,P8])
+
+theorem sign178 (w : Target) : 0 < -det (row w P1) (row w P7) (row w P8) := by
+  exact (detS w P1 P7 P8).neg.pos (by norm_num [detR,P1,P7,P8])
+
+theorem sign236 (w : Target) : 0 < -det (row w P2) (row w P3) (row w P6) := by
+  exact detNeg (row_lt w (by norm_num [P2,P3])) (row_lt w (by norm_num [P3,P6]))
+    (edge24 w) (edge34 w) (edge64 w)
+
+theorem sign238 (w : Target) : 0 < -det (row w P2) (row w P3) (row w P8) := by
+  exact (detS w P2 P3 P8).neg.pos (by norm_num [detR,P2,P3,P8])
+
+theorem sign246 (w : Target) : 0 < -det (row w P2) (row w P4) (row w P6) := by
+  exact (detS w P2 P4 P6).neg.pos (by norm_num [detR,P2,P4,P6])
+
+theorem sign247 (w : Target) : 0 < -det (row w P2) (row w P4) (row w P7) := by
+  exact (detS w P2 P4 P7).neg.pos (by norm_num [detR,P2,P4,P7])
+
+theorem sign256 (w : Target) : 0 < det (row w P2) (row w P5) (row w P6) := by
+  exact (detS w P2 P5 P6).pos (by norm_num [detR,P2,P5,P6])
+
+theorem sign257 (w : Target) : 0 < det (row w P2) (row w P5) (row w P7) := by
+  exact (detS w P2 P5 P7).pos (by norm_num [detR,P2,P5,P7])
+
+theorem sign267 (w : Target) : 0 < det (row w P2) (row w P6) (row w P7) := by
+  exact (detS w P2 P6 P7).pos (by norm_num [detR,P2,P6,P7])
+
+theorem sign346 (w : Target) : 0 < -det (row w P3) (row w P4) (row w P6) := by
+  exact (detS w P3 P4 P6).neg.pos (by norm_num [detR,P3,P4,P6])
+
+theorem sign368 (w : Target) : 0 < -det (row w P3) (row w P6) (row w P8) := by
+  exact (detS w P3 P6 P8).neg.pos (by norm_num [detR,P3,P6,P8])
+
+theorem sign467 (w : Target) : 0 < det (row w P4) (row w P6) (row w P7) := by
+  exact (detS w P4 P6 P7).pos (by norm_num [detR,P4,P6,P7])
+
+theorem sign468 (w : Target) : 0 < -det (row w P4) (row w P6) (row w P8) := by
+  exact detNeg (row_lt w (by norm_num [P4,P6])) (row_lt w (by norm_num [P6,P8]))
+    (edge48 w) (edge68 w) (edge88 w)
+
+theorem sign567 (w : Target) : 0 < -det (row w P5) (row w P6) (row w P7) := by
+  exact detNeg (row_lt w (by norm_num [P5,P6])) (row_lt w (by norm_num [P6,P7]))
+    (edge50 w) (edge60 w) (edge70 w)
+
+theorem obstruction (w : Target) : False :=
+  forbidden (row w P0) (row w P1) (row w P2) (row w P3) (row w P4) (row w P5) (row w P6) (row w P7) (row w P8)
+    (sign012 w) (sign013 w) (sign014 w) (sign017 w) (sign018 w)
+    (sign023 w) (sign024 w) (sign025 w) (sign026 w) (sign027 w)
+    (sign036 w) (sign038 w) (sign046 w) (sign047 w) (sign123 w)
+    (sign124 w) (sign125 w) (sign135 w) (sign136 w) (sign137 w)
+    (sign138 w) (sign146 w) (sign147 w) (sign156 w) (sign157 w)
+    (sign158 w) (sign168 w) (sign178 w) (sign236 w) (sign238 w)
+    (sign246 w) (sign247 w) (sign256 w) (sign257 w) (sign267 w)
+    (sign346 w) (sign368 w) (sign467 w) (sign468 w) (sign567 w)
+
+end Cap
+
+open Cap
+open OMA.S_mo_242171 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_242171.main) := by
-  intro h
-  exact CrossArcs.impossible (CrossArcs.euclidean_inverts h)
+  intro H
+  obtain ⟨I⟩ := source_model
+  obtain ⟨picture⟩ := transfer H I
+  obtain ⟨A,B,fit,ha⟩ := align picture
+  obtain ⟨w⟩ := target fit ha
+  exact obstruction w

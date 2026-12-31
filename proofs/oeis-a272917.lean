@@ -214,62 +214,24 @@ private theorem fib_gap (i : ℕ) (hi : 1 ≤ i) : FProduct (5 * (Nat.fib i : �
   ⟨5,i,by decide,hi,rfl⟩
 
 
-private theorem even_gap {s i j : ℕ} (his : 2*i ≤ s) (hjs : 2*j ≤ s)
-    (hip : i%2=0) (hjp : j%2=0) (hc : Consecutive (entry s i) (entry s j)) :
-    FProduct (entry s j - entry s i) := by
-  have hji : j<i := by
-    by_contra! hh
-    have hp := hc.1
-    by_cases he : i=j
-    · subst j
-      omega
-    · have hIn := entry_order s i j his hjs (hip.trans hjp.symm) (by omega)
-      simp only [if_pos hip] at hIn
-      omega
-  have h2 : j+2 ≤ i := by omega
-  have hj2 : i=j+2 := by
-    by_contra hn
-    have hz : Mem (entry s (j+2)) :=
-      member_of_block ⟨by omega,Or.inr ⟨j+2,by omega,by omega,rfl⟩⟩
-    have hl := entry_order s (j+2) i (by omega) his (by omega) (by omega)
-    have hu := entry_order s j (j+2) hjs (by omega) (by omega) (by omega)
-    have hjp2 : (j+2)%2=0 := by omega
-    simp only [if_pos hjp2] at hl
-    simp only [if_pos hjp] at hu
-    exact hc.2.2.2 _ hl hu hz
-  subst i
-  have hd := step_gap s j his
-  simp only [if_pos hjp] at hd
-  rw [hd]
-  exact fib_gap _ (by omega)
-
-private theorem odd_gap {s i j : ℕ} (his : 2*i ≤ s) (hjs : 2*j ≤ s)
-    (hip : i%2≠0) (hjp : j%2≠0) (hc : Consecutive (entry s i) (entry s j)) :
-    FProduct (entry s j - entry s i) := by
-  have hij : i<j := by
-    by_contra! hh
-    have hp := hc.1
-    by_cases he : i=j
-    · subst j
-      omega
-    · have hIn := entry_order s j i hjs his (by omega) (by omega)
-      simp only [if_neg hjp] at hIn
-      omega
-  have h2 : i+2 ≤ j := by omega
-  have hi2 : j=i+2 := by
-    by_contra hn
-    have hz : Mem (entry s (i+2)) :=
-      member_of_block ⟨by omega,Or.inr ⟨i+2,by omega,by omega,rfl⟩⟩
-    have hl := entry_order s i (i+2) his (by omega) (by omega) (by omega)
-    have hu := entry_order s (i+2) j (by omega) hjs (by omega) (by omega)
-    have hip2 : (i+2)%2≠0 := by omega
-    simp only [if_neg hip] at hl
-    simp only [if_neg hip2] at hu
-    exact hc.2.2.2 _ hl hu hz
+private theorem neighbors {s i j : ℕ} {x y : ℤ} (hc : Consecutive x y)
+    (his : 2*i ≤ s) (hjs : 2*j ≤ s) (hp : i%2=j%2) (lt : i<j)
+    (o : x=entry s i ∧ y=entry s j ∨ y=entry s i ∧ x=entry s j) :
+    FProduct (y-x) := by
+  have h := hc.1
+  have q : j=i+2 := by
+    by_contra ne
+    have a := entry_order s i (i+2) his (by omega) (by omega) (by omega)
+    have b := entry_order s (i+2) j (by omega) hjs (by omega) (by omega)
+    rw [show (i+2)%2=i%2 by omega] at b
+    apply hc.2.2.2 (entry s (i+2))
+    · split at a <;> split at b <;> omega
+    · split at a <;> split at b <;> omega
+    · exact member_of_block ⟨by omega,Or.inr ⟨i+2,by omega,by omega,rfl⟩⟩
   subst j
-  have hd := step_gap s i hjs
-  simp only [if_neg hip] at hd
-  rw [hd]
+  have b := step_gap s i hjs
+  have a := entry_order s i (i+2) his hjs hp lt
+  rw [show y-x=5*(Nat.fib (s-2*i-2) : ℤ) by split at a <;> split at b <;> omega]
   exact fib_gap _ (by omega)
 
 private theorem same_block_gap {s : ℕ} {x y : ℤ} (hx : block s x) (hy : block s y)
@@ -292,18 +254,19 @@ private theorem same_block_gap {s : ℕ} {x y : ℤ} (hx : block s x) (hy : bloc
         omega
       · rw [entry_formula s i his,if_neg hip,sub_sub_cancel]
         exact lucas_gap (s-2*i)
-    · by_cases hip : i%2=0
-      · by_cases hjp : j%2=0
-        · exact Or.inr (even_gap his hjs hip hjp hc)
-        · have h1 := even_above s i his hip
-          have h2 := odd_below s j hjs hjp
-          have h := hc.1
+    · have h := hc.1
+      have p : i%2=j%2 := by
+        by_contra ne
+        by_cases e : i%2=0
+        · have := even_above s i his e
+          have := odd_below s j hjs (by omega)
           omega
-      · by_cases hjp : j%2=0
-        · have h1 := odd_below s i his hip
-          have h2 := even_above s j hjs hjp
-          exact (hc.2.2.2 (L s) h1 h2 (member_of_block ⟨hs,Or.inl rfl⟩)).elim
-        · exact Or.inr (odd_gap his hjs hip hjp hc)
+        exact hc.2.2.2 _ (odd_below s i his e) (even_above s j hjs (by omega))
+          (member_of_block ⟨hs,Or.inl rfl⟩)
+      rcases lt_trichotomy i j with l|rfl|l
+      · exact Or.inr (neighbors hc his hjs p l (Or.inl ⟨rfl,rfl⟩))
+      · omega
+      · exact Or.inr (neighbors hc hjs his p.symm l (Or.inr ⟨rfl,rfl⟩))
 
 private abbrev F (n : ℕ) : ℤ := Nat.fib n
 
@@ -572,7 +535,7 @@ private theorem fblock_gap {s : ℕ} {x y : ℤ} (hx : fblock s x) (hy : fblock 
     · have h1 := fabove s i his hip
       have h2 := fbelow s j hjs hjp
       omega
-    · have hin : j<i := by
+    · have hin : j < i := by
         by_contra! h
         have he := fentry_order s i j his hjs (by omega) (by omega)
         simp only [if_neg hip] at he
@@ -778,34 +741,20 @@ private theorem either_block {x : ℤ} (h : Both x) : Small x ∨ ∃ s, mixed s
       interval_cases s <;> interval_cases i <;> first | omega | decide
 
 private theorem small_member {x : ℤ} (hx : Small x) : Both x := by
-  simp only [Small,Finset.mem_insert,Finset.mem_singleton] at hx
-  rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · exact Or.inl ⟨1,1,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨1,3,by decide,by decide,by decide⟩
-  · exact Or.inl ⟨1,2,by decide,by decide,by decide⟩
-  · exact Or.inl ⟨1,3,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨1,5,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨3,4,by decide,by decide,by decide⟩
-  · exact Or.inl ⟨1,4,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨1,6,by decide,by decide,by decide⟩
-  · exact Or.inl ⟨2,2,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨3,5,by decide,by decide,by decide⟩
-  · exact Or.inl ⟨1,5,by decide,by decide,by decide⟩
-  · exact Or.inl ⟨2,3,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨1,7,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨4,5,by decide,by decide,by decide⟩
-  · exact Or.inl ⟨3,3,by decide,by decide,by decide⟩
-  · exact Or.inl ⟨1,6,by decide,by decide,by decide⟩
-  · exact Or.inl ⟨2,4,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨4,6,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨5,5,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨3,7,by decide,by decide,by decide⟩
+  have h : ∀ n : Fin 27, Small n.val →
+      ∃ i j : Fin 7, (n.val : ℤ)=L (i.val+1)*L (j.val+1) ∨
+        (n.val : ℤ)=F (i.val+1)*F (j.val+1) := by decide +kernel
+  have := small_bounds hx
+  let n : Fin 27 := ⟨x.toNat,by omega⟩
+  have e : (n.val : ℤ)=x := by dsimp [n]; omega
+  obtain ⟨i,j,p|p⟩ := h n (e.symm ▸ hx)
+  · exact Or.inl ⟨i.val+1,j.val+1,by omega,by omega,e.symm.trans p⟩
+  · exact Or.inr ⟨i.val+1,j.val+1,by omega,by omega,e.symm.trans p⟩
 
 private theorem small_certificate :
     ∀ x y : Fin 27, Small (x.val : ℤ) → Small (y.val : ℤ) → x < y →
       (∀ z : Fin 27, x < z → z < y → ¬ Small (z.val : ℤ)) →
-      (1 ≤ (y.val : ℤ)-(x.val : ℤ) ∧ (y.val : ℤ)-(x.val : ℤ) ≤ 3) := by
-  decide +kernel
+      Small ((y.val : ℤ)-x.val) := by decide +kernel
 
 private theorem small_gap_both {x y : ℤ} (hx : Small x) (hy : Small y)
     (hc : ConsecutiveBoth x y) : Both (y-x) := by
@@ -815,24 +764,11 @@ private theorem small_gap_both {x y : ℤ} (hx : Small x) (hy : Small y)
   let b : Fin 27 := ⟨y.toNat,by omega⟩
   have ha : (a.val : ℤ)=x := Int.toNat_of_nonneg (by omega)
   have hb : (b.val : ℤ)=y := Int.toNat_of_nonneg (by omega)
-  have hab : a<b := by
-    have hxy := hc.1
-    rw [←ha,←hb] at hxy
-    exact_mod_cast hxy
-  have hmid (z : Fin 27) (haz : a<z) (hzb : z<b) : ¬Small (z.val : ℤ) := by
-    intro hz
-    have hz1 : (a.val : ℤ) < (z.val : ℤ) := by exact_mod_cast haz
-    have hz2 : (z.val : ℤ) < (b.val : ℤ) := by exact_mod_cast hzb
-    rw [ha] at hz1
-    rw [hb] at hz2
-    exact hc.2.2.2 _ hz1 hz2 (small_member hz)
-  have hg := small_certificate a b (ha.symm ▸ hx) (hb.symm ▸ hy) hab hmid
-  rw [ha,hb] at hg
-  have hi : y-x=1 ∨ y-x=2 ∨ y-x=3 := by omega
-  rcases hi with h|h|h <;> rw [h]
-  · exact Or.inr ⟨1,1,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨1,3,by decide,by decide,by decide⟩
-  · exact Or.inr ⟨1,4,by decide,by decide,by decide⟩
+  have := hc.1
+  have p := small_certificate a b (ha.symm ▸ hx) (hb.symm ▸ hy)
+    (by omega) (fun z hz hz' h => hc.2.2.2 _ (by omega) (by omega) (small_member h))
+  rw [ha,hb] at p
+  exact small_member p
 
 private theorem large_bound {s : ℕ} {x : ℤ} (h : mixed s x) : 28 ≤ x := by
   have hmin : umin 14 ≤ umin s := umin_mono (by decide) h.1

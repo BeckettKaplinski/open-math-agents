@@ -44,28 +44,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_275129.main := by
     obtain ⟨v,hv⟩ := intervalWeights Y g
     have key (T : Finset Rect) (ht : T ⊆ D) :
         (∑ c ∈ T, f (c.r-c.l) * g (c.t-c.b)) = ∑ x ∈ X, ∑ y ∈ Y, (cover T x y : ℝ) * (w x * v y) := by
-      calc
-        _ = ∑ c ∈ T, (∑ x ∈ X, if c.l < x ∧ x ≤ c.r then w x else 0) *
-            (∑ y ∈ Y, if c.b < y ∧ y ≤ c.t then v y else 0) := by
-          refine sum_congr rfl fun c hc => ?_
-          rw [hw c.l ?_ c.r ?_ c.lr.le, hv c.b ?_ c.t ?_ c.bt.le]
-          all_goals
-            first
-            | exact mem_union_left _ (mem_image_of_mem _ (ht hc))
-            | exact mem_union_right _ (mem_image_of_mem _ (ht hc))
-        _ = _ := by
-          -- Interchange the sums so each endpoint pair contributes once per covering rectangle.
-          simp_rw [sum_mul, mul_sum]
-          rw [sum_comm]
-          refine sum_congr rfl fun x _ => ?_
-          rw [sum_comm]
-          refine sum_congr rfl fun y _ => ?_
-          calc
-            _ = ∑ c ∈ T, if c.contains x y then w x * v y else 0 := by
-              refine sum_congr rfl fun c _ => ?_
-              unfold Rect.contains
-              split_ifs <;> simp_all
-            _ = _ := by rw [← sum_filter]; simp [cover]
+      -- Expand counts into a sum of indicators and bring the rectangle sum to the outside.
+      simp only [cover, ← nsmul_eq_mul, ← sum_const, sum_filter]
+      conv_rhs =>
+        arg 2
+        ext x
+        rw [sum_comm]
+      conv_rhs => rw [sum_comm]
+      refine sum_congr rfl fun c hc => ?_
+      rw [hw c.l ?_ c.r ?_ c.lr.le, hv c.b ?_ c.t ?_ c.bt.le]
+      · simp_rw [sum_mul, mul_sum]
+        refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
+        unfold Rect.contains
+        split_ifs <;> simp_all
+      all_goals
+        first
+        | exact mem_union_left _ (mem_image_of_mem _ (ht hc))
+        | exact mem_union_right _ (mem_image_of_mem _ (ht hc))
     rw [key R subset_union_left, key S subset_union_right]
     simp_rw [h]
   rw [sum_sub_distrib, invariant a b, invariant b a, ← sum_sub_distrib]
