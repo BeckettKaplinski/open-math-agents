@@ -298,34 +298,24 @@ lemma a_poly (n : ℕ) (hn : 3 ≤ n) : (a n : ℚ) = -7 + 9 * (n : ℚ) + 9 * (
 end OMA.S_oeis_a269622
 
 open PowerSeries OMA.S_oeis_a269622 in
+set_option maxHeartbeats 800000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269622.main := by
+  have v1 : (a 1 : ℚ) = 51 := by
+    have h := a_form 1
+    norm_num [W0, W1, W2, cnt] at h
+    exact_mod_cast h
+  have v2 : (a 2 : ℚ) = 624 := by
+    have h := a_form 2
+    norm_num [W0, W1, W2, cnt] at h
+    exact_mod_cast h
+  have h := a_poly
+  generalize a = f at h v1 v2 ⊢
   constructor
-  · have v1 : (a 1 : ℚ) = 51 := by
-      have h := a_form 1
-      simp only [W0, W1, W2, cnt] at h
-      norm_num at h
-      exact_mod_cast h
-    have v2 : (a 2 : ℚ) = 624 := by
-      have h := a_form 2
-      simp only [W0, W1, W2, cnt] at h
-      norm_num at h
-      exact_mod_cast h
-    set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-    have e1 : A * (1 - X) ^ 7 = A - C (7 : ℚ) * (A * X ^ 1) + C (21 : ℚ) * (A * X ^ 2) - C (35 : ℚ) * (A * X ^ 3) + C (35 : ℚ) * (A * X ^ 4) - C (21 : ℚ) * (A * X ^ 5) + C (7 : ℚ) * (A * X ^ 6) - A * X ^ 7 := by
-      simp only [map_ofNat]
-      ring
-    have e2 : (X * (51 + 267 * X + 314 * X ^ 2 + 167 * X ^ 3 - 86 * X ^ 4 + 17 * X ^ 5 - 14 * X ^ 6 + 5 * X ^ 7 - X ^ 8) : ℚ⟦X⟧) = X ^ 1 * C (51 : ℚ) + X ^ 2 * C (267 : ℚ) + X ^ 3 * C (314 : ℚ) + X ^ 4 * C (167 : ℚ) - X ^ 5 * C (86 : ℚ) + X ^ 6 * C (17 : ℚ) - X ^ 7 * C (14 : ℚ) + X ^ 8 * C (5 : ℚ) - X ^ 9 := by
-      simp only [map_ofNat]
-      ring
-    rw [e1, e2]
-    ext n
-    simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk,
-      coeff_C_mul]
-    rcases Nat.lt_or_ge n 10 with h | h
-    · interval_cases n <;> simp (disch := decide) only [Nat.reduceSub,Nat.reduceLeDiff,Nat.reduceEqDiff,if_true,if_false,v1,v2,a_poly] <;> norm_num
-    · simp (disch := omega) only [if_pos,if_neg,a_poly,Nat.cast_sub,Nat.cast_ofNat]
-      ring
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|_|_|n) <;>
+      simp (disch := omega) [coeff_X, coeff_X_pow, coeff_mul_X_pow', -eq_intCast, ← map_ofNat C, h, v1, v2] <;> ring
   · intro n hn
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hn
     qify
-    simp (disch := omega) only [a_poly,Nat.cast_sub,Nat.cast_ofNat]
+    simp (disch := omega) [h]
     ring
