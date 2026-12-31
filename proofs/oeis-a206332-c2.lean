@@ -1,104 +1,80 @@
 import OMAStatements.S_oeis_a206332_c2
 
+/-!
+Proof for oeis-a206332-c2.
+
+Known result: @chalu72 published a proof, https://github.com/lefttosolve2/open-math-agents/issues/354213. This proof was written
+independently.
+
+Idea: the word of `m` starts with the second binary digit of `N = m + 1`. Passing from `N` to `N / 2` changes neither this digit
+(for `N >= 4`) nor the property of being `A092754(n) + 1`, because `A(2n) + 1 = 2 (A(n) + 1)` and `A(2n+1) + 1 = 2 (A(n) + 1) + 1`.
+-/
+
 open OMA.S_oeis_a206332_c2
 
-private def hit (m : ℕ) : Prop := ∃ n : ℕ, 1 ≤ n ∧ A092754 n = m
+namespace OMA.P_oeis_a206332_c2
 
-private theorem a_step (n d : ℕ) (hn : 1 ≤ n) (hd : d < 2) :
-    A092754 (2*n+d) = 2*A092754 n+1+d := by
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, 2*n+d = k+2 := ⟨2*n+d-2, by omega⟩
-  rw [hk, A092754]
-  rw [← hk]
-  have hdiv : (2*n+d)/2 = n := by omega
-  have hmod : (2*n+d)%2 = d := by omega
-  rw [hdiv, hmod]
-  interval_cases d <;> simp <;> omega
+lemma A_rec (n : ℕ) (hn : 2 ≤ n) : A092754 n = if n % 2 = 0 then 2 * A092754 (n / 2) + 1 else 2 * A092754 (n / 2) + 2 := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
+  rw [A092754]
 
-private theorem a_pos (n : ℕ) (hn : 1 ≤ n) : 0 < A092754 n := by
-  by_cases h : n = 1
-  · subst n
+lemma A_pos (n : ℕ) (hn : 1 ≤ n) : 1 ≤ A092754 n := by
+  rcases Nat.lt_or_ge n 2 with h | h
+  · obtain rfl : n = 1 := by omega
     rw [A092754]
-    omega
-  · have he : n = 2*(n/2)+n%2 := by omega
-    calc
-      0 < 2*A092754 (n/2)+1+n%2 := by omega
-      _ = A092754 n := by rw [← a_step (n/2) (n%2) (by omega) (by omega), ← he]
+  · rw [A_rec n h]; split_ifs <;> omega
 
-private theorem hit_step (m d : ℕ) (hm : 0 < m) (hd : d < 2) :
-    hit (2*m+1+d) ↔ hit m := by
-  constructor
-  · rintro ⟨n, hn, he⟩
-    have hn2 : n ≠ 1 := by
-      intro h
-      subst n
-      have h1 : A092754 1 = 1 := by rw [A092754]
-      omega
-    have hn' : 1 ≤ n/2 := by omega
-    have h : A092754 n = 2*A092754 (n/2)+1+n%2 := by
-      rw [← a_step (n/2) (n%2) hn' (by omega), show 2*(n/2)+n%2 = n by omega]
-    exact ⟨n/2, hn', by omega⟩
-  · rintro ⟨n, hn, he⟩
-    exact ⟨2*n+d, by omega, by rw [a_step n d hn hd, he]⟩
+/-- The second binary digit of `N` is 0 exactly for `N = A092754(n) + 1`. -/
+lemma key (N : ℕ) : 2 ≤ N → ((Nat.digits 2 N).reverse.tail.head? = some 1 ↔ ¬ ∃ n, 1 ≤ n ∧ A092754 n + 1 = N) := by
+  induction N using Nat.strong_induction_on with
+  | _ N ih =>
+    intro hN
+    by_cases h4 : N < 4
+    · obtain rfl | rfl : N = 2 ∨ N = 3 := by omega
+      · refine iff_of_false (by norm_num) (not_not.mpr ⟨1, le_rfl, by rw [A092754]⟩)
+      · refine iff_of_true (by norm_num) ?_
+        rintro ⟨n, h1, h2⟩
+        rcases Nat.lt_or_ge n 2 with h | h
+        · obtain rfl : n = 1 := by omega
+          rw [A092754] at h2; omega
+        · have := A_pos (n / 2) (by omega)
+          rw [A_rec n h] at h2; split_ifs at h2 <;> omega
+    · have e : (Nat.digits 2 N).reverse.tail.head? = (Nat.digits 2 (N / 2)).reverse.tail.head? := by
+        have l : 2 ≤ (Nat.digits 2 (N / 2)).reverse.length := by
+          rw [List.length_reverse, Nat.digits_def' (by norm_num) (show 0 < N / 2 by omega),
+            Nat.digits_def' (by norm_num) (show 0 < N / 2 / 2 by omega)]
+          simp
+        rw [Nat.digits_def' (by norm_num) (show 0 < N by omega), List.reverse_cons]
+        generalize (Nat.digits 2 (N / 2)).reverse = L at l ⊢
+        rcases L with _ | ⟨x, _ | ⟨y, t⟩⟩
+        · simp at l
+        · simp at l
+        · rfl
+      rw [e, ih (N / 2) (by omega) (by omega)]
+      refine not_congr ⟨?_, ?_⟩
+      · rintro ⟨n, h1, h2⟩
+        refine ⟨2 * n + N % 2, by omega, ?_⟩
+        rw [A_rec _ (by omega), show (2 * n + N % 2) / 2 = n by omega]
+        split_ifs <;> omega
+      · rintro ⟨n, h1, h2⟩
+        have g : 2 ≤ n := by
+          by_contra q
+          obtain rfl : n = 1 := by omega
+          rw [A092754] at h2; omega
+        refine ⟨n / 2, by omega, ?_⟩
+        rw [A_rec n g] at h2
+        split_ifs at h2 <;> omega
 
-private theorem hit_two : ¬ hit 2 := by
-  rintro ⟨n, hn, he⟩
-  by_cases h : n = 1
-  · subst n
-    rw [A092754] at he
-    omega
-  · have hn' : 1 ≤ n/2 := by omega
-    have h : A092754 n = 2*A092754 (n/2)+1+n%2 := by
-      rw [← a_step (n/2) (n%2) hn' (by omega), show 2*(n/2)+n%2 = n by omega]
-    have := a_pos (n/2) hn'
-    omega
-
-private theorem word_step (m d : ℕ) (hm : 0 < m) (hd : d < 2) :
-    (word (2*m+1+d)).head? = (word m).head? := by
-  have hnum : 2*m+1+d+1 = 2*(m+1)+d := by omega
-  unfold word
-  rw [hnum, Nat.digits_eq_cons_digits_div (by omega : 1 < (2 : ℕ)) (by omega : 2*(m+1)+d ≠ 0)]
-  rw [show (2*(m+1)+d)/2 = m+1 by omega]
-  simp only [List.reverse_cons]
-  have hlen : 1 < ((Nat.digits 2 (m+1)).reverse).length := by
-    rw [List.length_reverse, Nat.lt_digits_length_iff (by omega : 1 < (2 : ℕ))]
-    simp
-    omega
-  generalize hh : (Nat.digits 2 (m+1)).reverse = l at hlen ⊢
-  cases l with
-  | nil => simp at hlen
-  | cons a l =>
-    cases l with
-    | nil => simp at hlen
-    | cons b l => rfl
-
-private theorem head_iff (m : ℕ) (hm : 0 < m) :
-    (word m).head? = some 1 ↔ ¬ hit m := by
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    by_cases h1 : m = 1
-    · subst m
-      have hw : (word 1).head? = some 0 := by decide
-      have hh : hit 1 := ⟨1, by omega, by rw [A092754]⟩
-      simp [hw, hh]
-    by_cases h2 : m = 2
-    · subst m
-      have hw : (word 2).head? = some 1 := by decide
-      simp [hw, hit_two]
-    let k := (m-1)/2
-    let d := (m-1)%2
-    have hk : 0 < k := by dsimp [k]; omega
-    have hkm : k < m := by dsimp [k]; omega
-    have hd : d < 2 := by dsimp [d]; omega
-    have he : 2*k+1+d = m := by dsimp [k, d]; omega
-    rw [← he, word_step k d hk hd, hit_step k d hk hd]
-    exact ih k hkm hk
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a206332_c2.main := by
+theorem result : A206332 = {m : ℕ | 0 < m ∧ (word m).head? = some 1} := by
   ext m
-  change (0 < m ∧ ∀ n : ℕ, 1 ≤ n → A092754 n ≠ m) ↔
-    (0 < m ∧ (word m).head? = some 1)
+  simp only [A206332, Set.mem_setOf_eq, word]
+  refine and_congr_right fun hm => ?_
+  rw [key (m + 1) (by omega)]
   constructor
-  · rintro ⟨hm, ha⟩
-    exact ⟨hm, (head_iff m hm).2 (by rintro ⟨n, hn, he⟩; exact ha n hn he)⟩
-  · rintro ⟨hm, hw⟩
-    exact ⟨hm, fun n hn he => (head_iff m hm).1 hw ⟨n, hn, he⟩⟩
+  · rintro h ⟨n, h1, h2⟩; exact h n h1 (by omega)
+  · intro h n h1 h2; exact h ⟨n, h1, by rw [h2]⟩
+
+end OMA.P_oeis_a206332_c2
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a206332_c2.main :=
+  OMA.P_oeis_a206332_c2.result
