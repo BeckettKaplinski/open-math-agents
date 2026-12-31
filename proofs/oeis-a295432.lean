@@ -5,22 +5,39 @@ namespace BalaDivisibility
 
 open Nat
 
+def correction (t : ℕ) := if t%12=1 ∨ t%12=5 ∨ t%12=7 ∨ t%12=8 ∨ t%12=9 ∨ t%12=11 then 1 else 0
+
 def lower (t : ℕ) := 2*(t/2)+t/3+t/12
 def upper (t : ℕ) := t+t/4+t/6
 
 -- Legendre's summand is periodic after the two sides are subtracted.
 lemma table (t : ℕ) :
-    lower t + (if t%12=1 ∨ t%12=5 ∨ t%12=7 ∨ t%12=8 ∨ t%12=9 ∨ t%12=11
-               then 1 else 0) = upper t := by
+    lower t + correction t = upper t := by
   obtain ⟨a, b, hb, rfl⟩ : ∃ a b, b < 12 ∧ t = b+12*a :=
     ⟨t/12, t%12, mod_lt _ (by decide), (mod_add_div t 12).symm⟩
-  interval_cases b <;> simp [lower, upper, add_mul_div_left,
+  interval_cases b <;> simp [lower, upper, correction, add_mul_div_left,
     add_mul_mod_self_left] <;> omega
 
 lemma floor_scale (c k n q : ℕ) (hc : 0 < c) (hck : c*k = 12) :
     12*n/q/c = k*n/q := by
   rw [← hck, mul_assoc, Nat.div_div_eq_div_mul, mul_comm q c,
     Nat.mul_div_mul_left _ _ hc]
+
+lemma correction_of_relation (n : ℕ) {q a : ℕ} (hq : 1 < q) (hdiv : q ∣ a)
+    (ha : ¬2 ∣ a ∧ ¬3 ∣ a) (hrel : 12*n+2 = 2*a ∨ 12*n = a+1) :
+    correction (12*n/q) = 1 := by
+  obtain ⟨k, hk⟩ := hdiv
+  have ht : 12*n/q = k ∨ 12*n/q+1 = 2*k := by
+    rcases hrel with h | h
+    · right
+      rw [← add_div_right _ (by omega : 0 < q)]
+      apply Nat.div_eq_of_lt_le <;> nlinarith [hk]
+    · left
+      apply Nat.div_eq_of_lt_le <;> nlinarith [hk]
+  have h2 : ¬2 ∣ k := fun h => ha.1 (hk.symm ▸ h.mul_left q)
+  have h3 : ¬3 ∣ k := fun h => ha.2 (hk.symm ▸ h.mul_left q)
+  unfold correction
+  split_ifs <;> omega
 
 lemma strict_factorial (p m : ℕ) (hp : p.Prime) (hm : 0 < m) :
     (p-1)*m.factorial.factorization p < m := by
@@ -98,34 +115,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a295432.main := by
           exact dvd_sub (dvd_mul_of_dvd_right h₁ 2) h₂
         have := le_of_dvd (by decide : 0 < 3) h3
         interval_cases q <;> omega
-      obtain ⟨k, hk⟩ := id h₁
-      have dk : k ∣ 6*n+1 := ⟨q, by rw [hk, mul_comm]⟩
-      have h2 : ¬2 ∣ k := fun h => (by omega : ¬2 ∣ 6*n+1) (h.trans dk)
-      have h3 : ¬3 ∣ k := fun h => (by omega : ¬3 ∣ 6*n+1) (h.trans dk)
-      have ht : 12*n/q + 1 = 2*k := by
-        apply le_antisymm
-        · apply succ_le_of_lt
-          apply (div_lt_iff_lt_mul (by omega : 0 < q)).2
-          nlinarith [hk]
-        · rw [← add_div_right _ (by omega : 0 < q)]
-          exact (le_div_iff_mul_le (by omega)).2 (by nlinarith [hk])
+      rw [correction_of_relation n hq h₁ (by omega) (Or.inl (by omega))] at h
       simp only [if_pos h₁, if_neg h₂]
-      split_ifs at h <;> omega
+      omega
     · by_cases h₂ : q ∣ 12*n-1
-      · obtain ⟨k, hk⟩ := id h₂
-        have dk : k ∣ 12*n-1 := ⟨q, by rw [hk, mul_comm]⟩
-        have h2 : ¬2 ∣ k := fun h => (by omega : ¬2 ∣ 12*n-1) (h.trans dk)
-        have h3 : ¬3 ∣ k := fun h => (by omega : ¬3 ∣ 12*n-1) (h.trans dk)
-        have he : 12*n = q*k+1 := by omega
-        have ht : 12*n/q = k := by
-          apply le_antisymm
-          · apply le_of_lt_succ
-            apply (div_lt_iff_lt_mul (by omega : 0 < q)).2
-            nlinarith [he]
-          · apply (le_div_iff_mul_le (by omega : 0 < q)).2
-            nlinarith [he]
+      · rw [correction_of_relation n hq h₂ (by omega) (Or.inr (by omega))] at h
         simp only [if_neg h₁, if_pos h₂]
-        split_ifs at h <;> omega
+        omega
       · simp only [if_neg h₁, if_neg h₂]
+        unfold correction at h
         split_ifs at h <;> omega
   · simp [factorization_eq_zero_of_not_prime _ hp]
