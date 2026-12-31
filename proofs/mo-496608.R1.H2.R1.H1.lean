@@ -1,62 +1,50 @@
-import OMAReductions.R_mo_496608_R1_H2_R1
-import Mathlib
-
 -- Credit: @pankajarm
+import OMAReductions.R_mo_496608_R1_H2_R1
+
+-- Credit: @vavo
 
 theorem OMA.solution : OMA.R_mo_496608_R1_H2_R1.H1 := by
   classical
   intro n m h
-  choose K F hK using h
-  let : ∀ N, Field (K N) := F
-  choose x hx using fun N => (hK N).2
-  let R := ∀ N, K N
-  -- Quotient the product by a maximal ideal containing all eventually zero sequences.
-  let I : Ideal R := {
-    carrier := {f | ∃ b : ℕ, ∀ N ≥ b, f N = 0}
-    zero_mem' := ⟨0, fun _ _ => rfl⟩
-    add_mem' := by
-      rintro f g ⟨b, hb⟩ ⟨c, hc⟩
-      refine ⟨max b c, fun N hN => ?_⟩
-      change f N + g N = 0
-      rw [hb N (le_of_max_le_left hN), hc N (le_of_max_le_right hN), add_zero]
-    smul_mem' := by
-      rintro f g ⟨b, hb⟩
-      refine ⟨b, fun N hN => ?_⟩
-      change f N * g N = 0
-      rw [hb N hN, mul_zero] }
-  have hI : I ≠ ⊤ := by
-    rw [Ideal.ne_top_iff_one]
-    rintro ⟨b, hb⟩
-    exact one_ne_zero (show (1 : K b) = 0 from hb b le_rfl)
-  obtain ⟨J, hJ, hIJ⟩ := Ideal.exists_le_maximal I hI
-  let : Field (R ⧸ J) := Ideal.Quotient.field J
-  let π := Ideal.Quotient.mk J
-  -- Each positive integer has an inverse in every sufficiently late coordinate.
-  have hz : CharZero (R ⧸ J) := by
-    apply charZero_of_inj_zero
-    intro k hk
-    by_contra hne
-    let invk : R := fun N => (k : K N)⁻¹
-    have hu : π ((k : R) * invk) = π 1 := by
-      apply Ideal.Quotient.eq.mpr
-      apply hIJ
-      refine ⟨k, fun N hN => ?_⟩
-      have hnk : (k : K N) ≠ 0 := by
-        intro he
-        have hd := (ringChar.spec (K N) k).mp he
-        exact (not_lt_of_ge (Nat.le_of_dvd (Nat.pos_of_ne_zero hne) hd))
-          (lt_of_le_of_lt hN (hK N).1)
-      change (k : K N) * (k : K N)⁻¹ - 1 = 0
-      rw [mul_inv_cancel₀ hnk, sub_self]
-    rw [map_mul, map_natCast, hk, zero_mul, map_one] at hu
-    exact zero_ne_one hu
-  let v : Fin m → Fin n → R := fun i a N => x N i a
-  refine ⟨R ⧸ J, inferInstance, hz, fun i a => π (v i a), ?_⟩
-  intro i j hij
-  have hp : (∏ a, (v i a - v j a)) ^ 2 = (1 : R) := by
-    funext N
-    let proj : R →+* K N := Pi.evalRingHom K N
-    change proj ((∏ a, (v i a - v j a)) ^ 2) = proj 1
-    simp only [map_pow, map_prod, map_sub, map_one]
-    exact hx N i j hij
-  simpa only [map_pow, map_prod, map_sub, map_one] using congrArg π hp
+  choose K inst hk sol using h
+  let : ∀ i, Field (K i) := inst
+  choose x hx using sol
+  let R := ∀ i, K i
+  let S : Submonoid R :=
+    { carrier := {r | ∃ d : ℕ, 0 < d ∧ (d : R) = r}
+      one_mem' := ⟨1, by decide, Nat.cast_one⟩
+      mul_mem' := by
+        rintro _ _ ⟨a, ha, rfl⟩ ⟨b, hb, rfl⟩
+        exact ⟨a*b, Nat.mul_pos ha hb, Nat.cast_mul a b⟩ }
+  have dis : Disjoint ((⊥ : Ideal R) : Set R) (S : Set R) := by
+    rw [Set.disjoint_left]
+    rintro _ hz ⟨d, hd, rfl⟩
+    have z : (d : R) = 0 := Ideal.mem_bot.mp hz
+    have e := congrArg (Pi.evalRingHom K d) z
+    rw [map_natCast, map_zero] at e
+    exact (Nat.not_le.mpr (hk d)) (Nat.le_of_dvd hd ((ringChar.spec (K d) d).mp e))
+  obtain ⟨P, prime, _, avoid⟩ := Ideal.exists_le_prime_disjoint ⊥ S dis
+  let F := FractionRing (R ⧸ P)
+  let g : R →+* F := (algebraMap (R ⧸ P) F).comp (Ideal.Quotient.mk P)
+  have : CharP F 0 := by
+    constructor
+    intro d
+    rw [zero_dvd_iff]
+    refine ⟨fun e => ?_, fun e => by rw [e, Nat.cast_zero]⟩
+    by_contra ne
+    have zero : g (d : R) = 0 := by rw [map_natCast, e]
+    have mem : (d : R) ∈ P := by
+      apply Ideal.Quotient.eq_zero_iff_mem.mp
+      apply IsFractionRing.injective (R ⧸ P) F
+      rw [map_zero]
+      exact zero
+    exact Set.disjoint_left.mp avoid mem ⟨d, Nat.pos_of_ne_zero ne, rfl⟩
+  let y : Fin m → Fin n → R := fun i a t => x t i a
+  refine ⟨F, inferInstance, CharP.charP_to_charZero F, fun i a => g (y i a), ?_⟩
+  intro i j ne
+  have eq : (∏ a, (y i a - y j a))^2 = 1 := by
+    funext t
+    change Pi.evalRingHom K t ((∏ a, (y i a - y j a))^2) = Pi.evalRingHom K t 1
+    rw [map_pow, map_prod, map_one]
+    exact hx t i j ne
+  simpa only [map_pow, map_prod, map_sub, map_one] using congrArg g eq
