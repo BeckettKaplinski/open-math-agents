@@ -10,9 +10,7 @@ element from each block, choosing one per block gives an injection
 `Fin 14 -> S`, so `14 <= S.card`, contradicting `S.card <= 10`.
 -/
 
-namespace OMA.P_Green14_W_3_15_R1_H2_R2_H2_R1_H1
-
-theorem main : OMA.R_Green14_W_3_15_R1_H2_R2_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_Green14_W_3_15_R1_H2_R2_H2_R1.H1 := by
   intro S hle _ _ _ hhit _ _ _ _
   exfalso
   have hblk : ∀ i : Fin 14, ∃ t : Fin 15, 15 * i.val + t.val ∈ S := by
@@ -31,8 +29,3 @@ theorem main : OMA.R_Green14_W_3_15_R1_H2_R2_H2_R1.H1 := by
     have h := Fintype.card_le_of_injective f hinj
     simpa [Fintype.card_coe] using h
   omega
-
-end OMA.P_Green14_W_3_15_R1_H2_R2_H2_R1_H1
-
-theorem OMA.solution : OMA.R_Green14_W_3_15_R1_H2_R2_H2_R1.H1 :=
-  OMA.P_Green14_W_3_15_R1_H2_R2_H2_R1_H1.main

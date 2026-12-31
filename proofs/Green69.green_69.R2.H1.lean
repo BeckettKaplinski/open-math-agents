@@ -1,9 +1,7 @@
 import OMAReductions.R_Green69_green_69_R2
 import Mathlib
 
-namespace Green69R2H1
-
-private theorem solve_H1 : OMA.R_Green69_green_69_R2.H1 := by
+theorem OMA.solution : OMA.R_Green69_green_69_R2.H1 := by
   intro hcore k δ hδ
   obtain ⟨a, ha⟩ := exists_nat_one_div_lt hδ
   obtain ⟨m, hm⟩ := hcore k a
@@ -30,8 +28,3 @@ private theorem solve_H1 : OMA.R_Green69_green_69_R2.H1 := by
     exact h1
   rw [one_div_mul_eq_div, div_le_iff₀ hm1_pos]
   linarith
-
-end Green69R2H1
-
-theorem OMA.solution : OMA.R_Green69_green_69_R2.H1 :=
-  Green69R2H1.solve_H1

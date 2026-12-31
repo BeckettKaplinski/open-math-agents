@@ -1,5 +1,4 @@
 import OMAReductions.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1
-import Mathlib
 
 -- Credit: @drdedge
 
@@ -11,8 +10,6 @@ linear combination of the constraints. Project the coefficients onto
 the rationals by a linear functional taking one to one. Clearing their
 denominators contradicts divisibility by arbitrarily large powers.
 -/
-
-namespace ExactLift
 
 open scoped Classical
 noncomputable section
@@ -62,7 +59,9 @@ lemma ap_den {I : Type} (s : Finset I) (c : I → ℂ) (m : ℕ) (hm : 2 ≤ m) 
   have hle := Int.le_of_dvd (show (0 : ℤ) < d by exact_mod_cast hd) hdvd
   exact hgt.not_ge (by exact_mod_cast hle)
 
-theorem ap_linear : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1.H3 := by
+end
+
+theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1.H3 := by
   intro V _ _ _ I r l T m hm h
   by_contra hbad
   have hz (v : V) (hv : ∀ i, T i v = 0) : l v = 0 := by
@@ -79,9 +78,3 @@ theorem ap_linear : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_
   rw [← hv,hc v]
   refine Finset.sum_congr rfl fun i hi => ?_
   rw [hz' i ((Finset.le_sup (f := r) hi).trans hn)]
-
-end
-
-end ExactLift
-
-theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1.H3 := ExactLift.ap_linear

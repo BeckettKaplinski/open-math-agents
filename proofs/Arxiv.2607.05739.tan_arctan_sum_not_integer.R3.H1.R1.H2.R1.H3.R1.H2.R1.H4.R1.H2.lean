@@ -1,11 +1,8 @@
 import OMAReductions.R_Arxiv_2607_05739_tan_arctan_sum_not_integer_R3_H1_R1_H2_R1_H3_R1_H2_R1_H4_R1
-import Mathlib
 
 /-! The growth bound for the dyadic residue test. -/
 
 -- Credit: @bigdegenenergy
-
-namespace PhaseScaleGrowth
 
 private noncomputable def phaseConstant : ℝ :=
   -Real.log (1/2) -
@@ -35,7 +32,7 @@ private theorem constant_lt_one : phaseConstant < 1 := by
       Real.le_tan (Real.arctan_nonneg.mpr (by positivity : 0 ≤ x)) (Real.arctan_lt_pi_div_two x)
   linarith only [hc, hts, Real.eulerMascheroniConstant_lt_two_thirds]
 
-theorem growth : OMA.R_Arxiv_2607_05739_tan_arctan_sum_not_integer_R3_H1_R1_H2_R1_H3_R1_H2_R1_H4_R1.H2 := by
+theorem OMA.solution : OMA.R_Arxiv_2607_05739_tan_arctan_sum_not_integer_R3_H1_R1_H2_R1_H3_R1_H2_R1_H4_R1.H2 := by
   intro k hk
   change 4*(256*(scale k:ℝ)+1)^2 ≤ squarePhase k
   let K : ℝ := k
@@ -77,7 +74,3 @@ theorem growth : OMA.R_Arxiv_2607_05739_tan_arctan_sum_not_integer_R3_H1_R1_H2_R
     ring
   rw [hq]
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hlo 2) (by norm_num)
-
-end PhaseScaleGrowth
-
-theorem OMA.solution : OMA.R_Arxiv_2607_05739_tan_arctan_sum_not_integer_R3_H1_R1_H2_R1_H3_R1_H2_R1_H4_R1.H2 := PhaseScaleGrowth.growth

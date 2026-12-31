@@ -1,13 +1,10 @@
 import OMAReductions.R_OeisA110835_conjecture_R2_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1
-import Mathlib
 
 /-!
 Proof of `OeisA110835.conjecture.R2.H2.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1`:
 for every natural number `x` with `950 < x` and `x ≤ 1100`, there exists a prime `p`
 satisfying `x < p` and `p ≤ x + x.sqrt + 3 + 3 * (2 * x.sqrt + 3).sqrt`.
 -/
-
-namespace OMA.OeisA110835R2H2R1H1R1H2R1H2R1H2R1H2R1H1
 
 private def noDivBelow (n : ℕ) : ℕ → Bool
   | 0 => true
@@ -64,7 +61,7 @@ private def checkItem (i : ℕ) : Bool :=
 private lemma checkAll : (List.range 150).all checkItem = true := by
   decide +kernel
 
-private theorem main :
+theorem OMA.solution :
     OMA.R_OeisA110835_conjecture_R2_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
   intro x hlo hhi
   have hi : x - 951 ∈ List.range 150 := List.mem_range.mpr (by omega)
@@ -73,9 +70,3 @@ private theorem main :
   simp only [checkItem, hx, Bool.and_eq_true, decide_eq_true_eq] at h
   exact ⟨witnesses.getD (x - 951) 0,
     prime_of_noDivBelow h.1.1.1.1 h.1.1.1.2 h.1.1.2, h.1.2, h.2⟩
-
-end OMA.OeisA110835R2H2R1H1R1H2R1H2R1H2R1H2R1H1
-
-theorem OMA.solution :
-    OMA.R_OeisA110835_conjecture_R2_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 :=
-  OMA.OeisA110835R2H2R1H1R1H2R1H2R1H2R1H2R1H1.main

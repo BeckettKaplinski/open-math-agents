@@ -1,5 +1,4 @@
 import OMAReductions.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R2_H2_R1_H1_R1_H1_R1_H1_R1
-import Mathlib
 
 /-!
 # Nonsquare characteristic discriminant from a point count
@@ -8,7 +7,6 @@ Each abscissa has at most two ordinates. This gives the bound |a| < p+1.
 A square discriminant would give factors of p with sum a, a contradiction.
 -/
 
-namespace SemistablePointCount
 open scoped Classical
 open WeierstrassCurve
 
@@ -73,15 +71,12 @@ private lemma nonsquare_of_bound (p : ℕ) (hp : p.Prime) (a : ℤ) (ha : |a| < 
   rw [show k+(a-k) = a by ring] at hi
   exact ha.ne hi
 
-theorem nonsquare : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R2_H2_R1_H1_R1_H1_R1_H1_R1.H3 := by
+
+
+theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R2_H2_R1_H1_R1_H1_R1_H1_R1.H3 := by
   intro p hp W
   obtain ⟨lo, hi⟩ := count W.toAffine
   rw [Nat.card_zmod] at hi
   apply nonsquare_of_bound p hp.out
   rw [abs_lt]
   omega
-
-end SemistablePointCount
-
-theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R2_H2_R1_H1_R1_H1_R1_H1_R1.H3 :=
-  SemistablePointCount.nonsquare

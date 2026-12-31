@@ -1,12 +1,10 @@
 import OMAReductions.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R2_H2_R1_H1_R1
-import Mathlib
 
 /-! Finite dimension of weight-two q-expansions via norms and finite evaluation sets. -/
 
 open UpperHalfPlane
 open scoped ModularForm MatrixGroups
 
-namespace HasseDimension
 noncomputable section
 
 /-- A finite set of point evaluations detects level-one forms of a fixed weight. -/
@@ -52,9 +50,11 @@ theorem cuspFinite (Γ : Subgroup (GL (Fin 2) ℝ)) [Γ.IsArithmetic] [Γ.HasDet
   have h : f z = 0 := congrFun hf ⟨z, hz⟩
   simpa [Finset.prod_eq_zero_iff, QuotientGroup.exists_mk] using ⟨1, by simpa using h⟩
 
-/-- The q-expansion image has finite dimension, and its constant terms vanish. -/
+/- The q-expansion image has finite dimension, and its constant terms vanish. -/
 
-theorem finiteCoefficients : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R2_H2_R1_H1_R1.H2 := by
+end
+
+theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R2_H2_R1_H1_R1.H2 := by
   intro N hN _
   let : NeZero N := ⟨hN.ne'⟩
   let Γ := (CongruenceSubgroup.Gamma0 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)
@@ -84,10 +84,3 @@ theorem finiteCoefficients : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_
   · intro a
     simp only [LinearMap.mem_range]
     exact exists_congr fun _ => eq_comm
-
-
-end
-end HasseDimension
-
-theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R2_H2_R1_H1_R1.H2 :=
-  HasseDimension.finiteCoefficients

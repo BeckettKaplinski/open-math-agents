@@ -1,13 +1,10 @@
 import OMAReductions.R_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1_H2_R1
-import Mathlib
 
 -- Credit: @bigdegenenergy
 
 /-! Sum the pairwise candidate bounds and apply the error budget. -/
 
 open scoped BigOperators
-
-namespace OMA.P_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1_H2_R1_H3
 
 private def candidateMass {α : Type} (S : Finset α) (A : α → Finset α) : ℕ :=
   ∑ x ∈ S, (A x).card
@@ -34,7 +31,7 @@ private def PairBounds {α : Type} [DecidableEq α]
       W.card * (A x ∩ A z).card ≤ L x * L z + e) ∧
     W.card * (k ^ 2 * e + W.card ^ 2 * B.card) ≤ k ^ 3 * a ^ 2
 
-theorem solve : OMA.R_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1_H2_R1.H3 := by
+theorem OMA.solution : OMA.R_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1_H2_R1.H3 := by
   classical
   intro α _ X W Y k A h
   obtain ⟨hXY, hYW, hk, hrow, hcol, L, B, a, e, ha, hL, hp, he⟩ := h
@@ -110,8 +107,3 @@ theorem solve : OMA.R_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_
         Nat.add_le_add_left ((Nat.mul_le_mul_right _ (Nat.sub_le w k)).trans herror) _
       _ = w * t ^ 2 := by rw [← Nat.add_mul, Nat.sub_add_cancel hkw]
   exact (Nat.le_of_mul_le_mul_left hcancel hw).trans (Nat.pow_le_pow_left htm _)
-
-end OMA.P_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1_H2_R1_H3
-
-theorem OMA.solution : OMA.R_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1_H2_R1.H3 := by
-  exact OMA.P_BollobasEldridgeCatlinConjecture_bollobas_eldridge_catlin_conjecture_variants_maxDegree_three_large_n_R1_H2_R2_H4_R1_H4_R1_H2_R1_H2_R1_H3.solve

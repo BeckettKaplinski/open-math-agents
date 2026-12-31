@@ -12,9 +12,7 @@ remains `ℚ`-algebraically independent by `AlgHom.algebraicIndependent_iff`, wh
 `AlgebraicIndependent.cardinalMk_le_trdeg` yields `((2 : ℕ) : Cardinal) ≤ Algebra.trdeg ℚ K`.
 -/
 
-namespace OMA.IrrationalSchanuelTrdegLowerH1
-
-private lemma two_le_trdeg_of_exists_algIndep :
+theorem OMA.solution :
     OMA.R_Irrational_irrational_e_to_e_R1_H2_R1.H1 := by
   rintro z ⟨w, hsub, hw⟩
   let S : Set ℂ := Set.range z ∪ Set.range (Complex.exp ∘ z)
@@ -24,9 +22,3 @@ private lemma two_le_trdeg_of_exists_algIndep :
   have hw' : AlgebraicIndependent ℚ w' :=
     (AlgHom.algebraicIndependent_iff K.val Subtype.val_injective).mp (hcomp ▸ hw)
   simpa only [Cardinal.mk_fin] using hw'.cardinalMk_le_trdeg
-
-end OMA.IrrationalSchanuelTrdegLowerH1
-
-theorem OMA.solution :
-    OMA.R_Irrational_irrational_e_to_e_R1_H2_R1.H1 :=
-  OMA.IrrationalSchanuelTrdegLowerH1.two_le_trdeg_of_exists_algIndep

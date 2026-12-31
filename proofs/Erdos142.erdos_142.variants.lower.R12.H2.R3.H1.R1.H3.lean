@@ -7,8 +7,6 @@ full series (`Summable.sum_le_tsum`). -/
 
 open Erdos142 Real
 
-namespace OMA.ProverW31
-
 theorem fibre_le (k j : ℕ) (A : Finset ℕ) (hA : (A : Set ℕ).IsAPOfLengthFree k) :
     ((A.filter (fun n => n ≠ 0)).filter (fun n => Nat.log 2 n = j)).card ≤
       r k (2 ^ (j + 1)) := by
@@ -35,11 +33,7 @@ theorem fibre_le (k j : ℕ) (A : Finset ℕ) (hA : (A : Set ℕ).IsAPOfLengthFr
     simpa using Finset.card_le_card hS
   exact le_csSup hbdd ⟨B, hBsub, hBfree, rfl⟩
 
-theorem wsum : ∀ (k : ℕ) (A : Finset ℕ), (A : Set ℕ).IsAPOfLengthFree k →
-    ∀ (w b : ℕ → ℝ), w 0 = 0 → (∀ j, 0 ≤ b j) →
-    (∀ j n : ℕ, 2 ^ j ≤ n → n < 2 ^ (j + 1) → w n ≤ b j) →
-    Summable (fun j ↦ b j * (r k (2 ^ (j + 1)) : ℝ)) →
-    ∑ n ∈ A, w n ≤ ∑' j, b j * (r k (2 ^ (j + 1)) : ℝ) := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R12_H2_R3_H1_R1.H3 := by
   intro k A hA w b hw0 hb hwb hsum
   have h1 : ∑ n ∈ A, w n = ∑ n ∈ A.filter (fun n => n ≠ 0), w n := by
     rw [Finset.sum_filter]
@@ -70,7 +64,3 @@ theorem wsum : ∀ (k : ℕ) (A : Finset ℕ), (A : Set ℕ).IsAPOfLengthFree k 
     _ = _ := h3
     _ ≤ _ := h4
     _ ≤ _ := h5
-
-end OMA.ProverW31
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R12_H2_R3_H1_R1.H3 := OMA.ProverW31.wsum

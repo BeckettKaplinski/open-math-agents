@@ -15,10 +15,9 @@ private theorem witness_spec : ∀ i : Fin 378,
   decide
 
 set_option maxHeartbeats 4000000 in
-private theorem mid : ∀ n : ℕ, 64 < n → n ≤ 442 →
-    (∀ p : ℕ, p.Prime → p ≤ n → p ≤ n - 3) →
-    (∀ p : ℕ, p.Prime → p ∣ n.descFactorial 3 → p.factorial ∣ n.descFactorial 3) →
-    False := by
+
+set_option maxHeartbeats 4000000 in
+theorem OMA.solution : OMA.R_Erdos373_erdos_373_variants_maximal_solution_R1_H2_R1_H1_R1_H1_R1.H1 := by
   intro n hn hn' hpf hd
   have h₁ : ¬ n.Prime := by intro h; have := hpf n h le_rfl; omega
   have h₂ : ¬ (n-1).Prime := by
@@ -35,8 +34,3 @@ private theorem mid : ∀ n : ℕ, 64 < n → n ≤ 442 →
   rw [hi] at hw
   obtain ⟨hp,hdv,hlt⟩ := hw ⟨h₁,h₂,h₃⟩
   exact (not_le_of_gt hlt) (Nat.le_of_dvd (Nat.descFactorial_pos.mpr (by omega)) (hd _ hp hdv))
-
-set_option maxHeartbeats 4000000 in
-theorem OMA.solution : OMA.R_Erdos373_erdos_373_variants_maximal_solution_R1_H2_R1_H1_R1_H1_R1.H1 :=
-  mid
-

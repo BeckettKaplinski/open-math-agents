@@ -1,9 +1,6 @@
 import OMAReductions.R_Bugeaud32_adamczewski_faverjon_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R1
-import Mathlib
 
 -- Credit: @bigdegenenergy
-
-namespace OMA.P_Bugeaud32_adamczewski_faverjon_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R1_H4
 
 open Polynomial
 
@@ -37,12 +34,6 @@ private lemma trim {q : ℕ} {F : ℝ → ℝ} (s m : ℕ) (P : Fin (m + 1) → 
           simpa [hfirst, Nat.add_left_comm s 1, Nat.add_comm _ 1, Nat.add_assoc] using hz'
       · exact ⟨s, m + 1, P, hfirst, hlast, hP⟩
 
-theorem trim_equation :
-    OMA.R_Bugeaud32_adamczewski_faverjon_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R1.H4 := by
+theorem OMA.solution : OMA.R_Bugeaud32_adamczewski_faverjon_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R1.H4 := by
   rintro q F ⟨m, P, hne, hP⟩
   exact trim 0 m P hne (by simpa using hP)
-
-end OMA.P_Bugeaud32_adamczewski_faverjon_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R1_H4
-
-theorem OMA.solution : OMA.R_Bugeaud32_adamczewski_faverjon_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R1.H4 :=
-  OMA.P_Bugeaud32_adamczewski_faverjon_R1_H2_R1_H1_R1_H1_R1_H2_R1_H3_R1_H2_R1_H4.trim_equation

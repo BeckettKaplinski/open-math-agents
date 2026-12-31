@@ -4,8 +4,6 @@ import OMAReductions.R_KaplanskyUInvariant_u_invariant_values_variants_karpenko_
 
 open scoped BigOperators
 
-namespace OMA.P_KaplanskyUInvariant_u_invariant_values_variants_karpenko_R3_H3_R1_H3_R2_H1_R1_H3_R1_H1
-
 private def value {S : Type*} [CommRing S] {d : ℕ} (a x : Fin d → S) : S :=
   ∑ j, a j * x j ^ 2
 
@@ -53,11 +51,6 @@ private theorem clearPair {R : Type*} [CommRing R] [IsDomain R] {L : Type*}
     rw [hv', map_zero] at ht
     exact (mul_ne_zero (pow_ne_zero _ hbn) hv) ht.symm
 
-
-private theorem solved : OMA.R_KaplanskyUInvariant_u_invariant_values_variants_karpenko_R3_H3_R1_H3_R2_H1_R1_H3_R1.H1 := by
+theorem OMA.solution : OMA.R_KaplanskyUInvariant_u_invariant_values_variants_karpenko_R3_H3_R1_H3_R2_H1_R1_H3_R1.H1 := by
   intro K hK a p h
   exact clearPair (L := FractionRing (MvPolynomial (Fin 8) K)) (MvPolynomial.C ∘ a) p h
-
-end OMA.P_KaplanskyUInvariant_u_invariant_values_variants_karpenko_R3_H3_R1_H3_R2_H1_R1_H3_R1_H1
-
-theorem OMA.solution : OMA.R_KaplanskyUInvariant_u_invariant_values_variants_karpenko_R3_H3_R1_H3_R2_H1_R1_H3_R1.H1 := OMA.P_KaplanskyUInvariant_u_invariant_values_variants_karpenko_R3_H3_R1_H3_R2_H1_R1_H3_R1_H1.solved

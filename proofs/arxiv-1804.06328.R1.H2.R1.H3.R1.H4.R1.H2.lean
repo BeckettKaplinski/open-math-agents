@@ -1,5 +1,4 @@
 import OMAReductions.R_arxiv_1804_06328_R1_H2_R1_H3_R1_H4_R1
-import Mathlib
 
 /-!
 # Both prime divisors are shared
@@ -8,8 +7,6 @@ If a prime does not divide one size, its entire power in the order divides
 a unit multiplicity. The ratio bounds force this power to equal two, in
 which case comparing powers of the other prime gives a contradiction.
 -/
-
-namespace BothFactors
 
 private lemma bounds {q s t x y : ℕ} (hq : 3≤q) (ht : 0<t)
     (hy : 0<y) (a : (q-1)*x*t≤q*s) (b : (q-1)*y*s≤q*t) :
@@ -67,11 +64,7 @@ private lemma factors {p q a b s t x : ℕ} (hp : p.Prime) (hq : q.Prime)
     have := hp.two_le
     omega
 
-theorem solve : ∀ p q a b s t x y : ℕ, p.Prime → q.Prime → p < q →
-    0 < s → 0 < t → s*t=p^(a+1)*q^(b+1) →
-    0 < x → 0 < y → s ∣ t^2*x → t ∣ s^2*y →
-    (q-1)*x*t ≤ q*s → (q-1)*y*s ≤ q*t →
-    0<a ∧ 0<b ∧ p∣s ∧ p∣t ∧ q∣s ∧ q∣t ∧ x≤2 ∧ y≤2 := by
+theorem OMA.solution : OMA.R_arxiv_1804_06328_R1_H2_R1_H3_R1_H4_R1.H2 := by
   intro p q a b s t x y hp hq lt hs ht st hx hy dx dy A B
   have q3 : 3≤q := by have := hp.two_le; omega
   obtain ⟨l,x2,fx⟩ := bounds q3 ht hy A B
@@ -89,7 +82,3 @@ theorem solve : ∀ p q a b s t x y : ℕ, p.Prime → q.Prime → p < q →
     have d : q*q ∣ q*p^(a+1) := st ▸ Nat.mul_dvd_mul qs qt
     have f := Nat.dvd_of_mul_dvd_mul_left hq.pos d
     exact lt.ne' ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow f))
-
-end BothFactors
-
-theorem OMA.solution : OMA.R_arxiv_1804_06328_R1_H2_R1_H3_R1_H4_R1.H2 := BothFactors.solve

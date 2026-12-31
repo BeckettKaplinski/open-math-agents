@@ -10,8 +10,6 @@ first computes the constants `false` (wire `m`) and `true` (wire `m + 1`) from i
 By induction over the gates (added at the end), wire `k` of `c` on `e x` equals wire `σ k`
 of the new circuit on `x`. -/
 
-namespace OMA.W46Proj
-
 /-- The reduction's gate step, verbatim. -/
 def step (w : List Bool) (g : (Bool → Bool → Bool) × ℕ × ℕ) : List Bool :=
   w ++ [g.1 (w[g.2.1]?.getD false) (w[g.2.2]?.getD false)]
@@ -61,10 +59,7 @@ theorem len_fold : ∀ (gs : List ((Bool → Bool → Bool) × ℕ × ℕ)) (w :
     simp [step]
     omega
 
-theorem main : ∀ m n : ℕ, 0 < m → ∀ e, projection m n e →
-    ∀ c, valid n c →
-    ∃ d, valid m d ∧ d.1.length ≤ c.1.length + 2 ∧
-      ∀ x : List Bool, x.length = m → run d x = run c (e x) := by
+theorem OMA.solution : OMA.R_ComplexityTheory_P_ne_NP_R2_H3_R3_H1_R1_H2_R1.H1 := by
   intro m n hm e he c hc
   classical
   choose B hB using he.2
@@ -150,8 +145,3 @@ theorem main : ∀ m n : ℕ, 0 < m → ∀ e, projection m n e →
     show (List.foldl step x _)[sig n m B c.2]?.getD false = (c.1.foldl step (e x))[c.2]?.getD false
     rw [h0]
     exact (inv c.1 (fun i hi => hc.2 i hi) c.2 hc.1).symm
-
-end OMA.W46Proj
-
-theorem OMA.solution : OMA.R_ComplexityTheory_P_ne_NP_R2_H3_R3_H1_R1_H2_R1.H1 :=
-  OMA.W46Proj.main

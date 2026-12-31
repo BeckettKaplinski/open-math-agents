@@ -1,17 +1,13 @@
 import OMAReductions.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R3_H3_R1_H1_R1_H4_R1_H2_R1
-import Mathlib
 
 -- Credit: @drdedge
 
-namespace MinimalComparison
-
 open WeierstrassCurve
 
-/-- At an additive prime every integral model has both invariants in the maximal ideal. -/
-theorem compare_model (R K : Type) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    [Field K] [Algebra R K] [IsFractionRing R K] (W : WeierstrassCurve K) (hΔ : W.Δ ≠ 0)
-    (hadd : W.HasAdditiveReduction R) (C : VariableChange K) (A : WeierstrassCurve R)
-    (he : C • W = A.baseChange K) : ¬ IsCoprime A.c₄ A.Δ := by
+/- At an additive prime every integral model has both invariants in the maximal ideal. -/
+
+theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R3_H3_R1_H1_R1_H4_R1_H2_R1.H4 := by
+  intro R K _i0 _i1 _i2 _i3 _i4 _i5 W hΔ hadd C A he
   let v := (IsDiscreteValuationRing.maximalIdeal R).valuation K
   have hmin : v (C • W).Δ ≤ v W.Δ := by
     letI : WeierstrassCurve.IsMinimal R W := hadd.toIsMinimal
@@ -43,8 +39,3 @@ theorem compare_model (R K : Type) [CommRing R] [IsDomain R] [IsDiscreteValuatio
   have h := hcop.map (IsLocalRing.residue R)
   rw [vanishes A.c₄ hc, vanishes A.Δ (lt_of_le_of_lt hmin hadd.badReduction)] at h
   exact not_isCoprime_zero_zero h
-
-end MinimalComparison
-
-theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R3_H3_R1_H1_R1_H4_R1_H2_R1.H4 := by
-  exact MinimalComparison.compare_model

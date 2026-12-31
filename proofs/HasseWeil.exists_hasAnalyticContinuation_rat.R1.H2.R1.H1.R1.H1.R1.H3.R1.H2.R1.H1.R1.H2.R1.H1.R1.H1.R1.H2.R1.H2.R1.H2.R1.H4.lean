@@ -1,5 +1,4 @@
 import OMAReductions.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1
-import Mathlib
 
 -- Credit: @drdedge
 
@@ -12,14 +11,11 @@ next derivative with the required sign. Taylor expansion then bounds
 the value at the origin from below by the value at two.
 -/
 
-namespace Ray
-
 open Filter NumberField
 open scoped Classical Topology nonZeroDivisors
 noncomputable section
 
 open scoped ComplexOrder
-
 
 private lemma land_alternating (n : ℕ) (B : ℂ → ℂ) (hB : Differentiable ℂ B)
     (hd : ∀ l : List ℝ, (∀ t ∈ l, 0 < t) → ∀ x : ℝ, 1 < x →
@@ -71,10 +67,6 @@ private lemma land_taylor (B : ℂ → ℂ) (hB : Differentiable ℂ B) (hpos : 
     hB.apply_le_of_iteratedDeriv_alternating halt (by norm_num [Complex.le_def])
   exact ne_of_gt (lt_of_lt_of_le zero_lt_one (hpos.trans hle))
 
-theorem land_positive : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1.H4 := land_taylor
-
 end
 
-end Ray
-
-theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1.H4 := Ray.land_positive
+theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1.H4 := land_taylor

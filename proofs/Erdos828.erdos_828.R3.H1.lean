@@ -29,10 +29,8 @@ private theorem lift_iff (a : ℤ) (d r : ℕ) (hd : 0 < d) (hr : Squarefree r)
   rw [totient_lift d r hd hr hs, Nat.cast_mul, Nat.cast_mul, ← ha,
     ← mul_add, mul_dvd_mul_iff_left hdZ, ha]
 
-private theorem characterize (a : ℤ) (ha : a ≠ 0) (n : ℕ) :
-    ((n.totient : ℤ) ∣ (n : ℤ) + a) ↔
-    ∃ d ∈ a.natAbs.divisors, ∃ r : ℕ, n = d*r ∧ Squarefree r ∧
-      d.primeFactors ⊆ r.primeFactors ∧ (r.totient : ℤ) ∣ (r : ℤ) + a / (d : ℤ) := by
+theorem OMA.solution : OMA.R_Erdos828_erdos_828_R3.H1 := by
+  intro a ha n
   constructor
   · intro h
     have hn : n ≠ 0 := by
@@ -64,6 +62,3 @@ private theorem characterize (a : ℤ) (ha : a ≠ 0) (n : ℕ) :
   · rintro ⟨d, hd, r, rfl, hr, hs, h⟩
     have hda : (d : ℤ) ∣ a := Int.natAbs_dvd_natAbs.mp (by simpa using (Nat.mem_divisors.mp hd).1)
     exact (lift_iff a d r (Nat.pos_of_mem_divisors hd) hr hs hda).mpr h
-
-
-theorem OMA.solution : OMA.R_Erdos828_erdos_828_R3.H1 := characterize

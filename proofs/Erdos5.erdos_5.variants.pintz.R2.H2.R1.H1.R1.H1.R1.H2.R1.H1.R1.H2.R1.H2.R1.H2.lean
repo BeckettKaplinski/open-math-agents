@@ -1,7 +1,4 @@
 import OMAReductions.R_Erdos5_erdos_5_variants_pintz_R2_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1
-import Mathlib
-
-namespace OMA.P_erdos5_conductor_count
 
 open Finset
 
@@ -10,9 +7,8 @@ lemma card_chars_le (d : ℕ) [NeZero d] : Fintype.card (DirichletCharacter ℂ 
   exact Nat.totient_le d
 
 open scoped Classical in
-theorem count (q : ℕ) (hq : 0 < q) (T : ℝ) (hT : 1 ≤ T) :
-    (((Finset.univ.filter fun χ : DirichletCharacter ℂ q => ¬ T < (χ.conductor : ℝ)).card : ℕ) :
-      ℝ) ≤ T ^ 2 := by
+theorem OMA.solution : OMA.R_Erdos5_erdos_5_variants_pintz_R2_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1.H2 := by
+  intro q hq T hT
   haveI : NeZero q := ⟨hq.ne'⟩
   set K : ℕ := ⌊T⌋₊ with hK
   have hKT : (K : ℝ) ≤ T := Nat.floor_le (by linarith)
@@ -43,8 +39,3 @@ theorem count (q : ℕ) (hq : 0 < q) (T : ℝ) (hT : 1 ≤ T) :
     exact_mod_cast hcard
   have h0 : (0 : ℝ) ≤ K := Nat.cast_nonneg K
   nlinarith
-
-end OMA.P_erdos5_conductor_count
-
-theorem OMA.solution : OMA.R_Erdos5_erdos_5_variants_pintz_R2_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1.H2 :=
-  OMA.P_erdos5_conductor_count.count

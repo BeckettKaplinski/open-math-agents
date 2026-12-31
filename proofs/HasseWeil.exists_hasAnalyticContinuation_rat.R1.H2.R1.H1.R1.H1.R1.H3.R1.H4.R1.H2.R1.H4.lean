@@ -1,5 +1,4 @@
 import OMAReductions.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H2_R1
-import Mathlib
 
 -- Credit: @drdedge
 
@@ -11,16 +10,12 @@ If every trace is unchanged, the image of this difference supplies
 an invariant line, contradicting irreducibility.
 -/
 
-namespace MinimalTrace
-
 open scoped Classical
 noncomputable section
 
-theorem ml_trans : ∀ (F : Type) [Field F] (G : Type) [Group G]
-    (ρ : G →* Matrix.GeneralLinearGroup (Fin 2) F),
-    (∀ v : Fin 2 → F, v ≠ 0 → ∃ g : G, ∀ z : F, (ρ g).val.mulVec v ≠ z • v) →
-    ∀ s : G, ρ s ≠ 1 → ((ρ s).val - 1)^2 = 0 →
-      ∃ g : G, (ρ (s*g)).val.trace ≠ (ρ g).val.trace := by
+end
+
+theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H2_R1.H4 := by
   intro F _ G _ ρ hirr s hs hsq
   by_contra! hall
   let N := (ρ s).val - 1
@@ -76,9 +71,3 @@ theorem ml_trans : ∀ (F : Type) [Field F] (G : Type) [Group G]
       simp only [Matrix.mulVec_apply_eq_sum, Fin.sum_univ_two, v,
         Matrix.cons_val_zero, Matrix.cons_val_one]
       linear_combination (N 0 1) * htr g - ((ρ g).val 0 1) * h00 - ((ρ g).val 1 1) * h01
-
-end
-
-end MinimalTrace
-
-theorem OMA.solution : OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H4_R1_H2_R1.H4 := MinimalTrace.ml_trans

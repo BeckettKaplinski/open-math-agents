@@ -1,12 +1,10 @@
 import OMAReductions.R_SerreMultiplicityConjectures_intersectionMultiplicity_eq_zero_of_lt_R1_H3_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1
-import Mathlib
 
 -- Credit: @bigdegenenergy
 
-namespace SerreLattice
 open Function
 
-lemma solve : OMA.R_SerreMultiplicityConjectures_intersectionMultiplicity_eq_zero_of_lt_R1_H3_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1.H4 := by
+theorem OMA.solution : OMA.R_SerreMultiplicityConjectures_intersectionMultiplicity_eq_zero_of_lt_R1_H3_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1.H4 := by
   classical
   intro D _ _ _ B _ _ hfin hinj
   obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin (R := D) (M := B)
@@ -62,6 +60,3 @@ lemma solve : OMA.R_SerreMultiplicityConjectures_intersectionMultiplicity_eq_zer
   · intro b
     rw [Fintype.range_linearCombination, hrange]
     exact hdB b
-end SerreLattice
-
-theorem OMA.solution : OMA.R_SerreMultiplicityConjectures_intersectionMultiplicity_eq_zero_of_lt_R1_H3_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R1.H4 := SerreLattice.solve
