@@ -6,6 +6,7 @@ import OMAReductions.R_oeis_a364969_R1_H2_R1_H1_R2
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/6726f79df78d459298508dbe57daec0167d4ab77/proofs/oeis-a364969.R1.H2.R1.H1.R2.H1.lean#L150-L162 (via LTS Wiki)
 -- @minimumnz. Count the two successors at once, remove the initial
 -- overhang in the half bound and keep two units in the induction.
+-- @mikkolaaks0. Induct only at odd endpoints and bound the intermediate prefix.
 namespace PrefixFrequency364969
 
 open OMA.S_oeis_a364969 OMA.R_oeis_a364969_R1_H2_R1
@@ -18,37 +19,29 @@ private lemma zero {n x : ℕ} (h : n < x) : (pre n).count x = 0 := by
     have := bounds (n+1) (by omega)
     rw [rank_step, ih (by omega), if_neg (by omega)]
 
-/-- Each even position and its odd successor contain at most one y,
-except when the even position is the y-th occurrence of y. -/
+/-- Pair an even hit with its successor. At most one pair can
+contain y twice. Stop at the next odd endpoint, where one unit remains. -/
 theorem half (n y : ℕ) (hn : 11 ≤ n) : 2 * (pre n).count y ≤ n := by
-  suffices ∀ t ≥ 11, 2 * (pre t).count y + t%2 +
-      (if (pre t).count y < y then 2 else 0) ≤ t by
-    have := this n hn
-    omega
-  intro t
-  induction t using Nat.strong_induction_on with
-  | _ t ih =>
-    intro ht
-    by_cases h : t = 11
-    · subst t
-      by_cases hy : y ≤ 5
+  have pair (k : ℕ) :
+      2 * (pre (11+2*k)).count y + (if (pre (11+2*k)).count y < y then 2 else 0) ≤ 10+2*k := by
+    induction k with
+    | zero =>
+      by_cases h : y ≤ 11
       · interval_cases y <;> decide +kernel
-      have hl : pre 11 = [1,1,2,1,3,2,2,1,4,1,5] := by decide +kernel
-      have e : y ∉ pre 11 := by rw [hl]; simp; omega
-      simp [List.count_eq_zero_of_not_mem e, show 0 < y by omega]
-    by_cases he : t % 2 = 0
-    · obtain ⟨k,rfl⟩ : ∃ k, t = k+1 := ⟨t-1, by omega⟩
-      have h' := ih k (by omega) (by omega)
-      rw [rank_step]
-      split_ifs at h' ⊢ <;> omega
-    obtain ⟨k,rfl⟩ : ∃ k, t = k+1+1 := ⟨t-2, by omega⟩
-    have h' := ih k (by omega) (by omega)
-    rw [rank_step, odd_rank (by omega) (by omega), rank_step k y]
-    by_cases eq : a (k+1) = y
-    · rw [eq,rank_step,if_pos rfl]
-      split_ifs at h' ⊢ <;> omega
-    · rw [if_neg eq]
-      split_ifs at h' ⊢ <;> omega
+      rw [zero (by omega)]
+      split <;> omega
+    | succ k ih =>
+      rw [show 11+2*(k+1) = 11+2*k+1+1 by omega, rank_step,
+        odd_rank (by omega) (by omega), rank_step (11+2*k) y]
+      by_cases e : a (11+2*k+1) = y
+      · rw [e,rank_step,if_pos rfl]
+        split_ifs at ih ⊢ <;> omega
+      · rw [if_neg e]
+        split_ifs at ih ⊢ <;> omega
+  have h := pair ((n-10)/2)
+  have := rank_monotone y (show n ≤ 11+2*((n-10)/2) by omega)
+  dsimp only at this
+  omega
 
 /-- Charge the whole pair r, a(r) when a row reaches rank r.
 Only even visits need the charge. -/
@@ -107,25 +100,21 @@ theorem reserve (n x : ℕ) (hx : 2 < x) (hn : x ≤ n) :
     by_cases h : n < 11
     · interval_cases n <;> interval_cases x <;> decide +kernel
     have row (y : ℕ) :
-        n * x * ((pre ((pre n).count y)).count x + if x ≤ (pre n).count y then 1 else 0) +
-          2*x * (pre n).count y ≤ 2*n * (pre n).count y := by
+        n * x * ((pre ((pre n).count y)).count x + if x ≤ (pre n).count y then 1 else 0) ≤
+          2*(n-x) * (pre n).count y := by
       have hd := half n y (by omega)
       by_cases he : x ≤ (pre n).count y
       · rw [if_pos he]
-        nlinarith only [Nat.mul_le_mul_left n (ih _ (by omega) he), Nat.mul_le_mul_left x hd]
-      · rw [if_neg he, zero (by omega)]
-        simpa using Nat.mul_le_mul_right ((pre n).count y) (Nat.mul_le_mul_left 2 hn)
+        nlinarith only [Nat.mul_le_mul_left n (ih _ (by omega) he), Nat.mul_le_mul_left x hd,
+          congrArg (fun z => z * (pre n).count y) (Nat.sub_add_cancel hn)]
+      · simp [he, zero (not_le.mp he)]
     have a1 := sum_le_sum (s := Icc 1 n) (fun i _ => row i)
-    rw [sum_add_distrib, ← mul_sum, ← mul_sum, ← mul_sum, ← concentration_card_sum n n] at a1
-    have hc := Nat.mul_le_mul_left (n*x) (cover n x hx)
-    have hz : ((Icc 1 n).filter fun i => a i ≤ n) = Icc 1 n :=
-      filter_eq_self.mpr fun i hi => by
-        have := (bounds i (mem_Icc.mp hi).1).2
-        have := mem_Icc.mp hi
-        omega
-    rw [hz, Nat.card_Icc, Nat.add_sub_cancel] at a1
+    rw [← mul_sum, ← mul_sum, ← concentration_card_sum n n] at a1
+    have k := card_filter_le (s := Icc 1 n) (fun i => a i ≤ n)
+    rw [Nat.card_Icc, Nat.add_sub_cancel] at k
     apply Nat.le_of_mul_le_mul_left _ (show 0 < n by omega)
-    nlinarith only [a1,hc]
+    nlinarith only [Nat.mul_le_mul_left (n*x) (cover n x hx), a1.trans (Nat.mul_le_mul_left _ k),
+      congrArg (fun z => z*n) (Nat.sub_add_cancel hn)]
 
 theorem uniform (n x : ℕ) : x * (pre n).count x ≤ 2 * n := by
   by_cases h : x ≤ 2
