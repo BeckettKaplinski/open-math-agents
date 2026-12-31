@@ -48,11 +48,8 @@ lemma key (k : ℕ) : ∃ r, iter2 (k + 1) = 0 :: (iter k ++ r) := by
     have h1 : iter2 (k + 1 + 1) = (iter2 (k + 1)).flatMap morph2 := rfl
     have h2 : iter (k + 1) = (iter k).flatMap morph := rfl
     rw [h1, hr, h2, List.flatMap_cons]
-    have h3 := conj (iter k ++ r)
-    rw [List.flatMap_append, List.flatMap_append] at h3
-    rw [List.flatMap_append]
     simp only [morph2, List.cons_append, List.nil_append]
-    rw [← List.append_assoc, h3]
+    rw [← List.append_assoc, ← List.flatMap_append, conj]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a285358.main := by
   intro n hn
