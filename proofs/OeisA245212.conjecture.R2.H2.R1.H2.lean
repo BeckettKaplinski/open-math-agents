@@ -1,13 +1,15 @@
 import OMAReductions.R_OeisA245212_conjecture_R2_H2_R1
+set_option maxHeartbeats 10000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
-
-
-
-
+/-! Uniform height for small dyadic order with at most four odd prime divisors. -/
 
 section
 
-
+/- An explicit uniform distance from a rational target to Euler products
+of bounded length, provided none of their subproducts hits the target. -/
 namespace OMA.CofactorEulerSeparation245212
 open Finset Nat
 
@@ -102,7 +104,6 @@ theorem separated (A H K : ℕ) (s : Finset ℕ) (card : s.card≤K)
       have nonzero := gap_pos (apart s (Subset.rfl))
       exact modest.trans ((le_max_right _ _).trans (Nat.le_mul_of_pos_right _ nonzero))
 
-
 theorem miss_odd {A H : ℕ} {s : Finset ℕ} (oa : Odd A) (eh : Even H)
     (pr : ∀p∈s,Odd p) : miss A H s := by
   intro t ht eqn
@@ -134,7 +135,7 @@ theorem miss_avoids {A H : ℕ} {s : Finset ℕ} (different : A≠H)
   have:=Nat.le_of_dvd (show 0<p-1 by omega) dv
   omega
 
-
+/-- A computable absolute gap, uniform over all allowed support sets. -/
 theorem rational_gap {A H K : ℕ} {s : Finset ℕ} (card : s.card≤K)
     (positive : ∀p∈s,2≤p) (apart : miss A H s) :
     1 ≤ (budget A K:ℚ)*|(A:ℚ)*((num s:ℚ)/den s)-H| := by
@@ -160,7 +161,8 @@ end
 
 section
 
-
+/- Exact interval certificates for the mixed 7-smooth A245212 family.
+An absent upper endpoint represents the limit at an unbounded exponent. -/
 namespace OMA.Smooth245212
 open Finset
 
@@ -239,7 +241,7 @@ end
 
 section
 
-
+/- Identification of the interval score with the original weighted sum. -/
 namespace OMA.Smooth245212
 open Finset ArithmeticFunction Nat
 open scoped ArithmeticFunction.sigma Function
@@ -356,7 +358,8 @@ end
 
 section
 
-
+/- A uniform abundancy obstruction and the exclusion of constant
+prime-exponent families in the A245212 divisor equality. -/
 namespace OMA.Abundance245212
 open OMA.Smooth245212 Finset ArithmeticFunction Nat
 open scoped ArithmeticFunction.sigma
@@ -510,7 +513,7 @@ end
 
 section
 
-
+/- Congruences for complete dyadic blocks in the weighted geometric sum. -/
 namespace OMA.DyadicBlocks245212
 open Finset Nat
 
@@ -603,7 +606,8 @@ end
 
 section
 
-
+/- The divisor score strictly increases in one prime exponent as soon as
+one other prime exponent is sufficiently large. -/
 namespace OMA.CapOrder245212
 open Finset OMA.Smooth245212 OMA.Abundance245212
 
@@ -634,7 +638,8 @@ end
 
 section
 
-
+/- Limits of the weighted divisor factors on odd fourth powers have odd
+numerators. Finite products of them stay uniformly away from two. -/
 namespace OMA.SquareCompact245212
 open Finset Filter Topology OMA.Smooth245212
 
@@ -682,7 +687,8 @@ private theorem dichotomy {v : ℕ → ℕ} (inc : Monotone v) :
     rw [hn]; exact le_csSup h ⟨m,rfl⟩
   · exact Or.inr (tendsto_atTop_atTop_of_monotone' inc h)
 
-
+/-- A moving prime or exponent has an odd-numerator limit automatically.
+Only pairs stabilizing in both coordinates need a local arithmetic check. -/
 theorem factor_limit_restricted (s : ℚ → Prop) (p e : ℕ → ℕ) (pm : Monotone p) (em : Monotone e)
     (hp : ∀ n,Nat.Prime (p n)) (po : ∀ n,Odd (p n)) (atOne : s 1)
     (atCap : ∀ P : ℕ,Nat.Prime P → Odd P → (∀ᶠ n in atTop,p n=P) → s (X P none))
@@ -784,7 +790,8 @@ end
 
 section
 
-
+/- In an equality whose odd part is a power of 2 in its exponent,
+the divisor count of the square root of the odd part is 1 modulo that power. -/
 namespace OMA.DyadicPower245212
 open Finset Nat ArithmeticFunction OMA.Smooth245212 OMA.Abundance245212 OMA.DyadicBlocks245212
 open scoped ArithmeticFunction.sigma ArithmeticFunction.Omega
@@ -802,7 +809,9 @@ end
 
 section
 
-
+/- For a fixed positive exponent vector there are finitely many choices of
+prime bases at which a fixed positive combination of the two divisor products
+can equal a given number. The products decrease when bases increase. -/
 namespace OMA.FixedExponents245212
 open Finset OMA.Smooth245212
 
@@ -876,7 +885,8 @@ end
 
 section
 
-
+/- Finitely many solutions at fixed dyadic exponent and bounded number of odd
+prime factors, whenever the odd part is a square. -/
 namespace OMA.SquareFinite245212
 open Finset OMA.Smooth245212 OMA.SquareCompact245212
 open scoped ArithmeticFunction.sigma
@@ -914,7 +924,7 @@ end
 
 section
 
-
+/- Exact power of two in a weighted sum of divisors of an odd prime power. -/
 namespace OMA.WeightVal245212
 open Finset OMA.Smooth245212 OMA.DyadicBlocks245212
 open scoped ArithmeticFunction.sigma
@@ -983,7 +993,7 @@ private theorem even_weight {p t : ℕ} (odd : Odd p) (tp : 0<t) (even : Even t)
 private theorem weight_pos {p t : ℕ} (ht : 0<t) : 0<weight p t :=
   sum_pos' (fun _ _=>Nat.zero_le _) ⟨0,mem_range.mpr ht,by simp⟩
 
-
+/-- The valuation depends only on the exponent, even when the odd prime varies. -/
 theorem weight_local {p : ℕ} (hp : p.Prime) (odd : Odd p) (e : ℕ) :
     val (W (p^e))+1=val (e+1)+val (e+2) := by
   rw [w_pow hp]
@@ -1009,7 +1019,7 @@ end
 
 section
 
-
+/- A base-independent two-adic obstruction for every number of odd primes. -/
 namespace OMA.ExponentParity245212
 open Finset Nat ArithmeticFunction OMA.Smooth245212 OMA.Abundance245212
   OMA.WeightVal245212
@@ -1021,7 +1031,8 @@ end
 
 section
 
-
+/- A bounded exceptional odd prime power in nonsquare A245212 solutions.
+The rank of the odd part and the dyadic exponent are fixed, not its primes. -/
 namespace OMA.BoundedAtom245212
 open Finset Filter Topology Nat OMA.Smooth245212 OMA.SquareCompact245212
 open OMA.WeightVal245212 (weight_local)
@@ -1033,7 +1044,8 @@ end
 
 section
 
-
+/- Finiteness at bounded rank when the finite odd prime-power factors
+cannot cancel the full dyadic denominator of the weighted factor at two. -/
 namespace OMA.ParityBudget245212
 open Nat Finset Filter Topology OMA.Smooth245212 OMA.SquareCompact245212
 open scoped ArithmeticFunction.sigma
@@ -1055,7 +1067,8 @@ end
 
 section
 
-
+/- A single bounded odd factor supplying the dyadic excess prevents
+resonance with any coprime product of Euler numerators. -/
 namespace OMA.RankThreeAnchor245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -1097,7 +1110,7 @@ theorem high {k r a : ℕ} (hr : 2 ≤ r)
   have nz := Nat.two_pow_pos (k+1)
   nlinarith only [gap,nz,inc]
 
-
+/-- The Euler numerator U may contain any number of other primes. -/
 theorem no_resonance {k r a U V : ℕ} (pr : r.Prime) (odd : r≠2)
     (cop : r.Coprime U) (large : W (2^k) < r^a) :
     W (2^k*r^a)*U ≠ 2*(2^k*r^a)*(σ 0 (2^k*r^a))*V := by
@@ -1117,7 +1130,8 @@ end
 
 section
 
-
+/- A cofactor whose prime-power denominator survives in the weighted
+moment forces another bounded prime and exponent in any fixed-rank extension. -/
 namespace OMA.CohortAtom245212
 open Nat Finset Filter Topology OMA.Smooth245212 OMA.SquareCompact245212
 open scoped ArithmeticFunction.sigma
@@ -1169,7 +1183,8 @@ theorem at_two {K : ℕ} (c d : ℚ) (d0 : 0≤d) (d1 : d≤1)
     simpa using (tendsto_const_nhds (x:=(2:ℚ))).sub err).congr
   intro n; linarith only [eqn n]
 
-
+/-- Either all exponents are bounded, or at least one entire prime-power
+factor has its base and exponent simultaneously bounded. -/
 theorem alternative (K r : ℕ) (c d : ℚ) (d0 : 0≤d) (d1 : d≤1)
     (miss : ∀ U V : ℕ,r.Coprime U → 0<V → c*((U:ℚ)/V)≠2) :
     ∃ B : ℕ, ∀ p e : Fin K → ℕ, (∀ i,Nat.Prime (p i)) → (∀ i,Odd (p i)) → (∀ i,r.Coprime (p i)) →
@@ -1200,8 +1215,8 @@ theorem alternative (K r : ℕ) (c d : ℚ) (d0 : 0≤d) (d1 : d≤1)
   have two := (at_two c d d0 d1 p e hp large eqn).comp g.strictMono.tendsto_atTop
   exact miss U V unit vpos (prod ▸ tendsto_nhds_unique limit two)
 
-
-
+/-- Positive exponents on a nonempty support turn the alternative into a
+bounded pair: for bounded exponent vectors, only finitely many bases work. -/
 theorem atom {K : ℕ} (pos : 0<K) (r : ℕ) (c d : ℚ) (c0 : 0≤c) (d0 : 0<d) (d1 : d≤1)
     (miss : ∀ U V : ℕ,r.Coprime U → 0<V → c*((U:ℚ)/V)≠2) :
     ∃ B : ℕ, ∀ p e : Fin K → ℕ, (∀ i,Nat.Prime (p i)) → (∀ i,Odd (p i)) → (∀ i,r.Coprime (p i)) →
@@ -1233,7 +1248,9 @@ end
 
 section
 
-
+/- The largest prime in a nonempty Euler resonance must divide the
+target numerator. Thus a fixed cofactor forces a bounded prime power
+unless a remaining prime divides the cofactor's divisor count. -/
 namespace OMA.CofactorPrimeChain245212
 open Finset Nat Filter Topology OMA.Smooth245212 OMA.SquareCompact245212
 open OMA.CohortAtom245212 (at_two)
@@ -1332,7 +1349,9 @@ end
 
 section
 
-
+/- A fixed-rank family with no cross divisibility between its prime
+bases and its exponent lengths is finite. The induction absorbs one
+bounded prime power into the cofactor. -/
 namespace OMA.CofactorCrossCount245212
 open Finset Nat OMA.Smooth245212
 open OMA.FixedExponents245212 (y_pos)
@@ -1463,7 +1482,9 @@ end
 
 section
 
-
+/- Finite original A245212 solutions of bounded odd-prime rank
+when no odd prime divides another exponent length or the divisor count
+of the fixed cofactor. -/
 namespace OMA.CofactorCrossOriginal245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.CofactorCrossCount245212
 open scoped ArithmeticFunction.sigma
@@ -1546,7 +1567,10 @@ end
 
 section
 
-
+/- An explicit whole-prime-power bound in the nonresonant case.
+Replace large bases by 1 and small bases with large exponents by their
+Euler limits. The explicitly separated subproduct cannot approximate a
+solution this closely. -/
 namespace OMA.CofactorEffectiveAtom245212
 open Finset Nat OMA.Smooth245212 OMA.CofactorEulerSeparation245212
 
@@ -1696,7 +1720,8 @@ end
 
 section
 
-
+/- Effective recovery of the only possible last prime from its cofactor
+and exponent, by bounding the lower digits in the divisor identity. -/
 namespace OMA.LastDigit245212
 open Finset ArithmeticFunction OMA.Smooth245212 OMA.Abundance245212
 open scoped ArithmeticFunction.sigma
@@ -1719,7 +1744,8 @@ end
 
 section
 
-
+/- A uniform effective restriction on every coprime part of a putative
+solution, without assuming that its prime bases or exponents are fixed. -/
 namespace OMA.CofactorHarmonic245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -1762,7 +1788,9 @@ private theorem divisor_bounds {m : ℕ} (hm : 1 < m) :
       exact Nat.mul_le_mul_left d (Finset.card_le_card
         (Nat.divisors_subset_of_dvd nz (Nat.mem_divisors.mp hd).1))
 
-
+/-- If h·m is a solution, the gap at the largest divisor of m is a
+positive integer. The totient bound limits how much its other divisors
+can contribute. -/
 theorem gap {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
     (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
     W h*(σ 0 m)+σ 1 h < 2*(h*σ 0 h)*(σ 0 m) ∧
@@ -1781,7 +1809,7 @@ theorem gap {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
     have w := Nat.mul_le_mul_left (W h*σ 0 m+σ 1 h) (phi_sigma m)
     nlinarith only [congrArg (fun t : ℕ => t*m.totient) b,v,w]
 
-
+/-- Uniform bound independent of the prime exponents inside m. -/
 theorem totient_gap {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
     (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
     (2*(h*σ 0 h)-W h)*m ≤ 2*(h*σ 0 h)*(σ 1 h+1)*(m-m.totient) := by
@@ -1837,14 +1865,16 @@ private theorem to_mass {m D scale : ℕ} (hm : 0 < m) (gap : D*m ≤ scale*(m-m
   apply le_of_mul_le_mul_left (a:=(m:ℚ)) _ (by exact_mod_cast (show 0 < m by omega))
   nlinarith only [rat,mul_le_mul_of_nonneg_left mass (by positivity : 0≤(m:ℚ)*scale)]
 
-
+/-- The distinct new primes must contribute a positive, explicit total
+reciprocal mass determined solely by the known factor h. -/
 theorem reciprocals {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
     (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
     ((2*(h*σ 0 h)-W h:ℕ):ℚ) ≤
       (2*(h*σ 0 h)*(σ 1 h+1):ℕ) * ∑ p∈m.primeFactors,(p:ℚ)⁻¹ :=
   to_mass (by omega) (totient_gap hh hm cop eqn)
 
-
+/-- If the remaining exponents are prescribed, use their actual divisor
+count to sharpen the lower bound. Its numerator is a positive integer. -/
 theorem count_sensitive {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
     (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
     let H := 2*(h*σ 0 h)*(σ 0 m)
@@ -1868,7 +1898,8 @@ theorem from_mass {r H D m : ℕ} (lower : ∀ p∈m.primeFactors,r≤p)
     nlinarith only [mul_le_mul_of_nonneg_left mass (Nat.cast_nonneg r),
       mul_le_mul_of_nonneg_left cap (Nat.cast_nonneg H)])
 
-
+/-- Taking r to be the least new prime gives an integer bound linear
+in the number of remaining prime factors and independent of all exponents. -/
 theorem least_prime {h m r : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
     (lower : ∀ p∈m.primeFactors,r≤p) (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
     r*(2*(h*σ 0 h)-W h) ≤ m.primeFactors.card*(2*(h*σ 0 h)*(σ 1 h+1)) :=
@@ -1880,7 +1911,8 @@ end
 
 section
 
-
+/- Explicit simultaneous base and exponent bounds for at least one
+odd prime power of any solution with fixed dyadic exponent and rank. -/
 namespace OMA.CofactorEffectiveOriginal245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.CofactorEulerSeparation245212
 open OMA.CofactorEffectiveAtom245212
@@ -1950,7 +1982,8 @@ end
 
 section
 
-
+/- A cofactor has at most one resonant Euler support, even without a rank
+cutoff. The largest prime in the reduced numerator identifies the next factor. -/
 namespace OMA.EulerSupportUnique245212
 open Finset Nat ArithmeticFunction OMA.Smooth245212 OMA.CofactorEulerSeparation245212
 open scoped ArithmeticFunction.sigma
@@ -1968,7 +2001,8 @@ end
 
 section
 
-
+/- A number with exactly one distinct odd prime factor never divides its
+own weighted divisor sum. Hence no such cofactor can have an Euler resonance. -/
 namespace OMA.SinglePrefixEffective245212
 open Nat ArithmeticFunction OMA.Smooth245212 OMA.WeightVal245212
 open OMA.CofactorEffectiveOriginal245212 OMA.CofactorEulerSeparation245212
@@ -2037,7 +2071,8 @@ theorem not_divides {k p a : ℕ} (pr : p.Prime) (odd : Odd p) (ap : 0<a) :
   have p3 : 3≤p:=by obtain ⟨u,hu⟩:=odd;have := pr.two_le;omega
   exact (large_power p3 ap big).not_ge (Nat.le_of_dvd (by rw [OMA.RankThreeAnchor245212.dyadic_weight];omega) pd)
 
-
+/-- One whole remaining prime power is bounded even when the cofactor
+already contains any prescribed power of a different odd prime. -/
 theorem next_atom {k p a m : ℕ} (pr : p.Prime) (odd : Odd p) (ap : 0<a)
     (hm : 1 < m) (cop : (2^k*p^a).Coprime m)
     (eqn : OeisA245212.a (2^k*p^a*m)=(σ 1 (2^k*p^a*m):ℤ)) :
@@ -2054,13 +2089,15 @@ end
 
 section
 
-
+/- A computable bound on an entire cross-divisibility-free solution, by
+absorbing a bounded whole prime power at each successive cofactor. -/
 namespace OMA.CofactorEffectiveTree245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open OMA.CofactorEffectiveOriginal245212 OMA.CofactorEulerSeparation245212
 open scoped ArithmeticFunction.sigma
 
-
+/-- Every branch removes one distinct prime. The enlarged finite boxes
+include nonprime bases; these are harmless upper bounds. -/
 def ceiling : ℕ → ℕ → ℕ
   | 0,h => h
   | k+1,h => ((range (primeHeight h (k+1)+1)).product (range (height h (k+1)+1))).sup
@@ -2070,7 +2107,8 @@ theorem support_rest (m p : ℕ) : (ordCompl[p] m).primeFactors=m.primeFactors.e
   rw [←Nat.support_factorization, Nat.factorization_ordCompl, Finsupp.support_erase,
     Nat.support_factorization]
 
-
+/-- A single recursion works for any condition preserved when removing a
+whole prime power, provided that condition rules out a resonant subproduct. -/
 theorem bounded_by (Good : ℕ→ℕ→Prop)
     (apart : ∀ {h m : ℕ}, 0 < h → h.Coprime m → Odd m → W h<2*(h*σ 0 h) →
       Good h m → miss (W h) (2*(h*σ 0 h)) m.primeFactors)
@@ -2159,7 +2197,8 @@ end
 
 section
 
-
+/- Every prime-power divisor of an A245212 solution divides a nonzero
+combination of the two divisor moments of its coprime cofactor. -/
 namespace OMA.PrimePowerDiv245212
 open Finset ArithmeticFunction OMA.Smooth245212 OMA.Abundance245212
 open scoped ArithmeticFunction.sigma
@@ -2232,7 +2271,8 @@ end
 
 section
 
-
+/- Simultaneous integer separation after rounding both odd prime powers.
+The coefficient pair (f,g) denotes t=f/g, permitting t=k and t=γ. -/
 namespace OMA.TwoOddGlobalGap245212
 
 def defect (f g p q B C : ℤ) :=
@@ -2258,7 +2298,8 @@ private theorem divides {f g p q B C : ℕ} (hq : q.Prime) (hp : 3≤p) (pq : p<
   apply (ZMod.natCast_eq_zero_iff _ _).mp
   push_cast; exact dm
 
-
+/-- A nonpositive finite-balance residual forces a nonzero integer after
+both local prime-power factors are replaced by their rational limits. -/
 theorem nonzero_of_positive_alpha {p q B C k f g l : ℕ} (hq : q.Prime) (hp : 3≤p) (pq : p<q)
     (hb : 2≤B) (hc : 2≤C) (hk : 2≤k) (small : (p:ℤ)-1<(k:ℤ)*(C-1))
     (gpos : 0<g) (fg : k*g≤f) (frac : f+g=(k+1)*l) (unit : ¬q∣l)
@@ -2336,7 +2377,7 @@ theorem nonzero_of_positive_alpha {p q B C k f g l : ℕ} (hq : q.Prime) (hp : 3
     mul_nonneg al.le (sub_nonneg.mpr sizes),posf,
     mul_nonneg (mul_nonneg pp.le (by omega : 0≤u)) (by omega : 0≤v)]
 
-
+/-- The coarser range used in the original two-prime finiteness theorem. -/
 theorem nonzero {p q B C k f g l : ℕ} (hq : q.Prime) (hp : 3≤p) (pq : p<q)
     (hb : 2≤B) (hc : 16≤C) (hk : 2≤k) (small : p≤5*(k+1))
     (gpos : 0<g) (fg : k*g≤f) (frac : f+g=(k+1)*l) (unit : ¬q∣l)
@@ -2354,12 +2395,14 @@ end
 
 section
 
-
+/- Local exact divisor identities, taken directly from the formal OEIS
+equality; these are the arithmetic inputs of the complementary-exponent bound. -/
 namespace OMA.ComplementaryLocal245212
 open Finset ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
 
-
+/-- Ordinary and weighted finite geometric sums, in a form that keeps
+the two small residuals exactly. -/
 theorem moments {p : ℕ} (hp : p.Prime) (e : ℕ) :
     ((p:ℤ)-1)*(σ 1 (p^e):ℤ)=p*(p:ℤ)^e-1 ∧
     ((p:ℤ)-1)^2*(W (p^e):ℤ)=p*((e+1)*(p-1)-1)*(p:ℤ)^e+1 := by
@@ -2408,7 +2451,9 @@ end
 
 section
 
-
+/- Exact identities for a fixed cofactor and two unrestricted odd primes.
+At the exceptional Euler slope p*W(h)=2*h*τ(h)*(p-1), the first deficit
+collapses to a multiple of the ordinary divisor sum. -/
 namespace OMA.CofactorPairPole245212
 open ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -2430,7 +2475,8 @@ theorem balance {h p q a f : ℕ} (hh : 0<h) (hp : p.Prime) (hq : q.Prime)
   zify at b
   linear_combination b
 
-
+/-- P=the smaller-prime power, U=its ordinary moment and W=its weighted
+moment. No bound on the exponents or on the second prime enters. -/
 theorem pole {A S T p B C P Q U W V Z : ℤ}
     (res : A*p=2*T*(p-1)) (wt : (p-1)*W+U=p*B*P)
     (eqn : A*W*V+S*U*Z=2*T*B*C*P*Q) :
@@ -2442,7 +2488,7 @@ theorem slope {p B P U W : ℤ} (sig : (p-1)*U=p*P-1)
     (wt : (p-1)*W+U=p*B*P) :
     (p-1)*W=(B*(p-1)-1)*U+B := by linear_combination wt-B*sig
 
-
+/-- Integral versions of the bounds from the first omitted divisor. -/
 theorem last_tail {q : ℕ} (hq : q.Prime) (odd : 3≤q) (d : ℕ) :
     let Q : ℤ := (q:ℤ)^(d+1)
     let C : ℤ := (d:ℤ)+2
@@ -2471,7 +2517,8 @@ theorem last_tail {q : ℕ} (hq : q.Prime) (odd : 3≤q) (d : ℕ) :
   · nlinarith only [mul_le_mul_of_nonneg_left us (Int.natCast_nonneg q),
       mul_nonneg (Int.natCast_nonneg q) (pow_nonneg (Int.natCast_nonneg q) d)]
 
-
+/-- Under the exact Euler resonance the moving prime exceeds the
+exponent length B once its own exponent is at least two. -/
 theorem larger_than_length {A S u B C U W q : ℤ} (ap : 0<A) (sp : 0≤S)
     (up : 2≤u) (bp : 2≤B) (cp : 3≤C) (pos : 0<U) (qp : 0<q)
     (weight : u*W=(B*u-1)*U+B)
@@ -2487,7 +2534,8 @@ theorem larger_than_length {A S u B C U W q : ℤ} (ap : 0<A) (sp : 0≤S)
   have extra := mul_pos (mul_pos ap (by omega : 0<B)) (by omega : 0<C-1)
   nlinarith only [first,lhs,rhs,spill,extra,congrArg (fun z:ℤ => z*A*(C-1)) weight]
 
-
+/-- A positive integral deficit gives a linear upper bound on the
+moving prime, uniformly in both exponents. -/
 theorem linear_upper {A S u B C q : ℤ} (ap : 1≤A) (sp : 0≤S) (up : 0<u)
     (bp : 1≤B) (cp : 1≤C) (gap : 0<C*A-S*u)
     (upper : q*(C*A-S*u)≤2*u*(A*B*C+S)) :
@@ -2509,7 +2557,8 @@ theorem linear_upper {A S u B C q : ℤ} (ap : 1≤A) (sp : 0≤S) (up : 0<u)
       nlinarith only [bound,cost]
     _ = _ := by ring
 
-
+/-- Extract the two scalar inequalities from the exact identity before
+cancelling the positive last prime power. -/
 theorem sandwich {A S u B C U W V Z Q q : ℤ}
     (ap : 0<A) (sp : 0≤S) (up : 0<u) (wp : 0<W) (pos : 0<U) (qp : 0<q)
     (big : 0<Q) (len : 1<C) (wt : W≤B*U)
@@ -2537,7 +2586,8 @@ def defect (A S T p q B C : ℤ) :=
   2*T*B*C*(p-1)^2*(q-1)^2 -
     p*q*(A*(B*(p-1)-1)*(C*(q-1)-1)+S*(p-1)*(q-1))
 
-
+/-- At resonance the last base is at most a fixed multiple of the first
+exponent length. From last exponent two on, it is strictly above that length. -/
 theorem original_slope {h p q a d : ℕ} (hh : 0<h) (hp : p.Prime) (hq : q.Prime)
     (op : 3≤p) (oq : 3≤q) (cp : h.Coprime p) (cq : h.Coprime q) (pq : p≠q)
     (res : (W h:ℤ)*p=2*((h:ℤ)*σ 0 h)*(p-1))
@@ -2599,7 +2649,8 @@ theorem tails (A S T p q B C P Q W V U Z : ℤ)
     S*(p-1)*(q-1)*((q-1)*Z)*ps+S*(p-1)*(q-1)*(p*P-1)*qs-
     ((p-1)^2*(q-1)^2)*eqn
 
-
+/-- The rounded integer cannot vanish when q is above the two lengths
+and the fixed cofactor; no ordering between the two powers is needed. -/
 theorem separated {A S T p q B C : ℕ} (hq : q.Prime) (op : 2≤p) (pq : p<q)
     (ht : 0<T) (hb : 0<B) (hc : 0<C) (qt : 2*T<q) (qb : B<q) (qc : C<q) :
     defect A S T p q B C≠0 := by
@@ -2626,7 +2677,8 @@ end
 
 section
 
-
+/- Variable-base interval bounds for the normalized divisor factors. For
+large exponents the geometric remainder is enclosed using only the 32nd power. -/
 namespace OMA.Moving245212
 open Finset OMA.Smooth245212
 
@@ -2739,7 +2791,8 @@ end
 
 section
 
-
+/- A certificate for a box of four integer coordinates: three exponents
+and the last prime. A singleton interval containing a composite is empty. -/
 namespace OMA.Moving245212
 open Finset OMA.Smooth245212
 
@@ -2818,7 +2871,8 @@ end
 
 section
 
-
+/- Certificate of a uniform gap from 2 on the infinite-exponent faces of
+the three possible prime prefixes with an unbounded fourth odd prime. -/
 namespace OMA.OddFaces245212
 open Finset OMA.Smooth245212 OMA.Moving245212
 
@@ -2861,7 +2915,9 @@ end
 
 section
 
-
+/- The product of the limiting prime factors must reach two on
+any nontrivial solution. This keeps the small-prime classification independent
+of particular statements of the high-totient result. -/
 namespace OMA.OddFaces245212
 open Finset OMA.Smooth245212
 variable {ι : Type*} [DecidableEq ι]
@@ -2903,1334 +2959,450 @@ end
 
 section
 
-
+/- Generated by mixed_three_245212.py 3 --lean. -/
 namespace OMA.Moving245212
 open OMA.Smooth245212
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 def domain : Box := ![⟨1,none⟩,⟨1,none⟩,⟨1,none⟩,⟨4,none⟩]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bl : Box := left domain 0 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bll : Box := left bl 1 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blll : Box := left bll 3 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllll : Box := left blll 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tllll : Tree := (.split 0 1 (.split 1 1 (.split 2 1 .leaf (.split 3 5 (.split 2 2 .leaf .leaf) .leaf)) (.split 2 1 (.split 3 5 (.split 1 2 (.split 3 4 .leaf .leaf) (.split 3 4 .leaf .leaf)) (.split 1 2 .leaf .leaf)) (.split 3 5 (.split 1 2 (.split 2 2 (.split 3 4 .leaf .leaf) (.split 3 4 .leaf .leaf)) (.split 3 4 .leaf (.split 2 2 .leaf .leaf))) (.split 1 2 .leaf .leaf)))) (.split 1 1 (.split 2 1 (.split 0 2 (.split 3 5 .leaf (.split 3 7 (.split 3 6 .leaf .leaf) .leaf)) .leaf) (.split 3 5 (.split 0 2 .leaf .leaf) (.split 0 2 (.split 3 7 (.split 2 2 (.split 3 6 .leaf .leaf) (.split 3 6 .leaf .leaf)) .leaf) .leaf))) (.split 3 5 .leaf (.split 0 2 (.split 2 1 (.split 1 2 .leaf .leaf) (.split 1 2 (.split 3 7 .leaf .leaf) .leaf)) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllll : Excluded bllll := fun _ h => reject tllll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blllr : Box := right blll 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlllr : Tree := (.split 0 1 (.split 3 5 (.split 1 1 (.split 2 9 (.split 2 5 .leaf .leaf) (.split 3 4 .leaf .leaf)) (.split 2 9 (.split 2 5 (.split 1 2 (.split 3 4 .leaf .leaf) .leaf) (.split 3 4 .leaf (.split 1 2 .leaf .leaf))) (.split 3 4 .leaf (.split 1 2 (.split 2 21 .leaf .leaf) .leaf)))) (.split 1 1 .leaf (.split 2 9 (.split 3 7 (.split 1 2 .leaf (.split 2 5 .leaf .leaf)) .leaf) (.split 3 7 (.split 1 2 .leaf (.split 2 21 .leaf .leaf)) .leaf)))) (.split 3 5 (.split 1 1 (.split 2 9 (.split 0 2 .leaf .leaf) .leaf) .leaf) (.split 1 1 (.split 2 9 (.split 0 2 (.split 3 7 (.split 2 5 (.split 3 6 .leaf .leaf) (.split 3 6 .leaf .leaf)) .leaf) (.split 3 7 .leaf (.split 2 5 .leaf .leaf))) (.split 0 2 (.split 3 7 (.split 2 21 (.split 3 6 .leaf .leaf) (.split 3 6 .leaf .leaf)) .leaf) (.split 3 7 .leaf (.split 2 21 .leaf (.split 3 8 .leaf .leaf))))) (.split 0 2 (.split 2 9 (.split 3 7 .leaf (.split 1 2 (.split 2 5 .leaf .leaf) .leaf)) (.split 3 7 .leaf (.split 1 2 (.split 2 21 (.split 3 8 .leaf .leaf) (.split 3 8 .leaf .leaf)) .leaf))) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clllr : Excluded blllr := fun _ h => reject tlllr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clll : Excluded blll := bisect blll 2 3 cllll clllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllr : Box := right bll 3 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrl : Box := left bllr 0 1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tllrl : Tree := (.split 2 3 (.split 1 1 .leaf .leaf) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrl : Excluded bllrl := fun _ h => reject tllrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrr : Box := right bllr 0 1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrl : Box := left bllrr 1 1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tllrrl : Tree := (.split 2 3 (.split 0 2 (.split 2 1 .leaf .leaf) (.split 3 21 (.split 2 1 (.split 3 13 .leaf (.split 3 16 .leaf (.split 3 18 .leaf .leaf))) (.split 3 13 (.split 2 2 (.split 3 11 .leaf (.split 3 12 .leaf .leaf)) (.split 3 11 .leaf .leaf)) .leaf)) (.split 2 1 .leaf .leaf))) (.split 3 21 (.split 0 2 .leaf (.split 2 9 (.split 3 13 (.split 2 5 (.split 3 11 (.split 2 4 (.split 3 10 .leaf .leaf) (.split 3 10 .leaf .leaf)) .leaf) (.split 3 11 (.split 2 7 (.split 3 10 .leaf .leaf) (.split 3 10 .leaf .leaf)) .leaf)) .leaf) (.split 3 13 (.split 2 21 (.split 3 11 (.split 2 13 (.split 3 10 .leaf .leaf) .leaf) .leaf) (.split 3 11 (.split 2 45 .leaf .leaf) .leaf)) .leaf))) .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrl : Excluded bllrrl := fun _ h => reject tllrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrr : Box := right bllrr 1 1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrl : Box := left bllrrr 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tllrrrl : Tree := (.split 0 2 (.split 3 21 (.split 2 1 (.split 1 2 (.split 3 13 .leaf .leaf) .leaf) (.split 1 2 (.split 3 13 (.split 2 2 (.split 3 11 (.split 3 10 .leaf .leaf) .leaf) (.split 3 11 (.split 3 10 .leaf .leaf) .leaf)) .leaf) (.split 3 13 .leaf (.split 3 16 (.split 2 2 .leaf .leaf) (.split 2 2 (.split 3 18 .leaf (.split 3 19 .leaf (.split 3 20 .leaf .leaf))) (.split 3 18 .leaf .leaf)))))) (.split 1 2 .leaf (.split 2 1 (.split 3 45 (.split 3 29 .leaf (.split 3 36 (.split 3 32 .leaf (.split 3 34 .leaf (.split 3 35 .leaf .leaf))) .leaf)) .leaf) (.split 3 45 (.split 3 29 (.split 2 2 .leaf .leaf) .leaf) .leaf)))) (.split 3 21 .leaf (.split 1 2 (.split 2 1 .leaf (.split 3 45 .leaf (.split 3 93 (.split 2 2 .leaf .leaf) (.split 2 2 .leaf (.split 3 189 (.split 3 125 (.split 3 107 (.split 3 100 (.split 3 96 .leaf (.split 3 98 .leaf .leaf)) .leaf) .leaf) .leaf) .leaf))))) .leaf)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrl : Excluded bllrrrl := fun _ h => reject tllrrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrr : Box := right bllrrr 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrrl : Box := left bllrrrr 3 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tllrrrrl : Tree := (.split 0 2 (.split 3 13 (.split 2 9 (.split 1 2 (.split 2 5 (.split 3 11 (.split 2 4 (.split 3 10 .leaf .leaf) .leaf) .leaf) (.split 3 11 (.split 2 7 .leaf .leaf) .leaf)) .leaf) (.split 1 2 (.split 3 11 (.split 2 21 (.split 2 13 .leaf .leaf) .leaf) .leaf) .leaf)) (.split 1 2 .leaf (.split 2 9 (.split 3 16 (.split 2 5 (.split 3 14 .leaf (.split 2 4 .leaf .leaf)) (.split 3 14 .leaf (.split 2 7 (.split 3 15 .leaf .leaf) (.split 3 15 .leaf .leaf)))) (.split 2 5 (.split 3 18 (.split 2 4 (.split 3 17 .leaf .leaf) .leaf) .leaf) .leaf)) (.split 3 16 (.split 2 21 (.split 3 14 .leaf (.split 2 13 (.split 3 15 .leaf .leaf) (.split 3 15 .leaf .leaf))) (.split 3 14 .leaf (.split 2 45 (.split 3 15 .leaf .leaf) (.split 3 15 .leaf .leaf)))) .leaf)))) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrrl : Excluded bllrrrrl := fun _ h => reject tllrrrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrrr : Box := right bllrrrr 3 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrrrl : Box := left bllrrrrr 0 2
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tllrrrrrl : Tree := (.split 1 2 .leaf .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrrrl : Excluded bllrrrrrl := fun _ h => reject tllrrrrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrrrr : Box := right bllrrrrr 0 2
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrrrrl : Box := left bllrrrrrr 1 2
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrrrrll : Box := left bllrrrrrrl 3 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrrrrlll : Box := left bllrrrrrrll 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tllrrrrrrlll : Tree := (.split 3 29 .leaf (.split 2 5 .leaf (.split 3 36 (.split 2 7 .leaf .leaf) (.split 2 7 (.split 3 40 (.split 2 6 .leaf .leaf) (.split 2 6 (.split 3 42 .leaf (.split 3 43 .leaf .leaf)) .leaf)) (.split 3 40 (.split 3 38 (.split 2 8 .leaf .leaf) .leaf) .leaf)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrrrrlll : Excluded bllrrrrrrlll := fun _ h => reject tllrrrrrrlll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrrrrllr : Box := right bllrrrrrrll 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tllrrrrrrllr : Tree := (.split 3 29 (.split 2 21 .leaf (.split 3 25 .leaf (.split 2 45 (.split 3 27 .leaf (.split 2 29 .leaf (.split 2 36 .leaf .leaf))) (.split 3 27 .leaf (.split 2 93 (.split 2 61 (.split 3 28 .leaf (.split 2 52 (.split 2 48 .leaf .leaf) (.split 2 56 (.split 2 54 .leaf (.split 2 55 .leaf .leaf)) .leaf))) (.split 3 28 .leaf (.split 2 74 .leaf .leaf))) (.split 2 189 (.split 3 28 .leaf .leaf) (.split 3 28 .leaf .leaf))))))) (.split 2 21 (.split 3 36 (.split 2 13 (.split 3 32 .leaf (.split 2 11 (.split 3 34 .leaf (.split 2 10 (.split 3 35 .leaf .leaf) .leaf)) (.split 3 34 (.split 3 33 .leaf .leaf) .leaf))) (.split 3 32 (.split 2 16 (.split 3 30 .leaf (.split 2 14 .leaf .leaf)) (.split 3 30 .leaf (.split 2 18 (.split 3 31 .leaf .leaf) (.split 3 31 (.split 2 19 .leaf (.split 2 20 .leaf .leaf)) .leaf)))) (.split 2 16 (.split 3 34 (.split 2 14 .leaf .leaf) .leaf) .leaf))) (.split 2 13 .leaf .leaf)) (.split 3 36 (.split 2 45 (.split 3 32 (.split 2 29 (.split 3 30 .leaf (.split 2 25 (.split 3 31 (.split 2 23 .leaf .leaf) .leaf) .leaf)) (.split 3 30 .leaf .leaf)) .leaf) .leaf) .leaf)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrrrrllr : Excluded bllrrrrrrllr := fun _ h => reject tllrrrrrrllr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrrrrll : Excluded bllrrrrrrll := bisect bllrrrrrrll 2 9 cllrrrrrrlll cllrrrrrrllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrrrrlr : Box := right bllrrrrrrl 3 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tllrrrrrrlr : Tree := (.split 2 9 (.split 3 93 (.split 2 5 (.split 3 61 (.split 2 4 (.split 3 52 .leaf (.split 3 56 .leaf (.split 3 58 .leaf (.split 3 59 .leaf (.split 3 60 .leaf .leaf))))) (.split 3 52 (.split 3 48 .leaf .leaf) .leaf)) (.split 3 74 (.split 2 4 .leaf .leaf) .leaf)) .leaf) .leaf) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrrrrlr : Excluded bllrrrrrrlr := fun _ h => reject tllrrrrrrlr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrrrrl : Excluded bllrrrrrrl := bisect bllrrrrrrl 3 45 cllrrrrrrll cllrrrrrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def bllrrrrrrr : Box := right bllrrrrrr 1 2
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tllrrrrrrr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrrrrr : Excluded bllrrrrrrr := fun _ h => reject tllrrrrrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrrrr : Excluded bllrrrrrr := bisect bllrrrrrr 1 2 cllrrrrrrl cllrrrrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrrr : Excluded bllrrrrr := bisect bllrrrrr 0 2 cllrrrrrl cllrrrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrrr : Excluded bllrrrr := bisect bllrrrr 3 21 cllrrrrl cllrrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrrr : Excluded bllrrr := bisect bllrrr 2 3 cllrrrl cllrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllrr : Excluded bllrr := bisect bllrr 1 1 cllrrl cllrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cllr : Excluded bllr := bisect bllr 0 1 cllrl cllrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cll : Excluded bll := bisect bll 3 9 clll cllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blr : Box := right bl 1 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrl : Box := left blr 3 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrll : Box := left blrl 0 1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrlll : Box := left blrll 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrllll : Box := left blrlll 1 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrllll : Tree := (.split 3 5 (.split 2 1 (.split 1 5 (.split 1 4 (.split 3 4 .leaf .leaf) (.split 3 4 .leaf .leaf)) (.split 1 7 (.split 3 4 .leaf (.split 1 6 .leaf .leaf)) .leaf)) (.split 1 5 (.split 3 4 .leaf (.split 2 2 .leaf .leaf)) .leaf)) (.split 1 5 (.split 2 1 (.split 1 4 .leaf .leaf) (.split 3 7 (.split 2 2 (.split 1 4 .leaf (.split 3 6 .leaf .leaf)) (.split 1 4 .leaf (.split 3 6 .leaf .leaf))) .leaf)) (.split 2 1 (.split 1 7 (.split 3 7 (.split 1 6 .leaf .leaf) .leaf) (.split 3 7 (.split 3 6 .leaf .leaf) .leaf)) (.split 3 7 (.split 1 7 (.split 2 2 (.split 3 6 .leaf .leaf) (.split 3 6 .leaf (.split 1 6 .leaf .leaf))) (.split 2 2 (.split 3 6 .leaf (.split 1 8 .leaf .leaf)) .leaf)) (.split 1 7 .leaf (.split 2 2 .leaf .leaf))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrllll : Excluded blrllll := fun _ h => reject tlrllll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrlllr : Box := right blrlll 1 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrlllrl : Box := left blrlllr 3 5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrlllrl : Tree := (.split 2 1 (.split 1 21 (.split 1 13 .leaf .leaf) .leaf) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrlllrl : Excluded blrlllrl := fun _ h => reject tlrlllrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrlllrr : Box := right blrlllr 3 5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrlllrr : Tree := (.split 1 21 (.split 2 1 (.split 1 13 (.split 3 7 (.split 1 11 (.split 3 6 .leaf .leaf) (.split 3 6 .leaf .leaf)) .leaf) (.split 3 7 (.split 1 16 (.split 3 6 .leaf .leaf) (.split 3 6 .leaf .leaf)) .leaf)) (.split 3 7 (.split 1 13 (.split 2 2 .leaf .leaf) .leaf) (.split 1 13 (.split 2 2 (.split 1 11 .leaf (.split 3 8 .leaf .leaf)) (.split 1 11 (.split 3 8 .leaf .leaf) (.split 3 8 .leaf .leaf))) (.split 2 2 (.split 1 16 (.split 3 8 .leaf .leaf) (.split 3 8 .leaf .leaf)) (.split 1 16 (.split 3 8 .leaf .leaf) .leaf))))) (.split 2 1 (.split 1 45 (.split 3 7 (.split 1 29 (.split 3 6 .leaf (.split 1 25 .leaf .leaf)) (.split 3 6 .leaf (.split 1 36 (.split 1 32 .leaf (.split 1 34 .leaf .leaf)) (.split 1 40 (.split 1 38 (.split 1 37 .leaf .leaf) (.split 1 39 .leaf .leaf)) (.split 1 42 (.split 1 41 .leaf .leaf) .leaf))))) .leaf) (.split 3 7 (.split 1 93 (.split 3 6 .leaf (.split 1 61 (.split 1 52 (.split 1 48 .leaf .leaf) .leaf) (.split 1 74 .leaf .leaf))) (.split 3 6 .leaf (.split 1 189 .leaf .leaf))) (.split 1 93 .leaf (.split 1 189 .leaf .leaf)))) (.split 3 7 .leaf (.split 1 45 (.split 1 29 (.split 2 2 (.split 3 8 .leaf .leaf) .leaf) (.split 2 2 (.split 3 8 .leaf .leaf) .leaf)) (.split 1 93 .leaf .leaf)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrlllrr : Excluded blrlllrr := fun _ h => reject tlrlllrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrlllr : Excluded blrlllr := bisect blrlllr 3 5 clrlllrl clrlllrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrlll : Excluded blrlll := bisect blrlll 1 9 clrllll clrlllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrllr : Box := right blrll 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrllrl : Box := left blrllr 3 5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrllrl : Tree := (.split 1 9 (.split 2 9 .leaf .leaf) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrllrl : Excluded blrllrl := fun _ h => reject tlrllrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrllrr : Box := right blrllr 3 5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrllrrl : Box := left blrllrr 1 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrllrrl : Tree := (.split 2 9 (.split 1 5 (.split 3 7 (.split 2 5 (.split 3 6 .leaf (.split 1 4 .leaf .leaf)) (.split 3 6 .leaf (.split 1 4 .leaf (.split 2 7 .leaf .leaf)))) .leaf) (.split 3 7 (.split 2 5 (.split 1 7 (.split 3 6 .leaf (.split 1 6 (.split 2 4 .leaf .leaf) .leaf)) .leaf) (.split 1 7 (.split 3 6 .leaf (.split 2 7 .leaf .leaf)) .leaf)) (.split 1 7 (.split 2 5 .leaf (.split 3 8 .leaf .leaf)) (.split 2 5 (.split 3 8 .leaf .leaf) (.split 3 8 .leaf .leaf))))) (.split 3 7 (.split 1 5 (.split 2 21 (.split 3 6 .leaf (.split 1 4 .leaf (.split 2 13 (.split 2 11 .leaf .leaf) (.split 2 16 (.split 2 14 .leaf .leaf) (.split 2 18 (.split 2 17 .leaf .leaf) (.split 2 19 .leaf (.split 2 20 .leaf .leaf))))))) (.split 3 6 .leaf (.split 1 4 .leaf (.split 2 45 (.split 2 29 (.split 2 25 (.split 2 23 .leaf .leaf) .leaf) (.split 2 36 .leaf .leaf)) (.split 2 93 .leaf .leaf))))) (.split 3 6 .leaf .leaf)) (.split 1 5 .leaf (.split 1 7 (.split 2 21 (.split 3 8 .leaf .leaf) (.split 3 8 .leaf .leaf)) (.split 2 21 (.split 3 8 .leaf .leaf) (.split 3 8 .leaf .leaf))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrllrrl : Excluded blrllrrl := fun _ h => reject tlrllrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrllrrr : Box := right blrllrr 1 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrllrrr : Tree := (.split 3 7 .leaf (.split 1 21 (.split 2 9 (.split 1 13 (.split 2 5 (.split 3 8 .leaf .leaf) (.split 3 8 .leaf .leaf)) (.split 2 5 (.split 1 16 (.split 3 8 .leaf .leaf) .leaf) .leaf)) (.split 1 13 (.split 2 21 (.split 3 8 .leaf .leaf) .leaf) .leaf)) .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrllrrr : Excluded blrllrrr := fun _ h => reject tlrllrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrllrr : Excluded blrllrr := bisect blrllrr 1 9 clrllrrl clrllrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrllr : Excluded blrllr := bisect blrllr 3 5 clrllrl clrllrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrll : Excluded blrll := bisect blrll 2 3 clrlll clrllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrlr : Box := right blrl 0 1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrlr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrlr : Excluded blrlr := fun _ h => reject tlrlr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrl : Excluded blrl := bisect blrl 0 1 clrll clrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrr : Box := right blr 3 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrl : Box := left blrr 0 1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrll : Box := left blrrl 1 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrll : Tree := (.split 2 3 (.split 1 5 .leaf (.split 3 21 (.split 2 1 .leaf .leaf) .leaf)) (.split 3 21 (.split 1 5 .leaf (.split 3 13 (.split 2 9 .leaf .leaf) .leaf)) .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrll : Excluded blrrll := fun _ h => reject tlrrll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlr : Box := right blrrl 1 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrl : Box := left blrrlr 3 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrll : Box := left blrrlrl 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrll : Tree := (.split 1 21 (.split 2 1 .leaf (.split 3 13 (.split 1 13 .leaf (.split 3 11 (.split 1 16 .leaf (.split 2 2 .leaf .leaf)) .leaf)) .leaf)) (.split 3 13 (.split 1 45 (.split 2 1 .leaf (.split 3 11 (.split 1 29 (.split 2 2 .leaf (.split 3 10 .leaf .leaf)) (.split 2 2 .leaf (.split 3 10 .leaf .leaf))) .leaf)) (.split 2 1 .leaf (.split 3 11 (.split 1 93 (.split 2 2 (.split 1 61 .leaf (.split 3 10 .leaf .leaf)) (.split 3 10 .leaf (.split 1 61 (.split 1 52 .leaf (.split 1 56 .leaf (.split 1 58 .leaf .leaf))) (.split 1 74 (.split 1 67 (.split 1 64 (.split 1 62 .leaf (.split 1 63 .leaf .leaf)) .leaf) .leaf) .leaf)))) (.split 2 2 (.split 1 189 (.split 3 10 .leaf .leaf) (.split 3 10 .leaf .leaf)) (.split 3 10 .leaf .leaf))) (.split 1 93 .leaf (.split 2 2 .leaf (.split 1 189 .leaf (.split 3 12 .leaf .leaf))))))) (.split 1 45 .leaf .leaf)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrll : Excluded blrrlrll := fun _ h => reject tlrrlrll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlr : Box := right blrrlrl 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrl : Box := left blrrlrlr 1 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrll : Box := left blrrlrlrl 3 13
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrlll : Box := left blrrlrlrll 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrlll : Tree := (.split 1 13 (.split 3 11 (.split 2 5 .leaf (.split 1 11 .leaf (.split 3 10 .leaf .leaf))) .leaf) (.split 3 11 (.split 2 5 (.split 1 16 (.split 3 10 .leaf .leaf) (.split 3 10 .leaf .leaf)) (.split 1 16 (.split 3 10 .leaf .leaf) (.split 3 10 .leaf (.split 1 18 .leaf (.split 2 7 .leaf (.split 1 19 .leaf (.split 2 8 .leaf (.split 1 20 .leaf .leaf)))))))) .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrlll : Excluded blrrlrlrlll := fun _ h => reject tlrrlrlrlll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrllr : Box := right blrrlrlrll 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrllr : Tree := (.split 1 13 (.split 3 11 (.split 2 21 (.split 1 11 .leaf (.split 3 10 .leaf .leaf)) (.split 1 11 (.split 3 10 .leaf .leaf) (.split 3 10 .leaf .leaf))) .leaf) (.split 3 11 (.split 2 21 (.split 1 16 (.split 3 10 .leaf (.split 2 13 .leaf .leaf)) (.split 3 10 .leaf (.split 2 13 (.split 1 18 (.split 2 11 .leaf .leaf) (.split 1 19 (.split 2 11 .leaf (.split 2 12 .leaf .leaf)) (.split 2 11 (.split 1 20 .leaf .leaf) .leaf))) (.split 1 18 (.split 2 16 (.split 1 17 .leaf (.split 2 14 .leaf (.split 2 15 .leaf .leaf))) (.split 1 17 .leaf .leaf)) .leaf)))) (.split 1 16 (.split 3 10 .leaf (.split 2 45 (.split 1 14 .leaf (.split 2 29 .leaf .leaf)) (.split 1 14 .leaf (.split 2 93 (.split 1 15 .leaf (.split 2 61 (.split 2 52 .leaf .leaf) (.split 2 74 (.split 2 67 (.split 2 64 .leaf .leaf) (.split 2 70 (.split 2 68 .leaf .leaf) .leaf)) (.split 2 83 .leaf .leaf)))) (.split 1 15 .leaf (.split 2 189 .leaf .leaf)))))) (.split 3 10 .leaf (.split 2 45 (.split 1 18 (.split 2 29 (.split 1 17 (.split 2 25 (.split 2 23 .leaf (.split 2 24 .leaf .leaf)) .leaf) .leaf) .leaf) .leaf) .leaf)))) (.split 1 16 .leaf (.split 2 21 .leaf (.split 3 12 .leaf .leaf)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrllr : Excluded blrrlrlrllr := fun _ h => reject tlrrlrlrllr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrll : Excluded blrrlrlrll := bisect blrrlrlrll 2 9 clrrlrlrlll clrrlrlrllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrlr : Box := right blrrlrlrl 3 13
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrlr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrlr : Excluded blrrlrlrlr := fun _ h => reject tlrrlrlrlr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrl : Excluded blrrlrlrl := bisect blrrlrlrl 3 13 clrrlrlrll clrrlrlrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrr : Box := right blrrlrlr 1 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrl : Box := left blrrlrlrr 3 13
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrll : Box := left blrrlrlrrl 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlll : Box := left blrrlrlrrll 1 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrrlll : Tree := (.split 3 11 (.split 2 5 (.split 1 29 (.split 3 10 .leaf (.split 1 25 .leaf (.split 2 4 .leaf (.split 1 27 .leaf .leaf)))) (.split 3 10 .leaf (.split 1 36 (.split 2 4 (.split 1 32 .leaf (.split 1 34 .leaf (.split 1 35 .leaf .leaf))) .leaf) (.split 2 4 .leaf .leaf)))) (.split 1 29 (.split 3 10 .leaf (.split 1 25 (.split 2 7 (.split 1 23 (.split 2 6 .leaf (.split 1 22 .leaf .leaf)) (.split 2 6 (.split 1 24 .leaf .leaf) .leaf)) .leaf) (.split 2 7 .leaf .leaf))) .leaf)) (.split 1 29 (.split 2 5 .leaf (.split 3 12 .leaf .leaf)) (.split 2 5 (.split 1 36 .leaf .leaf) (.split 1 36 (.split 3 12 .leaf .leaf) (.split 3 12 .leaf .leaf)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlll : Excluded blrrlrlrrlll := fun _ h => reject tlrrlrlrrlll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrllr : Box := right blrrlrlrrll 1 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrrllr : Tree := (.split 3 11 (.split 1 93 .leaf .leaf) (.split 1 93 (.split 2 5 (.split 1 61 (.split 3 12 .leaf .leaf) (.split 3 12 .leaf .leaf)) (.split 1 61 (.split 3 12 .leaf (.split 2 7 .leaf (.split 1 52 .leaf (.split 1 56 .leaf (.split 2 8 .leaf (.split 1 58 .leaf (.split 1 59 .leaf (.split 1 60 .leaf .leaf)))))))) (.split 3 12 .leaf (.split 2 7 (.split 1 74 .leaf (.split 2 6 .leaf (.split 1 83 (.split 1 78 .leaf (.split 1 80 .leaf .leaf)) (.split 1 88 (.split 1 85 .leaf .leaf) .leaf)))) (.split 1 74 (.split 1 67 (.split 2 8 .leaf .leaf) (.split 2 8 (.split 1 70 (.split 1 68 .leaf (.split 1 69 .leaf .leaf)) .leaf) .leaf)) .leaf))))) (.split 2 5 (.split 1 189 (.split 3 12 .leaf (.split 1 125 .leaf .leaf)) (.split 3 12 .leaf (.split 1 381 (.split 2 4 .leaf (.split 1 253 (.split 1 217 .leaf (.split 1 234 .leaf .leaf)) (.split 1 304 (.split 1 276 (.split 1 264 (.split 1 258 .leaf (.split 1 261 .leaf (.split 1 262 .leaf .leaf))) .leaf) .leaf) .leaf))) (.split 2 4 .leaf .leaf)))) (.split 3 12 .leaf (.split 1 189 (.split 2 7 (.split 1 125 (.split 2 6 (.split 1 107 .leaf (.split 1 115 (.split 1 111 .leaf .leaf) (.split 1 120 (.split 1 117 (.split 1 116 .leaf .leaf) .leaf) .leaf))) .leaf) (.split 2 6 .leaf .leaf)) .leaf) .leaf)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrllr : Excluded blrrlrlrrllr := fun _ h => reject tlrrlrlrrllr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrll : Excluded blrrlrlrrll := bisect blrrlrlrrll 1 45 clrrlrlrrlll clrrlrlrrllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlr : Box := right blrrlrlrrl 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrl : Box := left blrrlrlrrlr 3 11
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrrlrl : Tree := (.split 1 45 (.split 2 21 .leaf .leaf) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrl : Excluded blrrlrlrrlrl := fun _ h => reject tlrrlrlrrlrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrr : Box := right blrrlrlrrlr 3 11
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrrl : Box := left blrrlrlrrlrr 1 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrrll : Box := left blrrlrlrrlrrl 1 29
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrrlrrll : Tree := (.split 2 21 (.split 3 12 .leaf .leaf) (.split 3 12 .leaf .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrrll : Excluded blrrlrlrrlrrll := fun _ h => reject tlrrlrlrrlrrll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrrlr : Box := right blrrlrlrrlrrl 1 29
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrrlrl : Box := left blrrlrlrrlrrlr 2 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrrlrrlrl : Tree := (.split 3 12 .leaf (.split 1 36 .leaf (.split 2 13 (.split 1 40 .leaf .leaf) (.split 1 40 (.split 2 16 .leaf (.split 1 38 .leaf (.split 2 18 .leaf (.split 2 19 .leaf (.split 1 39 .leaf (.split 2 20 .leaf .leaf)))))) (.split 2 16 (.split 1 42 .leaf (.split 2 14 .leaf (.split 1 43 (.split 2 15 .leaf .leaf) (.split 2 15 (.split 1 44 .leaf .leaf) .leaf)))) (.split 1 42 (.split 2 18 (.split 1 41 .leaf (.split 2 17 .leaf .leaf)) (.split 2 19 .leaf .leaf)) .leaf))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrrlrl : Excluded blrrlrlrrlrrlrl := fun _ h => reject tlrrlrlrrlrrlrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrrlrr : Box := right blrrlrlrrlrrlr 2 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrrlrrl : Box := left blrrlrlrrlrrlrr 3 12
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrrlrrlrrl : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrrlrrl : Excluded blrrlrlrrlrrlrrl := fun _ h => reject tlrrlrlrrlrrlrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrrlrrr : Box := right blrrlrlrrlrrlrr 3 12
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrrlrrrl : Box := left blrrlrlrrlrrlrrr 1 36
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrrlrrlrrrl : Tree := (.split 2 45 (.split 1 32 .leaf (.split 2 29 .leaf (.split 1 34 .leaf (.split 2 36 (.split 2 32 .leaf (.split 1 35 .leaf (.split 2 34 .leaf .leaf))) (.split 2 40 (.split 1 35 .leaf .leaf) (.split 1 35 (.split 2 42 .leaf (.split 2 43 .leaf .leaf)) .leaf)))))) (.split 1 32 (.split 2 93 .leaf (.split 2 189 (.split 1 30 .leaf .leaf) (.split 1 30 .leaf (.split 2 381 (.split 1 31 .leaf (.split 2 253 (.split 2 217 .leaf .leaf) (.split 2 304 (.split 2 276 (.split 2 264 .leaf (.split 2 270 .leaf (.split 2 273 (.split 2 271 .leaf (.split 2 272 .leaf .leaf)) .leaf))) (.split 2 289 .leaf .leaf)) .leaf))) (.split 1 31 .leaf .leaf))))) (.split 2 93 (.split 1 34 (.split 2 61 (.split 2 52 .leaf (.split 1 33 .leaf (.split 2 56 .leaf (.split 2 58 (.split 2 57 .leaf .leaf) .leaf)))) (.split 2 74 (.split 1 33 .leaf .leaf) (.split 1 33 (.split 2 83 .leaf (.split 2 88 .leaf (.split 2 90 .leaf .leaf))) .leaf))) (.split 2 61 .leaf .leaf)) (.split 1 34 (.split 2 189 (.split 2 125 (.split 1 33 (.split 2 107 (.split 2 100 (.split 2 96 (.split 2 94 .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrrlrrrl : Excluded blrrlrlrrlrrlrrrl := fun _ h => reject tlrrlrlrrlrrlrrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrrlrrrr : Box := right blrrlrlrrlrrlrrr 1 36
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrrlrrlrrrr : Tree := (.split 2 45 (.split 1 40 (.split 2 29 (.split 1 38 (.split 2 25 (.split 2 23 .leaf (.split 1 37 .leaf (.split 2 24 .leaf .leaf))) (.split 2 27 (.split 1 37 .leaf .leaf) (.split 1 37 (.split 2 28 .leaf .leaf) .leaf))) (.split 2 25 (.split 2 23 (.split 1 39 (.split 2 22 .leaf .leaf) .leaf) .leaf) .leaf)) (.split 2 36 (.split 1 38 (.split 2 32 .leaf .leaf) .leaf) .leaf)) .leaf) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrrlrrrr : Excluded blrrlrlrrlrrlrrrr := fun _ h => reject tlrrlrlrrlrrlrrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrrlrrr : Excluded blrrlrlrrlrrlrrr := bisect blrrlrlrrlrrlrrr 1 36 clrrlrlrrlrrlrrrl clrrlrlrrlrrlrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrrlrr : Excluded blrrlrlrrlrrlrr := bisect blrrlrlrrlrrlrr 3 12 clrrlrlrrlrrlrrl clrrlrlrrlrrlrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrrlr : Excluded blrrlrlrrlrrlr := bisect blrrlrlrrlrrlr 2 21 clrrlrlrrlrrlrl clrrlrlrrlrrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrrl : Excluded blrrlrlrrlrrl := bisect blrrlrlrrlrrl 1 29 clrrlrlrrlrrll clrrlrlrrlrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrlrrr : Box := right blrrlrlrrlrr 1 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrrlrrr : Tree := (.split 1 93 (.split 2 21 (.split 3 12 .leaf (.split 1 61 (.split 2 13 (.split 1 52 (.split 2 11 (.split 1 48 .leaf (.split 2 10 .leaf (.split 1 50 .leaf (.split 1 51 .leaf .leaf)))) (.split 1 48 (.split 2 12 .leaf (.split 1 46 .leaf (.split 1 47 .leaf .leaf))) (.split 1 50 (.split 2 12 (.split 1 49 .leaf .leaf) .leaf) .leaf))) (.split 2 11 (.split 1 56 (.split 2 10 (.split 1 54 .leaf (.split 1 55 .leaf .leaf)) .leaf) .leaf) .leaf)) (.split 1 52 (.split 2 16 (.split 1 48 (.split 2 14 .leaf .leaf) .leaf) .leaf) .leaf)) .leaf)) .leaf) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrrr : Excluded blrrlrlrrlrrr := fun _ h => reject tlrrlrlrrlrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlrr : Excluded blrrlrlrrlrr := bisect blrrlrlrrlrr 1 45 clrrlrlrrlrrl clrrlrlrrlrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrlr : Excluded blrrlrlrrlr := bisect blrrlrlrrlr 3 11 clrrlrlrrlrl clrrlrlrrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrl : Excluded blrrlrlrrl := bisect blrrlrlrrl 2 9 clrrlrlrrll clrrlrlrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrlrrr : Box := right blrrlrlrr 3 13
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrlrrr : Tree := (.split 1 45 (.split 3 16 (.split 2 9 .leaf (.split 1 29 .leaf (.split 3 14 .leaf .leaf))) .leaf) (.split 3 16 (.split 2 9 (.split 1 93 .leaf (.split 3 14 .leaf .leaf)) (.split 1 93 (.split 3 14 .leaf (.split 2 21 .leaf .leaf)) (.split 3 14 .leaf (.split 2 21 (.split 1 189 .leaf (.split 3 15 .leaf .leaf)) (.split 1 189 (.split 3 15 .leaf .leaf) (.split 3 15 .leaf .leaf)))))) .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrrr : Excluded blrrlrlrrr := fun _ h => reject tlrrlrlrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlrr : Excluded blrrlrlrr := bisect blrrlrlrr 3 13 clrrlrlrrl clrrlrlrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrlr : Excluded blrrlrlr := bisect blrrlrlr 1 21 clrrlrlrl clrrlrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrl : Excluded blrrlrl := bisect blrrlrl 2 3 clrrlrll clrrlrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrlrr : Box := right blrrlr 3 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrlrr : Tree := (.split 1 21 .leaf .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlrr : Excluded blrrlrr := fun _ h => reject tlrrlrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrlr : Excluded blrrlr := bisect blrrlr 3 21 clrrlrl clrrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrl : Excluded blrrl := bisect blrrl 1 9 clrrll clrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrr : Box := right blrr 0 1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrl : Box := left blrrr 1 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrll : Box := left blrrrl 3 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrll : Tree := (.split 2 3 (.split 0 2 (.split 1 5 (.split 2 1 .leaf .leaf) .leaf) .leaf) (.split 0 2 (.split 1 5 (.split 3 13 .leaf (.split 2 9 .leaf (.split 3 16 .leaf (.split 1 4 (.split 2 21 .leaf .leaf) .leaf)))) .leaf) .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrll : Excluded blrrrll := fun _ h => reject tlrrrll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlr : Box := right blrrrl 3 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrl : Box := left blrrrlr 0 2
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrll : Box := left blrrrlrl 1 5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlll : Box := left blrrrlrll 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlll : Tree := (.split 3 45 (.split 2 1 .leaf (.split 1 4 (.split 3 29 .leaf (.split 2 2 .leaf (.split 3 36 (.split 3 32 .leaf (.split 3 34 .leaf (.split 3 35 .leaf .leaf))) .leaf))) .leaf)) (.split 2 1 (.split 1 4 .leaf .leaf) (.split 1 4 (.split 3 93 (.split 2 2 (.split 3 61 (.split 3 52 (.split 3 48 (.split 3 46 .leaf (.split 3 47 .leaf .leaf)) .leaf) .leaf) .leaf) .leaf) .leaf) (.split 3 93 (.split 3 61 .leaf (.split 2 2 .leaf .leaf)) (.split 3 189 (.split 2 2 .leaf (.split 3 125 (.split 3 107 (.split 3 100 (.split 3 96 .leaf (.split 3 98 (.split 3 97 .leaf .leaf) .leaf)) .leaf) .leaf) .leaf)) (.split 2 2 (.split 3 381 .leaf (.split 3 765 (.split 3 509 (.split 3 436 (.split 3 407 .leaf (.split 3 421 (.split 3 414 (.split 3 410 (.split 3 408 .leaf (.split 3 409 .leaf .leaf)) .leaf) .leaf) .leaf)) .leaf) .leaf) .leaf)) .leaf))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlll : Excluded blrrrlrlll := fun _ h => reject tlrrrlrlll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrllr : Box := right blrrrlrll 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrllrl : Box := left blrrrlrllr 3 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrllrll : Box := left blrrrlrllrl 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrllrll : Tree := (.split 3 29 (.split 1 4 (.split 2 5 (.split 3 25 .leaf (.split 2 4 .leaf (.split 3 27 .leaf (.split 3 28 .leaf .leaf)))) (.split 3 25 (.split 2 7 .leaf .leaf) (.split 2 7 (.split 3 27 (.split 2 6 .leaf .leaf) (.split 2 6 .leaf .leaf)) (.split 3 27 (.split 2 8 (.split 3 26 .leaf .leaf) (.split 3 26 .leaf .leaf)) .leaf)))) .leaf) (.split 1 4 (.split 2 5 (.split 3 36 (.split 3 32 (.split 2 4 (.split 3 30 .leaf (.split 3 31 .leaf .leaf)) .leaf) .leaf) .leaf) .leaf) (.split 2 5 .leaf .leaf)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrllrll : Excluded blrrrlrllrll := fun _ h => reject tlrrrlrllrll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrllrlr : Box := right blrrrlrllrl 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrllrlrl : Box := left blrrrlrllrlr 3 29
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrllrlrl : Tree := (.split 1 4 (.split 2 21 (.split 3 25 (.split 2 13 (.split 3 23 .leaf (.split 2 11 .leaf (.split 3 24 .leaf .leaf))) (.split 3 23 .leaf (.split 2 16 (.split 3 24 .leaf .leaf) (.split 3 24 .leaf .leaf)))) (.split 2 13 (.split 3 27 (.split 2 11 .leaf .leaf) .leaf) .leaf)) (.split 3 25 (.split 2 45 (.split 3 23 .leaf (.split 2 29 (.split 3 24 .leaf .leaf) (.split 3 24 .leaf .leaf))) (.split 3 23 (.split 2 93 .leaf (.split 3 22 .leaf (.split 2 189 .leaf (.split 2 381 .leaf .leaf)))) (.split 2 93 .leaf .leaf))) .leaf)) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrllrlrl : Excluded blrrrlrllrlrl := fun _ h => reject tlrrrlrllrlrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrllrlrr : Box := right blrrrlrllrlr 3 29
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrllrlrr : Tree := (.split 1 4 .leaf (.split 3 36 (.split 2 21 .leaf .leaf) (.split 2 21 (.split 3 40 .leaf (.split 2 13 (.split 3 42 .leaf (.split 2 11 .leaf (.split 3 43 .leaf (.split 2 12 .leaf (.split 3 44 .leaf .leaf))))) (.split 3 42 (.split 2 16 .leaf (.split 2 18 .leaf .leaf)) (.split 2 16 (.split 3 43 .leaf (.split 2 14 (.split 3 44 .leaf .leaf) (.split 3 44 .leaf .leaf))) (.split 3 43 (.split 2 18 (.split 2 17 .leaf .leaf) .leaf) .leaf))))) (.split 3 40 (.split 2 45 (.split 2 29 .leaf (.split 3 38 .leaf (.split 2 36 .leaf .leaf))) (.split 2 93 (.split 3 38 .leaf (.split 2 61 (.split 3 39 .leaf .leaf) (.split 3 39 .leaf .leaf))) (.split 3 38 .leaf (.split 2 189 (.split 3 39 .leaf .leaf) (.split 3 39 .leaf .leaf))))) (.split 2 45 (.split 3 42 (.split 2 29 (.split 2 25 (.split 3 41 .leaf .leaf) (.split 3 41 (.split 2 27 .leaf .leaf) .leaf)) (.split 2 36 (.split 3 41 (.split 2 32 (.split 2 30 .leaf (.split 2 31 .leaf .leaf)) .leaf) .leaf) .leaf)) .leaf) (.split 3 42 (.split 2 93 .leaf .leaf) .leaf))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrllrlrr : Excluded blrrrlrllrlrr := fun _ h => reject tlrrrlrllrlrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrllrlr : Excluded blrrrlrllrlr := bisect blrrrlrllrlr 3 29 clrrrlrllrlrl clrrrlrllrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrllrl : Excluded blrrrlrllrl := bisect blrrrlrllrl 2 9 clrrrlrllrll clrrrlrllrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrllrr : Box := right blrrrlrllr 3 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrllrr : Tree := (.split 2 9 (.split 1 4 .leaf (.split 3 93 (.split 3 61 (.split 2 5 (.split 3 52 .leaf (.split 2 4 .leaf (.split 3 56 .leaf (.split 3 58 .leaf (.split 3 59 .leaf (.split 3 60 .leaf .leaf)))))) (.split 3 52 (.split 2 7 (.split 3 48 .leaf (.split 2 6 .leaf .leaf)) (.split 3 48 (.split 2 8 .leaf .leaf) (.split 3 50 (.split 2 8 (.split 3 49 .leaf .leaf) .leaf) .leaf))) (.split 2 7 (.split 3 56 (.split 2 6 (.split 3 54 .leaf (.split 3 55 .leaf .leaf)) .leaf) .leaf) .leaf))) (.split 2 5 (.split 3 74 (.split 2 4 (.split 3 67 .leaf (.split 3 70 .leaf .leaf)) .leaf) .leaf) .leaf)) .leaf)) (.split 3 93 (.split 1 4 .leaf (.split 3 61 (.split 2 21 (.split 3 52 (.split 2 13 (.split 3 48 (.split 2 11 (.split 3 46 .leaf (.split 2 10 (.split 3 47 .leaf .leaf) .leaf)) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrllrr : Excluded blrrrlrllrr := fun _ h => reject tlrrrlrllrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrllr : Excluded blrrrlrllr := bisect blrrrlrllr 3 45 clrrrlrllrl clrrrlrllrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrll : Excluded blrrrlrll := bisect blrrrlrll 2 3 clrrrlrlll clrrrlrllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlr : Box := right blrrrlrl 1 5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrl : Box := left blrrrlrlr 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrl : Tree := (.split 3 45 .leaf (.split 1 7 .leaf .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrl : Excluded blrrrlrlrl := fun _ h => reject tlrrrlrlrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrr : Box := right blrrrlrlr 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrl : Box := left blrrrlrlrr 3 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrl : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrl : Excluded blrrrlrlrrl := fun _ h => reject tlrrrlrlrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrr : Box := right blrrrlrlrr 3 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrl : Box := left blrrrlrlrrr 1 7
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrll : Box := left blrrrlrlrrrl 3 93
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlll : Box := left blrrrlrlrrrll 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlll : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlll : Excluded blrrrlrlrrrlll := fun _ h => reject tlrrrlrlrrrlll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrllr : Box := right blrrrlrlrrrll 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrllrl : Box := left blrrrlrlrrrllr 3 61
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrllrl : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrllrl : Excluded blrrrlrlrrrllrl := fun _ h => reject tlrrrlrlrrrllrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrllrr : Box := right blrrrlrlrrrllr 3 61
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrllrrl : Box := left blrrrlrlrrrllrr 1 6
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrllrrll : Box := left blrrrlrlrrrllrrl 2 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrllrrll : Tree := (.split 3 74 .leaf (.split 2 13 .leaf (.split 3 83 .leaf (.split 2 16 .leaf (.split 3 88 .leaf (.split 2 18 .leaf (.split 3 90 .leaf (.split 2 19 (.split 3 91 .leaf (.split 3 92 .leaf .leaf)) (.split 3 91 .leaf .leaf)))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrllrrll : Excluded blrrrlrlrrrllrrll := fun _ h => reject tlrrrlrlrrrllrrll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrllrrlr : Box := right blrrrlrlrrrllrrl 2 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrllrrlrl : Box := left blrrrlrlrrrllrrlr 3 74
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrllrrlrl : Tree := (.split 2 45 .leaf (.split 3 67 .leaf (.split 2 93 .leaf .leaf)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrllrrlrl : Excluded blrrrlrlrrrllrrlrl := fun _ h => reject tlrrrlrlrrrllrrlrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrllrrlrr : Box := right blrrrlrlrrrllrrlr 3 74
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrllrrlrrl : Box := left blrrrlrlrrrllrrlrr 2 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrllrrlrrl : Tree := (.split 3 83 (.split 2 29 .leaf (.split 3 78 .leaf (.split 2 36 (.split 3 80 .leaf (.split 2 32 .leaf .leaf)) (.split 3 80 .leaf (.split 2 40 (.split 3 81 .leaf (.split 2 38 (.split 3 82 .leaf (.split 2 37 .leaf .leaf)) (.split 3 82 .leaf .leaf))) (.split 3 81 .leaf (.split 2 42 (.split 3 82 .leaf .leaf) .leaf))))))) (.split 2 29 (.split 3 88 (.split 2 25 (.split 3 85 .leaf (.split 2 23 .leaf (.split 3 86 .leaf (.split 3 87 .leaf .leaf)))) (.split 3 85 .leaf (.split 2 27 (.split 3 86 .leaf (.split 3 87 .leaf .leaf)) (.split 3 86 .leaf .leaf)))) (.split 2 25 (.split 3 90 (.split 2 23 (.split 2 22 (.split 3 89 .leaf .leaf) (.split 3 89 .leaf .leaf)) .leaf) .leaf) .leaf)) (.split 3 88 (.split 2 36 (.split 3 85 (.split 2 32 (.split 2 30 .leaf (.split 3 84 .leaf .leaf)) (.split 2 34 (.split 3 84 .leaf .leaf) .leaf)) .leaf) .leaf) .leaf)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrllrrlrrl : Excluded blrrrlrlrrrllrrlrrl := fun _ h => reject tlrrrlrlrrrllrrlrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrllrrlrrr : Box := right blrrrlrlrrrllrrlrr 2 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrllrrlrrr : Tree := (.split 3 83 (.split 2 93 (.split 3 78 (.split 2 61 .leaf (.split 3 76 .leaf (.split 2 74 .leaf (.split 2 83 .leaf (.split 3 77 .leaf .leaf))))) (.split 2 61 (.split 3 80 (.split 2 52 .leaf (.split 2 56 .leaf (.split 3 79 .leaf .leaf))) (.split 2 52 (.split 3 81 .leaf .leaf) .leaf)) (.split 3 80 (.split 2 74 (.split 2 67 (.split 3 79 .leaf .leaf) (.split 3 79 (.split 2 70 (.split 2 68 .leaf (.split 2 69 .leaf .leaf)) .leaf) .leaf)) .leaf) .leaf))) (.split 3 78 (.split 2 189 (.split 3 76 (.split 2 125 .leaf .leaf) (.split 2 125 (.split 2 107 (.split 3 77 .leaf .leaf) (.split 3 77 .leaf .leaf)) (.split 2 151 (.split 3 77 .leaf .leaf) .leaf))) (.split 3 76 (.split 2 381 (.split 2 253 (.split 3 75 .leaf .leaf) (.split 3 75 .leaf .leaf)) (.split 2 765 (.split 3 75 .leaf .leaf) (.split 3 75 .leaf .leaf))) .leaf)) .leaf)) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrllrrlrrr : Excluded blrrrlrlrrrllrrlrrr := fun _ h => reject tlrrrlrlrrrllrrlrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrllrrlrr : Excluded blrrrlrlrrrllrrlrr := bisect blrrrlrlrrrllrrlrr 2 45 clrrrlrlrrrllrrlrrl clrrrlrlrrrllrrlrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrllrrlr : Excluded blrrrlrlrrrllrrlr := bisect blrrrlrlrrrllrrlr 3 74 clrrrlrlrrrllrrlrl clrrrlrlrrrllrrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrllrrl : Excluded blrrrlrlrrrllrrl := bisect blrrrlrlrrrllrrl 2 21 clrrrlrlrrrllrrll clrrrlrlrrrllrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrllrrr : Box := right blrrrlrlrrrllrr 1 6
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrllrrr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrllrrr : Excluded blrrrlrlrrrllrrr := fun _ h => reject tlrrrlrlrrrllrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrllrr : Excluded blrrrlrlrrrllrr := bisect blrrrlrlrrrllrr 1 6 clrrrlrlrrrllrrl clrrrlrlrrrllrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrllr : Excluded blrrrlrlrrrllr := bisect blrrrlrlrrrllr 3 61 clrrrlrlrrrllrl clrrrlrlrrrllrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrll : Excluded blrrrlrlrrrll := bisect blrrrlrlrrrll 2 9 clrrrlrlrrrlll clrrrlrlrrrllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlr : Box := right blrrrlrlrrrl 3 93
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrl : Box := left blrrrlrlrrrlr 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrl : Tree := (.split 1 6 (.split 3 189 (.split 2 5 .leaf (.split 3 125 (.split 2 7 .leaf .leaf) (.split 2 7 (.split 3 151 .leaf (.split 2 6 .leaf (.split 3 168 (.split 3 159 (.split 3 155 .leaf (.split 3 157 .leaf .leaf)) .leaf) .leaf))) (.split 3 151 (.split 3 137 (.split 2 8 .leaf (.split 3 131 (.split 3 128 (.split 3 126 .leaf .leaf) .leaf) .leaf)) (.split 2 8 (.split 3 144 (.split 3 140 (.split 3 138 .leaf .leaf) .leaf) .leaf) .leaf)) .leaf)))) (.split 2 5 (.split 3 381 (.split 2 4 .leaf (.split 3 253 .leaf (.split 3 304 (.split 3 276 .leaf (.split 3 289 (.split 3 282 .leaf (.split 3 285 (.split 3 283 .leaf .leaf) .leaf)) .leaf)) .leaf))) (.split 3 765 (.split 2 4 .leaf .leaf) (.split 2 4 (.split 3 1533 (.split 3 1021 (.split 3 875 .leaf (.split 3 942 (.split 3 907 .leaf (.split 3 924 .leaf (.split 3 933 (.split 3 928 .leaf .leaf) .leaf))) .leaf)) .leaf) .leaf) .leaf))) (.split 3 381 (.split 2 7 (.split 3 253 (.split 2 6 (.split 3 217 (.split 3 202 (.split 3 195 (.split 3 192 .leaf (.split 3 193 .leaf .leaf)) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf))) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrl : Excluded blrrrlrlrrrlrl := fun _ h => reject tlrrrlrlrrrlrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrr : Box := right blrrrlrlrrrlr 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrl : Box := left blrrrlrlrrrlrr 3 189
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrl : Tree := (.split 1 6 (.split 2 21 (.split 3 125 (.split 2 13 (.split 3 107 (.split 2 11 .leaf (.split 3 100 .leaf (.split 3 103 .leaf (.split 2 12 .leaf (.split 3 105 (.split 3 104 .leaf .leaf) .leaf))))) (.split 2 11 (.split 3 115 (.split 2 10 .leaf (.split 3 111 .leaf (.split 3 113 (.split 3 112 .leaf .leaf) .leaf))) (.split 3 120 (.split 2 10 (.split 3 117 .leaf (.split 3 118 .leaf .leaf)) .leaf) .leaf)) (.split 3 115 (.split 3 111 (.split 2 12 .leaf .leaf) .leaf) .leaf))) (.split 3 107 (.split 2 16 (.split 3 100 (.split 3 96 .leaf (.split 2 14 .leaf (.split 3 98 (.split 2 15 .leaf (.split 3 97 .leaf .leaf)) (.split 2 15 (.split 3 99 .leaf .leaf) .leaf)))) (.split 2 14 (.split 3 103 (.split 3 101 .leaf .leaf) .leaf) .leaf)) (.split 3 100 (.split 2 18 (.split 3 96 (.split 2 17 (.split 3 94 .leaf (.split 3 95 .leaf .leaf)) (.split 3 94 .leaf .leaf)) .leaf) .leaf) .leaf)) .leaf)) .leaf) .leaf) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrl : Excluded blrrrlrlrrrlrrl := fun _ h => reject tlrrrlrlrrrlrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrr : Box := right blrrrlrlrrrlrr 3 189
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrl : Box := left blrrrlrlrrrlrrr 1 6
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrl : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrl : Excluded blrrrlrlrrrlrrrl := fun _ h => reject tlrrrlrlrrrlrrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrr : Box := right blrrrlrlrrrlrrr 1 6
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrl : Box := left blrrrlrlrrrlrrrr 2 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrll : Box := left blrrrlrlrrrlrrrrl 3 381
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrll : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrll : Excluded blrrrlrlrrrlrrrrll := fun _ h => reject tlrrrlrlrrrlrrrrll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrlr : Box := right blrrrlrlrrrlrrrrl 3 381
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrlrl : Box := left blrrrlrlrrrlrrrrlr 2 13
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrlrl : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrlrl : Excluded blrrrlrlrrrlrrrrlrl := fun _ h => reject tlrrrlrlrrrlrrrrlrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrlrr : Box := right blrrrlrlrrrlrrrrlr 2 13
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrlrrl : Box := left blrrrlrlrrrlrrrrlrr 3 765
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrlrrl : Tree := (.split 3 509 .leaf (.split 2 16 .leaf (.split 3 612 .leaf (.split 2 18 .leaf (.split 3 680 (.split 2 19 .leaf (.split 3 644 .leaf (.split 2 20 .leaf (.split 3 662 .leaf (.split 3 671 .leaf (.split 3 675 .leaf (.split 3 677 (.split 3 676 .leaf .leaf) .leaf))))))) (.split 2 19 .leaf (.split 3 720 (.split 2 20 .leaf .leaf) (.split 2 20 (.split 3 742 (.split 3 731 .leaf (.split 3 736 .leaf (.split 3 739 (.split 3 737 .leaf .leaf) .leaf))) .leaf) .leaf))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrlrrl : Excluded blrrrlrlrrrlrrrrlrrl := fun _ h => reject tlrrrlrlrrrlrrrrlrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrlrrr : Box := right blrrrlrlrrrlrrrrlrr 3 765
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrlrrrl : Box := left blrrrlrlrrrlrrrrlrrr 3 1533
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrlrrrl : Tree := (.split 2 16 (.split 3 1021 .leaf (.split 2 14 .leaf (.split 3 1226 .leaf (.split 2 15 .leaf (.split 3 1363 .leaf (.split 3 1443 (.split 3 1402 (.split 3 1382 .leaf (.split 3 1392 (.split 3 1387 (.split 3 1384 .leaf .leaf) .leaf) .leaf)) .leaf) .leaf)))))) (.split 3 1021 (.split 2 18 (.split 3 875 .leaf (.split 2 17 .leaf (.split 3 942 (.split 3 907 .leaf (.split 3 924 .leaf (.split 3 933 (.split 3 928 .leaf (.split 3 930 .leaf .leaf)) .leaf))) .leaf))) (.split 3 875 (.split 2 19 (.split 3 816 .leaf (.split 3 845 (.split 3 830 (.split 3 823 (.split 3 819 (.split 3 817 .leaf .leaf) .leaf) .leaf) .leaf) .leaf)) .leaf) .leaf)) (.split 2 18 (.split 3 1226 (.split 2 17 (.split 3 1114 (.split 3 1066 .leaf (.split 3 1089 .leaf (.split 3 1101 (.split 3 1095 .leaf (.split 3 1098 .leaf (.split 3 1099 .leaf (.split 3 1100 .leaf .leaf)))) .leaf))) .leaf) .leaf) .leaf) .leaf)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrlrrrl : Excluded blrrrlrlrrrlrrrrlrrrl := fun _ h => reject tlrrrlrlrrrlrrrrlrrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrlrrrr : Box := right blrrrlrlrrrlrrrrlrrr 3 1533
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrlrrrr : Tree := (.split 2 16 (.split 3 3069 (.split 2 14 .leaf (.split 3 2045 (.split 2 15 (.split 3 1753 .leaf (.split 3 1888 .leaf (.split 3 1963 (.split 3 1925 .leaf (.split 3 1944 .leaf (.split 3 1953 .leaf (.split 3 1958 .leaf .leaf)))) .leaf))) .leaf) .leaf)) (.split 2 14 (.split 3 6141 (.split 3 4093 (.split 3 3508 .leaf (.split 3 3778 (.split 3 3638 .leaf (.split 3 3707 .leaf (.split 3 3742 (.split 3 3724 (.split 3 3715 .leaf (.split 3 3719 .leaf (.split 3 3721 .leaf .leaf))) .leaf) .leaf))) .leaf)) .leaf) .leaf) .leaf)) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrlrrrr : Excluded blrrrlrlrrrlrrrrlrrrr := fun _ h => reject tlrrrlrlrrrlrrrrlrrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrlrrr : Excluded blrrrlrlrrrlrrrrlrrr := bisect blrrrlrlrrrlrrrrlrrr 3 1533 clrrrlrlrrrlrrrrlrrrl clrrrlrlrrrlrrrrlrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrlrr : Excluded blrrrlrlrrrlrrrrlrr := bisect blrrrlrlrrrlrrrrlrr 3 765 clrrrlrlrrrlrrrrlrrl clrrrlrlrrrlrrrrlrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrlr : Excluded blrrrlrlrrrlrrrrlr := bisect blrrrlrlrrrlrrrrlr 2 13 clrrrlrlrrrlrrrrlrl clrrrlrlrrrlrrrrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrl : Excluded blrrrlrlrrrlrrrrl := bisect blrrrlrlrrrlrrrrl 3 381 clrrrlrlrrrlrrrrll clrrrlrlrrrlrrrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrr : Box := right blrrrlrlrrrlrrrr 2 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrl : Box := left blrrrlrlrrrlrrrrr 3 381
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrll : Box := left blrrrlrlrrrlrrrrrl 3 253
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrll : Tree := (.split 2 45 .leaf (.split 3 217 .leaf (.split 2 93 .leaf .leaf)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrll : Excluded blrrrlrlrrrlrrrrrll := fun _ h => reject tlrrrlrlrrrlrrrrrll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlr : Box := right blrrrlrlrrrlrrrrrl 3 253
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrl : Box := left blrrrlrlrrrlrrrrrlr 2 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrl : Tree := (.split 3 304 .leaf (.split 2 29 .leaf (.split 3 338 .leaf (.split 2 36 .leaf (.split 3 358 .leaf (.split 2 40 (.split 3 369 .leaf (.split 2 38 .leaf (.split 3 375 .leaf (.split 2 39 .leaf (.split 3 378 .leaf (.split 3 379 .leaf (.split 3 380 .leaf .leaf))))))) (.split 3 369 (.split 2 42 .leaf (.split 3 363 (.split 2 43 .leaf (.split 3 360 .leaf (.split 2 44 .leaf (.split 3 361 .leaf .leaf)))) (.split 2 43 (.split 3 366 .leaf (.split 3 367 .leaf (.split 3 368 .leaf .leaf))) (.split 3 366 (.split 2 44 (.split 3 364 .leaf .leaf) .leaf) .leaf)))) (.split 2 42 (.split 3 375 (.split 3 372 (.split 2 41 .leaf .leaf) (.split 2 41 .leaf .leaf)) (.split 3 378 (.split 2 41 (.split 3 376 .leaf .leaf) .leaf) .leaf)) .leaf))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrl : Excluded blrrrlrlrrrlrrrrrlrl := fun _ h => reject tlrrrlrlrrrlrrrrrlrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrr : Box := right blrrrlrlrrrlrrrrrlr 2 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrl : Box := left blrrrlrlrrrlrrrrrlrr 3 304
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrll : Box := left blrrrlrlrrrlrrrrrlrrl 2 93
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrrll : Tree := (.split 3 276 .leaf (.split 2 61 .leaf (.split 3 289 .leaf (.split 2 74 .leaf (.split 3 296 .leaf (.split 2 83 .leaf (.split 3 300 (.split 2 88 .leaf (.split 3 298 .leaf (.split 2 90 .leaf (.split 2 91 (.split 3 299 .leaf .leaf) (.split 3 299 .leaf .leaf))))) (.split 2 88 (.split 3 302 (.split 2 85 .leaf (.split 2 86 .leaf (.split 3 301 .leaf .leaf))) (.split 2 85 (.split 3 303 .leaf .leaf) .leaf)) .leaf))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrll : Excluded blrrrlrlrrrlrrrrrlrrll := fun _ h => reject tlrrrlrlrrrlrrrrrlrrll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrlr : Box := right blrrrlrlrrrlrrrrrlrrl 2 93
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrlrl : Box := left blrrrlrlrrrlrrrrrlrrlr 3 276
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrlrll : Box := left blrrrlrlrrrlrrrrrlrrlrl 2 189
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrrlrll : Tree := (.split 3 264 .leaf (.split 2 125 .leaf (.split 2 151 .leaf (.split 3 270 .leaf (.split 2 168 .leaf (.split 3 273 .leaf (.split 2 178 .leaf (.split 3 274 .leaf (.split 2 183 .leaf (.split 3 275 .leaf .leaf))))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrlrll : Excluded blrrrlrlrrrlrrrrrlrrlrll := fun _ h => reject tlrrrlrlrrrlrrrrrlrrlrll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrlrlr : Box := right blrrrlrlrrrlrrrrrlrrlrl 2 189
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrlrlrl : Box := left blrrrlrlrrrlrrrrrlrrlrlr 3 264
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrrlrlrl : Tree := (.split 2 381 .leaf (.split 2 765 (.split 3 258 .leaf (.split 2 509 (.split 3 261 .leaf (.split 2 436 .leaf (.split 3 262 .leaf (.split 2 470 (.split 3 263 .leaf .leaf) (.split 3 263 .leaf .leaf))))) (.split 3 261 (.split 2 612 .leaf .leaf) (.split 2 612 (.split 3 262 .leaf (.split 2 556 (.split 3 263 (.split 2 532 .leaf (.split 2 544 (.split 2 538 .leaf (.split 2 541 (.split 2 539 .leaf .leaf) .leaf)) .leaf)) .leaf) .leaf)) (.split 3 262 .leaf .leaf))))) (.split 3 258 (.split 2 1533 .leaf (.split 3 255 .leaf (.split 2 3069 (.split 3 256 .leaf (.split 2 2045 .leaf (.split 3 257 .leaf .leaf))) (.split 3 256 .leaf (.split 2 6141 (.split 3 257 .leaf .leaf) (.split 3 257 (.split 2 12285 (.split 2 8189 .leaf (.split 2 9828 .leaf (.split 2 10920 (.split 2 10345 (.split 2 10080 (.split 2 9952 .leaf (.split 2 10016 (.split 2 9984 .leaf (.split 2 10000 (.split 2 9992 .leaf (.split 2 9996 .leaf .leaf)) (.split 2 10008 (.split 2 10004 .leaf .leaf) .leaf))) .leaf)) .leaf) .leaf) .leaf))) .leaf) .leaf)))))) (.split 2 1533 (.split 3 261 (.split 2 1021 (.split 3 259 .leaf (.split 2 875 (.split 3 260 .leaf .leaf) (.split 3 260 .leaf .leaf))) (.split 3 259 .leaf (.split 2 1226 (.split 3 260 .leaf .leaf) .leaf))) .leaf) (.split 3 261 (.split 2 3069 .leaf .leaf) .leaf)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrlrlrl : Excluded blrrrlrlrrrlrrrrrlrrlrlrl := fun _ h => reject tlrrrlrlrrrlrrrrrlrrlrlrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrlrlrr : Box := right blrrrlrlrrrlrrrrrlrrlrlr 3 264
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrrlrlrr : Tree := (.split 2 381 (.split 2 253 (.split 3 270 .leaf (.split 2 217 (.split 3 273 (.split 2 202 .leaf (.split 3 271 .leaf (.split 2 209 .leaf .leaf))) (.split 2 202 (.split 3 274 .leaf (.split 2 195 (.split 3 275 .leaf .leaf) .leaf)) (.split 3 274 .leaf .leaf))) (.split 3 273 (.split 2 234 (.split 3 271 .leaf (.split 2 225 (.split 3 272 .leaf .leaf) (.split 3 272 .leaf .leaf))) (.split 3 271 (.split 2 243 .leaf (.split 2 248 (.split 2 245 .leaf (.split 2 246 .leaf .leaf)) .leaf)) .leaf)) .leaf))) (.split 3 270 (.split 2 304 (.split 3 267 .leaf (.split 2 276 (.split 3 268 .leaf (.split 2 264 (.split 3 269 .leaf .leaf) (.split 3 269 .leaf .leaf))) (.split 3 268 .leaf (.split 2 289 (.split 3 269 (.split 2 282 .leaf (.split 2 285 (.split 2 283 .leaf (.split 2 284 .leaf .leaf)) .leaf)) .leaf) .leaf)))) (.split 3 267 (.split 2 338 (.split 3 265 .leaf (.split 2 320 .leaf (.split 3 266 .leaf .leaf))) (.split 3 265 .leaf (.split 2 358 (.split 3 266 .leaf .leaf) (.split 3 266 .leaf .leaf)))) (.split 2 338 (.split 3 268 .leaf .leaf) .leaf))) .leaf)) (.split 2 765 (.split 3 270 (.split 2 509 (.split 3 267 (.split 2 436 (.split 3 265 .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrlrlrr : Excluded blrrrlrlrrrlrrrrrlrrlrlrr := fun _ h => reject tlrrrlrlrrrlrrrrrlrrlrlrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrlrlr : Excluded blrrrlrlrrrlrrrrrlrrlrlr := bisect blrrrlrlrrrlrrrrrlrrlrlr 3 264 clrrrlrlrrrlrrrrrlrrlrlrl clrrrlrlrrrlrrrrrlrrlrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrlrl : Excluded blrrrlrlrrrlrrrrrlrrlrl := bisect blrrrlrlrrrlrrrrrlrrlrl 2 189 clrrrlrlrrrlrrrrrlrrlrll clrrrlrlrrrlrrrrrlrrlrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrlrr : Box := right blrrrlrlrrrlrrrrrlrrlr 3 276
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrlrrl : Box := left blrrrlrlrrrlrrrrrlrrlrr 2 189
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrlrrll : Box := left blrrrlrlrrrlrrrrrlrrlrrl 3 289
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrrlrrll : Tree := (.split 2 125 (.split 2 107 .leaf (.split 3 282 .leaf (.split 3 285 .leaf (.split 2 115 .leaf (.split 3 287 (.split 2 120 .leaf (.split 2 122 .leaf (.split 3 286 .leaf .leaf))) (.split 2 120 (.split 2 117 (.split 3 288 .leaf .leaf) (.split 3 288 .leaf .leaf)) .leaf)))))) (.split 2 151 (.split 3 282 (.split 2 137 .leaf (.split 3 279 .leaf (.split 2 144 .leaf (.split 3 280 .leaf (.split 2 147 (.split 3 281 .leaf .leaf) (.split 3 281 (.split 2 149 .leaf (.split 2 150 .leaf .leaf)) .leaf)))))) (.split 2 137 (.split 3 285 (.split 2 131 (.split 3 283 .leaf (.split 2 128 .leaf (.split 3 284 .leaf .leaf))) (.split 3 283 .leaf (.split 2 134 (.split 3 284 .leaf .leaf) (.split 3 284 .leaf .leaf)))) (.split 2 131 (.split 3 287 (.split 2 128 (.split 3 286 .leaf .leaf) .leaf) .leaf) .leaf)) (.split 3 285 (.split 2 144 (.split 3 283 (.split 2 140 (.split 2 138 .leaf .leaf) .leaf) .leaf) .leaf) .leaf))) (.split 3 282 (.split 2 168 (.split 3 279 (.split 2 159 .leaf (.split 3 277 .leaf (.split 2 163 (.split 3 278 .leaf .leaf) (.split 3 278 .leaf .leaf)))) (.split 2 159 (.split 3 280 .leaf .leaf) .leaf)) (.split 3 279 (.split 2 178 (.split 3 277 (.split 2 173 .leaf (.split 2 175 .leaf (.split 2 176 .leaf (.split 2 177 .leaf .leaf)))) (.split 2 173 (.split 3 278 .leaf .leaf) .leaf)) .leaf) .leaf)) .leaf)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrlrrll : Excluded blrrrlrlrrrlrrrrrlrrlrrll := fun _ h => reject tlrrrlrlrrrlrrrrrlrrlrrll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrlrrlr : Box := right blrrrlrlrrrlrrrrrlrrlrrl 3 289
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrrlrrlr : Tree := (.split 2 125 (.split 3 296 (.split 2 107 (.split 2 100 (.split 3 292 .leaf (.split 2 96 .leaf (.split 3 294 .leaf (.split 2 98 .leaf (.split 3 295 .leaf .leaf))))) (.split 3 292 .leaf (.split 3 294 (.split 2 103 (.split 3 293 .leaf .leaf) (.split 2 105 (.split 3 293 .leaf .leaf) .leaf)) .leaf))) (.split 2 115 (.split 3 292 (.split 2 111 (.split 3 290 .leaf (.split 2 109 (.split 3 291 .leaf .leaf) (.split 3 291 .leaf .leaf))) (.split 3 290 .leaf .leaf)) .leaf) .leaf)) (.split 2 107 (.split 3 300 (.split 2 100 (.split 2 96 (.split 3 298 (.split 2 94 (.split 3 297 .leaf .leaf) (.split 3 297 .leaf .leaf)) .leaf) .leaf) .leaf) .leaf) .leaf)) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrlrrlr : Excluded blrrrlrlrrrlrrrrrlrrlrrlr := fun _ h => reject tlrrrlrlrrrlrrrrrlrrlrrlr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrlrrl : Excluded blrrrlrlrrrlrrrrrlrrlrrl := bisect blrrrlrlrrrlrrrrrlrrlrrl 3 289 clrrrlrlrrrlrrrrrlrrlrrll clrrrlrlrrrlrrrrrlrrlrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrlrrr : Box := right blrrrlrlrrrlrrrrrlrrlrr 2 189
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrrlrrr : Tree := (.split 3 289 (.split 2 381 .leaf .leaf) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrlrrr : Excluded blrrrlrlrrrlrrrrrlrrlrrr := fun _ h => reject tlrrrlrlrrrlrrrrrlrrlrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrlrr : Excluded blrrrlrlrrrlrrrrrlrrlrr := bisect blrrrlrlrrrlrrrrrlrrlrr 2 189 clrrrlrlrrrlrrrrrlrrlrrl clrrrlrlrrrlrrrrrlrrlrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrlr : Excluded blrrrlrlrrrlrrrrrlrrlr := bisect blrrrlrlrrrlrrrrrlrrlr 3 276 clrrrlrlrrrlrrrrrlrrlrl clrrrlrlrrrlrrrrrlrrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrl : Excluded blrrrlrlrrrlrrrrrlrrl := bisect blrrrlrlrrrlrrrrrlrrl 2 93 clrrrlrlrrrlrrrrrlrrll clrrrlrlrrrlrrrrrlrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrr : Box := right blrrrlrlrrrlrrrrrlrr 3 304
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrrl : Box := left blrrrlrlrrrlrrrrrlrrr 2 93
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrrll : Box := left blrrrlrlrrrlrrrrrlrrrl 3 338
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrrlll : Box := left blrrrlrlrrrlrrrrrlrrrll 2 61
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrrrlll : Tree := (.split 3 320 .leaf (.split 2 52 .leaf (.split 3 329 (.split 2 56 .leaf (.split 3 324 .leaf (.split 2 58 .leaf (.split 3 326 .leaf (.split 2 59 .leaf (.split 3 327 .leaf .leaf)))))) (.split 2 56 (.split 3 333 .leaf (.split 2 54 .leaf (.split 3 335 (.split 2 55 .leaf (.split 3 334 .leaf .leaf)) (.split 2 55 (.split 3 336 .leaf .leaf) .leaf)))) (.split 3 333 (.split 2 58 (.split 3 331 (.split 2 57 .leaf .leaf) (.split 2 57 (.split 3 332 .leaf .leaf) .leaf)) .leaf) .leaf)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrrlll : Excluded blrrrlrlrrrlrrrrrlrrrlll := fun _ h => reject tlrrrlrlrrrlrrrrrlrrrlll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrrllr : Box := right blrrrlrlrrrlrrrrrlrrrll 2 61
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrrrllr : Tree := (.split 3 320 (.split 2 74 (.split 3 312 (.split 2 67 .leaf (.split 3 308 .leaf (.split 2 70 .leaf (.split 2 72 .leaf (.split 3 310 .leaf (.split 2 73 .leaf (.split 3 311 .leaf .leaf))))))) (.split 2 67 (.split 3 316 .leaf (.split 2 64 .leaf (.split 3 318 .leaf (.split 2 65 .leaf (.split 2 66 (.split 3 319 .leaf .leaf) .leaf))))) (.split 3 316 (.split 2 70 (.split 3 314 .leaf (.split 2 68 .leaf (.split 2 69 .leaf (.split 3 315 .leaf .leaf)))) (.split 2 72 (.split 3 314 (.split 2 71 .leaf (.split 3 313 .leaf .leaf)) .leaf) .leaf)) (.split 2 70 (.split 3 318 (.split 2 68 (.split 3 317 .leaf .leaf) .leaf) .leaf) .leaf)))) (.split 3 312 (.split 2 83 (.split 3 308 (.split 2 78 .leaf (.split 2 80 (.split 3 306 .leaf (.split 3 307 (.split 2 79 .leaf .leaf) .leaf)) (.split 3 306 (.split 2 81 (.split 3 305 .leaf .leaf) (.split 3 305 .leaf .leaf)) .leaf))) (.split 2 78 (.split 3 310 (.split 2 76 (.split 3 309 .leaf .leaf) (.split 3 309 .leaf .leaf)) .leaf) .leaf)) .leaf) .leaf)) (.split 2 74 (.split 3 329 (.split 2 67 (.split 3 324 (.split 2 64 (.split 3 322 .leaf (.split 2 62 .leaf (.split 2 63 (.split 3 323 .leaf .leaf) .leaf))) (.split 3 322 (.split 2 65 (.split 3 321 .leaf .leaf) .leaf) .leaf)) (.split 2 64 (.split 3 326 (.split 2 62 .leaf .leaf) .leaf) .leaf)) .leaf) .leaf) .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrrllr : Excluded blrrrlrlrrrlrrrrrlrrrllr := fun _ h => reject tlrrrlrlrrrlrrrrrlrrrllr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrrll : Excluded blrrrlrlrrrlrrrrrlrrrll := bisect blrrrlrlrrrlrrrrrlrrrll 2 61 clrrrlrlrrrlrrrrrlrrrlll clrrrlrlrrrlrrrrrlrrrllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrrlr : Box := right blrrrlrlrrrlrrrrrlrrrl 3 338
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrrrlr : Tree := (.split 2 61 (.split 3 358 (.split 2 52 (.split 3 348 (.split 2 48 .leaf (.split 3 343 (.split 2 50 .leaf (.split 3 340 .leaf (.split 2 51 .leaf (.split 3 341 .leaf (.split 3 342 .leaf .leaf))))) (.split 2 50 (.split 3 345 .leaf (.split 2 49 .leaf (.split 3 346 .leaf (.split 3 347 .leaf .leaf)))) (.split 3 345 (.split 2 51 (.split 3 344 .leaf .leaf) .leaf) .leaf)))) (.split 2 48 (.split 3 353 (.split 2 46 .leaf (.split 3 350 .leaf (.split 2 47 .leaf (.split 3 351 .leaf (.split 3 352 .leaf .leaf))))) (.split 2 46 .leaf (.split 3 355 (.split 2 47 .leaf .leaf) .leaf))) (.split 3 353 (.split 2 50 (.split 3 350 (.split 2 49 (.split 3 349 .leaf .leaf) .leaf) .leaf) .leaf) .leaf))) (.split 3 348 (.split 2 56 (.split 3 343 (.split 2 54 (.split 3 340 (.split 2 53 .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) (.split 2 52 (.split 3 369 (.split 2 48 .leaf .leaf) .leaf) .leaf)) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrrlr : Excluded blrrrlrlrrrlrrrrrlrrrlr := fun _ h => reject tlrrrlrlrrrlrrrrrlrrrlr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrrl : Excluded blrrrlrlrrrlrrrrrlrrrl := bisect blrrrlrlrrrlrrrrrlrrrl 3 338 clrrrlrlrrrlrrrrrlrrrll clrrrlrlrrrlrrrrrlrrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrlrrrr : Box := right blrrrlrlrrrlrrrrrlrrr 2 93
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrlrrrr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrrr : Excluded blrrrlrlrrrlrrrrrlrrrr := fun _ h => reject tlrrrlrlrrrlrrrrrlrrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrrr : Excluded blrrrlrlrrrlrrrrrlrrr := bisect blrrrlrlrrrlrrrrrlrrr 2 93 clrrrlrlrrrlrrrrrlrrrl clrrrlrlrrrlrrrrrlrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlrr : Excluded blrrrlrlrrrlrrrrrlrr := bisect blrrrlrlrrrlrrrrrlrr 3 304 clrrrlrlrrrlrrrrrlrrl clrrrlrlrrrlrrrrrlrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrlr : Excluded blrrrlrlrrrlrrrrrlr := bisect blrrrlrlrrrlrrrrrlr 2 45 clrrrlrlrrrlrrrrrlrl clrrrlrlrrrlrrrrrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrl : Excluded blrrrlrlrrrlrrrrrl := bisect blrrrlrlrrrlrrrrrl 3 253 clrrrlrlrrrlrrrrrll clrrrlrlrrrlrrrrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrr : Box := right blrrrlrlrrrlrrrrr 3 381
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrrl : Box := left blrrrlrlrrrlrrrrrr 3 765
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrrll : Box := left blrrrlrlrrrlrrrrrrl 2 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrrlll : Box := left blrrrlrlrrrlrrrrrrll 3 509
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrrllll : Box := left blrrrlrlrrrlrrrrrrlll 2 29
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrrllll : Tree := (.split 3 436 .leaf (.split 2 25 .leaf (.split 3 470 (.split 2 27 .leaf (.split 3 452 .leaf (.split 3 461 .leaf (.split 2 28 .leaf (.split 3 465 .leaf (.split 3 467 (.split 3 466 .leaf .leaf) .leaf)))))) (.split 2 27 (.split 3 489 .leaf (.split 2 26 .leaf (.split 3 499 (.split 3 494 .leaf (.split 3 496 .leaf .leaf)) .leaf))) (.split 3 489 (.split 3 479 (.split 2 28 .leaf .leaf) (.split 2 28 (.split 3 484 (.split 3 481 (.split 3 480 .leaf .leaf) .leaf) .leaf) .leaf)) .leaf)))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrrllll : Excluded blrrrlrlrrrlrrrrrrllll := fun _ h => reject tlrrrlrlrrrlrrrrrrllll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrrlllr : Box := right blrrrlrlrrrlrrrrrrlll 2 29
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrrlllr : Tree := (.split 3 436 (.split 2 36 (.split 3 407 (.split 2 32 .leaf (.split 3 394 .leaf (.split 2 34 .leaf (.split 3 400 .leaf (.split 2 35 .leaf (.split 3 403 (.split 3 401 .leaf (.split 3 402 .leaf .leaf)) .leaf)))))) (.split 2 32 (.split 3 421 .leaf (.split 2 30 .leaf (.split 3 428 .leaf (.split 2 31 .leaf (.split 3 432 .leaf (.split 3 434 (.split 3 433 .leaf .leaf) .leaf)))))) (.split 3 421 (.split 2 34 (.split 3 414 .leaf (.split 2 33 .leaf (.split 3 417 (.split 3 415 .leaf (.split 3 416 .leaf .leaf)) .leaf))) (.split 3 414 (.split 2 35 (.split 3 410 (.split 3 408 .leaf .leaf) .leaf) .leaf) .leaf)) (.split 2 34 (.split 3 428 (.split 2 33 (.split 3 424 .leaf .leaf) .leaf) .leaf) .leaf)))) (.split 3 407 (.split 2 40 (.split 3 394 (.split 2 38 (.split 3 387 .leaf (.split 2 37 .leaf (.split 3 390 .leaf .leaf))) (.split 3 387 (.split 2 39 (.split 3 384 .leaf (.split 3 385 .leaf .leaf)) .leaf) .leaf)) (.split 2 38 (.split 3 400 (.split 2 37 (.split 3 397 (.split 3 395 .leaf (.split 3 396 .leaf .leaf)) .leaf) .leaf) .leaf) .leaf)) .leaf) .leaf)) (.split 2 36 (.split 3 470 (.split 2 32 (.split 3 452 (.split 2 30 .leaf (.split 3 444 (.split 2 31 (.split 3 440 .leaf (.split 3 442 .leaf .leaf)) .leaf) .leaf)) (.split 2 30 (.split 3 461 (.split 3 456 (.split 3 454 (.split 3 453 .leaf .leaf) .leaf) .leaf) .leaf) .leaf)) .leaf) .leaf) .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrrlllr : Excluded blrrrlrlrrrlrrrrrrlllr := fun _ h => reject tlrrrlrlrrrlrrrrrrlllr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrrlll : Excluded blrrrlrlrrrlrrrrrrlll := bisect blrrrlrlrrrlrrrrrrlll 2 29 clrrrlrlrrrlrrrrrrllll clrrrlrlrrrlrrrrrrlllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrrllr : Box := right blrrrlrlrrrlrrrrrrll 3 509
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrrllr : Tree := (.split 2 29 (.split 3 612 (.split 2 25 (.split 3 556 (.split 2 23 .leaf (.split 3 532 .leaf (.split 2 24 .leaf (.split 3 544 (.split 3 538 (.split 3 535 .leaf (.split 3 536 .leaf .leaf)) .leaf) .leaf)))) (.split 2 23 (.split 3 583 .leaf (.split 2 22 .leaf (.split 3 597 (.split 3 590 .leaf (.split 3 593 (.split 3 591 .leaf (.split 3 592 .leaf .leaf)) .leaf)) .leaf))) (.split 3 583 (.split 2 24 (.split 3 569 (.split 3 562 (.split 3 559 .leaf (.split 3 560 .leaf (.split 3 561 .leaf .leaf))) .leaf) .leaf) .leaf) .leaf))) (.split 3 556 (.split 2 27 (.split 3 532 (.split 3 520 (.split 2 26 (.split 3 514 .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) (.split 2 25 (.split 3 680 (.split 2 23 (.split 3 644 (.split 2 22 (.split 3 628 .leaf (.split 3 636 (.split 3 632 (.split 3 630 (.split 3 629 .leaf .leaf) .leaf) .leaf) .leaf)) .leaf) .leaf) .leaf) .leaf) .leaf)) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrrllr : Excluded blrrrlrlrrrlrrrrrrllr := fun _ h => reject tlrrrlrlrrrlrrrrrrllr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrrll : Excluded blrrrlrlrrrlrrrrrrll := bisect blrrrlrlrrrlrrrrrrll 3 509 clrrrlrlrrrlrrrrrrlll clrrrlrlrrrlrrrrrrllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrrlr : Box := right blrrrlrlrrrlrrrrrrl 2 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrrlr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrrlr : Excluded blrrrlrlrrrlrrrrrrlr := fun _ h => reject tlrrrlrlrrrlrrrrrrlr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrrl : Excluded blrrrlrlrrrlrrrrrrl := bisect blrrrlrlrrrlrrrrrrl 2 45 clrrrlrlrrrlrrrrrrll clrrrlrlrrrlrrrrrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrlrrrrrrr : Box := right blrrrlrlrrrlrrrrrr 3 765
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrlrrrrrrr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrrr : Excluded blrrrlrlrrrlrrrrrrr := fun _ h => reject tlrrrlrlrrrlrrrrrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrrr : Excluded blrrrlrlrrrlrrrrrr := bisect blrrrlrlrrrlrrrrrr 3 765 clrrrlrlrrrlrrrrrrl clrrrlrlrrrlrrrrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrrr : Excluded blrrrlrlrrrlrrrrr := bisect blrrrlrlrrrlrrrrr 3 381 clrrrlrlrrrlrrrrrl clrrrlrlrrrlrrrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrrr : Excluded blrrrlrlrrrlrrrr := bisect blrrrlrlrrrlrrrr 2 21 clrrrlrlrrrlrrrrl clrrrlrlrrrlrrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrrr : Excluded blrrrlrlrrrlrrr := bisect blrrrlrlrrrlrrr 1 6 clrrrlrlrrrlrrrl clrrrlrlrrrlrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlrr : Excluded blrrrlrlrrrlrr := bisect blrrrlrlrrrlrr 3 189 clrrrlrlrrrlrrl clrrrlrlrrrlrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrlr : Excluded blrrrlrlrrrlr := bisect blrrrlrlrrrlr 2 9 clrrrlrlrrrlrl clrrrlrlrrrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrl : Excluded blrrrlrlrrrl := bisect blrrrlrlrrrl 3 93 clrrrlrlrrrll clrrrlrlrrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrlrrrr : Box := right blrrrlrlrrr 1 7
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrlrrrr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrrr : Excluded blrrrlrlrrrr := fun _ h => reject tlrrrlrlrrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrrr : Excluded blrrrlrlrrr := bisect blrrrlrlrrr 1 7 clrrrlrlrrrl clrrrlrlrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlrr : Excluded blrrrlrlrr := bisect blrrrlrlrr 3 45 clrrrlrlrrl clrrrlrlrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrlr : Excluded blrrrlrlr := bisect blrrrlrlr 2 3 clrrrlrlrl clrrrlrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrl : Excluded blrrrlrl := bisect blrrrlrl 1 5 clrrrlrll clrrrlrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrlrr : Box := right blrrrlr 0 2
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrlrr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlrr : Excluded blrrrlrr := fun _ h => reject tlrrrlrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrlr : Excluded blrrrlr := bisect blrrrlr 0 2 clrrrlrl clrrrlrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrl : Excluded blrrrl := bisect blrrrl 3 21 clrrrll clrrrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def blrrrr : Box := right blrrr 1 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def tlrrrr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrrr : Excluded blrrrr := fun _ h => reject tlrrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrrr : Excluded blrrr := bisect blrrr 1 9 clrrrl clrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clrr : Excluded blrr := bisect blrr 0 1 clrrl clrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem clr : Excluded blr := bisect blr 3 9 clrl clrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cl : Excluded bl := bisect bl 1 3 cll clr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def br : Box := right domain 0 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brl : Box := left br 3 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def trl : Tree := (.split 1 3 (.split 0 9 (.split 2 3 (.split 1 1 .leaf .leaf) .leaf) .leaf) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crl : Excluded brl := fun _ h => reject trl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brr : Box := right br 3 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrl : Box := left brr 1 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrll : Box := left brrl 0 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrlll : Box := left brrll 1 1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrllll : Box := left brrlll 0 5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrlllll : Box := left brrllll 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def trrlllll : Tree := (.split 3 21 (.split 2 1 .leaf (.split 0 4 .leaf .leaf)) (.split 0 4 (.split 2 1 .leaf (.split 3 45 (.split 3 29 (.split 2 2 .leaf (.split 3 25 .leaf (.split 3 27 .leaf .leaf))) (.split 2 2 (.split 3 36 .leaf (.split 3 40 .leaf (.split 3 42 (.split 3 41 .leaf .leaf) .leaf))) .leaf)) (.split 3 93 (.split 2 2 .leaf .leaf) .leaf))) .leaf))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrlllll : Excluded brrlllll := fun _ h => reject trrlllll (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrllllr : Box := right brrllll 2 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrllllrl : Box := left brrllllr 3 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def trrllllrl : Tree := (.split 3 13 .leaf (.split 2 9 (.split 0 4 (.split 3 16 .leaf (.split 2 5 .leaf (.split 3 18 .leaf (.split 2 7 (.split 3 19 .leaf (.split 2 6 (.split 3 20 .leaf .leaf) (.split 3 20 .leaf .leaf))) (.split 3 19 .leaf (.split 3 20 .leaf .leaf)))))) .leaf) (.split 0 4 (.split 3 16 (.split 2 21 .leaf .leaf) (.split 2 21 (.split 3 18 (.split 2 13 .leaf (.split 2 16 .leaf (.split 3 17 .leaf .leaf))) (.split 2 13 (.split 3 19 (.split 2 11 (.split 2 10 .leaf .leaf) .leaf) .leaf) .leaf)) (.split 3 18 (.split 2 45 (.split 2 29 (.split 3 17 .leaf .leaf) (.split 3 17 .leaf .leaf)) (.split 2 93 (.split 3 17 (.split 2 61 .leaf (.split 2 74 .leaf .leaf)) .leaf) (.split 3 17 (.split 2 189 (.split 2 125 (.split 2 107 .leaf (.split 2 115 .leaf (.split 2 120 .leaf (.split 2 122 .leaf (.split 2 123 .leaf .leaf))))) (.split 2 151 (.split 2 137 (.split 2 131 (.split 2 128 (.split 2 126 .leaf (.split 2 127 .leaf .leaf)) .leaf) .leaf) .leaf) .leaf)) (.split 2 381 .leaf .leaf)) .leaf))) .leaf))) .leaf)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrllllrl : Excluded brrllllrl := fun _ h => reject trrllllrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrllllrr : Box := right brrllllr 3 21
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrllllrrl : Box := left brrllllrr 3 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def trrllllrrl : Tree := (.split 0 4 (.split 2 9 (.split 3 29 (.split 2 5 (.split 3 25 (.split 2 4 (.split 3 23 .leaf .leaf) (.split 3 23 (.split 3 22 .leaf .leaf) .leaf)) .leaf) (.split 3 25 (.split 2 7 .leaf .leaf) .leaf)) .leaf) .leaf) (.split 2 9 .leaf (.split 3 29 .leaf (.split 2 21 .leaf (.split 3 36 .leaf (.split 2 45 (.split 3 40 .leaf (.split 2 29 .leaf (.split 3 42 .leaf (.split 2 36 (.split 3 43 .leaf (.split 2 32 .leaf (.split 3 44 .leaf .leaf))) (.split 3 43 .leaf (.split 2 40 (.split 3 44 .leaf .leaf) (.split 3 44 .leaf .leaf))))))) (.split 3 40 (.split 2 93 .leaf (.split 3 38 .leaf (.split 2 189 .leaf .leaf))) (.split 2 93 (.split 3 42 (.split 2 61 .leaf (.split 2 74 .leaf (.split 3 41 .leaf .leaf))) (.split 2 61 (.split 3 43 (.split 2 52 .leaf (.split 2 56 .leaf (.split 2 58 (.split 2 57 .leaf .leaf) .leaf))) .leaf) (.split 3 43 (.split 2 74 .leaf .leaf) .leaf))) (.split 3 42 (.split 2 189 (.split 2 125 (.split 3 41 .leaf .leaf) (.split 3 41 .leaf .leaf)) (.split 2 381 (.split 3 41 (.split 2 253 (.split 2 217 .leaf (.split 2 234 .leaf (.split 2 243 (.split 2 238 .leaf (.split 2 240 .leaf (.split 2 241 .leaf (.split 2 242 .leaf .leaf)))) (.split 2 248 .leaf .leaf)))) (.split 2 304 .leaf .leaf)) .leaf) .leaf)) .leaf)))))))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrllllrrl : Excluded brrllllrrl := fun _ h => reject trrllllrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrllllrrr : Box := right brrllllrr 3 45
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrllllrrrl : Box := left brrllllrrr 0 4
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def trrllllrrrl : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrllllrrrl : Excluded brrllllrrrl := fun _ h => reject trrllllrrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrllllrrrr : Box := right brrllllrrr 0 4
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrllllrrrrl : Box := left brrllllrrrr 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def trrllllrrrrl : Tree := (.split 3 93 (.split 2 5 .leaf (.split 3 61 .leaf (.split 2 7 (.split 3 74 .leaf (.split 3 83 (.split 2 6 .leaf (.split 3 78 .leaf (.split 3 80 (.split 3 79 .leaf .leaf) .leaf))) (.split 2 6 .leaf .leaf))) (.split 3 74 (.split 3 67 (.split 2 8 .leaf (.split 3 64 .leaf (.split 3 65 .leaf .leaf))) (.split 2 8 (.split 3 70 .leaf .leaf) .leaf)) .leaf)))) (.split 2 5 (.split 3 189 (.split 3 125 (.split 2 4 .leaf .leaf) (.split 2 4 .leaf (.split 3 151 (.split 3 137 (.split 3 131 (.split 3 128 .leaf .leaf) .leaf) .leaf) .leaf))) (.split 3 381 (.split 2 4 (.split 3 253 .leaf (.split 3 304 (.split 3 276 .leaf (.split 3 289 (.split 3 282 (.split 3 279 .leaf (.split 3 280 .leaf .leaf)) .leaf) .leaf)) .leaf)) .leaf) .leaf)) (.split 3 189 (.split 2 7 (.split 3 125 (.split 3 107 (.split 2 6 (.split 3 100 (.split 3 96 (.split 3 94 .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrllllrrrrl : Excluded brrllllrrrrl := fun _ h => reject trrllllrrrrl (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrllllrrrrr : Box := right brrllllrrrr 2 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def trrllllrrrrr : Tree := (.split 3 93 (.split 2 21 (.split 3 61 (.split 2 13 (.split 3 52 .leaf (.split 2 11 (.split 3 56 .leaf (.split 3 58 .leaf (.split 2 10 .leaf .leaf))) (.split 3 56 (.split 3 54 .leaf (.split 2 12 .leaf .leaf)) .leaf))) (.split 3 52 (.split 2 16 (.split 3 48 .leaf (.split 3 50 .leaf (.split 2 14 .leaf (.split 2 15 .leaf (.split 3 51 .leaf .leaf))))) (.split 3 48 (.split 2 18 .leaf .leaf) (.split 2 18 (.split 3 50 (.split 3 49 .leaf .leaf) .leaf) (.split 3 50 (.split 2 19 (.split 3 49 .leaf .leaf) .leaf) .leaf)))) (.split 2 16 (.split 3 56 (.split 2 14 (.split 3 54 (.split 3 53 .leaf .leaf) .leaf) .leaf) .leaf) .leaf))) (.split 2 13 (.split 3 74 (.split 2 11 (.split 3 67 (.split 3 64 (.split 2 10 .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) (.split 3 61 (.split 2 45 (.split 3 52 (.split 2 29 (.split 3 48 (.split 2 25 (.split 3 46 .leaf (.split 2 23 (.split 3 47 .leaf .leaf) (.split 3 47 (.split 2 24 .leaf .leaf) .leaf))) (.split 3 46 .leaf .leaf)) .leaf) (.split 3 48 (.split 2 36 .leaf .leaf) .leaf)) .leaf) .leaf) .leaf)) .leaf)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrllllrrrrr : Excluded brrllllrrrrr := fun _ h => reject trrllllrrrrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrllllrrrr : Excluded brrllllrrrr := bisect brrllllrrrr 2 9 crrllllrrrrl crrllllrrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrllllrrr : Excluded brrllllrrr := bisect brrllllrrr 0 4 crrllllrrrl crrllllrrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrllllrr : Excluded brrllllrr := bisect brrllllrr 3 45 crrllllrrl crrllllrrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrllllr : Excluded brrllllr := bisect brrllllr 3 21 crrllllrl crrllllrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrllll : Excluded brrllll := bisect brrllll 2 3 crrlllll crrllllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrlllr : Box := right brrlll 0 5
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def trrlllr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrlllr : Excluded brrlllr := fun _ h => reject trrlllr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrlll : Excluded brrlll := bisect brrlll 0 5 crrllll crrlllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrllr : Box := right brrll 1 1
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def trrllr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrllr : Excluded brrllr := fun _ h => reject trrllr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrll : Excluded brrll := bisect brrll 1 1 crrlll crrllr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrlr : Box := right brrl 0 9
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def trrlr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrlr : Excluded brrlr := fun _ h => reject trrlr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrl : Excluded brrl := bisect brrl 0 9 crrll crrlr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def brrr : Box := right brr 1 3
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private def trrr : Tree := .leaf
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crrr : Excluded brrr := fun _ h => reject trrr (by decide +kernel) h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem crr : Excluded brr := bisect brr 1 3 crrl crrr
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 10000000 in
 private theorem cr : Excluded br := bisect br 3 9 crl crr
 end OMA.Moving245212
 
@@ -4238,7 +3410,7 @@ end
 
 section
 
-
+/- Even integers supported on 2, 3, and one arbitrary larger prime. -/
 namespace OMA.Moving245212
 open OMA.Smooth245212 Finset
 open scoped ArithmeticFunction.sigma
@@ -4249,7 +3421,7 @@ end
 
 section
 
-
+/- Rational interval certificates generated by smooth_boxes_245212.py. -/
 namespace OMA.Smooth245212
 end OMA.Smooth245212
 
@@ -4257,7 +3429,8 @@ end
 
 section
 
-
+/- No even number with nontrivial odd part supported on 3,5,7 is an
+extra equality in A245212. All four exponents are unrestricted above. -/
 namespace OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
 
@@ -4267,7 +3440,7 @@ end
 
 section
 
-
+/- Keep the dyadic factor exact in the Euler bound for an odd support. -/
 namespace OMA.DyadicEuler245212
 open Finset Nat OMA.Smooth245212 OMA.OddFaces245212
 open scoped ArithmeticFunction.sigma
@@ -4330,12 +3503,12 @@ end
 
 section
 
-
+/- Divisibility constraints on a single prime extension. -/
 namespace OMA.OddCofactor245212
 open Finset ArithmeticFunction OMA.Smooth245212 OMA.Abundance245212
 open scoped ArithmeticFunction.sigma
 
-
+/-- Each new prime divides the sum of the two divisor moments of the remaining cofactor. -/
 theorem last_dvd {m p d : ℕ} (hm : 0 < m) (hp : Nat.Prime p) (cop : m.Coprime p)
     (hd : 0<d) (eq : OeisA245212.a (m*p^d)=(σ 1 (m*p^d):ℤ)) : p∣W m+σ 1 m := by
   have b := balance (mul_ne_zero hm.ne' (pow_ne_zero _ hp.ne_zero)) eq
@@ -4356,7 +3529,8 @@ end
 
 section
 
-
+/- A computable finite search at each dyadic exponent for two unrestricted
+odd primes. No divisor-count or exponent pattern has to be fixed. -/
 namespace OMA.PairHeight245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.OddFaces245212
 open scoped ArithmeticFunction.sigma
@@ -4427,7 +3601,8 @@ private theorem one_exp {A T p e u : ℕ} (hp : p.Prime) (up : 0<u)
   have high := mul_le_mul_of_nonneg_left (OMA.CapOrder245212.y_short hp e).le (Nat.cast_nonneg A : (0:ℚ)≤A)
   exact_mod_cast (show (e:ℚ)+1≤2*A by nlinarith only [low,high])
 
-
+/-- On two odd primes one of the primes and its exponent are simultaneously
+bounded by explicit functions of the dyadic exponent alone. -/
 theorem atom {k p q e f : ℕ} (hp : p.Prime) (hq : q.Prime) (po : 2<p) (pq : p<q) (ep : 0<e)
     (eq : OeisA245212.a (2^k*p^e*q^f)=(σ 1 (2^k*p^e*q^f):ℤ)) :
     (p≤Q k ∧ e≤E k) ∨ (q≤Q k ∧ f≤E k) := by
@@ -4496,7 +3671,6 @@ theorem atom {k p q e f : ℕ} (hp : p.Prime) (hq : q.Prime) (po : 2<p) (pq : p<
       unfold E; change _≤8*t*Q k; nlinarith only [h]
     exact Or.inl ⟨pqmax,(Nat.le_succ e).trans (degree.trans total)⟩
 
-
 theorem last_square {h q f : ℕ} (hh : 0<h) (hq : q.Prime) (qo : q≠2)
     (cop : h.Coprime q) (positive : 0<f)
     (eq : OeisA245212.a (h*q^f)=(σ 1 (h*q^f):ℤ)) : q^f≤(W h+σ 1 h)^2 := by
@@ -4531,7 +3705,6 @@ theorem box {k p q e f : ℕ} (hp : p.Prime) (hq : q.Prime) (po : 2<p) (pq : p<q
   obtain ⟨pB,eB⟩|⟨qB,fB⟩ := atom hp hq po pq ep eq
   · exact Or.inl ⟨pB,eB,last hp hq (po.trans pq) pq.ne fp eq⟩
   · exact Or.inr ⟨qB,fB,last hq hp po pq.ne' ep (by simpa only [mul_right_comm (2^k)] using eq)⟩
-
 
 theorem count_le (h : ℕ) : h.divisors.card≤h := by
   have inc : h.divisors⊆Icc 1 h := by
@@ -4576,7 +3749,8 @@ private theorem height_of_box {k p q e f : ℕ} (hp : p.Prime) (b : Box k p q e 
   have small : p^e≤(Q k)^(E k) := (Nat.pow_le_pow_left pq e).trans (Nat.pow_le_pow_right qpos eb)
   exact combine (by have := hp.pos; positivity) (Nat.mul_le_mul_left (2^k) small) qf
 
-
+/-- Every solution with at most two distinct odd primes lies below an
+explicit height depending on the dyadic exponent alone. -/
 theorem bounded {k m : ℕ} (om : Odd m) (hm : 1 < m) (rank : m.primeFactors.card≤2)
     (eq : OeisA245212.a (2^k*m)=(σ 1 (2^k*m):ℤ)) : 2^k*m≤height k := by
   classical
@@ -4621,7 +3795,8 @@ end
 
 section
 
-
+/- A two-sided window for the exponent at an arbitrarily large last
+prime; each box uses only the three cofactor exponents. -/
 namespace OMA.Large245212
 open OMA.Smooth245212 OMA.Moving245212 Finset
 
@@ -4645,7 +3820,7 @@ end
 
 section
 
-
+/- Closed prime-power moments and the integer test at exact prefix leaves. -/
 namespace OMA.Large245212
 open OMA.Smooth245212 OMA.LastDigit245212 Finset ArithmeticFunction
 open scoped ArithmeticFunction.sigma Function
@@ -4687,7 +3862,8 @@ end
 
 section
 
-
+/- Rational approximations to the two local divisor moments.  Their errors
+are exactly opposite in sign, in the ratio one to p-1. -/
 namespace OMA.Height245212
 open OMA.Smooth245212 Finset
 
@@ -4712,7 +3888,9 @@ end
 
 section
 
-
+/- Recover the exponent of an odd prime power exactly from the prime
+and its coprime cofactor in an A245212 solution. The previously known
+uniqueness theorem does not provide this floor or its exact error. -/
 namespace OMA.ReverseDigit245212
 open OMA.Smooth245212 OMA.Abundance245212 OMA.Height245212
 open scoped ArithmeticFunction.sigma
@@ -4730,7 +3908,7 @@ private theorem y_closed {p : ℕ} (hp : 1<p) (e : ℕ) :
   field_simp [show (p:ℚ)-1≠0 by linarith,show (p:ℚ)≠0 by linarith,
     show (e:ℚ)+1≠0 by positivity]
 
-
+/-- The signed identity is valid even when either coefficient vanishes. -/
 theorem identity {p e : ℕ} (hp : 1<p) {A S T : ℚ}
     (balance : A*X p (some e)+S*Y p (some e)=2*T) :
     numerator p A S*((p:ℚ)^(e+1)-1)=denominator p A T*((e:ℚ)+1)*(p:ℚ)^(e+1) := by
@@ -4748,14 +3926,16 @@ end
 
 section
 
-
+/- Certify extensions of an arbitrary fixed cofactor without factoring its
+divisor moments or iterating over prime bases. -/
 namespace OMA.PairExtension245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.LastDigit245212 OMA.Large245212
 open scoped ArithmeticFunction.sigma
 open OMA.Large245212 (force)
 open OMA.Large245212 (moments)
 
-
+/-- Even when the last prime is unknown, its exponent needs at most a
+logarithmic scan in the sizes of the two known cofactor moments. -/
 theorem last_log_base {a q f b : ℕ} (ha : 0<a) (hq : q.Prime) (oq : q≠2) (cop : a.Coprime q)
     (base : 1<b) (below : b≤q)
     (pos : 0<f) (eq : OeisA245212.a (a*q^f)=(σ 1 (a*q^f):ℤ)) :
@@ -4786,14 +3966,15 @@ theorem last_log {a q f : ℕ} (ha : 0<a) (hq : q.Prime) (oq : q≠2) (cop : a.C
   rw [Nat.log2_eq_log_two]
   exact last_log_base ha hq oq cop (by decide) hq.two_le pos eq
 
-
 end OMA.PairExtension245212
 
 end
 
 section
 
-
+/- A fixed pair with a tiny Euler excess can give a very loose exponent
+bound. Replace that bound by a logarithmic integer-rounding test before
+enumerating any exponents. -/
 namespace OMA.CofactorPairRounding245212
 open Nat ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -4895,7 +4076,8 @@ end
 
 section
 
-
+/- A logarithmic upper bound for both complementary exponents, using
+the smaller actual prime as logarithm base. -/
 namespace OMA.RankThreeFourSmallDegree245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -4962,7 +4144,8 @@ end
 
 section
 
-
+/- A nonzero rounded integer forces a logarithmic small exponent, even
+when the two first-order coefficients have opposite signs. -/
 namespace OMA.RankThreeFourSmallSeparation245212
 open Nat ArithmeticFunction OMA.Smooth245212 OMA.CofactorPairPole245212
 open scoped ArithmeticFunction.sigma
@@ -5078,7 +4261,8 @@ end
 
 section
 
-
+/- Euler bounds and exact reconstruction for a fixed cofactor followed
+by two odd prime powers. Neither odd exponent is prescribed. -/
 namespace OMA.CofactorEulerPair245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.OddFaces245212
 open scoped ArithmeticFunction.sigma
@@ -5127,7 +4311,8 @@ theorem cap {p q a d : ℕ} {A S H : ℚ} (hp : 1<p) (hq : 1<q) (pos : 0<a)
   nlinarith only [bal,mul_le_mul_of_nonneg_left env wp,
     mul_le_mul_of_nonneg_right sub y0,mul_pos (sub_pos.mpr y1) (sub_pos.mpr low)]
 
-
+/-- Positive Euler excess bounds the smaller exponent. Only the sign is
+needed here, so a single table covers every fixed pair of prime bases. -/
 theorem short {h p q a d : ℕ} (hp : p.Prime) (hq : q.Prime) (hh : 0<h)
     (excess : 2*(h*σ 0 h)*(p-1)*(q-1)<W h*p*q)
     (bal : (W h:ℚ)*(X p (some a)*X q (some d))+(σ 1 h:ℚ)*(Y p (some a)*Y q (some d))=
@@ -5144,7 +4329,7 @@ end
 
 section
 
-
+/- Effective prime and exponent cuts at the Euler limit. -/
 namespace OMA.CofactorEulerPair245212
 open Nat ArithmeticFunction OMA.Smooth245212 OMA.OddFaces245212
 open scoped ArithmeticFunction.sigma
@@ -5212,7 +4397,9 @@ end
 
 section
 
-
+/- A complete positive certificate runs finite integer tables for the
+shape h·p^a·q^d. A zero Euler denominator is left unresolved. No bound
+on the exponents or primes is an input to the resulting theorem. -/
 namespace OMA.CofactorEulerPair245212
 open Nat ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -5224,7 +4411,7 @@ end
 
 section
 
-
+/- A two-prime certificate for a supercritical divisor cofactor. -/
 namespace OMA.RankThreeFourSmallBounds245212
 open Nat OMA.Smooth245212
 open OMA.PairHeight245212 (scaledX)
@@ -5240,7 +4427,8 @@ theorem strict {A S H p q a d : ℕ} (hp : p.Prime) (hq : q.Prime) (sp : 0<S)
   unfold Bal at eq
   linarith
 
-
+/-- On the low side of the fixed pair's Euler limit, the second exponent
+is bounded even if the two integer Euler numerators agree. -/
 theorem under_pair {A S H p q a d : ℕ} (hp : p.Prime) (hq : q.Prime) (ap : 0<A)
     (eq : Bal A S H p q a d) (under : A*p*q≤H*(p-1)*(q-1)) :
     d+1≤2*(A+S*(p-1)*(q-1))/(A*q) := by
@@ -5267,7 +4455,8 @@ theorem under_pair {A S H p q a d : ℕ} (hp : p.Prime) (hq : q.Prime) (ap : 0<A
     nlinarith only [mul_le_mul_of_nonneg_right one (show (0:ℚ)≤d+1 by positivity),
       mul_le_mul_of_nonneg_left two (show (0:ℚ)≤A+S*u*v by positivity)])
 
-
+/-- On the low side of the one-prime limit, separate a short first
+exponent from a bounded second prime. -/
 theorem under_first {A S H p q a d : ℕ} (hp : p.Prime) (hq : q.Prime)
     (eq : Bal A S H p q a d) (under : A*p<H*(p-1)) :
     a+1≤4*S*(p-1)/(H*(p-1)-A*p) ∨ q≤1+2*A*p/(H*(p-1)-A*p) := by
@@ -5320,10 +4509,11 @@ end
 
 section
 
-
+/- Integer size comparisons for the general complementary-exponent bound. -/
 namespace OMA.ComplementarySize245212
 
-
+/-- An elementary integer substitute for d log b ≤ b/2 when
+b≥16(d+1)². -/
 theorem absorb {b d : ℕ} (big : 16*(d+1)^2≤b) : b^(2*d)≤2^b := by
   let s := b.sqrt
   have sl : (4*(d+1)) ≤ s := Nat.le_sqrt'.mpr (by nlinarith only [big])
@@ -5339,14 +4529,13 @@ theorem absorb {b d : ℕ} (big : 16*(d+1)^2≤b) : b^(2*d)≤2^b := by
     _ ≤ 2^b := Nat.pow_le_pow_right (by decide)
       (by nlinarith only [slo,Nat.mul_le_mul_left s sl])
 
-
 end OMA.ComplementarySize245212
 
 end
 
 section
 
-
+/- Prime-power estimates for making the exceptional two-prime Euler slope effective. -/
 namespace OMA.TwoFreeEffectivePower245212
 open Nat ArithmeticFunction OMA.Smooth245212 OMA.CofactorPairPole245212
 open OMA.RankThreeFourSmallSeparation245212
@@ -5448,7 +4637,7 @@ end
 
 section
 
-
+/- Explicit first-exponent bound at the exact smaller-prime Euler slope. -/
 namespace OMA.TwoFreeEffectivePole245212
 open Nat ArithmeticFunction OMA.Smooth245212 OMA.TwoFreeEffectivePower245212
 open OMA.RankThreeFourSmallSeparation245212
@@ -5533,7 +4722,7 @@ end
 
 section
 
-
+/- A uniform first-prime bound with the remaining divisor count retained. -/
 namespace OMA.RankThreeFourSmallHarmonic245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
@@ -5606,7 +4795,8 @@ end
 
 section
 
-
+/- A computable height for every extension of a fixed positive integer by
+two arbitrary distinct odd prime powers, including exact Euler resonance. -/
 namespace OMA.TwoFreeEffective245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212 OMA.CofactorEulerPair245212
 open OMA.RankThreeFourSmallHarmonic245212 OMA.RankThreeFourSmallBounds245212
@@ -5622,7 +4812,7 @@ def atomBound (A S H : ℕ) :=
   let Z:=lastCut A S H P
   max (Z^finiteExponent A S Z) (P^looseExponent A S P)
 
-
+/-- The factor 1 also covers absent prime powers. -/
 def height (h : ℕ) := 4*(h*max 1 (atomBound (W h) (σ 1 h) (2*(h*σ 0 h))))^7
 
 private theorem bounded_pair {A S H p q a d Z : ℕ} (hp : p.Prime) (hq : q.Prime)
@@ -5699,7 +4889,6 @@ theorem ordered {h p q a d : ℕ} (hh : 0<h) (hp : p.Prime) (hq : q.Prime) (op :
       (OMA.PairHeight245212.last_square (by positivity) hp (by omega)
         (cp.mul_left (((coprime_primes hq hp).mpr pq.ne.symm).pow_left d)) ap eqn)
 
-
 private theorem absent {h q d : ℕ} (hh : 0<h) (hq : q.Prime) (oq : 3≤q) (cq : h.Coprime q)
     (eqn : OeisA245212.a (h*q^d)=(σ 1 (h*q^d):ℤ)) : h*q^d ≤ height h := by
   let B:=max 1 (atomBound (W h) (σ 1 h) (2*(h*σ 0 h)))
@@ -5712,7 +4901,8 @@ private theorem absent {h q d : ℕ} (hh : 0<h) (hq : q.Prime) (oq : 3≤q) (cq 
     omega
   · exact OMA.PairHeight245212.combine hh hb (OMA.PairHeight245212.last_square hh hq (by omega) cq (by omega) eqn)
 
-
+/-- Arbitrary order and arbitrary nonnegative exponents, so this includes
+extensions by zero, one or two distinct odd primes. -/
 theorem original {h p q a d : ℕ} (hh : 0<h) (hp : p.Prime) (hq : q.Prime) (op : 3≤p) (oq : 3≤q)
     (cp : h.Coprime p) (cq : h.Coprime q) (ne : p≠q)
     (eqn : OeisA245212.a (h*p^a*q^d)=(σ 1 (h*p^a*q^d):ℤ)) : h*p^a*q^d ≤ height h := by
@@ -5725,8 +4915,7 @@ theorem original {h p q a d : ℕ} (hh : 0<h) (hp : p.Prime) (hq : q.Prime) (op 
   · rw [mul_right_comm] at eqn ⊢
     exact ordered hh hq hp oq cq cp qp (by omega) (by omega) eqn
 
-
-
+/-- Prime-support form, including the empty odd cofactor m=1. -/
 theorem of_rank {h m : ℕ} (hh : 0<h) (om : Odd m) (cop : h.Coprime m)
     (rank : m.primeFactors.card≤2) (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
     h*m ≤ height h := by
@@ -5768,7 +4957,7 @@ end
 
 section
 
-
+/- A monotone arithmetic height for all positive cofactors up to B. -/
 namespace OMA.TwoFreeEffectiveUniform245212
 open Nat ArithmeticFunction OMA.Smooth245212 OMA.TwoFreeEffective245212
 open OMA.RankThreeFourSmallHarmonic245212 OMA.TwoFreeEffectivePole245212
@@ -5821,14 +5010,12 @@ theorem dominates {h B : ℕ} (hh : 0<h) (hb : h≤B) : height h ≤ envelope B 
   exact Nat.mul_le_mul_left 4 (Nat.pow_le_pow_left (Nat.mul_le_mul hb
     (max_le_max le_rfl (max_le_max one two))) 7)
 
-
 theorem original {B h p q a d : ℕ} (hh : 0<h) (hb : h≤B) (hp : p.Prime) (hq : q.Prime)
     (op : 3≤p) (oq : 3≤q) (cp : h.Coprime p) (cq : h.Coprime q) (ne : p≠q)
     (eqn : OeisA245212.a (h*p^a*q^d)=(σ 1 (h*p^a*q^d):ℤ)) : h*p^a*q^d ≤ envelope B :=
   (OMA.TwoFreeEffective245212.original hh hp hq op oq cp cq ne eqn).trans (dominates hh hb)
 
-
-
+/-- A uniform height for every odd cofactor of rank at most two. -/
 theorem of_rank {B h m : ℕ} (hh : 0<h) (hb : h≤B) (om : Odd m) (cp : h.Coprime m)
     (rank : m.primeFactors.card≤2) (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
     h*m ≤ envelope B :=
@@ -5840,7 +5027,9 @@ end
 
 section
 
-
+/- A computable height for the entire integer with four distinct odd primes
+and fixed two-adic order. Neither the formula nor its proof enumerates
+cofactors up to the height. -/
 namespace OMA.RankFourEffective245212
 open Finset Nat ArithmeticFunction OMA.Smooth245212 OMA.CofactorEffectiveOriginal245212
 open OMA.CofactorEffectiveAtom245212 OMA.CofactorEulerSeparation245212
@@ -5848,7 +5037,7 @@ open scoped ArithmeticFunction.sigma
 open OMA.PairHeight245212 (count_le)
 open OMA.PairHeight245212 (moment_bound)
 
-
+/-- Bounds a prefix after attaching one of the controlled whole prime powers. -/
 def step (B r : ℕ) :=
   let C:=2*B^3+1
   let E:=threshold C C r
@@ -5937,7 +5126,8 @@ end
 
 section
 
-
+/- An explicit, unconditional numerical bound on any solution with three
+distinct odd prime factors, at each fixed dyadic exponent. -/
 namespace OMA.RankThreeEffective245212
 open Finset Nat ArithmeticFunction OMA.Smooth245212 OMA.CofactorEffectiveOriginal245212
 open scoped ArithmeticFunction.sigma
@@ -6020,7 +5210,8 @@ end
 
 section
 
-
+/- The finite number of lower-rank, lower dyadic order cases all share a
+single arithmetic bound, derived from fixed-cofactor heights. -/
 open Nat Finset ArithmeticFunction
 open scoped ArithmeticFunction.sigma
 
