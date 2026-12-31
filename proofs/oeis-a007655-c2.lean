@@ -1,333 +1,242 @@
 import OMAStatements.S_oeis_a007655_c2
 
+
+namespace OMA007655
 open OMA.S_oeis_a007655_c2
 
-private def P : ℕ → ℤ × ℤ
+/-- The solutions of `x ^ 2 = 3 * y ^ 2 + 1` in order. -/
+def P : ℕ → ℕ × ℕ
   | 0 => (1, 0)
   | n + 1 => (2 * (P n).1 + 3 * (P n).2, (P n).1 + 2 * (P n).2)
 
-private def X (n : ℕ) := (P n).1
-private def Y (n : ℕ) := (P n).2
-private theorem xs (n : ℕ) : X (n+1) = 2*X n+3*Y n := rfl
-private theorem ys (n : ℕ) : Y (n+1) = X n+2*Y n := rfl
+def x (n : ℕ) : ℕ := (P n).1
+def y (n : ℕ) : ℕ := (P n).2
 
-private theorem pell (n : ℕ) : X n ^ 2 - 3 * Y n ^ 2 = 1 := by
+lemma x0 : x 0 = 1 := rfl
+lemma y0 : y 0 = 0 := rfl
+lemma xs (n : ℕ) : x (n + 1) = 2 * x n + 3 * y n := rfl
+lemma ys (n : ℕ) : y (n + 1) = x n + 2 * y n := rfl
+
+lemma pell (n : ℕ) : x n ^ 2 = 3 * y n ^ 2 + 1 := by
   induction n with
-  | zero => decide
-  | succ n ih => rw [xs, ys]; linear_combination ih
+  | zero => rfl
+  | succ n ih => rw [xs, ys]; nlinarith
 
-private theorem pos (n : ℕ) : 1 ≤ X n ∧ 0 ≤ Y n := by
+lemma x_pos (n : ℕ) : 1 ≤ x n := by
   induction n with
-  | zero => decide
-  | succ n ih => rw [xs, ys]; omega
+  | zero => exact le_rfl
+  | succ n ih => rw [xs]; omega
 
-private theorem inc : StrictMono X := by
-  apply strictMono_nat_of_lt_succ
-  intro n
-  have := pos n
-  rw [xs]
-  omega
+lemma y_mono : StrictMono y := strictMono_nat_of_lt_succ fun n => by
+  have := x_pos n; rw [ys]; omega
 
-private theorem classify (x y : ℤ) (hx : 0 ≤ x) (hy : 0 ≤ y)
-    (h : x^2 - 3*y^2 = 1) : ∃ n, x = X n ∧ y = Y n := by
-  induction e : x.toNat using Nat.strong_induction_on generalizing x y with
-  | h k ih =>
-    by_cases z : y = 0
-    · have : x = 1 := by
-        rw [z] at h
-        have hh : (x-1)*(x+1) = 0 := by nlinarith
-        rcases mul_eq_zero.mp hh with hh|hh <;> omega
-      exact ⟨0, this, z⟩
-    have ya : 1 ≤ y := by omega
-    have ha : x ≤ 2*y := by
-      by_contra! hn
-      nlinarith [mul_pos (show 0 < x-2*y by omega) (show 0 < x+2*y by omega),
-        mul_nonneg (show 0 ≤ y-1 by omega) (show 0 ≤ y+1 by omega)]
-    have hb : 3*y ≤ 2*x := by
-      by_contra! hn
-      nlinarith [mul_pos (show 0 < 3*y-2*x by omega) (show 0 < 3*y+2*x by omega)]
-    have hc : (2*x-3*y).toNat < k := by omega
-    obtain ⟨n, hn, hm⟩ := ih _ hc (2*x-3*y) (2*y-x) (by omega) (by omega)
-      (by linear_combination h) rfl
-    refine ⟨n+1, ?_, ?_⟩
-    · rw [xs]; omega
-    · rw [ys]; omega
+lemma x_mono : StrictMono x := strictMono_nat_of_lt_succ fun n => by
+  have := x_pos n; rw [xs]; omega
 
-private theorem addP (a b : ℕ) :
-    X (a+b) = X a*X b + 3*Y a*Y b ∧ Y (a+b) = X a*Y b + Y a*X b := by
-  induction b with
-  | zero => simp [X, Y, P]
-  | succ b ih =>
-    rw [Nat.add_succ, xs (a+b), ys (a+b), xs b, ys b, ih.1, ih.2]
+lemma all (Y : ℕ) : ∀ X, X ^ 2 = 3 * Y ^ 2 + 1 → ∃ n, X = x n ∧ Y = y n := by
+  induction Y using Nat.strong_induction_on with
+  | _ Y ih =>
+    intro X h
+    rcases Nat.eq_zero_or_pos Y with rfl | hY
+    · exact ⟨0, by rw [x0]; nlinarith, rfl⟩
+    have h1 : 3 * Y < 2 * X := by nlinarith
+    have h2 : X ≤ 2 * Y := by nlinarith
+    have h3 : Y < X := by nlinarith
+    obtain ⟨n, h4, h5⟩ := ih (2 * Y - X) (by omega) (2 * X - 3 * Y) (by
+      zify [h1.le, h2] at h ⊢
+      nlinarith)
+    exact ⟨n + 1, by rw [xs]; omega, by rw [ys]; omega⟩
+
+lemma double (n : ℕ) : x (2 * n) = x n ^ 2 + 3 * y n ^ 2 ∧ y (2 * n) = 2 * x n * y n := by
+  induction n with
+  | zero => exact ⟨rfl, rfl⟩
+  | succ n ih =>
+    rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring]
+    simp only [xs, ys, ih.1, ih.2]
     constructor <;> ring
 
-private theorem rems (n : ℕ) :
-    X n % 3 = (if n % 2 = 0 then 1 else 2) ∧ X n % 2 = (if n % 2 = 0 then 1 else 0) ∧
-    Y n % 2 = n % 2 := by
+lemma parity (n : ℕ) : (x (2 * n) % 2 = 1 ∧ y (2 * n) % 2 = 0) ∧
+    x (2 * n + 1) % 2 = 0 ∧ y (2 * n + 1) % 2 = 1 := by
   induction n with
   | zero => decide
   | succ n ih =>
-    rw [xs, ys]
-    split at ih <;> split <;> omega
-
-private theorem yfour (n : ℕ) : Y (2*n) % 4 = 0 := by
-  have h := (addP n n).2
-  rw [← two_mul] at h
-  have r := rems n
-  by_cases e : n % 2 = 0
-  · have d : Y n % 2 = 0 := by omega
-    rw [show Y n = 2*(Y n / 2) by omega] at h
-    rw [h, show X n * (2*(Y n / 2)) + 2*(Y n / 2)*X n = 4*(X n*(Y n/2)) by ring]
-    omega
-  · have d : X n % 2 = 0 := by simp [e] at r; omega
-    rw [show X n = 2*(X n / 2) by omega] at h
-    rw [h, show 2*(X n / 2)*Y n + Y n*(2*(X n / 2)) = 4*(X n/2*Y n) by ring]
+    rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, xs (2 * n + 1 + 1), ys (2 * n + 1 + 1),
+      xs (2 * n + 1), ys (2 * n + 1)]
     omega
 
-private theorem nth_of_seq (p : ℕ → Prop) (f : ℕ → ℕ) (hf : StrictMono f)
-    (hp : ∀ k, p k ↔ ∃ i, k = f i) (i : ℕ) : Nat.nth p i = f i := by
-  have hr : Set.ofPred p = Set.range f := by
-    ext k
-    exact (hp k).trans (exists_congr fun _ => eq_comm)
-  have hi : (Set.ofPred p).Infinite := hr ▸ Set.infinite_range_of_injective hf.injective
-  have all (n : ℕ) (h : (Set.ofPred p).Finite) : n < h.toFinset.card := (hi h).elim
-  exact (Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn f
-    (fun k hk => by obtain ⟨j, hj⟩ := (hp k).mp hk; exact ⟨j, all j, hj.symm⟩)
-    (fun j _ => (hp _).mpr ⟨j, rfl⟩) (hf.strictMonoOn _) (all i)).symm
+lemma mod3 (n : ℕ) : x (2 * n) % 3 = 1 ∧ x (2 * n + 1) % 3 = 2 := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, xs (2 * n + 1 + 1), xs (2 * n + 1)]
+    omega
 
-private def ka (i : ℕ) := ((X (2*i)-1)/2).toNat
-private def kb (i : ℕ) := ((X (2*i+1)+1)/3).toNat
-private def kc (i : ℕ) := if i = 0 then 0 else (X (i-1)^2).toNat
+lemma nth_eq {p : ℕ → Prop} {f : ℕ → ℕ} (hf : StrictMono f) (h : ∀ n, p n ↔ ∃ m, f m = n) (m : ℕ) :
+    Nat.nth p m = f m := by
+  classical
+  have hc : Nat.count p (f m) = m := by
+    rw [Nat.count_eq_card_filter_range]
+    have : (Finset.range (f m)).filter p = (Finset.range m).image f := by
+      ext n
+      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image, h]
+      constructor
+      · rintro ⟨h1, k, rfl⟩
+        exact ⟨k, hf.lt_iff_lt.1 h1, rfl⟩
+      · rintro ⟨k, h1, rfl⟩
+        exact ⟨hf h1, k, rfl⟩
+    rw [this, Finset.card_image_of_injective _ hf.injective, Finset.card_range]
+  have := Nat.nth_count ((h (f m)).2 ⟨m, rfl⟩)
+  rwa [hc] at this
 
-private theorem ka_eq (i : ℕ) : 2*(ka i : ℤ)+1 = X (2*i) := by
-  have h := pos (2*i)
-  have r := (rems (2*i)).2.1
-  simp [ka] at *
-  omega
+/-- `x n * y n` is even. -/
+lemma half (n : ℕ) : ∃ z, x n * y n = 2 * z := by
+  have h : x n * y n % 2 = 0 := by
+    obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
+    · rw [Nat.mul_mod, (parity k).1.2]; simp
+    · rw [Nat.mul_mod, (parity k).2.1]; simp
+  exact ⟨x n * y n / 2, by omega⟩
 
-private theorem kb_eq (i : ℕ) : 3*(kb i : ℤ)-1 = X (2*i+1) := by
-  have h := pos (2*i+1)
-  have r := (rems (2*i+1)).1
-  simp [kb] at *
-  omega
+lemma prod54 (j z : ℕ) (hz : x j * y j = 2 * z) :
+    3 * y j ^ 2 * (3 * y j ^ 2 + 1) = 12 * (z * z) := by
+  rw [← pell]
+  calc 3 * y j ^ 2 * x j ^ 2 = 3 * (x j * y j) ^ 2 := by ring
+    _ = _ := by rw [hz]; ring
 
-private theorem pa (k : ℕ) : IsA007654 k ↔ ∃ i, k = ka i := by
+lemma is54 (k : ℕ) : IsA007654 k ↔ ∃ j, 3 * y j ^ 2 = k := by
   constructor
-  · rintro ⟨hd, a, ha⟩
-    have h : k*(k+1) = 12*(a*a) := by omega
-    have hz : (k:ℤ)*((k:ℤ)+1) = 12*((a:ℤ)*a) := by exact_mod_cast h
-    obtain ⟨j, hj, hy⟩ := classify (2*k+1) (4*a) (by positivity) (by positivity)
-      (by nlinarith)
-    have r := (rems j).2.2
-    refine ⟨j/2, ?_⟩
-    have he := ka_eq (j/2)
-    rw [show 2*(j/2) = j by omega] at he
-    omega
-  · rintro ⟨i, rfl⟩
-    have h := pell (2*i)
-    have hy := yfour i
-    have hn := (pos (2*i)).2
-    have hx := ka_eq i
-    let a := (Y (2*i)/4).toNat
-    have ha : Y (2*i) = 4*(a:ℤ) := by dsimp [a]; omega
-    have hz : (ka i : ℤ)*((ka i : ℤ)+1) = 12*((a:ℤ)*a) := by
-      rw [← hx, ha] at h
-      nlinarith
-    have ht : ka i*(ka i+1) = 12*(a*a) := by exact_mod_cast hz
-    exact ⟨⟨a*a, ht⟩, a, by omega⟩
+  · rintro ⟨h1, m, hm⟩
+    have h2 : k * (k + 1) = 12 * (m * m) := by rw [← hm, Nat.mul_div_cancel' h1]
+    obtain ⟨i, h3, h4⟩ := all (4 * m) (2 * k + 1) (by nlinarith)
+    obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' i
+    · refine ⟨j, ?_⟩
+      have := (double j).1
+      have := pell j
+      omega
+    · have := (parity j).2.1
+      omega
+  · rintro ⟨j, rfl⟩
+    obtain ⟨z, hz⟩ := half j
+    have := prod54 j z hz
+    exact ⟨⟨_, this⟩, z, by rw [this, Nat.mul_div_cancel_left _ (by norm_num)]⟩
 
-private theorem pb (k : ℕ) : IsA046184 k ↔ ∃ i, k = kb i := by
-  constructor
-  · rintro ⟨hk, a, ha⟩
-    have hs : ((3*k-2 : ℕ):ℤ) = 3*(k:ℤ)-2 := by omega
-    have hz : (k:ℤ)*((3*k-2 : ℕ):ℤ) = (a:ℤ)*a := by exact_mod_cast ha
-    rw [hs] at hz
-    obtain ⟨j, hj, hy⟩ := classify (3*k-1) a (by omega) (by positivity) (by nlinarith)
-    have r := (rems j).1
-    have hj' : 2*(j/2)+1 = j := by split at r <;> omega
-    have he := kb_eq (j/2)
-    rw [hj'] at he
-    exact ⟨j/2, by omega⟩
-  · rintro ⟨i, rfl⟩
-    have hx := kb_eq i
-    have hk : 1 ≤ kb i := by have := pos (2*i+1); omega
-    have h := pell (2*i+1)
-    let a := (Y (2*i+1)).toNat
-    have hy : (a:ℤ) = Y (2*i+1) := Int.toNat_of_nonneg (pos _).2
-    have hs : ((3*kb i-2 : ℕ):ℤ) = 3*(kb i:ℤ)-2 := by omega
-    refine ⟨hk, a, ?_⟩
-    have hz : (kb i:ℤ)*((3*kb i-2 : ℕ):ℤ) = (a:ℤ)*a := by
-      rw [hs, hy]
-      rw [← hx] at h
-      nlinarith
-    exact_mod_cast hz
-
-private theorem zero_norm (a b : ℕ) (h : a*a = 3*(b*b)) : a = 0 := by
-  induction a using Nat.strong_induction_on generalizing b with
-  | h a ih =>
-    by_contra ha
-    have p : Nat.Prime 3 := by decide
-    have da : 3 ∣ a := by
-      have d : 3 ∣ a*a := ⟨b*b, h⟩
-      exact (p.dvd_mul.mp d).elim id id
-    have e : a = 3*(a/3) := by omega
-    have h' : b*b = 3*((a/3)*(a/3)) := by
-      conv at h => lhs; rw [e]
-      nlinarith only [h]
-    have db : 3 ∣ b := by
-      have d : 3 ∣ b*b := ⟨_, h'⟩
-      exact (p.dvd_mul.mp d).elim id id
-    have e' : b = 3*(b/3) := by omega
-    have h'' : (a/3)*(a/3) = 3*((b/3)*(b/3)) := by
-      conv at h' => lhs; rw [e']
-      nlinarith only [h']
-    have := ih (a/3) (by omega) (b/3) h''
-    omega
-
-private theorem pc (k : ℕ) : IsA055793 k ↔ ∃ i, k = kc i := by
-  constructor
-  · rintro ⟨⟨a, rfl⟩, b, hb⟩
-    by_cases ha : a = 0
-    · exact ⟨0, by simp [ha, kc]⟩
-    have hm : (a*a)%3 = 0 ∨ (a*a)%3 = 1 := by
-      rw [Nat.mul_mod]
-      have h : a%3 = 0 ∨ a%3 = 1 ∨ a%3 = 2 := by omega
-      rcases h with h|h|h <;> simp [h]
-    have ht : a*a = 3*(b*b) ∨ a*a = 3*(b*b)+1 := by omega
-    have hp : (a:ℤ)^2 - 3*(b:ℤ)^2 = 1 := by
-      rcases ht with h|h
-      · exfalso
-        exact ha (zero_norm a b h)
-      · have hz : (a:ℤ)*(a:ℤ) = 3*((b:ℤ)*(b:ℤ))+1 := by exact_mod_cast h
-        nlinarith
-    obtain ⟨i, hi, _⟩ := classify a b (by positivity) (by positivity) hp
-    refine ⟨i+1, ?_⟩
-    have hx : X i^2 = ((a*a : ℕ):ℤ) := by
-      push_cast
-      rw [← hi, pow_two]
-    simpa only [kc, Nat.add_one_ne_zero, if_false, Nat.add_sub_cancel, hx,
-      Int.toNat_natCast]
-  · rintro ⟨i, rfl⟩
-    cases i with
-    | zero => exact ⟨⟨0, rfl⟩, ⟨0, rfl⟩⟩
-    | succ i =>
-      have hx : ((X i).toNat : ℤ) = X i := Int.toNat_of_nonneg (by have := pos i; omega)
-      have hy : ((Y i).toNat : ℤ) = Y i := Int.toNat_of_nonneg (pos i).2
-      have hz : ((X i).toNat:ℤ) * ((X i).toNat:ℤ) =
-          3*(((Y i).toNat:ℤ)*((Y i).toNat:ℤ))+1 := by
-        rw [hx, hy]
-        nlinarith [pell i]
-      have ht : (X i).toNat * (X i).toNat = 3*((Y i).toNat*(Y i).toNat)+1 := by
-        exact_mod_cast hz
-      rw [show kc (i+1) = (X i).toNat * (X i).toNat by
-        have hh : X i^2 = (((X i).toNat * (X i).toNat : ℕ):ℤ) := by
-          push_cast
-          rw [hx, pow_two]
-        simp only [kc, Nat.add_one_ne_zero, if_false, Nat.add_sub_cancel, hh,
-          Int.toNat_natCast]]
-      exact ⟨⟨_, rfl⟩, (Y i).toNat, by omega⟩
-
-private theorem ta (n : ℕ) : 4*(A007655 (n+1):ℤ) = Y (2*n) := by
-  unfold A007655 A007654
-  rw [Nat.add_sub_cancel, nth_of_seq _ ka (by
-    intro i j hij
-    have h := inc (show 2*i < 2*j by omega)
-    have := ka_eq i
-    have := ka_eq j
-    omega) pa]
-  have h := pell (2*n)
-  have hy := yfour n
-  have hn := (pos (2*n)).2
-  have hx := ka_eq n
-  let a := (Y (2*n)/4).toNat
-  have ha : Y (2*n) = 4*(a:ℤ) := by dsimp [a]; omega
-  have hz : (ka n : ℤ)*((ka n : ℤ)+1) = 12*((a:ℤ)*a) := by
-    rw [← hx, ha] at h
+lemma val55 (n : ℕ) : 4 * A007655 (n + 1) = 2 * (x n * y n) := by
+  have h1 : A007654 (n + 1) = 3 * y n ^ 2 := by
+    refine nth_eq (f := fun j => 3 * y j ^ 2) (fun i j h => ?_) is54 n
+    have := y_mono h
+    show 3 * y i ^ 2 < 3 * y j ^ 2
     nlinarith
-  have ht : ka n*(ka n+1) = 12*(a*a) := by exact_mod_cast hz
-  rw [ht, show 12*(a*a)/12 = a*a by omega, Nat.sqrt_eq]
-  exact ha.symm
+  obtain ⟨z, hz⟩ := half n
+  rw [A007655, h1, prod54 n z hz, Nat.mul_div_cancel_left _ (by norm_num), Nat.sqrt_eq, hz]
+  ring
 
-private theorem tb (n : ℕ) : 3*(A046184 (n+1):ℤ)-1 = X (2*n+1) := by
-  unfold A046184
-  rw [Nat.add_sub_cancel, nth_of_seq _ kb (by
-    intro i j hij
-    have h := inc (show 2*i+1 < 2*j+1 by omega)
-    have := kb_eq i
-    have := kb_eq j
-    omega) pb]
-  exact kb_eq n
+lemma is84 (m : ℕ) : IsA046184 m ↔ ∃ j, (x j + y j) ^ 2 = m := by
+  have key : ∀ j, x (2 * j + 1) + 1 = 3 * (x j + y j) ^ 2 := by
+    intro j
+    rw [xs, (double j).1, (double j).2]
+    have := pell j
+    nlinarith
+  constructor
+  · rintro ⟨h1, q, hq⟩
+    obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le' h1
+    rw [show 3 * (r + 1) - 2 = 3 * r + 1 by omega] at hq
+    obtain ⟨i, h3, h4⟩ := all q (3 * r + 2) (by nlinarith)
+    obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' i
+    · have := (mod3 j).1
+      omega
+    · have := key j
+      exact ⟨j, by omega⟩
+  · rintro ⟨j, rfl⟩
+    have hp := x_pos j
+    refine ⟨Nat.pos_of_ne_zero (by positivity), (x j + y j) * (x j + 3 * y j), ?_⟩
+    have : 3 * (x j + y j) ^ 2 - 2 = (x j + 3 * y j) ^ 2 := by
+      have := pell j
+      have e : 3 * (x j + y j) ^ 2 = (x j + 3 * y j) ^ 2 + 2 := by nlinarith
+      omega
+    rw [this]; ring
 
-private theorem tc (n : ℕ) : (A055793 (n+2):ℤ) = X n ^ 2 := by
-  unfold A055793
-  rw [show n+2-1 = n+1 by omega, nth_of_seq _ kc (by
-    apply strictMono_nat_of_lt_succ
-    intro i
-    cases i with
-    | zero => decide
-    | succ i =>
-      have h : X i < X (i+1) := inc (Nat.lt_succ_self i)
-      have hp := pos i
-      have hq := pos (i+1)
-      have he : X i^2 < X (i+1)^2 := by
-        nlinarith [mul_pos (show 0 < X (i+1)-X i by omega)
-          (show 0 < X (i+1)+X i by omega)]
-      have hn := sq_nonneg (X i)
-      change kc (i+1) < kc (i+1+1)
-      simp [kc]
-      omega) pc]
-  simp [kc, Int.toNat_of_nonneg (sq_nonneg (X n))]
+lemma val84 (n : ℕ) : A046184 (n + 1) = (x n + y n) ^ 2 := by
+  refine nth_eq (f := fun j => (x j + y j) ^ 2) (fun i j h => ?_) is84 n
+  exact Nat.pow_lt_pow_left (add_lt_add (x_mono h) (y_mono h)) (by norm_num)
 
-private theorem cheb (n : ℕ) : ((Polynomial.Chebyshev.T ℤ (n:ℤ)).eval 7) = X (2*n) := by
-  induction n using Nat.twoStepInduction with
-  | zero => simp [X, P]
-  | one => norm_num [X, P]
-  | more n h0 h1 =>
-    push_cast at h1 ⊢
-    rw [Polynomial.Chebyshev.T_add_two]
-    simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_ofNat]
-    have h := xs (2*n)
-    have h' := ys (2*n)
-    have h₂ := xs (2*n+1)
-    have h₃ := ys (2*n+1)
-    have h₄ := xs (2*n+2)
-    have h₅ := ys (2*n+2)
-    have h₆ := xs (2*n+3)
-    rw [h0, h1, show 2*(n+1) = 2*n+2 by omega, show 2*(n+2) = 2*n+4 by omega]
-    linarith
+def g : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => x n ^ 2
 
-private theorem td (n : ℕ) : 6*A098301 n = X (2*n)-1 := by
-  unfold A098301
-  rw [cheb]
-  have h := (addP n n).1
-  rw [← two_mul] at h
-  have hp := pell n
-  have h' : X (2*n) - 1 = 6*Y n^2 := by nlinarith
-  omega
+lemma is93 (k : ℕ) : IsA055793 k ↔ ∃ j, g j = k := by
+  constructor
+  · rintro ⟨⟨s, rfl⟩, t, ht⟩
+    have h1 : s * s % 3 = 0 ∨ s * s % 3 = 1 := by
+      have : s % 3 < 3 := Nat.mod_lt _ (by norm_num)
+      rw [Nat.mul_mod]
+      interval_cases s % 3 <;> simp
+    rcases h1 with h1 | h1
+    · have h2 : s * s = 3 * (t * t) := by omega
+      refine ⟨0, ?_⟩
+      have h3 : t = 0 := by
+        by_contra h
+        have h4 : (s / t : ℚ) ^ 2 = 3 := by
+          have : (t : ℚ) ≠ 0 := by exact_mod_cast h
+          field_simp
+          have : (s : ℚ) * s = 3 * (t * t) := by exact_mod_cast h2
+          linarith
+        have h5 := (by norm_num : Nat.Prime 3).irrational_sqrt
+        apply h5
+        refine ⟨|(s / t : ℚ)|, ?_⟩
+        have : ((s / t : ℚ) : ℝ) ^ 2 = 3 := by exact_mod_cast h4
+        rw [Rat.cast_abs, ← Real.sqrt_sq_eq_abs, this]
+        norm_num
+      subst h3
+      simpa [g] using h2.symm
+    · obtain ⟨n, h3, -⟩ := all t s (by rw [sq, sq]; omega)
+      exact ⟨n + 1, by rw [h3, g, sq]⟩
+  · rintro ⟨j, rfl⟩
+    cases j with
+    | zero => exact ⟨⟨0, rfl⟩, 0, rfl⟩
+    | succ n => exact ⟨⟨x n, sq _⟩, y n, by rw [g, pell]; rw [← sq]; omega⟩
 
+lemma val93 (n : ℕ) : A055793 (n + 2) = x n ^ 2 := by
+  refine nth_eq (f := g) (strictMono_nat_of_lt_succ fun m => ?_) is93 (n + 1)
+  cases m with
+  | zero => exact Nat.zero_lt_one
+  | succ m => exact Nat.pow_lt_pow_left (x_mono (Nat.lt_succ_self m)) (by norm_num)
+
+lemma cheb (n : ℕ) : (Polynomial.Chebyshev.T ℤ (n : ℤ)).eval 7 = 1 + 6 * (y n : ℤ) ^ 2 ∧
+    (Polynomial.Chebyshev.T ℤ ((n + 1 : ℕ) : ℤ)).eval 7 = 1 + 6 * (y (n + 1) : ℤ) ^ 2 := by
+  induction n with
+  | zero => simp [ys, x0, y0]
+  | succ n ih =>
+    refine ⟨ih.2, ?_⟩
+    have h : (Polynomial.Chebyshev.T ℤ ((n + 1 + 1 : ℕ) : ℤ)) =
+        2 * Polynomial.X * Polynomial.Chebyshev.T ℤ ((n + 1 : ℕ) : ℤ)
+          - Polynomial.Chebyshev.T ℤ (n : ℤ) := by
+      have := Polynomial.Chebyshev.T_add_two ℤ (n : ℤ)
+      push_cast
+      rw [← this]; congr 1
+    rw [h]
+    simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_ofNat, Polynomial.eval_X]
+    rw [ih.1, ih.2, ys (n + 1), xs, ys]
+    have : (x n : ℤ) ^ 2 = 3 * (y n : ℤ) ^ 2 + 1 := by exact_mod_cast pell n
+    push_cast
+    linear_combination (-12 : ℤ) * this
+
+lemma val_a (n : ℕ) : A098301 n = (y n : ℤ) ^ 2 := by
+  rw [A098301, (cheb n).1]; omega
+
+end OMA007655
+
+open OMA.S_oeis_a007655_c2 OMA007655 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a007655_c2.main := by
   intro n hn
-  obtain ⟨i, rfl⟩ : ∃ i, n = i+1 := ⟨n-1, by omega⟩
-  have h := ta (i+1)
-  have hb := tb i
-  have hb' := tb (i+1)
-  have hc := tc (i+1)
-  have hd := td (i+1)
-  have hd' := td (2*(i+1))
-  have ha := (addP (i+1) (i+1)).1
-  have hp := pell (i+1)
-  rw [← two_mul] at ha
-  have he : 2*X (2*(i+1))-3*Y (2*(i+1)) = X (2*i+1) := by
-    have hx := xs (2*i+1)
-    have hy := ys (2*i+1)
-    rw [show 2*(i+1) = (2*i+1)+1 by omega]
-    linarith
-  have hf := xs (2*(i+1))
-  have hg := pell (2*(i+1))
-  have hh := (addP (2*(i+1)) (2*(i+1))).1
-  rw [← two_mul] at hh
-  simp only [← h] at hg hh
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have h1 : 4 * (A007655 (k + 1 + 1) : ℤ) = 2 * (x (k + 1) * y (k + 1)) := by
+    exact_mod_cast val55 (k + 1)
   refine ⟨?_, ?_, ?_⟩
-  · nlinarith
-  · nlinarith
-  · nlinarith
+  · rw [h1, val84, val93, val_a, xs, ys]
+    push_cast
+    ring
+  · rw [h1, val84, val93, val_a]
+    push_cast
+    ring
+  · rw [h1, val_a, (double (k + 1)).2]
+    push_cast
+    ring

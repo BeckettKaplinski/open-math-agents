@@ -1,203 +1,181 @@
 import OMAStatements.S_oeis_a183978_c2
+import Mathlib
+
+namespace OMA.OEISA183978C2
 
 open OMA.S_oeis_a183978_c2
 
-namespace OMA.Count183978
+open OMA.S_oeis_a183978_c2
 
-private abbrev Row := Fin 2 → Bool
-private def wt (r : Row) : ℕ := (r 0).toNat + (r 1).toNat
-private def row (b c : Bool) : Row := Fin.cases b (fun _ => c)
-private theorem row0 (b c : Bool) : row b c 0 = b := rfl
-private theorem row1 (b c : Bool) : row b c 1 = c := rfl
-private theorem mixed (b : Bool) : wt (row b (!b)) = 1 := by cases b <;> rfl
-private theorem solid (b : Bool) : wt (row b b) ≠ 1 := by cases b <;> decide
-private theorem row_form (r : Row) :
-    r = row (r 0) (if wt r = 1 then !(r 0) else r 0) := by
-  funext i
-  fin_cases i
-  · rfl
-  · change r 1 = if wt r = 1 then !(r 0) else r 0
-    cases h₀ : r 0 <;> cases h₁ : r 1 <;> simp [wt, h₀, h₁]
+open Finset
 
-private def Uniform (k : ℕ) :=
-  {f : Fin (k + 1) → Row // ∀ i j, wt (f i) = wt (f j)}
+/-- The sum of a row. -/
+def r (row : Fin 2 → Bool) : ℕ := (row 0).toNat + (row 1).toNat
 
-private def uniformEquiv (k : ℕ) : Uniform k ≃ Bool ⊕ (Fin (k + 1) → Bool) where
-  toFun f := if wt (f.val 0) = 1 then Sum.inr (fun i => f.val i 0)
-    else Sum.inl (f.val 0 0)
-  invFun s := match s with
-    | Sum.inl b => ⟨fun _ => row b b, fun _ _ => rfl⟩
-    | Sum.inr g => ⟨fun i => row (g i) (!(g i)), fun i j => (mixed _).trans (mixed _).symm⟩
-  left_inv f := by
-    apply Subtype.ext
-    funext i
-    have h := f.property i 0
-    by_cases h₀ : wt (f.val 0) = 1
-    · simpa [h₀, h] using (row_form (f.val i)).symm
-    · simp only [h₀, if_false]
-      have hi := row_form (f.val i)
-      have hz := row_form (f.val 0)
-      simp only [h, h₀, if_false] at hi
-      simp only [h₀, if_false] at hz
-      rw [hi]
-      have hb : f.val i 0 = f.val 0 0 := by
-        revert h
-        rw [hi, hz]
-        cases (f.val i 0) <;> cases (f.val 0 0) <;> decide
-      rw [hb]
-  right_inv s := by
-    cases s <;> simp [mixed, solid, row0]
+/-- The number of rows with a given sum. -/
+def w (c : ℕ) : ℕ := (univ.filter fun row : Fin 2 → Bool => r row = c).card
 
-private def ev (n : ℕ) (i : Fin ((n + 1) / 2 + 1)) : Fin (n + 2) :=
-  ⟨2 * i.val, by omega⟩
-private def od (n : ℕ) (i : Fin (n / 2 + 1)) : Fin (n + 2) :=
-  ⟨2 * i.val + 1, by omega⟩
-private def half (n : ℕ) (i : Fin (n + 2)) :
-    Fin ((n + 1) / 2 + 1) ⊕ Fin (n / 2 + 1) :=
-  if h : i.val % 2 = 0 then Sum.inl ⟨i.val / 2, by omega⟩
-  else Sum.inr ⟨i.val / 2, by omega⟩
-private theorem half_ev (n : ℕ) (i) : half n (ev n i) = Sum.inl i := by
-  have h : (ev n i).val % 2 = 0 := by simp [ev]
-  simp only [half, h, dite_true]
-  congr 1
-  apply Fin.ext
-  change 2 * i.val / 2 = i.val
-  omega
-private theorem half_od (n : ℕ) (i) : half n (od n i) = Sum.inr i := by
-  have h : (od n i).val % 2 ≠ 0 := by change (2 * i.val + 1) % 2 ≠ 0; omega
-  simp only [half, h, dite_false]
-  congr 1
-  apply Fin.ext
-  change (2 * i.val + 1) / 2 = i.val
+theorem w0 : w 0 = 1 := by decide
+theorem w1 : w 1 = 2 := by decide
+theorem w2 : w 2 = 1 := by decide
+
+theorem r_lt (row : Fin 2 → Bool) : r row < 3 := by
+  unfold r
+  have h0 := Bool.toNat_le (row 0)
+  have h1 := Bool.toNat_le (row 1)
   omega
 
-private theorem sum_eq (n : ℕ) (A : Fin (n + 2) → Row) (i : Fin (n + 1)) (j : Fin 1) :
-    subblockSum A i j = wt (A i.castSucc) + wt (A i.succ) := by
-  have hj : j = 0 := Subsingleton.elim _ _
-  subst j
-  have h₀ : (0 : Fin 1).castSucc = (0 : Fin 2) := by decide
-  have h₁ : (0 : Fin 1).succ = (1 : Fin 2) := by decide
-  simp only [subblockSum, wt, h₀, h₁, Nat.add_assoc]
+/-- The row sum expected in row `k`. -/
+def cc (x y k : ℕ) : ℕ := if k % 2 = 0 then x else y
 
-private theorem parity (n : ℕ) (A : Fin (n + 2) → Row) (h : isValid (n + 1) A)
-    (k : ℕ) (hk : k < n + 2) :
-    wt (A ⟨k, hk⟩) = wt (A ⟨k % 2, by omega⟩) := by
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    by_cases hsmall : k < 2
-    · congr 2
-      exact Fin.ext (Nat.mod_eq_of_lt hsmall).symm
-    · obtain ⟨s, hs⟩ := h
-      have h₀ := hs ⟨k - 2, by omega⟩ 0
-      have h₁ := hs ⟨k - 1, by omega⟩ 0
-      rw [sum_eq] at h₀ h₁
-      have e₀ : (⟨k - 2, by omega⟩ : Fin (n + 1)).succ = ⟨k - 1, by omega⟩ :=
-        Fin.ext (by change k - 2 + 1 = k - 1; omega)
-      have e₁ : (⟨k - 1, by omega⟩ : Fin (n + 1)).succ = ⟨k, hk⟩ :=
-        Fin.ext (by change k - 1 + 1 = k; omega)
-      rw [e₀] at h₀
-      rw [e₁] at h₁
-      change wt (A ⟨k - 2, by omega⟩) + wt (A ⟨k - 1, by omega⟩) = s at h₀
-      change wt (A ⟨k - 1, by omega⟩) + wt (A ⟨k, hk⟩) = s at h₁
-      have hh := ih (k - 2) (by omega) (by omega)
-      have he : (⟨(k - 2) % 2, by omega⟩ : Fin (n + 2)) = ⟨k % 2, by omega⟩ :=
-        Fin.ext (by change (k - 2) % 2 = k % 2; omega)
-      rw [he] at hh
-      omega
+theorem sub_eq {n : ℕ} (A : Fin (n + 1 + 1) → Fin 2 → Bool) (k : ℕ) (hk : k < n + 1)
+    (j : Fin 1) :
+    subblockSum A ⟨k, hk⟩ j = r (A ⟨k, by omega⟩) + r (A ⟨k + 1, by omega⟩) := by
+  obtain rfl : j = 0 := Subsingleton.elim _ _
+  unfold subblockSum r
+  rw [add_assoc]
+  rfl
 
-private def split (n : ℕ) :
-    {A : Fin (n + 2) → Row // isValid (n + 1) A} ≃
-      Uniform ((n + 1) / 2) × Uniform (n / 2) where
-  toFun A :=
-    (⟨fun i => A.val (ev n i), by
-        intro i j
-        have base (i : Fin ((n + 1) / 2 + 1)) :
-            wt (A.val (ev n i)) = wt (A.val ⟨0, by omega⟩) := by
-          refine (parity n A.val A.property (ev n i).val (ev n i).isLt).trans ?_
-          exact congrArg (wt ∘ A.val) (Fin.ext (by change (2 * i.val) % 2 = 0; omega))
-        exact (base i).trans (base j).symm⟩,
-     ⟨fun i => A.val (od n i), by
-        intro i j
-        have base (i : Fin (n / 2 + 1)) :
-            wt (A.val (od n i)) = wt (A.val ⟨1, by omega⟩) := by
-          refine (parity n A.val A.property (od n i).val (od n i).isLt).trans ?_
-          exact congrArg (wt ∘ A.val) (Fin.ext (by change (2 * i.val + 1) % 2 = 1; omega))
-        exact (base i).trans (base j).symm⟩)
-  invFun U :=
-    ⟨fun i => (half n i).elim U.1.val U.2.val, by
-      refine ⟨wt (U.1.val 0) + wt (U.2.val 0), fun i j => ?_⟩
-      rw [sum_eq]
-      have hs (a : Fin (n + 2)) :
-          wt ((half n a).elim U.1.val U.2.val) =
-            if a.val % 2 = 0 then wt (U.1.val 0) else wt (U.2.val 0) := by
-        unfold half
-        split
-        · exact U.1.property _ 0
-        · exact U.2.property _ 0
-      rw [hs, hs]
-      change (if i.val % 2 = 0 then _ else _) +
-        (if (i.val + 1) % 2 = 0 then _ else _) = _
-      split <;> split <;> omega⟩
-  left_inv A := by
-    apply Subtype.ext
-    funext i
-    change (half n i).elim (fun j => A.val (ev n j)) (fun j => A.val (od n j)) = A.val i
-    unfold half
-    split
-    · apply congrArg A.val
-      apply Fin.ext
-      change 2 * (i.val / 2) = i.val
-      omega
-    · apply congrArg A.val
-      apply Fin.ext
-      change 2 * (i.val / 2) + 1 = i.val
-      omega
-  right_inv U := by
-    apply Prod.ext
-    · apply Subtype.ext
-      funext i
-      change (half n (ev n i)).elim U.1.val U.2.val = U.1.val i
-      rw [half_ev]
-      rfl
-    · apply Subtype.ext
-      funext i
-      change (half n (od n i)).elim U.1.val U.2.val = U.2.val i
-      rw [half_od]
-      rfl
+theorem char {n : ℕ} (A : Fin (n + 1 + 1) → Fin 2 → Bool) (x y : ℕ) :
+    (isValid (n + 1) A ∧ r (A ⟨0, by omega⟩) = x ∧ r (A ⟨1, by omega⟩) = y) ↔
+      ∀ i : Fin (n + 1 + 1), r (A i) = cc x y i := by
+  constructor
+  · rintro ⟨⟨s, hs⟩, hx, hy⟩
+    have h' : ∀ k (hk : k < n + 1), r (A ⟨k, by omega⟩) + r (A ⟨k + 1, by omega⟩) = s := by
+      intro k hk
+      rw [← sub_eq A k hk 0]
+      exact hs ⟨k, hk⟩ 0
+    have hs' : s = x + y := by
+      have h0 := h' 0 (by omega)
+      rw [← h0]
+      exact congrArg₂ (· + ·) hx hy
+    have key : ∀ k (hk : k < n + 1 + 1), r (A ⟨k, hk⟩) = cc x y k := by
+      intro k
+      induction k with
+      | zero =>
+        intro hk
+        rw [hx]
+        simp [cc]
+      | succ k ih =>
+        intro hk
+        have h1 := ih (by omega)
+        have h2 := h' k (by omega)
+        rw [h1, hs'] at h2
+        unfold cc at h2 ⊢
+        split_ifs at h2 ⊢ <;> omega
+    intro i
+    exact key i.1 i.2
+  · intro H
+    refine ⟨⟨x + y, ?_⟩, ?_, ?_⟩
+    · intro i j
+      obtain ⟨k, hk⟩ := i
+      have h1 : r (A ⟨k, by omega⟩) = cc x y k := H ⟨k, by omega⟩
+      have h2 : r (A ⟨k + 1, by omega⟩) = cc x y (k + 1) := H ⟨k + 1, by omega⟩
+      rw [sub_eq A k hk j, h1, h2]
+      unfold cc
+      split_ifs <;> omega
+    · have h : r (A ⟨0, by omega⟩) = cc x y 0 := H ⟨0, by omega⟩
+      rw [h]
+      simp [cc]
+    · have h : r (A ⟨1, by omega⟩) = cc x y 1 := H ⟨1, by omega⟩
+      rw [h]
+      simp [cc]
 
-private theorem uniform_card (k : ℕ) : Nat.card (Uniform k) = 2 * (2 ^ k + 1) := by
-  rw [Nat.card_congr (uniformEquiv k)]
-  simp [Nat.card_eq_fintype_card, pow_succ]
+theorem prod_cc (a b : ℕ) (m : ℕ) :
+    ∏ k ∈ range m, (if k % 2 = 0 then a else b) = a ^ ((m + 1) / 2) * b ^ (m / 2) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [prod_range_succ, ih]
+    rcases Nat.even_or_odd' m with ⟨j, rfl | rfl⟩
+    · have e1 : (2 * j + 1 + 1) / 2 = j + 1 := by omega
+      have e2 : (2 * j + 1) / 2 = j := by omega
+      have e3 : (2 * j) / 2 = j := by omega
+      have e4 : (2 * j) % 2 = 0 := by omega
+      rw [e1, e2, e3, if_pos e4]
+      ring
+    · have e1 : (2 * j + 1 + 1 + 1) / 2 = j + 1 := by omega
+      have e2 : (2 * j + 1 + 1) / 2 = j + 1 := by omega
+      have e3 : (2 * j + 1) / 2 = j := by omega
+      have e4 : ¬ (2 * j + 1) % 2 = 0 := by omega
+      rw [e1, e2, e3, if_neg e4]
+      ring
+
+theorem fiber (n x y : ℕ) :
+    (univ.filter fun A : Fin (n + 1 + 1) → Fin 2 → Bool =>
+        ∀ i : Fin (n + 1 + 1), r (A i) = cc x y i).card =
+      w x ^ ((n + 1 + 1 + 1) / 2) * w y ^ ((n + 1 + 1) / 2) := by
+  have e : (univ.filter fun A : Fin (n + 1 + 1) → Fin 2 → Bool =>
+        ∀ i : Fin (n + 1 + 1), r (A i) = cc x y i) =
+      Fintype.piFinset fun i : Fin (n + 1 + 1) =>
+        univ.filter fun row : Fin 2 → Bool => r row = cc x y i := by
+    ext A
+    simp [Fintype.mem_piFinset]
+  have e2 : ∀ i : Fin (n + 1 + 1),
+      (univ.filter fun row : Fin 2 → Bool => r row = cc x y i).card =
+        if (i : ℕ) % 2 = 0 then w x else w y := by
+    intro i
+    unfold cc w
+    split_ifs <;> rfl
+  rw [e, Fintype.card_piFinset, Finset.prod_congr rfl fun i _ => e2 i,
+    Fin.prod_univ_eq_prod_range (fun k => if k % 2 = 0 then w x else w y) (n + 1 + 1), prod_cc]
+
+theorem total (n : ℕ) :
+    Nat.card {A : Fin (n + 1 + 1) → Fin 2 → Bool // isValid (n + 1) A} =
+      (2 ^ ((n + 1 + 1 + 1) / 2) + 2) * (2 ^ ((n + 1 + 1) / 2) + 2) := by
+  classical
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  have hmaps : ∀ A ∈ (univ.filter fun A : Fin (n + 1 + 1) → Fin 2 → Bool => isValid (n + 1) A),
+      (r (A ⟨0, by omega⟩), r (A ⟨1, by omega⟩)) ∈ range 3 ×ˢ range 3 := by
+    intro A _
+    simp [r_lt]
+  rw [card_eq_sum_card_fiberwise hmaps]
+  have hf : ∀ p ∈ range 3 ×ˢ range 3,
+      ((univ.filter fun A : Fin (n + 1 + 1) → Fin 2 → Bool => isValid (n + 1) A).filter
+        fun A => (r (A ⟨0, by omega⟩), r (A ⟨1, by omega⟩)) = p).card =
+      w p.1 ^ ((n + 1 + 1 + 1) / 2) * w p.2 ^ ((n + 1 + 1) / 2) := by
+    rintro ⟨x, y⟩ _
+    rw [← fiber n x y]
+    congr 1
+    ext A
+    simp only [mem_filter, mem_univ, true_and, Prod.mk.injEq]
+    exact char A x y
+  rw [sum_congr rfl hf, sum_product]
+  simp only [sum_range_succ, sum_range_zero, w0, w1, w2]
   ring
 
-private theorem round_floor (n : ℕ) : ⌊(n : ℚ) / 2⌋₊ = n / 2 := by
-  have hl : 2 * (n / 2) ≤ n := by omega
-  have hu : n < 2 * (n / 2 + 1) := by omega
-  apply le_antisymm
-  · exact Nat.le_of_lt_succ ((Nat.floor_lt (by positivity)).2 (by
-      push_cast
-      linarith [show (2 : ℚ) * (↑(n / 2) : ℚ) + 2 > n by exact_mod_cast hu]))
-  · apply Nat.le_floor
-    linarith [show (2 : ℚ) * (↑(n / 2) : ℚ) ≤ n by exact_mod_cast hl]
+theorem main' : 
+    ∀ n : ℕ, a (n + 1) = (2 ^ ⌈(n : ℚ) / 2⌉₊ + 1) * (2 ^ ⌊(n : ℚ) / 2⌋₊ + 1)
+    := by
+  intro n
+  have hfl : ⌊(n : ℚ) / 2⌋₊ = n / 2 := by
+    have h := Nat.floor_div_eq_div (K := ℚ) n 2
+    simpa using h
+  have hce : ⌈(n : ℚ) / 2⌉₊ = (n + 1) / 2 := by
+    rcases Nat.even_or_odd' n with ⟨j, rfl | rfl⟩
+    · have e : ((2 * j : ℕ) : ℚ) / 2 = (j : ℚ) := by
+        push_cast
+        ring
+      have e1 : (2 * j + 1) / 2 = j := by omega
+      rw [e, Nat.ceil_natCast, e1]
+    · have e1 : (2 * j + 1 + 1) / 2 = j + 1 := by omega
+      rw [e1, Nat.ceil_eq_iff (by omega)]
+      have e2 : j + 1 - 1 = j := by omega
+      rw [e2]
+      constructor
+      · push_cast
+        linarith
+      · push_cast
+        linarith
+  have eE : (n + 1 + 1 + 1) / 2 = (n + 1) / 2 + 1 := by omega
+  have eO : (n + 1 + 1) / 2 = n / 2 + 1 := by omega
+  unfold a
+  rw [total, hfl, hce, eE, eO]
+  have e4 : (2 ^ ((n + 1) / 2 + 1) + 2) * (2 ^ (n / 2 + 1) + 2) =
+      4 * ((2 ^ ((n + 1) / 2) + 1) * (2 ^ (n / 2) + 1)) := by ring
+  rw [e4, Nat.mul_div_cancel_left _ (by norm_num)]
 
-private theorem round_ceil (n : ℕ) : ⌈(n : ℚ) / 2⌉₊ = (n + 1) / 2 := by
-  have hu : n ≤ 2 * ((n + 1) / 2) := by omega
-  apply le_antisymm
-  · apply Nat.ceil_le.2
-    linarith [show (n : ℚ) ≤ 2 * (↑((n + 1) / 2) : ℚ) by exact_mod_cast hu]
-  · have hh := Nat.le_ceil ((n : ℚ) / 2)
-    have hn : n ≤ 2 * ⌈(n : ℚ) / 2⌉₊ := by
-      exact_mod_cast (show (n : ℚ) ≤ 2 * (↑⌈(n : ℚ) / 2⌉₊ : ℚ) by linarith)
-    omega
-
-end OMA.Count183978
-
-open OMA.Count183978
+end OMA.OEISA183978C2
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a183978_c2.main := by
-  intro n
-  unfold a
-  rw [Nat.card_congr (split n), Nat.card_prod, uniform_card, uniform_card, round_floor, round_ceil]
-  have h (x y : ℕ) : (2 * x) * (2 * y) = (x * y) * 4 := by ring
-  rw [h]
-  omega
+  exact OMA.OEISA183978C2.main'
