@@ -11,7 +11,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Real.Archimedean
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Order.Interval.Finset.Nat
 
@@ -24,9 +24,15 @@ Credit: @LDJAI
 Finite bid grids and induction on fixed coordinates give pointwise welfare rigidity.
 -/
 
-namespace N0
-open Finset
+open Finset AuctionQuestion
+open Function (Injective update_self update_of_ne update_eq_self update_idem)
+open scoped BigOperators
+open Function renaming update → upd
+open AuctionQuestion renaming Profile → Bids
+open Set renaming Icc → seg, Ico → halfOpen
 noncomputable section
+
+namespace N0
 
 /-- A clipped threshold on [0,B] with an unconstrained tie decision. -/
 structure Threshold (B t : ℝ) (x : ℝ → Bool) : Prop where
@@ -138,28 +144,25 @@ lemma Q22 {a t u : ℝ} {x y : ℝ → Bool} (he : x a = y a) :
     |price t x a-price u y a| ≤ |t-u| := by
   cases hv : y a <;> simp [price,he,hv,abs_nonneg]
 
-end
 end N0
 
 namespace AuctionModel
-open AuctionQuestion
-open scoped BigOperators
 
-def Q1 {n} (B : ℝ) (b : Profile n) : Prop := ∀ i, b i ∈ Set.Icc 0 B
+def Q1 {n} (B : ℝ) (b : Bids n) : Prop := ∀ i, b i ∈ seg 0 B
 
 structure Cube (n k : ℕ) (B : ℝ) where
-  A : Profile n → Finset (Fin n)
-  Y : Profile n → Finset (Fin n)
-  r : Profile n → Fin n → ℝ
-  t : Profile n → Fin n → ℝ
+  A : Bids n → Finset (Fin n)
+  Y : Bids n → Finset (Fin n)
+  r : Bids n → Fin n → ℝ
+  t : Bids n → Fin n → ℝ
   supply : ∀ b, Q1 B b → (A b).card = k
   top : ∀ b, Q1 B b → Top k b (Y b)
-  r_update : ∀ b i z, r (Function.update b i z) i = r b i
-  t_update : ∀ b i z, t (Function.update b i z) i = t b i
+  r_update : ∀ b i z, r (upd b i z) i = r b i
+  t_update : ∀ b i z, t (upd b i z) i = t b i
   actual : ∀ b, Q1 B b → ∀ i, N0.Threshold B (r b i)
-    (fun z => decide (i ∈ A (Function.update b i z)))
+    (fun z => decide (i ∈ A (upd b i z)))
   efficient : ∀ b, Q1 B b → ∀ i, N0.Threshold B (t b i)
-    (fun z => decide (i ∈ Y (Function.update b i z)))
+    (fun z => decide (i ∈ Y (upd b i z)))
   rival : ∀ b, Q1 B b → ∀ i, ∃ j, j ≠ i ∧ b j = t b i
   revenue : ∀ b, Q1 B b →
     (∑ i, if i ∈ Y b then t b i else 0) ≤ ∑ i, if i ∈ A b then r b i else 0
@@ -168,35 +171,34 @@ end AuctionModel
 
 namespace N6
 open N0
-noncomputable section
 
 def value (win : Bool) (z : ℝ) : ℝ := if win then z else 0
 
 /-- On a bounded cube DSIC and ex-post participation permit replacing the
 payment on a line by the winning reserve or zero, increasing it everywhere. -/
 lemma normalized {B : ℝ} (hB : 0 ≤ B) (x : ℝ → Bool) (p : ℝ → ℝ)
-    (ds : ∀ a ∈ Set.Icc 0 B, ∀ b ∈ Set.Icc 0 B,
+    (ds : ∀ a ∈ seg 0 B, ∀ b ∈ seg 0 B,
       value (x b) a - p b ≤ value (x a) a - p a)
-    (ir : ∀ a ∈ Set.Icc 0 B, p a ≤ value (x a) a) :
-    ∃ t, Threshold B t x ∧ ∀ z ∈ Set.Icc 0 B, p z ≤ price t x z := by
-  have hz : (0:ℝ) ∈ Set.Icc 0 B := ⟨le_rfl,hB⟩
-  have eqp : ∀ a ∈ Set.Icc 0 B, ∀ b ∈ Set.Icc 0 B, x a = x b → p a = p b := by
+    (ir : ∀ a ∈ seg 0 B, p a ≤ value (x a) a) :
+    ∃ t, Threshold B t x ∧ ∀ z ∈ seg 0 B, p z ≤ price t x z := by
+  have hz : (0:ℝ) ∈ seg 0 B := ⟨le_rfl,hB⟩
+  have eqp : ∀ a ∈ seg 0 B, ∀ b ∈ seg 0 B, x a = x b → p a = p b := by
     intro a ha b hb eq
     have h1 := ds a ha b hb
     have h2 := ds b hb a ha
     rw [eq] at h1 h2
     linarith
-  by_cases loses : ∃ a ∈ Set.Icc 0 B, x a = false
+  by_cases loses : ∃ a ∈ seg 0 B, x a = false
   · obtain ⟨a,ha,hxa⟩ := loses
-    by_cases wins : ∃ b ∈ Set.Icc 0 B, x b = true
+    by_cases wins : ∃ b ∈ seg 0 B, x b = true
     · obtain ⟨b,hb,hxb⟩ := wins
-      have lose_le : ∀ z ∈ Set.Icc 0 B, x z = false → z ≤ p b - p a := by
+      have lose_le : ∀ z ∈ seg 0 B, x z = false → z ≤ p b - p a := by
         intro z hz hx
         have h := ds z hz b hb
         rw [hxb,hx,eqp z hz a ha (hx.trans hxa.symm)] at h
         simp only [value, ↓reduceIte, Bool.false_eq_true] at h
         linarith
-      have win_ge : ∀ z ∈ Set.Icc 0 B, x z = true → p b - p a ≤ z := by
+      have win_ge : ∀ z ∈ seg 0 B, x z = true → p b - p a ≤ z := by
         intro z hz hx
         have h := ds z hz a ha
         rw [hxa,hx,eqp z hz b hb (hx.trans hxb.symm)] at h
@@ -222,7 +224,7 @@ lemma normalized {B : ℝ} (hB : 0 ≤ B) (x : ℝ → Bool) (p : ℝ → ℝ)
           rw [eqp z hz b hb (hx.trans hxb.symm)]
           simp only [price,hx, ↓reduceIte]
           linarith
-    · have always : ∀ z ∈ Set.Icc 0 B, x z = false := by
+    · have always : ∀ z ∈ seg 0 B, x z = false := by
         intro z hz
         cases hx : x z with
         | false => rfl
@@ -231,7 +233,7 @@ lemma normalized {B : ℝ} (hB : 0 ≤ B) (x : ℝ → Bool) (p : ℝ → ℝ)
         fun _ _ hhi hgt => False.elim ((not_lt_of_ge hhi) hgt)⟩, ?_⟩
       intro z hz
       simpa [value,price,always z hz] using ir z hz
-  · have always : ∀ z ∈ Set.Icc 0 B, x z = true := by
+  · have always : ∀ z ∈ seg 0 B, x z = true := by
       intro z hz
       cases hx : x z with
       | true => rfl
@@ -243,20 +245,17 @@ lemma normalized {B : ℝ} (hB : 0 ≤ B) (x : ℝ → Bool) (p : ℝ → ℝ)
     rw [eqp z h 0 hz ((always z h).trans (always 0 hz).symm)]
     simpa [price, value, always z h, always 0 hz] using hp
 
-end
 end N6
 
 namespace N2
-open AuctionQuestion Finset
-noncomputable section
 
 /-- Ranking in decreasing bid order; Tuple.sort resolves tied bids by index. -/
-def ranking {n : ℕ} (b : Profile n) := Tuple.sort (fun i => -b i)
+def ranking {n : ℕ} (b : Bids n) := Tuple.sort (fun i => -b i)
 
-def winners {n k : ℕ} (hk : k ≤ n) (b : Profile n) : Finset (Fin n) :=
+def winners {n k : ℕ} (hk : k ≤ n) (b : Bids n) : Finset (Fin n) :=
   (univ : Finset (Fin k)).map ((Fin.castLEEmb hk).trans (ranking b).toEmbedding)
 
-lemma Q45 {n k : ℕ} (hk : k ≤ n) (b : Profile n) (i : Fin n) :
+lemma Q45 {n k : ℕ} (hk : k ≤ n) (b : Bids n) (i : Fin n) :
     i ∈ winners hk b ↔ ((ranking b).symm i).val < k := by
   constructor
   · intro hi
@@ -270,7 +269,7 @@ lemma Q45 {n k : ℕ} (hk : k ≤ n) (b : Profile n) (i : Fin n) :
     change ranking b ((ranking b).symm i) = i
     exact (ranking b).apply_symm_apply i
 
-lemma Q4 {n k : ℕ} (hk : k ≤ n) (b : Profile n) :
+lemma Q4 {n k : ℕ} (hk : k ≤ n) (b : Bids n) :
     Top k b (winners hk b) := by
   constructor
   · simp [winners]
@@ -285,14 +284,14 @@ lemma Q4 {n k : ℕ} (hk : k ≤ n) (b : Profile n) :
     simpa using h
 
 /-- k rivals bid at least the critical value and fewer than k rivals strictly exceed it. -/
-structure Critical {n : ℕ} (b : Profile n) (i : Fin n) (k : ℕ) (t : ℝ) : Prop where
+structure Critical {n : ℕ} (b : Bids n) (i : Fin n) (k : ℕ) (t : ℝ) : Prop where
   attained : ∃ j, j ≠ i ∧ b j = t
   weak : k ≤ (univ.filter fun j => j ≠ i ∧ t ≤ b j).card
   strict : (univ.filter fun j => j ≠ i ∧ t < b j).card < k
 
-lemma Q48 {n k : ℕ} (hk : 0 < k) (hkn : k < n) (b : Profile n)
+lemma Q48 {n k : ℕ} (hk : 0 < k) (hkn : k < n) (b : Bids n)
     (hb : Admissible b) (i : Fin n) : ∃ t, Critical b i k t := by
-  let b' := Function.update b i (-1)
+  let b' := upd b i (-1)
   let s := winners hkn.le b'
   have ht : Top k b' s := Q4 hkn.le b'
   have hout : i ∉ s := by
@@ -301,7 +300,7 @@ lemma Q48 {n k : ℕ} (hk : 0 < k) (hkn : k < n) (b : Profile n)
       (show s.card < (univ : Finset (Fin n)).card by simpa [ht.1] using hkn)
     have hne : j ≠ i := fun eq => hj (eq ▸ hi)
     have cmp := ht.2 i hi j hj
-    simp [b',Function.update_of_ne hne] at cmp
+    simp [b',update_of_ne hne] at cmp
     linarith [hb j]
   obtain ⟨a,ha,hmin⟩ := s.exists_min_image b (card_pos.mp (ht.1 ▸ hk))
   have ha_ne : a ≠ i := fun e => hout (e ▸ ha)
@@ -316,23 +315,23 @@ lemma Q48 {n k : ℕ} (hk : 0 < k) (hkn : k < n) (b : Profile n)
       refine mem_erase.mpr ⟨fun e => (ne_of_gt hgt) (congrArg b e), ?_⟩
       by_contra hnot
       have hh := ht.2 a ha j hnot
-      have cmp : b j ≤ b a := by simpa [b',Function.update_of_ne hne,Function.update_of_ne ha_ne] using hh
+      have cmp : b j ≤ b a := by simpa [b',update_of_ne hne,update_of_ne ha_ne] using hh
       exact (not_lt_of_ge cmp) hgt
     have hcard := card_le_card sub
     rw [card_erase_of_mem ha, ht.1] at hcard
     omega
 
-def cutoff {n : ℕ} (k : ℕ) (b : Profile n) (i : Fin n) : ℝ := by
+def cutoff {n : ℕ} (k : ℕ) (b : Bids n) (i : Fin n) : ℝ := by
   classical
   exact if h : ∃ t, Critical b i k t then h.choose else 0
 
-lemma Q8 {n k : ℕ} (hk : 0 < k) (hkn : k < n) (b : Profile n)
+lemma Q8 {n k : ℕ} (hk : 0 < k) (hkn : k < n) (b : Bids n)
     (hb : Admissible b) (i : Fin n) : Critical b i k (cutoff k b i) := by
   have hex := Q48 hk hkn b hb i
   simp only [cutoff,dif_pos hex]
   exact hex.choose_spec
 
-lemma Q49 {n k : ℕ} {b : Profile n} {i : Fin n} {t u : ℝ}
+lemma Q49 {n k : ℕ} {b : Bids n} {i : Fin n} {t u : ℝ}
     (ht : Critical b i k t) (hu : Critical b i k u) : t = u := by
   have notBelow {r s : ℝ} (hr : Critical b i k r) (hs : Critical b i k s) : ¬ r < s := by
     intro hlt
@@ -344,32 +343,32 @@ lemma Q49 {n k : ℕ} {b : Profile n} {i : Fin n} {t u : ℝ}
     exact (Nat.not_le_of_gt hr.strict) (hs.weak.trans (card_le_card sub))
   exact le_antisymm (le_of_not_gt (notBelow hu ht)) (le_of_not_gt (notBelow ht hu))
 
-lemma Q9 {n k : ℕ} {b : Profile n} {i : Fin n} {t : ℝ}
-    (hc : Critical b i k t) (z : ℝ) : Critical (Function.update b i z) i k t := by
+lemma Q9 {n k : ℕ} {b : Bids n} {i : Fin n} {t : ℝ}
+    (hc : Critical b i k t) (z : ℝ) : Critical (upd b i z) i k t := by
   classical
   have hf (P : ℝ → Prop) [DecidablePred P] :
-      (univ.filter fun j => j ≠ i ∧ P ((Function.update b i z) j)) =
+      (univ.filter fun j => j ≠ i ∧ P ((upd b i z) j)) =
         univ.filter fun j => j ≠ i ∧ P (b j) := by
     ext j
-    by_cases he : j = i <;> simp [he,Function.update_of_ne]
+    by_cases he : j = i <;> simp [he,update_of_ne]
   obtain ⟨a,ha,he⟩ := hc.attained
-  refine ⟨⟨a,ha,by simpa [Function.update_of_ne ha] using he⟩,?_,?_⟩
+  refine ⟨⟨a,ha,by simpa [update_of_ne ha] using he⟩,?_,?_⟩
   · simpa only [hf (fun v => t ≤ v)] using hc.weak
   · simpa only [hf (fun v => t < v)] using hc.strict
 
-lemma Q29 {n k : ℕ} (b : Profile n) (i : Fin n) (z t : ℝ) :
-    Critical (Function.update b i z) i k t ↔ Critical b i k t := by
+lemma Q29 {n k : ℕ} (b : Bids n) (i : Fin n) (z t : ℝ) :
+    Critical (upd b i z) i k t ↔ Critical b i k t := by
   constructor
   · intro h
-    simpa only [Function.update_idem,Function.update_eq_self] using Q9 h (b i)
+    simpa only [update_idem,update_eq_self] using Q9 h (b i)
   · intro h
     exact Q9 h z
 
 /-- The normalized threshold only depends on rival bids, for every report profile. -/
-lemma Q56 {n : ℕ} (k : ℕ) (b : Profile n) (i : Fin n) (z : ℝ) :
-    cutoff k (Function.update b i z) i = cutoff k b i := by
+lemma Q56 {n : ℕ} (k : ℕ) (b : Bids n) (i : Fin n) (z : ℝ) :
+    cutoff k (upd b i z) i = cutoff k b i := by
   classical
-  have iffex : (∃ t, Critical (Function.update b i z) i k t) ↔ ∃ t, Critical b i k t :=
+  have iffex : (∃ t, Critical (upd b i z) i k t) ↔ ∃ t, Critical b i k t :=
     exists_congr (Q29 b i z)
   by_cases h : ∃ t, Critical b i k t
   · have hu := iffex.2 h
@@ -377,8 +376,8 @@ lemma Q56 {n : ℕ} (k : ℕ) (b : Profile n) (i : Fin n) (z : ℝ) :
     exact Q49 hu.choose_spec (Q9 h.choose_spec z)
   · simp only [cutoff,dif_neg h,dif_neg (mt iffex.1 h)]
 
-lemma Q72 {n k : ℕ} {b : Profile n} {i : Fin n} {t z : ℝ} (hc : Critical b i k t)
-    (s : Finset (Fin n)) (ht : Top k (Function.update b i z) s) (hz : z < t) : i ∉ s := by
+lemma Q72 {n k : ℕ} {b : Bids n} {i : Fin n} {t z : ℝ} (hc : Critical b i k t)
+    (s : Finset (Fin n)) (ht : Top k (upd b i z) s) (hz : z < t) : i ∉ s := by
   intro hi
   have sub : (univ.filter fun j => j ≠ i ∧ t ≤ b j) ⊆ s.erase i := by
     intro j hj
@@ -386,30 +385,30 @@ lemma Q72 {n k : ℕ} {b : Profile n} {i : Fin n} {t z : ℝ} (hc : Critical b i
     refine mem_erase.mpr ⟨hne,?_⟩
     by_contra hnot
     have hh := ht.2 i hi j hnot
-    simp [Function.update_of_ne hne] at hh
+    simp [update_of_ne hne] at hh
     linarith
   have hcard := hc.weak.trans (card_le_card sub)
   rw [card_erase_of_mem hi, ht.1] at hcard
   have hp : 0 < k := by rw [← ht.1]; exact card_pos.mpr ⟨_,hi⟩
   omega
 
-lemma Q80 {n k : ℕ} {b : Profile n} {i : Fin n} {t z : ℝ} (hc : Critical b i k t)
-    (s : Finset (Fin n)) (ht : Top k (Function.update b i z) s) (hz : t < z) : i ∈ s := by
+lemma Q80 {n k : ℕ} {b : Bids n} {i : Fin n} {t z : ℝ} (hc : Critical b i k t)
+    (s : Finset (Fin n)) (ht : Top k (upd b i z) s) (hz : t < z) : i ∈ s := by
   by_contra hnot
   have sub : s ⊆ univ.filter fun j => j ≠ i ∧ t < b j := by
     intro j hj
     have hne : j ≠ i := fun eq => hnot (eq ▸ hj)
     have hh := ht.2 j hj i hnot
-    simp [Function.update_of_ne hne] at hh
+    simp [update_of_ne hne] at hh
     exact mem_filter.mpr ⟨mem_univ _,hne,hz.trans_le hh⟩
   have hcard := (card_le_card sub).trans_lt hc.strict
   rw [ht.1] at hcard
   exact (Nat.lt_irrefl _ hcard)
 
 lemma Q41 {n k : ℕ} (hk : 0 < k) (hkn : k < n) (B : ℝ)
-    (b : Profile n) (hb : Admissible b) (hB : ∀ j, b j ≤ B) (i : Fin n) :
+    (b : Bids n) (hb : Admissible b) (hB : ∀ j, b j ≤ B) (i : Fin n) :
     N0.Threshold B (cutoff k b i)
-      (fun z => decide (i ∈ winners hkn.le (Function.update b i z))) := by
+      (fun z => decide (i ∈ winners hkn.le (upd b i z))) := by
   have hc := Q8 hk hkn b hb i
   obtain ⟨j,_,he⟩ := hc.attained
   refine ⟨he ▸ hb j, he ▸ hB j, ?_, ?_⟩
@@ -418,7 +417,7 @@ lemma Q41 {n k : ℕ} (hk : 0 < k) (hkn : k < n) (B : ℝ)
   · intro z _ _ hz
     exact decide_eq_true (Q80 hc _ (Q4 _ _) hz)
 
-lemma Q57 {n k : ℕ} {b : Profile n} {i j : Fin n} {t : ℝ} (hc : Critical b i k t)
+lemma Q57 {n k : ℕ} {b : Bids n} {i j : Fin n} {t : ℝ} (hc : Critical b i k t)
     (s : Finset (Fin n)) (hs : Top k b s) (hi : i ∈ s) (hj : j ∉ s)
     (hmax : ∀ u ∉ s, b u ≤ b j) : t = b j := by
   have hp : 0 < k := by rw [← hs.1]; exact card_pos.mpr ⟨_,hi⟩
@@ -446,7 +445,7 @@ lemma Q57 {n k : ℕ} {b : Profile n} {i j : Fin n} {t : ℝ} (hc : Critical b i
     omega
 
 /-- Total normalized Vickrey payment equals supply times the highest losing bid. -/
-lemma Q73 {n k : ℕ} (hk : 0 < k) (hkn : k < n) (b : Profile n)
+lemma Q73 {n k : ℕ} (hk : 0 < k) (hkn : k < n) (b : Bids n)
     (hb : Admissible b) (j : Fin n) (hj : j ∉ winners hkn.le b)
     (hmax : ∀ u ∉ winners hkn.le b, b u ≤ b j) :
     (∑ i, if i ∈ winners hkn.le b then cutoff k b i else 0) = (k:ℝ)*b j := by
@@ -460,39 +459,35 @@ lemma Q73 {n k : ℕ} (hk : 0 < k) (hkn : k < n) (b : Profile n)
       Q57 (Q8 hk hkn b hb i) s ht hi hj hmax)
     _ = _ := by simp [ht.1]
 
-end
 end N2
 
 namespace AuctionModel
-open AuctionQuestion Finset
-open scoped BigOperators
-noncomputable section
 
-lemma Q84 {n B} {b : Profile n} (hb : Q1 B b) (i : Fin n)
-    (z : ℝ) (hz : z ∈ Set.Icc 0 B) : Q1 B (Function.update b i z) := by
+lemma Q84 {n B} {b : Bids n} (hb : Q1 B b) (i : Fin n)
+    (z : ℝ) (hz : z ∈ seg 0 B) : Q1 B (upd b i z) := by
   intro j
   by_cases hj : j=i
   · simpa [hj] using hz
-  · simpa [Function.update_of_ne hj] using hb j
+  · simpa [update_of_ne hj] using hb j
 
-lemma Q51 {n B} (hB : 0 ≤ B) {A : Profile n → Finset (Fin n)}
-    {p : Profile n → Fin n → ℝ} (hd : DSIC A p) (hp : Participation A p)
-    (b : Profile n) (hb : Q1 B b) (i : Fin n) :
-    ∃ t, N0.Threshold B t (fun z => decide (i ∈ A (Function.update b i z))) ∧
-    ∀ z ∈ Set.Icc 0 B, p (Function.update b i z) i ≤
-          (if i ∈ A (Function.update b i z) then t else 0) := by
-  let x := fun z => decide (i ∈ A (Function.update b i z))
-  let price := fun z => p (Function.update b i z) i
-  have ads (z : ℝ) (hz : z ∈ Set.Icc 0 B) : Admissible (Function.update b i z) :=
+lemma Q51 {n B} (hB : 0 ≤ B) {A : Bids n → Finset (Fin n)}
+    {p : Bids n → Fin n → ℝ} (hd : DSIC A p) (hp : Participation A p)
+    (b : Bids n) (hb : Q1 B b) (i : Fin n) :
+    ∃ t, N0.Threshold B t (fun z => decide (i ∈ A (upd b i z))) ∧
+    ∀ z ∈ seg 0 B, p (upd b i z) i ≤
+          (if i ∈ A (upd b i z) then t else 0) := by
+  let x := fun z => decide (i ∈ A (upd b i z))
+  let price := fun z => p (upd b i z) i
+  have ads (z : ℝ) (hz : z ∈ seg 0 B) : Admissible (upd b i z) :=
     fun j => (Q84 hb i z hz j).1
-  have ds : ∀ a ∈ Set.Icc 0 B, ∀ z ∈ Set.Icc 0 B,
+  have ds : ∀ a ∈ seg 0 B, ∀ z ∈ seg 0 B,
       N6.value (x z) a - price z ≤ N6.value (x a) a - price a := by
     intro a ha z hz
-    have h := hd (Function.update b i a) (ads a ha) i z hz.1
-    simpa [Utility,x,price,N6.value,Function.update_idem] using h
-  have ir : ∀ z ∈ Set.Icc 0 B, price z ≤ N6.value (x z) z := by
+    have h := hd (upd b i a) (ads a ha) i z hz.1
+    simpa [Utility,x,price,N6.value,update_idem] using h
+  have ir : ∀ z ∈ seg 0 B, price z ≤ N6.value (x z) z := by
     intro z hz
-    have h := hp (Function.update b i z) (ads z hz) i
+    have h := hp (upd b i z) (ads z hz) i
     simpa [Utility,x,price,N6.value,sub_nonneg] using h
   obtain ⟨t,ht,ht'⟩ := N6.normalized hB x price ds ir
   refine ⟨t,ht,?_⟩
@@ -501,30 +496,30 @@ lemma Q51 {n B} (hB : 0 ≤ B) {A : Profile n → Finset (Fin n)}
 def Q95 (B : ℝ) (x : ℝ → Bool) (price : ℝ → ℝ) : ℝ := by
   classical
   exact if h : ∃ t, N0.Threshold B t x ∧
-      ∀ z ∈ Set.Icc 0 B, price z ≤ N0.price t x z then h.choose else 0
+      ∀ z ∈ seg 0 B, price z ≤ N0.price t x z then h.choose else 0
 
-def Q11 {n} (B : ℝ) (A : Profile n → Finset (Fin n))
-    (p : Profile n → Fin n → ℝ) (b : Profile n) (i : Fin n) : ℝ :=
-  Q95 B (fun z => decide (i ∈ A (Function.update b i z)))
-      (fun z => p (Function.update b i z) i)
+def Q11 {n} (B : ℝ) (A : Bids n → Finset (Fin n))
+    (p : Bids n → Fin n → ℝ) (b : Bids n) (i : Fin n) : ℝ :=
+  Q95 B (fun z => decide (i ∈ A (upd b i z)))
+      (fun z => p (upd b i z) i)
 
-lemma Q23 {n B} (hB : 0 ≤ B) {A : Profile n → Finset (Fin n)}
-    {p : Profile n → Fin n → ℝ} (hd : DSIC A p) (hp : Participation A p)
-    (b : Profile n) (hb : Q1 B b) (i : Fin n) :
-    N0.Threshold B (Q11 B A p b i) (fun z => decide (i ∈ A (Function.update b i z))) ∧
+lemma Q23 {n B} (hB : 0 ≤ B) {A : Bids n → Finset (Fin n)}
+    {p : Bids n → Fin n → ℝ} (hd : DSIC A p) (hp : Participation A p)
+    (b : Bids n) (hb : Q1 B b) (i : Fin n) :
+    N0.Threshold B (Q11 B A p b i) (fun z => decide (i ∈ A (upd b i z))) ∧
       p b i ≤ (if i ∈ A b then Q11 B A p b i else 0) := by
-  let x := fun z => decide (i ∈ A (Function.update b i z))
-  let pr := fun z => p (Function.update b i z) i
+  let x := fun z => decide (i ∈ A (upd b i z))
+  let pr := fun z => p (upd b i z) i
   have he : ∃ t, N0.Threshold B t x ∧
-      ∀ z ∈ Set.Icc 0 B, pr z ≤ N0.price t x z := by
+      ∀ z ∈ seg 0 B, pr z ≤ N0.price t x z := by
     simpa [pr,x,N0.price] using Q51 hB hd hp b hb i
   have eq : Q11 B A p b i = he.choose := dif_pos he
   rw [eq]
   refine ⟨he.choose_spec.1,?_⟩
-  simpa [pr,x,N0.price,Function.update_eq_self] using he.choose_spec.2 (b i) (hb i)
+  simpa [pr,x,N0.price,update_eq_self] using he.choose_spec.2 (b i) (hb i)
 
 lemma Q74 {n k : ℕ} (hk : 0 < k) (hkn : k < n) {B : ℝ} (hB : 0 ≤ B)
-    (A : Profile n → Finset (Fin n)) (p : Profile n → Fin n → ℝ)
+    (A : Bids n → Finset (Fin n)) (p : Bids n → Fin n → ℝ)
     (hd : DSIC A p) (hp : Participation A p) (hs : ∀ b, Admissible b → (A b).card = k)
     (hr : RevenueGuarantee k p) : ∃ C : Cube n k B, C.A = A := by
   let Y := N2.winners hkn.le
@@ -534,7 +529,7 @@ lemma Q74 {n k : ℕ} (hk : 0 < k) (hkn : k < n) {B : ℝ} (hB : 0 ≤ B)
   · exact fun b hb => hs b (fun j => (hb j).1)
   · exact fun b _ => N2.Q4 hkn.le b
   · intro b i z
-    simp [r,Q11,Function.update_idem]
+    simp [r,Q11,update_idem]
   · exact fun b i z => N2.Q56 k b i z
   · exact fun b hb i => (Q23 hB hd hp b hb i).1
   · exact fun b hb i => N2.Q41 hk hkn B b
@@ -556,25 +551,22 @@ lemma Q74 {n k : ℕ} (hk : 0 < k) (hkn : k < n) {B : ℝ} (hB : 0 ≤ B)
     exact (hr b (fun u => (hb u).1) (Y b) top j hj' hh).trans
       (sum_le_sum (fun i _ => (Q23 hB hd hp b hb i).2))
 
-end
 end AuctionModel
 
 namespace AuctionModel
-open AuctionQuestion Finset
-open scoped BigOperators
 
 /-- It suffices to prove the face-induction conclusion in a cube strictly above
 all the target bids. This wrapper retains the original unrestricted report domain. -/
 lemma Q14
     (agree : ∀ {n k : ℕ} {B : ℝ}, 0 < k → k < n → 0 < B →
-      ∀ (C : Cube n k B) (a : Profile n), (∀ i, a i ∈ Set.Ico 0 B) →
-      Function.Injective a → C.A a = C.Y a) : DistinctProfileRigidity := by
+      ∀ (C : Cube n k B) (a : Bids n), (∀ i, a i ∈ halfOpen 0 B) →
+      Injective a → C.A a = C.Y a) : DistinctProfileRigidity := by
   intro n k hk hkn A p hd hp hs hr b hb hi
   let B := 1 + ∑ i, b i
   have hB : 0 < B := by
     have hn := sum_nonneg (s:= (univ : Finset (Fin n))) (fun i _ => hb i)
     dsimp [B]; linarith
-  have hbound (i : Fin n) : b i ∈ Set.Ico 0 B := by
+  have hbound (i : Fin n) : b i ∈ halfOpen 0 B := by
     have he := single_le_sum (s:= (univ : Finset (Fin n))) (f:=b) (fun j _ => hb j) (mem_univ i)
     exact ⟨hb i, by dsimp [B]; linarith⟩
   obtain ⟨C,hC⟩ := Q74 hk hkn hB.le A p hd hp hs hr
@@ -585,9 +577,6 @@ lemma Q14
 end AuctionModel
 
 namespace N1
-open Finset
-open scoped BigOperators
-noncomputable section
 
 def mean {Ω : Type*} [Fintype Ω] (f : Ω → ℝ) : ℝ := (∑ x, f x) / Fintype.card Ω
 
@@ -618,18 +607,18 @@ lemma sum' {Ω ι : Type*} [Fintype Ω] (S : Finset ι) (f : ι → Ω → ℝ) 
   simp [div_eq_mul_inv, sum_mul]
 
 def Q81 {ι G : Type*} [DecidableEq ι] (i : ι) : ((ι → G) × G) ≃ ((ι → G) × G) where
-  toFun z := (Function.update z.1 i z.2, z.1 i)
-  invFun z := (Function.update z.1 i z.2, z.1 i)
-  left_inv z := by simp [Function.update_idem, Function.update_eq_self]
-  right_inv z := by simp [Function.update_idem, Function.update_eq_self]
+  toFun z := (upd z.1 i z.2, z.1 i)
+  invFun z := (upd z.1 i z.2, z.1 i)
+  left_inv z := by simp [update_idem, update_eq_self]
+  right_inv z := by simp [update_idem, update_eq_self]
 
 /-- Resampling any single coordinate preserves a finite uniform product.
 No regularity hypothesis on the function of profiles is needed. -/
 lemma resample {ι G : Type*} [Fintype ι] [DecidableEq ι] [Fintype G] [Nonempty G]
     (i : ι) (f : (ι → G) → ℝ) :
-    mean (fun w : ι → G => mean (fun a : G => f (Function.update w i a))) = mean f := by
+    mean (fun w : ι → G => mean (fun a : G => f (upd w i a))) = mean f := by
   classical
-  have h : (∑ w : ι → G, ∑ a : G, f (Function.update w i a)) =
+  have h : (∑ w : ι → G, ∑ a : G, f (upd w i a)) =
       ∑ w : ι → G, ∑ _ : G, f w := by
     rw [← Fintype.sum_prod_type', ← Fintype.sum_prod_type']
     exact Fintype.sum_equiv (Q81 i) _ _ (fun _ => rfl)
@@ -646,20 +635,17 @@ lemma Q85 {Ω : Type*} [Fintype Ω] (bad near err : Ω → ℝ) (δ : ℝ)
   rw [add',mul'] at h1
   simpa [div_eq_inv_mul] using h1
 
-end
 end N1
 
 namespace N7
-open AuctionQuestion N1
-open Finset
-noncomputable section
+open N1
 
 abbrev Ω (n N : ℕ) := Fin n → Fin (N+1)
 
 def mesh (B : ℝ) (N : ℕ) : ℝ := B/((N:ℝ)+1)
 
-def draw {n : ℕ} (a : Profile n) (B : ℝ) (S : Finset (Fin n)) (N : ℕ) (w : Ω n N) :
-    Profile n := fun i => if i ∈ S then a i else N0.point (mesh B N) (w i).val
+def draw {n : ℕ} (a : Bids n) (B : ℝ) (S : Finset (Fin n)) (N : ℕ) (w : Ω n N) :
+    Bids n := fun i => if i ∈ S then a i else N0.point (mesh B N) (w i).val
 
 lemma Q37 {B : ℝ} (hB : 0 < B) (N : ℕ) : 0 < mesh B N := div_pos hB (by positivity)
 
@@ -667,39 +653,36 @@ lemma Q27 (B : ℝ) (N : ℕ) : B = ((N+1:ℕ):ℝ)*mesh B N := by
   simp only [Nat.cast_add,Nat.cast_one,mesh]
   field_simp [show (N:ℝ)+1 ≠ 0 by positivity]
 
-lemma Q5 {n : ℕ} (a : Profile n) {B : ℝ} (hB : 0 < B) (ha : ∀ i, a i ∈ Set.Icc 0 B)
-    (S : Finset (Fin n)) (N : ℕ) (w : Ω n N) (i : Fin n) : draw a B S N w i ∈ Set.Icc 0 B := by
+lemma Q5 {n : ℕ} (a : Bids n) {B : ℝ} (hB : 0 < B) (ha : ∀ i, a i ∈ seg 0 B)
+    (S : Finset (Fin n)) (N : ℕ) (w : Ω n N) (i : Fin n) : draw a B S N w i ∈ seg 0 B := by
   by_cases h : i ∈ S
   · simpa [draw,h] using ha i
   · simpa [draw,h] using N0.Q6 (Q37 hB N) (Q27 B N) (w i).isLt
 
-lemma Q46 {n : ℕ} (a : Profile n) (B : ℝ) (S : Finset (Fin n)) (N : ℕ)
+lemma Q46 {n : ℕ} (a : Bids n) (B : ℝ) (S : Finset (Fin n)) (N : ℕ)
     (w : Ω n N) (i : Fin n) (hi : i ∉ S) (j : Fin (N+1)) :
-    draw a B S N (Function.update w i j) =
-      Function.update (draw a B S N w) i (N0.point (mesh B N) j.val) := by
+    draw a B S N (upd w i j) =
+      upd (draw a B S N w) i (N0.point (mesh B N) j.val) := by
   ext l
   by_cases h : l=i
   · subst l; simp [draw,hi]
-  · simp [draw,Function.update_of_ne h]
+  · simp [draw,update_of_ne h]
 
 /-- Erasing a fixed bidder and setting its mesh index resamples only that bidder. -/
-lemma Q82 {n : ℕ} (a : Profile n) (B : ℝ) (S : Finset (Fin n)) (N : ℕ)
+lemma Q82 {n : ℕ} (a : Bids n) (B : ℝ) (S : Finset (Fin n)) (N : ℕ)
     (w : Ω n N) (i : Fin n) (j : Fin (N+1)) :
-    draw a B (S.erase i) N (Function.update w i j) =
-      Function.update (draw a B S N w) i (N0.point (mesh B N) j.val) := by
+    draw a B (S.erase i) N (upd w i j) =
+      upd (draw a B S N w) i (N0.point (mesh B N) j.val) := by
   ext l
   by_cases h : l=i
   · subst l; simp [draw]
-  · simp [draw,h,Function.update_of_ne]
+  · simp [draw,h,update_of_ne]
 
-@[simp] lemma Q86 {n : ℕ} (a : Profile n) (B : ℝ) (N : ℕ) (w : Ω n N) :
+@[simp] lemma Q86 {n : ℕ} (a : Bids n) (B : ℝ) (N : ℕ) (w : Ω n N) :
     draw a B univ N w = a := by ext i; simp [draw]
-end
 end N7
 
 namespace N3
-open Finset
-open scoped BigOperators
 
 /-- An eventual one-sided estimate. All applications to errors or frequencies are nonnegative. -/
 def Vanishes (f : ℕ → ℝ) : Prop := ∀ ε > 0, ∃ N, ∀ n ≥ N, f n ≤ ε
@@ -766,7 +749,7 @@ lemma faces {ι : Type*} [DecidableEq ι] (bad : Finset ι → ℕ → ℝ)
     (step : ∀ S, (∀ i ∈ S, Vanishes (bad (S.erase i))) → Vanishes (bad S)) :
     ∀ S, Vanishes (bad S) := by
   intro S
-  refine Finset.strongInductionOn S ?_
+  refine strongInductionOn S ?_
   intro T ih
   exact step T (fun i hi => ih _ (erase_ssubset hi))
 
@@ -782,10 +765,7 @@ lemma Q97 {α : Type*} [DecidableEq α] (x y : α)
 end N3
 
 namespace N5
-open Finset
-open scoped BigOperators
 open N1 N3
-noncomputable section
 
 def flag (p : Prop) : ℝ := by
   classical
@@ -806,7 +786,7 @@ lemma Q93 {ι : Type*} (s : Finset ι) (p : ι → Prop) :
   · obtain ⟨i,hi,hp⟩ := h
     have h1 := single_le_sum (f := fun j => flag (p j)) (fun j _ => Q24 _) hi
     simpa [flag,hp,show ∃ i ∈ s, p i from ⟨i,hi,hp⟩] using h1
-  · simpa [flag,h] using Finset.sum_nonneg (fun i (_ : i ∈ s) => Q24 (p i))
+  · simp [flag, h]
 
 lemma Q66 {f g : ℝ → ℕ → ℝ}
     (hf : Q0 f) (hg : Q0 g)
@@ -856,43 +836,36 @@ lemma Q87 {near : ℝ → ℕ → ℝ} {B : ℝ} (hB : 0 < B)
   rw [hv] at h1
   linarith [hN n hn]
 
-end
 end N5
 
 namespace N4
-open AuctionModel AuctionQuestion N1 N7 N5
-open Finset
-open scoped BigOperators
-noncomputable section
+open AuctionModel N1 N7 N5
 variable {n k : ℕ} {B : ℝ}
 
-def pay (A : Profile n → Finset (Fin n)) (r : Profile n → Fin n → ℝ)
-    (b : Profile n) (i : Fin n) : ℝ := if i ∈ A b then r b i else 0
+def pay (A : Bids n → Finset (Fin n)) (r : Bids n → Fin n → ℝ)
+    (b : Bids n) (i : Fin n) : ℝ := if i ∈ A b then r b i else 0
 
-def virt (B : ℝ) (A : Profile n → Finset (Fin n)) (b : Profile n) (i : Fin n) : ℝ :=
+def virt (B : ℝ) (A : Bids n → Finset (Fin n)) (b : Bids n) (i : Fin n) : ℝ :=
   if i ∈ A b then 2*b i-B else 0
 
-def bad (C : Cube n k B) (a : Profile n) (S : Finset (Fin n)) (N : ℕ) : ℝ :=
+def bad (C : Cube n k B) (a : Bids n) (S : Finset (Fin n)) (N : ℕ) : ℝ :=
   mean (fun w : Ω n N => flag (C.A (draw a B S N w) ≠ C.Y (draw a B S N w)))
 
-def Q10 (C : Cube n k B) (a : Profile n) (S : Finset (Fin n)) (i : Fin n) (N : ℕ) : ℝ :=
+def Q10 (C : Cube n k B) (a : Bids n) (S : Finset (Fin n)) (i : Fin n) (N : ℕ) : ℝ :=
   mean (fun w : Ω n N => |C.r (draw a B S N w) i - C.t (draw a B S N w) i|)
 
-def Q38 (C : Cube n k B) (a : Profile n) (S : Finset (Fin n)) (i : Fin n) (N : ℕ) : ℝ :=
+def Q38 (C : Cube n k B) (a : Bids n) (S : Finset (Fin n)) (i : Fin n) (N : ℕ) : ℝ :=
   mean (fun w : Ω n N => flag (decide (i ∈ C.A (draw a B S N w)) ≠ decide (i ∈ C.Y (draw a B S N w))))
 
-def Q53 (C : Cube n k B) (a : Profile n) (S : Finset (Fin n)) (i : Fin n) (N : ℕ) : ℝ :=
+def Q53 (C : Cube n k B) (a : Bids n) (S : Finset (Fin n)) (i : Fin n) (N : ℕ) : ℝ :=
   mean (fun w : Ω n N => |pay C.A C.r (draw a B S N w) i - pay C.Y C.t (draw a B S N w) i|)
 
-def loss (C : Cube n k B) (b : Profile n) : ℝ :=
+def loss (C : Cube n k B) (b : Bids n) : ℝ :=
   (∑ i ∈ C.Y b, b i) - ∑ i ∈ C.A b, b i
 
-end
 end N4
 
 namespace N11
-open Finset
-open scoped BigOperators
 
 /-- Utilities on a single report line, with the winner indicator written as a real. -/
 def DSIC (x p : ℝ → ℝ) : Prop :=
@@ -964,7 +937,7 @@ lemma Q71 (x y cutX cutY h : ℝ)
     (hx : |x-cutX| ≤ h) (hy : |y-cutY| ≤ h) :
     |x-y| ≤ |cutX-cutY|+2*h := by
   calc
-    |x-y| = |(x-cutX)+(cutX-cutY)+(cutY-y)| := by congr 1 <;> ring
+    |x-y| = |(x-cutX)+(cutX-cutY)+(cutY-y)| := by congr 1; ring
     _ ≤ |x-cutX|+|cutX-cutY|+|cutY-y| :=
       (abs_add_le _ _).trans (add_le_add_left (abs_add_le _ _) _)
     _ ≤ _ := by rw [abs_sub_comm cutY y]; linarith
@@ -984,9 +957,6 @@ lemma Q83 {ι : Type*} (s : Finset ι) (x y b : ι → ℝ) (B : ℝ)
 end N11
 
 namespace N0
-open Finset
-open scoped BigOperators
-noncomputable section
 
 lemma Q61 {N i j : ℕ} {h t B : ℝ} {x : ℝ → Bool}
     (hh : 0 < h) (hB : B = N*h) (hx : Threshold B t x)
@@ -1093,7 +1063,6 @@ lemma Q16 {N : ℕ} {B h t u : ℝ} {x y : ℝ → Bool}
   apply (Q34 hh hB hx hy).trans_eq
   rw [hB]
   field_simp [hn]
-  <;> ring
 
 def indicator (P : Prop) [Decidable P] : ℝ := if P then 1 else 0
 
@@ -1126,12 +1095,9 @@ lemma Q39 {B t u a : ℝ} {x y : ℝ → Bool}
     cases hx' : x a <;> cases hy' : y a <;>
       simp [price,indicator,hx',hy',abs_of_nonneg nt,abs_of_nonneg nu'] at * <;> linarith [abs_nonneg (t-u)]
 
-end
 end N0
 
 namespace N0
-open Finset
-noncomputable section
 
 /-- The admitted bids on a uniform grid that lie within δ of a fixed value. -/
 def Q28 (N : ℕ) (h a δ : ℝ) :=
@@ -1173,19 +1139,15 @@ lemma Q35 (N : ℕ) (h a δ B : ℝ) (hN : 0 < N) (hh : 0 < h)
   have e : 1/(N:ℝ)+(2*δ)/B = (h+2*δ)/B := by
     rw [hB]
     field_simp [hNr.ne', hh.ne']
-    <;> ring
   rw [e]
   apply (div_le_div_iff₀ hNr hBr).mpr
   rw [hB]
   nlinarith [mul_le_mul_of_nonneg_left hc hNr.le]
 
-end
 end N0
 
 namespace N0
-open N1 Finset
-open scoped BigOperators
-noncomputable section
+open N1
 
 lemma Q62 (N : ℕ) (f : ℕ → ℝ) :
     mean (fun j : Fin N => f j.val) = (∑ i ∈ range N, f i)/(N:ℝ) := by
@@ -1234,12 +1196,9 @@ lemma Q68 {n : ℕ} {B h t : ℝ} {x : ℝ → Bool}
   have hn : (0:ℝ) < (n+1:ℕ) := by positivity
   exact ⟨div_nonneg lo hn.le,(div_le_iff₀ hn).mpr (by simpa [mul_comm] using hi)⟩
 
-end
 end N0
 
 namespace N8
-open Finset
-open scoped BigOperators
 open N1 N3
 
 /-- Aggregate mean revenue on one face. The supplied error is the one-grid-step
@@ -1257,7 +1216,7 @@ lemma Q59 {ι Ω : Type*} [Fintype ι] [Fintype Ω]
   have hsum : ∑ i, mean (virtualVal i) = -2 * mean welfare := by
     rw [← sum', ← mul']
     exact congrArg mean (funext supply)
-  have hi := Finset.sum_le_sum (s := (univ : Finset ι)) (fun i _ => individual i)
+  have hi := sum_le_sum (s := (univ : Finset ι)) (fun i _ => individual i)
   rw [sum_add_distrib,hsum] at hi
   linarith
 
@@ -1283,18 +1242,15 @@ lemma Q43 {ι : Type*} [Fintype ι] (w : ℕ → ℝ) (E : ι → ℕ → ℝ)
 end N8
 
 namespace N4
-open N0 N1 N7 N3 AuctionModel AuctionQuestion
-open Finset
-open scoped BigOperators
-noncomputable section
+open N0 N1 N7 N3 AuctionModel
 
 /-- Apply the one-coordinate finite-grid payment identity over the entire face,
 on which all other coordinates may be fixed or sampled. -/
-lemma Q40 {n : ℕ} {B : ℝ} (A : Profile n → Finset (Fin n))
-    (r : Profile n → Fin n → ℝ)
-    (ru : ∀ b i z, r (Function.update b i z) i = r b i)
-    (ht : ∀ b, Q1 B b → ∀ i, Threshold B (r b i) (fun z => decide (i ∈ A (Function.update b i z))))
-    (a : Profile n) (hB : 0 < B) (ha : Q1 B a) (S : Finset (Fin n))
+lemma Q40 {n : ℕ} {B : ℝ} (A : Bids n → Finset (Fin n))
+    (r : Bids n → Fin n → ℝ)
+    (ru : ∀ b i z, r (upd b i z) i = r b i)
+    (ht : ∀ b, Q1 B b → ∀ i, Threshold B (r b i) (fun z => decide (i ∈ A (upd b i z))))
+    (a : Bids n) (hB : 0 < B) (ha : Q1 B a) (S : Finset (Fin n))
     (i : Fin n) (hi : i ∉ S) (N : ℕ) :
     let E := mean (fun w : Ω n N => virt B A (draw a B S N w) i - pay A r (draw a B S N w) i)
     0 ≤ E ∧ E ≤ mesh B N := by
@@ -1302,21 +1258,21 @@ lemma Q40 {n : ℕ} {B : ℝ} (A : Profile n → Finset (Fin n))
   let E := fun w : Ω n N => virt B A (draw a B S N w) i - pay A r (draw a B S N w) i
   change 0 ≤ mean E ∧ mean E ≤ _
   rw [← resample i E]
-  have fiber (w : Ω n N) : 0 ≤ mean (fun j => E (Function.update w i j)) ∧
-      mean (fun j => E (Function.update w i j)) ≤ mesh B N := by
+  have fiber (w : Ω n N) : 0 ≤ mean (fun j => E (upd w i j)) ∧
+      mean (fun j => E (upd w i j)) ≤ mesh B N := by
     let b := draw a B S N w
     have hb : Q1 B b := Q5 a hB ha S N w
-    let x := fun z => decide (i ∈ A (Function.update b i z))
+    let x := fun z => decide (i ∈ A (upd b i z))
     have hx : Threshold B (r b i) x := ht b hb i
     have h := Q68 (n := N) (Q37 hB N) (Q27 B N) hx
     dsimp only at h
     rw [← sub'] at h
-    have eqn : (fun j => E (Function.update w i j)) = fun j : Fin (N+1) =>
+    have eqn : (fun j => E (upd w i j)) = fun j : Fin (N+1) =>
         virtual B x (point (mesh B N) j.val) - price (r b i) x (point (mesh B N) j.val) := by
       funext j
       dsimp only [E]
       rw [Q46 a B S N w i hi j]
-      change virt B A (Function.update b i _) i - pay A r (Function.update b i _) i = _
+      change virt B A (upd b i _) i - pay A r (upd b i _) i = _
       simp [virt,pay,virtual,price,x,ru]
     rw [eqn]
     exact h
@@ -1326,27 +1282,24 @@ lemma Q40 {n : ℕ} {B : ℝ} (A : Profile n → Finset (Fin n))
   · have h := mono (g := fun _ : Ω n N => mesh B N) (fun w => (fiber w).2)
     simpa [N1.const] using h
 
-end
 end N4
 
 namespace N7
-open AuctionQuestion N1 N3 N5 Finset
-open scoped BigOperators
-noncomputable section
+open N1 N3 N5
 
-def Q63 {n : ℕ} (a : Profile n) (B : ℝ) (S : Finset (Fin n)) (d : ℝ) (N : ℕ) : ℝ :=
+def Q63 {n : ℕ} (a : Bids n) (B : ℝ) (S : Finset (Fin n)) (d : ℝ) (N : ℕ) : ℝ :=
   mean (fun w : Ω n N => flag (∃ i j : Fin n, i ≠ j ∧
     |draw a B S N w i - draw a B S N w j| ≤ d))
 
-def Q64 {n : ℕ} (a : Profile n) (B : ℝ) (S : Finset (Fin n)) (i : Fin n)
+def Q64 {n : ℕ} (a : Bids n) (B : ℝ) (S : Finset (Fin n)) (i : Fin n)
     (d : ℝ) (N : ℕ) : ℝ :=
   mean (fun w : Ω n N => flag (∃ j : Fin n, j ≠ i ∧ |a i - draw a B S N w j| ≤ d))
 
-def Q12 {n : ℕ} (a : Profile n) (B : ℝ) (S : Finset (Fin n))
+def Q12 {n : ℕ} (a : Bids n) (B : ℝ) (S : Finset (Fin n))
     (i j : Fin n) (d : ℝ) (N : ℕ) : ℝ :=
   mean (fun w : Ω n N => flag (|draw a B S N w i - draw a B S N w j| ≤ d))
 
-lemma Q89 {n : ℕ} (a : Profile n) (B : ℝ) (S : Finset (Fin n))
+lemma Q89 {n : ℕ} (a : Bids n) (B : ℝ) (S : Finset (Fin n))
     (i j : Fin n) (N : ℕ) : Monotone (fun d => Q12 a B S i j d N) := by
   intro d e hde
   exact mono fun _ => Q15 fun h => h.trans hde
@@ -1359,7 +1312,7 @@ lemma Q18 {f g : ℝ → ℕ → ℝ} (h : ∀ d N, f d N ≤ g d N)
 
 /-- Conditional on the other coordinates, a free coordinate meets a fixed-width
 interval with probability at most its relative length plus the mesh correction. -/
-lemma Q65 {n : ℕ} (a : Profile n) {B : ℝ} (hB : 0 < B)
+lemma Q65 {n : ℕ} (a : Bids n) {B : ℝ} (hB : 0 < B)
     (S : Finset (Fin n)) (i j : Fin n) (hij : i ≠ j) (hi : i ∉ S) :
     Q0 (Q12 a B S i j) := by
   classical
@@ -1371,15 +1324,15 @@ lemma Q65 {n : ℕ} (a : Profile n) {B : ℝ} (hB : 0 < B)
     _ ≤ mean (fun _w : Ω n N => 1/((N:ℝ)+1) + 2*d/B) := by
       apply mono
       intro w
-      simp only [Q46 a B S N w i hi, Function.update_self,
-        Function.update_of_ne hij.symm]
+      simp only [Q46 a B S N w i hi, update_self,
+        update_of_ne hij.symm]
       have hh := N0.Q54 (n:=N) (a:=draw a B S N w j)
         (Q37 hB N) hd.le (Q27 B N)
       simpa only [flag, N0.indicator] using hh
     _ = _ := const _
 
-lemma Q90 {n : ℕ} (a : Profile n) {B : ℝ} (hB : 0 < B)
-    (ha : Function.Injective a) (S : Finset (Fin n)) (i j : Fin n) (hij : i ≠ j) :
+lemma Q90 {n : ℕ} (a : Bids n) {B : ℝ} (hB : 0 < B)
+    (ha : Injective a) (S : Finset (Fin n)) (i j : Fin n) (hij : i ≠ j) :
     Q0 (Q12 a B S i j) := by
   classical
   by_cases hi : i ∈ S
@@ -1398,8 +1351,8 @@ lemma Q90 {n : ℕ} (a : Profile n) {B : ℝ} (hB : 0 < B)
 
 /-- On every face of the product grid, every pair of distinct bidders separates.
 Fixed coordinates are separated by injectivity, while free ones can be resampled. -/
-lemma Q26 {n : ℕ} (a : Profile n) {B : ℝ} (hB : 0 < B)
-    (ha : Function.Injective a) (S : Finset (Fin n)) : Q0 (Q63 a B S) := by
+lemma Q26 {n : ℕ} (a : Bids n) {B : ℝ} (hB : 0 < B)
+    (ha : Injective a) (S : Finset (Fin n)) : Q0 (Q63 a B S) := by
   classical
   let pairs := (univ : Finset (Fin n × Fin n)).filter fun z => z.1 ≠ z.2
   let freq := fun z : Fin n × Fin n => Q12 a B S z.1 z.2
@@ -1425,8 +1378,8 @@ lemma Q26 {n : ℕ} (a : Profile n) {B : ℝ} (hB : 0 < B)
 
 /-- A fixed bidder's bid remains separated from each rival even when that
 bidder was initially free: freeze it, then use the all-pairs estimate. -/
-lemma Q55 {n : ℕ} (a : Profile n) {B : ℝ} (hB : 0 < B)
-    (ha : Function.Injective a) (S : Finset (Fin n)) (i : Fin n) :
+lemma Q55 {n : ℕ} (a : Bids n) {B : ℝ} (hB : 0 < B)
+    (ha : Injective a) (S : Finset (Fin n)) (i : Fin n) :
     Q0 (Q64 a B S i) := by
   apply Q18 _ (Q26 a hB ha (insert i S))
   intro d N
@@ -1438,28 +1391,24 @@ lemma Q55 {n : ℕ} (a : Profile n) {B : ℝ} (hB : 0 < B)
   simpa [draw, hji] using hd
 
 
-end
 end N7
 
 namespace N4
-open AuctionQuestion AuctionModel N1 N7 N5 N3
-open Finset
-open scoped BigOperators
-noncomputable section
+open AuctionModel N1 N7 N5 N3
 variable {n k : ℕ} {B : ℝ}
 
 lemma Q13 (p : Prop) [Decidable p] :
     N0.indicator p = flag p := by
   by_cases hp : p <;> simp [N0.indicator,flag,hp]
 
-lemma Q60 (C : Cube n k B) (a : Profile n) (hB : 0 < B)
+lemma Q60 (C : Cube n k B) (a : Bids n) (hB : 0 < B)
     (ha : Q1 B a) (S : Finset (Fin n)) (i : Fin n) (N : ℕ) :
     Q10 C a S i N ≤ B*bad C a (S.erase i) N + mesh B N := by
   classical
   let f := fun w : Ω n N => flag (C.A (draw a B (S.erase i) N w) ≠ C.Y (draw a B (S.erase i) N w))
   have h (w : Ω n N) :
       |C.r (draw a B S N w) i - C.t (draw a B S N w) i| ≤
-      B*mean (fun j : Fin (N+1) => f (Function.update w i j)) + mesh B N := by
+      B*mean (fun j : Fin (N+1) => f (upd w i j)) + mesh B N := by
     let b := draw a B S N w
     have hb : Q1 B b := Q5 a hB ha S N w
     apply (N0.Q17 (Q37 hB N) (Q27 B N)
@@ -1477,12 +1426,12 @@ lemma Q60 (C : Cube n k B) (a : Profile n) (hB : 0 < B)
   rw [add',mul',const,resample i f] at H
   exact H
 
-lemma Q91 (C : Cube n k B) (b : Profile n) (hb : Q1 B b)
+lemma Q91 (C : Cube n k B) (b : Bids n) (hb : Q1 B b)
     (i : Fin n) (d : ℝ) (hd : 0 < d) :
     flag (decide (i ∈ C.A b) ≠ decide (i ∈ C.Y b)) ≤
       flag (∃ j, j ≠ i ∧ |b i - b j| ≤ d) + d⁻¹*|C.r b i - C.t b i| := by
   have h := N0.Q75 (C.actual b hb i) (C.efficient b hb i) (hb i).1 (hb i).2 hd
-  simp only [Function.update_eq_self,Q13,div_eq_inv_mul] at h
+  simp only [update_eq_self,Q13,div_eq_inv_mul] at h
   apply h.trans
   apply add_le_add_left _ _
   apply Q15
@@ -1490,14 +1439,14 @@ lemma Q91 (C : Cube n k B) (b : Profile n) (hb : Q1 B b)
   obtain ⟨j,hji,he⟩ := C.rival b hb i
   exact ⟨j,hji,by rw [he]; exact ht⟩
 
-lemma Q92 (C : Cube n k B) (b : Profile n) (hb : Q1 B b) (i : Fin n) :
+lemma Q92 (C : Cube n k B) (b : Bids n) (hb : Q1 B b) (i : Fin n) :
     |pay C.A C.r b i - pay C.Y C.t b i| ≤
       |C.r b i - C.t b i| + B * flag (decide (i ∈ C.A b) ≠ decide (i ∈ C.Y b)) := by
   have h := N0.Q39 (a:=b i) (C.actual b hb i) (C.efficient b hb i)
-  simpa only [N0.price, Function.update_eq_self, pay, decide_eq_true_eq,Q13] using h
+  simpa only [N0.price, update_eq_self, pay, decide_eq_true_eq,Q13] using h
 
-lemma Q69 (C : Cube n k B) (a : Profile n) (hB : 0 < B) (ha : Q1 B a)
-    (ha' : Function.Injective a) (S : Finset (Fin n)) (i : Fin n) (hi : i ∈ S)
+lemma Q69 (C : Cube n k B) (a : Bids n) (hB : 0 < B) (ha : Q1 B a)
+    (ha' : Injective a) (S : Finset (Fin n)) (i : Fin n) (hi : i ∈ S)
     (hbad : Vanishes (bad C a (S.erase i))) :
     Vanishes (Q10 C a S i) ∧ Vanishes (Q38 C a S i) ∧ Vanishes (Q53 C a S i) := by
   classical
@@ -1524,12 +1473,9 @@ lemma Q69 (C : Cube n k B) (a : Profile n) (hB : 0 < B) (ha : Q1 B a)
   rw [add',mul'] at h
   exact h
 
-end
 end N4
 
 namespace N9
-open Finset
-open scoped BigOperators
 
 /-- Replacing any of the top bidders by lower bidders loses at least the
 minimum separation between displaced and replacement bids. -/
@@ -1551,9 +1497,9 @@ lemma gap {ι : Type*} [DecidableEq ι] (top actual : Finset ι) (b : ι → ℝ
   have lower : ∀ i ∈ high, m+δ ≤ b i := fun i hi => heq ▸ sep a ha i hi
   have upper : ∀ i ∈ low, b i ≤ m := fun i hi => le_max' vals _ (mem_image_of_mem _ hi)
   have h1 : (∑ i ∈ low, b i) ≤ (low.card:ℝ)*m := by
-    simpa using Finset.sum_le_sum upper
+    simpa using sum_le_sum upper
   have h2 : (high.card:ℝ)*(m+δ) ≤ ∑ i ∈ high, b i := by
-    simpa using Finset.sum_le_sum lower
+    simpa using sum_le_sum lower
   have hc' : low.card = high.card := card_sdiff_comm hc
   have hl : 1 ≤ (low.card:ℝ) := by exact_mod_cast hex.card_pos
   have hcnt : (low.card:ℝ) = high.card := by exact_mod_cast hc'
@@ -1567,15 +1513,12 @@ lemma gap {ι : Type*} [DecidableEq ι] (top actual : Finset ι) (b : ι → ℝ
 end N9
 
 namespace N4
-open AuctionModel AuctionQuestion N1 N7 N5 N3
-open Finset
-open scoped BigOperators
-noncomputable section
+open AuctionModel N1 N7 N5 N3
 
 variable {n k : ℕ} {B : ℝ}
 
 /-- Efficient top-k welfare weakly dominates every full-supply allocation. -/
-lemma Q77 (C : Cube n k B) (b : Profile n) (hb : Q1 B b) : 0 ≤ loss C b := by
+lemma Q77 (C : Cube n k B) (b : Bids n) (hb : Q1 B b) : 0 ≤ loss C b := by
   by_cases h : C.A b = C.Y b
   · simp [loss,h]
   · have ht := C.top b hb
@@ -1584,7 +1527,7 @@ lemma Q77 (C : Cube n k B) (b : Profile n) (hb : Q1 B b) : 0 ≤ loss C b := by
     intro u hu v hv
     simpa using ht.2 v (mem_sdiff.mp hv).1 u (mem_sdiff.mp hu).2
 
-lemma Q36 (C : Cube n k B) (b : Profile n) (hb : Q1 B b)
+lemma Q36 (C : Cube n k B) (b : Bids n) (hb : Q1 B b)
     (hmis : C.A b ≠ C.Y b) {δ : ℝ} (hd : 0 ≤ δ)
     (hsep : ∀ i j : Fin n, i ≠ j → δ ≤ |b i-b j|) : δ ≤ loss C b := by
   have ht := C.top b hb
@@ -1598,7 +1541,7 @@ lemma Q36 (C : Cube n k B) (b : Profile n) (hb : Q1 B b)
   rw [abs_of_nonpos (sub_nonpos.mpr cmp)] at sep
   linarith
 
-lemma Q44 (C : Cube n k B) (b : Profile n) (hb : Q1 B b) {δ : ℝ}
+lemma Q44 (C : Cube n k B) (b : Bids n) (hb : Q1 B b) {δ : ℝ}
     (hd : 0 < δ) :
     flag (C.A b ≠ C.Y b) ≤ flag (∃ i j : Fin n, i ≠ j ∧ |b i-b j| ≤ δ) + loss C b / δ := by
   classical
@@ -1615,7 +1558,7 @@ lemma Q44 (C : Cube n k B) (b : Profile n) (hb : Q1 B b) {δ : ℝ}
 
 /-- Separating near-ties from positive welfare losses turns expected efficiency into
 agreement of the two winner sets on a face. -/
-lemma Q7 (C : Cube n k B) (a : Profile n) (hB : 0 < B)
+lemma Q7 (C : Cube n k B) (a : Bids n) (hB : 0 < B)
     (ha : Q1 B a) (S : Finset (Fin n))
     (anti : Q0 (fun d N => mean (fun w : Ω n N =>
         flag (∃ i j : Fin n, i ≠ j ∧ |draw a B S N w i-draw a B S N w j| ≤ d))))
@@ -1631,38 +1574,36 @@ lemma Q7 (C : Cube n k B) (a : Profile n) (hB : 0 < B)
     _ = _ := by
       rw [add']
       congr 1
-      simp only [mean,div_eq_mul_inv,← Finset.sum_mul]
+      simp only [mean,div_eq_mul_inv,← sum_mul]
       ring
 
-lemma Q20 (C : Cube n k B) (a : Profile n) (hB : 0 < B)
-    (ha : Q1 B a) (hinj : Function.Injective a) (S : Finset (Fin n))
+lemma Q20 (C : Cube n k B) (a : Bids n) (hB : 0 < B)
+    (ha : Q1 B a) (hinj : Injective a) (S : Finset (Fin n))
     (hw : Vanishes (fun N => mean (fun w : Ω n N => loss C (draw a B S N w)))) :
     Vanishes (bad C a S) :=
   Q7 C a hB ha S (Q26 a hB hinj S) hw
 
 
-end
 end N4
 
 namespace N4
 
-open AuctionModel AuctionQuestion N5 Finset
-open scoped BigOperators
+open AuctionModel N5
 
 variable {n k : ℕ} {B : ℝ}
 
 /-- Equal winner counts cancel the common reserve term in total virtual surplus. -/
-lemma Q78 (C : Cube n k B) (b : Profile n) (hb : Q1 B b) :
+lemma Q78 (C : Cube n k B) (b : Bids n) (hb : Q1 B b) :
     (∑ i, (virt B C.A b i - virt B C.Y b i)) = (-2) * loss C b := by
   classical
-  have total (A : Profile n → Finset (Fin n)) :
+  have total (A : Bids n → Finset (Fin n)) :
       (∑ i, virt B A b i) = 2 * (∑ i ∈ A b, b i) - (A b).card * B := by
     simp [virt, sum_sub_distrib, mul_sum, nsmul_eq_mul]
   rw [sum_sub_distrib, total, total, C.supply b hb, (C.top b hb).1, loss]
   ring
 
 /-- Changing one winner indicator can change that bidder's virtual surplus by at most B. -/
-lemma Q31 (C : Cube n k B) (b : Profile n) (hb : Q1 B b) (i : Fin n) :
+lemma Q31 (C : Cube n k B) (b : Bids n) (hb : Q1 B b) (i : Fin n) :
     |virt B C.A b i - virt B C.Y b i| ≤
       B * flag (decide (i ∈ C.A b) ≠ decide (i ∈ C.Y b)) := by
   have h : |2*b i-B| ≤ B := abs_le.mpr ⟨by linarith [(hb i).1], by linarith [(hb i).2]⟩
@@ -1672,13 +1613,10 @@ lemma Q31 (C : Cube n k B) (b : Profile n) (hb : Q1 B b) (i : Fin n) :
 end N4
 
 namespace N10
-open N4 N1 N7 AuctionModel AuctionQuestion N3 N5
-open Finset
-open scoped BigOperators
-noncomputable section
+open N4 N1 N7 AuctionModel N3 N5
 
-lemma Q79 {n k : ℕ} {B : ℝ} (C : Cube n k B) (a : Profile n)
-    (hB : 0 < B) (ha : Q1 B a) (hinj : Function.Injective a) : C.A a = C.Y a := by
+lemma Q79 {n k : ℕ} {B : ℝ} (C : Cube n k B) (a : Bids n)
+    (hB : 0 < B) (ha : Q1 B a) (hinj : Injective a) : C.A a = C.Y a := by
   classical
   have allfaces : ∀ S, Vanishes (bad C a S) := by
     apply faces
@@ -1729,7 +1667,6 @@ lemma Q79 {n k : ℕ} {B : ℝ} (C : Cube n k B) (a : Profile n)
   simp [bad,Q86,flag,hn,N1.const] at h
   norm_num at h
 
-end
 end N10
 
 /-- The full distinct-bid conjecture in MO 44164. -/

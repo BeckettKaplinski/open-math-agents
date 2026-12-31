@@ -22,16 +22,44 @@ open Finset PowerSeries
 /-! ### The operator θ = X d/dX on rational power series -/
 
 /-- θ multiplies the n-th coefficient by n. -/
-noncomputable def θ : Derivation ℚ ℚ⟦X⟧ ℚ⟦X⟧ := (X : ℚ⟦X⟧) • derivative ℚ
+noncomputable def θ (F : ℚ⟦X⟧) : ℚ⟦X⟧ := PowerSeries.mk fun n => (n : ℚ) * coeff n F
 
-lemma coeff_θ (F : ℚ⟦X⟧) (n : ℕ) : coeff n (θ F) = n * coeff n F := by
-  change coeff n (X * d⁄dX ℚ F) = _
-  cases n with
-  | zero => simp [coeff_zero_eq_constantCoeff_apply]
-  | succ n => simp [coeff_succ_X_mul, coeff_derivative, mul_comm]
+lemma coeff_θ (F : ℚ⟦X⟧) (n : ℕ) : coeff n (θ F) = n * coeff n F := coeff_mk _ _
 
-lemma θ_X : θ X = X := by simp [θ, Derivation.smul_apply]
-lemma θ_C (c : ℚ) : θ (C c) = 0 := by simp [θ, Derivation.smul_apply]
+lemma θ_sub (F G : ℚ⟦X⟧) : θ (F - G) = θ F - θ G := by
+  ext n
+  simp [coeff_θ, mul_sub]
+
+lemma θ_mul (F G : ℚ⟦X⟧) : θ (F * G) = θ F * G + F * θ G := by
+  ext n
+  simp only [coeff_θ, map_add, coeff_mul, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl (fun p hp => ?_)
+  rw [HasAntidiagonal.mem_antidiagonal] at hp
+  rw [← hp]
+  push_cast
+  ring
+
+lemma θ_C (c : ℚ) : θ (C c) = 0 := by
+  ext n
+  rw [coeff_θ, coeff_C]
+  split_ifs with h <;> simp [h]
+
+lemma θ_one : θ 1 = 0 := by
+  rw [← map_one C, θ_C]
+
+lemma θ_ofNat (c : ℕ) [c.AtLeastTwo] : θ (no_index (OfNat.ofNat c : ℚ⟦X⟧)) = 0 := by
+  rw [← map_ofNat C c, θ_C]
+
+lemma θ_X : θ X = X := by
+  ext n
+  rw [coeff_θ, coeff_X]
+  split_ifs with h <;> simp [h]
+
+lemma θ_sq (F : ℚ⟦X⟧) : θ (F ^ 2) = 2 * F * θ F := by
+  rw [pow_two, θ_mul]
+  ring
+
+
 
 lemma ne_zero_of_constantCoeff {G : ℚ⟦X⟧} (h : constantCoeff G ≠ 0) : G ≠ 0 := by
   intro hG
@@ -45,152 +73,72 @@ lemma cc_ofNat (c : ℕ) [c.AtLeastTwo] :
 /-! ### The array A026725 -/
 
 lemma T_big (n k : ℕ) (h : n < k) : T n k = 0 := by
-  rcases n with _ | _ | n
-  · simp only [T]
-    rw [if_neg (by omega)]
-  · simp only [T]
-    rw [if_neg (by omega)]
-  · rw [T, if_pos h]
+  rcases n with _|_|n <;> rw [T] <;> split_ifs <;> omega
 
 lemma T_zero (n : ℕ) : T n 0 = 1 := by
-  rcases n with _ | _ | n
-  · simp [T]
-  · simp [T]
-  · rw [T, if_neg (by omega), if_pos (Or.inl rfl)]
+  rcases n with _|_|n <;> rw [T] <;> split_ifs <;> omega
 
 lemma T_diag (n : ℕ) : T n n = 1 := by
-  rcases n with _ | _ | n
-  · simp [T]
-  · simp [T]
-  · rw [T, if_neg (by omega), if_pos (Or.inr rfl)]
+  rcases n with _|_|n <;> rw [T] <;> split_ifs <;> omega
 
-lemma T_rec (n k : ℕ) (h1 : 1 ≤ k) (h2 : k ≤ n + 1) :
-    T (n + 2) k = T (n + 1) (k - 1) + T (n + 1) k +
-      (if n % 2 = 1 ∧ 2 * k = n + 1 then T n (k - 1) else 0) := by
-  rw [T, if_neg (by omega), if_neg (by omega)]
-  split_ifs <;> ring
+def D (r : ℕ) : ℕ := T (2*r+1) r
 
-/-- D(r) = T(2r + 1, r): the entries that the extra term adds, along the subdiagonal. -/
-def D (r : ℕ) : ℕ := T (2 * r + 1) r
+-- With the zero extension, the same recurrence works even beyond the row.
+lemma step (n k : ℕ) :
+    T (n+1) (k+1) = T n k + T n (k+1) + if n = 2*k+2 then D k else 0 := by
+  rcases lt_trichotomy n k with h|h|h
+  · rw [T_big _ _ (by omega),T_big _ _ h,T_big _ _ (by omega),if_neg (by omega)]
+  · subst n; rw [T_diag,T_diag,T_big _ _ (by omega),if_neg (by omega)]
+  obtain _|n := n
+  · omega
+  rw [T,if_neg (by omega),if_neg (by omega),Nat.add_sub_cancel]
+  split_ifs <;> try omega
+  unfold D
+  rw [show 2*k+1=n by omega]
+  omega
 
-/-- What the extra terms contribute to T(n, k): sum_r D(r) C(n - 2r - 3, k - r - 1). -/
-def ds (n k : ℕ) : ℕ :=
-  ∑ r ∈ range n, if 2 * r + 3 ≤ n ∧ r + 1 ≤ k then D r * (n - 2 * r - 3).choose (k - r - 1) else 0
+def f (n k r : ℕ) :=
+  if 2*r+3 ≤ n then D r * (n-(2*r+3)).choose (k-(r+1)) else 0
 
-lemma ds_zero_right (n : ℕ) : ds n 0 = 0 := by
-  unfold ds
-  exact sum_eq_zero (fun r _ => if_neg (by omega))
-
-lemma ds_big (n k : ℕ) (h : n ≤ k + 1) : ds n k = 0 := by
-  unfold ds
-  refine sum_eq_zero (fun r _ => ?_)
-  split_ifs with hc
-  · rw [Nat.choose_eq_zero_of_lt (by omega), mul_zero]
-  · rfl
-
-lemma ds_succ (n k : ℕ) (hk : 1 ≤ k) :
-    ds (n + 2) k = ds (n + 1) (k - 1) + ds (n + 1) k +
-      (if n % 2 = 1 ∧ 2 * k = n + 1 then D (k - 1) else 0) := by
-  unfold ds
-  rw [sum_range_succ, if_neg (by omega), add_zero]
-  have key : ∀ r ∈ range (n + 1),
-      (if 2 * r + 3 ≤ n + 2 ∧ r + 1 ≤ k then D r * (n + 2 - 2 * r - 3).choose (k - r - 1) else 0) =
-      (if 2 * r + 3 ≤ n + 1 ∧ r + 1 ≤ k - 1 then
-          D r * (n + 1 - 2 * r - 3).choose (k - 1 - r - 1) else 0) +
-        (if 2 * r + 3 ≤ n + 1 ∧ r + 1 ≤ k then D r * (n + 1 - 2 * r - 3).choose (k - r - 1)
-          else 0) +
-        (if r = k - 1 ∧ n % 2 = 1 ∧ 2 * k = n + 1 then D r else 0) := by
-    intro r _
-    rcases (show (2 * r + 3 ≤ n + 1 ∧ r + 2 ≤ k) ∨ (2 * r + 3 ≤ n + 1 ∧ k = r + 1) ∨ k ≤ r ∨
-      (2 * r + 3 = n + 2 ∧ k = r + 1) ∨ (2 * r + 3 = n + 2 ∧ r + 2 ≤ k) ∨
-      (n + 2 < 2 * r + 3 ∧ r + 1 ≤ k) by omega) with h | h | h | h | h | h
-    · have c1 : 2 * r + 3 ≤ n + 2 ∧ r + 1 ≤ k := by omega
-      rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_neg (by omega), add_zero,
-        show n + 2 - 2 * r - 3 = (n + 1 - 2 * r - 3) + 1 by omega,
-        show k - r - 1 = (k - 1 - r - 1) + 1 by omega, Nat.choose_succ_succ',
-        show k - 1 - r - 1 + 1 = k - r - 1 by omega]
-      ring
-    · have c1 : 2 * r + 3 ≤ n + 2 ∧ r + 1 ≤ k := by omega
-      rw [if_pos (by omega), if_neg (by omega), if_pos (by omega), if_neg (by omega), show k - r - 1 = 0 by omega,
-        Nat.choose_zero_right, Nat.choose_zero_right]
-      ring
-    · have c1 : ¬ (2 * r + 3 ≤ n + 2 ∧ r + 1 ≤ k) := by omega
-      rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-    · have c1 : 2 * r + 3 ≤ n + 2 ∧ r + 1 ≤ k := by omega
-      rw [if_pos (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega), show n + 2 - 2 * r - 3 = 0 by omega,
-        show k - r - 1 = 0 by omega, Nat.choose_zero_right]
-      ring
-    · have c1 : 2 * r + 3 ≤ n + 2 ∧ r + 1 ≤ k := by omega
-      rw [if_pos (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), show n + 2 - 2 * r - 3 = 0 by omega,
-        Nat.choose_eq_zero_of_lt (by omega)]
-      ring
-    · have c1 : ¬ (2 * r + 3 ≤ n + 2 ∧ r + 1 ≤ k) := by omega
-      rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-  rw [sum_congr rfl key, sum_add_distrib, sum_add_distrib]
-  congr 1
-  by_cases hP : n % 2 = 1 ∧ 2 * k = n + 1
-  · rw [if_pos hP, sum_eq_single (k - 1)]
-    · rw [if_pos ⟨rfl, hP⟩]
-    · intro r _ hr
-      rw [if_neg (by tauto)]
-    · intro h
-      rw [mem_range] at h
+lemma expl (n k : ℕ) : T n k = n.choose k + ∑ r ∈ range k, f n k r := by
+  induction n generalizing k with
+  | zero =>
+    cases k with
+    | zero => rfl
+    | succ k => simp [T,f]
+  | succ n ih =>
+    cases k with
+    | zero => simp [T_zero]
+    | succ k =>
+      have hs (r : ℕ) (hr : r ∈ range k) :
+          f (n+1) (k+1) r = f n k r + f n (k+1) r := by
+        rw [mem_range] at hr
+        unfold f
+        split_ifs with h g
+        · rw [show n+1-(2*r+3) = n-(2*r+3)+1 by omega,
+            show k+1-(r+1)=k-(r+1)+1 by omega,Nat.choose_succ_succ,mul_add]
+        · rw [Nat.choose_eq_zero_of_lt (by omega),mul_zero,zero_add]
+        all_goals omega
+      have ht : f (n+1) (k+1) k = f n (k+1) k + if n = 2*k+2 then D k else 0 := by
+        simp only [f,Nat.sub_self,Nat.choose_zero_right,mul_one]
+        split_ifs <;> omega
+      rw [step,ih,ih,Nat.choose_succ_succ,
+        sum_range_succ (fun r => f (n+1) (k+1) r),sum_congr rfl hs,sum_add_distrib,ht,
+        sum_range_succ (fun r => f n (k+1) r)]
+      simp only [Nat.succ_eq_add_one]
       omega
-  · rw [if_neg hP]
-    exact sum_eq_zero (fun r _ => if_neg (by tauto))
 
-/-- The explicit formula: T(n, k) = C(n, k) + sum_r D(r) C(n - 2r - 3, k - r - 1). -/
-theorem expl (n k : ℕ) : T n k = n.choose k + ds n k := by
-  induction n using Nat.strong_induction_on generalizing k with
-  | _ n ih =>
-    rcases n with _ | _ | n
-    · rcases k with _ | k <;> simp [T, ds]
-    · rcases k with _ | _ | k
-      · simp [T, ds]
-      · simp [T, ds]
-      · rw [Nat.choose_eq_zero_of_lt (by omega)]
-        simp [T, ds]
-    · rcases (show k = 0 ∨ (1 ≤ k ∧ k ≤ n + 1) ∨ n + 2 ≤ k by omega) with hk | hk | hk
-      · subst hk
-        rw [T_zero, Nat.choose_zero_right, ds_zero_right]
-      · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-        have hr := T_rec n (j + 1) (by omega) hk.2
-        have hs := ds_succ n (j + 1) (by omega)
-        rw [show j + 1 - 1 = j by omega] at hr hs
-        rw [hr, ih (n + 1) (by omega) j, ih (n + 1) (by omega) (j + 1), hs,
-          Nat.choose_succ_succ (n + 1) j]
-        split_ifs with hc
-        · have hD : T n j = D j := by
-            rw [show n = 2 * j + 1 by omega]
-            rfl
-          rw [hD]
-          ring
-        · ring
-      · rw [ds_big (n + 2) k (by omega), add_zero]
-        rcases (show k = n + 2 ∨ n + 2 < k by omega) with h | h
-        · subst h
-          rw [T_diag, Nat.choose_self]
-        · rw [T_big _ _ h, Nat.choose_eq_zero_of_lt h]
-
-/-- The subdiagonal: D(m) = C(2m + 1, m) + sum_(r < m) D(r) C(2(m - 1 - r), m - 1 - r). -/
 lemma D_conv (m : ℕ) : (D m : ℚ) = ((2 * m + 1).choose m : ℚ) +
     ∑ r ∈ range m, (D r : ℚ) * ((m - 1 - r).centralBinom : ℚ) := by
-  have h := expl (2 * m + 1) m
-  rw [show T (2 * m + 1) m = D m from rfl] at h
-  rw [h, ds]
-  push_cast
+  change (T (2*m+1) m : ℚ) = _
+  rw [expl]; push_cast
   congr 1
-  rw [← sum_subset (range_subset_range.mpr (show m ≤ 2 * m + 1 by omega))]
-  · refine sum_congr rfl (fun r hr => ?_)
-    rw [mem_range] at hr
-    rw [if_pos (by omega), Nat.centralBinom_eq_two_mul_choose,
-      show 2 * m + 1 - 2 * r - 3 = 2 * (m - 1 - r) by omega,
-      show m - r - 1 = m - 1 - r by omega]
-  · intro r _ hr
-    rw [mem_range] at hr
-    rw [if_neg (by omega)]
-
-/-! ### The subdiagonal series in w -/
+  refine sum_congr rfl fun r hr => ?_
+  rw [mem_range] at hr
+  rw [f,if_pos (by omega),Nat.centralBinom_eq_two_mul_choose,
+    show 2*m+1-(2*r+3)=2*(m-1-r) by omega, show m-(r+1)=m-1-r by omega]
+  push_cast
+  rfl
 
 noncomputable def Dw : ℚ⟦X⟧ := PowerSeries.mk fun m => (D m : ℚ)
 
@@ -257,8 +205,7 @@ lemma Lw_const : constantCoeff Lw = 1 := by
 /-- Lw = 1/sqrt(1 - 4w): Lw^2 (1 - 4w) = 1. -/
 lemma Lw_sq : Lw ^ 2 * (1 - 4 * X) = 1 := by
   have h : θ (Lw ^ 2 * (1 - 4 * X)) = 0 := by
-    simp [Derivation.leibniz, smul_eq_mul, θ_X, ← map_ofNat C, θ_C]
-    simp only [map_ofNat]
+    rw [θ_mul, θ_sq, θ_sub, θ_one, θ_mul, θ_ofNat, θ_X]
     linear_combination (2 * Lw) * θLw
   rw [θ_const_eq h]
   simp [Lw_const]
@@ -299,30 +246,11 @@ lemma Lq_const (q : ℕ) (hq : q ≠ 0) : constantCoeff (Lw.subst (X ^ q : ℚ�
 /-! ### The antidiagonal sums -/
 
 /-- The array in coordinates P(i, j) = T(i + j, j). -/
-lemma P_rec (i j : ℕ) (hi : 1 ≤ i) (hj : 1 ≤ j) :
-    T (i + j) j = T (i + j - 1) (j - 1) + T (i + j - 1) j + (if i = j + 1 then D (j - 1) else 0) := by
-  obtain ⟨n, hn⟩ : ∃ n, i + j = n + 2 := ⟨i + j - 2, by omega⟩
-  rw [hn, T_rec n j hj (by omega), show n + 2 - 1 = n + 1 by omega]
-  by_cases h : i = j + 1
-  · rw [if_pos (show n % 2 = 1 ∧ 2 * j = n + 1 by omega), if_pos h,
-      show D (j - 1) = T (2 * (j - 1) + 1) (j - 1) from rfl, show 2 * (j - 1) + 1 = n by omega]
-  · rw [if_neg (show ¬ (n % 2 = 1 ∧ 2 * j = n + 1) by omega), if_neg h]
-
-lemma anti_term (n j : ℕ) (hj : j ≤ n + 1) :
+lemma anti_term (n j : ℕ) (_hj : j ≤ n + 1) :
     T (n + 1 - j) (j + 1) = T (n - j) j + T (n - j) (j + 1) + (if n = 3 * j + 2 then D j else 0) := by
-  rcases (show 2 * j + 1 ≤ n ∨ n = 2 * j ∨ n < 2 * j by omega) with h | h | h
-  · have hp := P_rec (n - 2 * j) (j + 1) (by omega) (by omega)
-    rw [show n - 2 * j + (j + 1) = n + 1 - j by omega, show n + 1 - j - 1 = n - j by omega,
-      show j + 1 - 1 = j by omega] at hp
-    rw [hp]
-    by_cases h3 : n = 3 * j + 2
-    · rw [if_pos (by omega), if_pos h3]
-    · rw [if_neg (by omega), if_neg h3]
-  · subst h
-    rw [show 2 * j + 1 - j = j + 1 by omega, T_diag, show 2 * j - j = j by omega, T_diag,
-      T_big j (j + 1) (by omega), if_neg (by omega)]
-  · rw [T_big _ _ (by omega), T_big (n - j) j (by omega), T_big (n - j) (j + 1) (by omega),
-      if_neg (by omega)]
+  by_cases h : j ≤ n
+  · rw [show n+1-j=n-j+1 by omega,step]; split_ifs <;> omega
+  rw [T_big _ _ (by omega),T_big _ _ (by omega),T_big _ _ (by omega),if_neg (by omega)]
 
 lemma a_eq' (n : ℕ) : a n = ∑ j ∈ range (n + 1), T (n - j) j := by
   unfold a
@@ -450,11 +378,33 @@ lemma key : Aser * ((X ^ 6 + 4 * X ^ 3 - 1) * (X ^ 2 + X - 1)) = C (-1 / 2 : ℚ
   linear_combination (X ^ 4 * (1 - X ^ 3) * S) * L3S - (X ^ 4 * (1 - X ^ 3) * L3) * S_sq +
     X ^ 4 * hq + (2 * X ^ 3 * (1 - 4 * X ^ 3 - X ^ 6)) * anti_eq - (X ^ 3 * (2 * X ^ 6 - 5 * X ^ 4 + 8 * X ^ 3 + X - 2 + X * (X - 1) * (X ^ 2 + X + 1) * S)) * h2
 
+/-- Voznyy's generating function. -/
+theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) =
+      C (-1 / 2 : ℚ) * (2 * X ^ 6 - 5 * X ^ 4 + 8 * X ^ 3 + X - 2 +
+        X * (X - 1) * (X ^ 2 + X + 1) * S) *
+        (X ^ 6 + 4 * X ^ 3 - 1 : PowerSeries ℚ)⁻¹ * (X ^ 2 + X - 1 : PowerSeries ℚ)⁻¹ := by
+  have hk := key
+  have i1 : (X ^ 6 + 4 * X ^ 3 - 1 : ℚ⟦X⟧) * (X ^ 6 + 4 * X ^ 3 - 1 : ℚ⟦X⟧)⁻¹ = 1 :=
+    PowerSeries.mul_inv_cancel _ (by simp)
+  have i2 : (X ^ 2 + X - 1 : ℚ⟦X⟧) * (X ^ 2 + X - 1 : ℚ⟦X⟧)⁻¹ = 1 :=
+    PowerSeries.mul_inv_cancel _ (by simp)
+  rw [show PowerSeries.mk (fun n => (a n : ℚ)) = Aser from rfl]
+  linear_combination ((X ^ 6 + 4 * X ^ 3 - 1 : ℚ⟦X⟧)⁻¹ * (X ^ 2 + X - 1 : ℚ⟦X⟧)⁻¹) * hk -
+    (Aser * ((X ^ 2 + X - 1) * (X ^ 2 + X - 1 : ℚ⟦X⟧)⁻¹)) * i1 - Aser * i2
+
+
+
+
+
+/-- Voznyy's generating function. -/
+theorem conjecture :
+    PowerSeries.mk (fun n => (a n : ℚ)) =
+      C (-1 / 2 : ℚ) * (2 * X ^ 6 - 5 * X ^ 4 + 8 * X ^ 3 + X - 2 +
+        X * (X - 1) * (X ^ 2 + X + 1) * S) *
+        (X ^ 6 + 4 * X ^ 3 - 1 : PowerSeries ℚ)⁻¹ * (X ^ 2 + X - 1 : PowerSeries ℚ)⁻¹ :=
+  gf
+
 end OMA.S_oeis_a026735
 
-open PowerSeries OMA.S_oeis_a026735 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a026735.main := by
-  apply (PowerSeries.eq_mul_inv_iff_mul_eq (by simp)).mpr
-  apply (PowerSeries.eq_mul_inv_iff_mul_eq (by simp)).mpr
-  rw [mul_assoc, mul_comm (X^2+X-1 : ℚ⟦X⟧)]
-  exact key
+theorem OMA.solution : type_of% @OMA.S_oeis_a026735.main :=
+  OMA.S_oeis_a026735.conjecture

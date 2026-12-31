@@ -1,187 +1,90 @@
 import OMAStatements.S_oeis_a208705
 
-open OMA.S_oeis_a208705 PowerSeries
+-- Adapted from the existing transfer-matrix proof.
+open OMA.S_oeis_a208705 Finset PowerSeries
+private abbrev R := Fin 4 → Fin 2
+private instance (u v : R) : Decidable (BlockOK u v) := by unfold BlockOK; infer_instance
+private abbrev Edge := BlockOK
 
-namespace A208705Proof
+private abbrev Walk {n : ℕ} (x : Fin (n+1) → R) :=
+  ∀ i : Fin n, Edge (x i.castSucc) (x i.succ)
 
-abbrev Row := Fin 4 → Fin 2
+private def count (n : ℕ) (f : R → ℕ) :=
+  ∑ x : Fin (n+1) → R, if Walk x then f (x 0) else 0
 
-instance (u v : Row) : Decidable (BlockOK u v) := by unfold BlockOK; infer_instance
+private def P (f : R → ℕ) (v : R) := ∑ u, if Edge u v then f u else 0
 
-instance (u : Row) : Decidable (Init u) := by unfold Init; infer_instance
+-- Removing the first row transfers its weight to the next.
+private lemma step (n : ℕ) (f : R → ℕ) : count (n+1) f = count n (P f) := by
+  unfold count
+  rw [← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type,sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  change (∑ r : R, if Walk (Fin.cons r x : Fin (n+2) → R) then f r else 0) = _
+  have e (r : R) : Walk (Fin.cons r x : Fin (n+2) → R) ↔ Edge r (x 0) ∧ Walk x := by
+    simp only [Walk, Fin.forall_fin_succ (n := n), Fin.cons_zero, Fin.castSucc_zero,
+      ← Fin.succ_castSucc, Fin.cons_succ]
+  by_cases h : Walk x
+  · simp only [e,iff_true_intro h,and_true,if_true,P]
+  · simp only [e,h,and_false,if_false,sum_const_zero]
 
--- The condition on the first row of a block below the row p (none for the top row).
-def rowOK : Option Row → Row → Prop
-  | none, r => Init r
-  | some q, r => BlockOK q r
+private lemma single (f : R → ℕ) : count 0 f = ∑ s, f s := by
+  unfold count
+  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
+  simp [Walk]
 
-instance (p : Option Row) (r : Row) : Decidable (rowOK p r) := by
-  cases p <;> unfold rowOK <;> infer_instance
+def B (r : R) : ℕ := if r 0 = 0 then 1 else 0
 
-def ExtOK (p : Option Row) {n : ℕ} (A : Fin n → Row) : Prop :=
-  (∀ i j : Fin n, (j : ℕ) = i + 1 → BlockOK (A i) (A j)) ∧
-    (∀ i : Fin n, (i : ℕ) = 0 → rowOK p (A i))
+lemma walks {n : ℕ} (x : Fin (n+1) → R) :
+    (∀ i j : Fin (n+1), j.val = i.val + 1 → Edge (x i) (x j)) ↔ Walk x := by
+  refine ⟨fun h i => h _ _ rfl,fun h i j d => ?_⟩
+  let k : Fin n := ⟨i,by omega⟩
+  rw [show j = k.succ from Fin.ext d]
+  exact h k
 
-instance (p : Option Row) {n : ℕ} (A : Fin n → Row) : Decidable (ExtOK p A) := by
-  unfold ExtOK; infer_instance
+lemma total (n : ℕ) : a (n+1) = count n B := by
+  have e : {x : Fin (n+1) → R // Good x} ≃ {x : Fin (n+1) → R // Walk x ∧ x 0 0 = 0} :=
+    Equiv.subtypeEquivRight fun x =>
+      and_congr (walks x) ⟨fun h => h 0 rfl,fun h i g => (show i=0 from Fin.ext g).symm ▸ h⟩
+  rw [a,Nat.card_congr e,Nat.card_eq_fintype_card,Fintype.card_subtype,card_filter]
+  simp only [count,B,ite_and]
 
-theorem good_iff {n : ℕ} (A : Fin n → Row) : Good A ↔ ExtOK none A := Iff.rfl
+set_option maxHeartbeats 1200000 in
+lemma recA (n : ℕ) : a (n+3)+4*a (n+1) = 13*a (n+2) := by
+  rcases n with _|n
+  · simp only [total,step,single]; decide +kernel
+  have h : ∀ r ∈ (univ : Finset R), (P (P (P B))) r+4*(P B) r = 13*(P (P B)) r := by decide +kernel
+  simp only [total,step]
+  simp only [count,mul_sum,← sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  split
+  · exact h _ (mem_univ _)
+  · simp
 
-theorem ext_cons (p : Option Row) {n : ℕ} (r : Row) (B : Fin n → Row) :
-    ExtOK p (Fin.cons r B : Fin (n + 1) → Row) ↔ rowOK p r ∧ ExtOK (some r) B := by
-  unfold ExtOK
-  simp only [Fin.forall_fin_succ (n := n), Fin.cons_zero, Fin.cons_succ, Fin.val_zero,
-    Fin.val_succ]
-  constructor
-  · rintro ⟨⟨⟨-, h1⟩, h2⟩, h3, -⟩
-    refine ⟨h3 trivial, fun i j hij => (h2 i).2 j (by omega), fun i hi => h1 i (by omega)⟩
-  · rintro ⟨h3, h2, h1⟩
-    refine ⟨⟨⟨fun h => by omega, fun i hi => h1 i (by omega)⟩, fun i => ⟨fun h => by omega,
-      fun j hj => h2 i j (by omega)⟩⟩, fun _ => h3, fun i hi => by omega⟩
-
-def F (p : Option Row) (n : ℕ) : ℕ :=
-  (Finset.univ.filter fun A : Fin n → Row => ExtOK p A).card
-
-theorem F_succ (p : Option Row) (n : ℕ) :
-    F p (n + 1) = ∑ r : Row, if rowOK p r then F (some r) n else 0 := by
-  rw [F, Finset.card_filter, ← (Fin.consEquiv fun _ => Row).sum_comp, Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  simp only [Fin.consEquiv, Equiv.coe_fn_mk, ext_cons]
-  by_cases h : rowOK p r
-  · rw [if_pos h, F, Finset.card_filter]
-    exact Finset.sum_congr rfl fun B _ => by simp [h]
-  · simp [h]
-
-def cnt : ℕ → Option Row → ℕ
-  | 0, _ => 1
-  | n + 1, p => ∑ r : Row, if rowOK p r then cnt n (some r) else 0
-
-theorem cnt_succ (n : ℕ) (p : Option Row) :
-    cnt (n + 1) p = ∑ r : Row, if rowOK p r then cnt n (some r) else 0 := by
-  rw [cnt]
-
-theorem F_eq (n : ℕ) : ∀ p, F p n = cnt n p := by
-  induction n with
-  | zero =>
-    intro p
-    rw [F, Finset.filter_true_of_mem (fun A _ => ⟨fun i => i.elim0, fun i => i.elim0⟩)]
-    simp [cnt]
-  | succ n ih =>
-    intro p
-    rw [F_succ, cnt_succ]
-    simp only [ih]
-
-theorem a_eq (n : ℕ) : a n = cnt n none := by
-  classical
-  rw [← F_eq, a, Nat.card_eq_fintype_card, Fintype.card_subtype, F]
-  exact congrArg Finset.card (Finset.filter_congr (fun A _ => good_iff A))
-
-def W (n : ℕ) (p : Option Row) : ℤ :=
-  (cnt (n + 2) p : ℤ) - 13 * cnt (n + 1) p + 4 * cnt n p
-
-theorem W_succ (n : ℕ) (p : Option Row) :
-    W (n + 1) p = ∑ r : Row, if rowOK p r then W n (some r) else 0 := by
-  simp only [W, show n + 1 + 2 = n + 2 + 1 by ring]
-  rw [cnt_succ (n + 2) p, cnt_succ (n + 1) p, cnt_succ n p]
-  push_cast [Nat.cast_sum, Nat.cast_ite]
-  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  by_cases h : rowOK p r
-  · simp only [if_pos h]
-  · simp only [if_neg h]; ring
-
-theorem W_base : ∀ q : Row, W 1 (some q) = 0 := by
+lemma vals : a 1 = 8 ∧ a 2 = 100 := by
+  simp only [total,step,single]
   decide +kernel
 
-theorem W_zero (n : ℕ) : ∀ q, W (n + 1) (some q) = 0 := by
-  induction n with
-  | zero => exact W_base
-  | succ n ih =>
-    intro q
-    rw [W_succ]
-    refine Finset.sum_eq_zero fun r _ => ?_
-    split_ifs
-    · exact ih _
-    · rfl
-
-theorem a1 : a 1 = 8 := by rw [a_eq]; decide +kernel
-theorem a2 : a 2 = 100 := by rw [a_eq]; decide +kernel
-theorem a3 : a 3 = 1268 := by rw [a_eq]; decide +kernel
-
-theorem a_rec (n : ℕ) : (a (n + 3) : ℤ) = 13 * a (n + 2) - 4 * a (n + 1) := by
-  rcases n with _ | n
-  · rw [a1, a2, a3]; norm_num
-  have h : W (n + 2) none = 0 := by
-    rw [W_succ]
-    refine Finset.sum_eq_zero fun r _ => ?_
-    split_ifs
-    · exact W_zero n _
-    · rfl
-  simp only [W] at h
-  rw [a_eq, a_eq, a_eq]
-  rw [show n + 1 + 3 = n + 2 + 2 by ring, show n + 1 + 2 = n + 2 + 1 by ring,
-    show n + 1 + 1 = n + 2 by ring]
-  linarith
-
-theorem gf :
-    (1 - 13 * X + 4 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℚ)) =
-      (4 * X * (2 - X) : PowerSeries ℚ) := by
-  ext (_ | _ | _ | m) <;>
-    simp only [mul_sub, sub_mul, add_mul, mul_assoc, ← map_ofNat C,
-      coeff_C_mul, coeff_succ_X_mul, map_add, map_sub] <;>
-      simp (disch := omega) [coeff_X_pow_mul', coeff_X, Nat.reduceSubDiff, a1, a2] <;>
-      try norm_num
-  have h := a_rec m
-  qify at h
-  linarith
-
-noncomputable def R (n : ℕ) : ℝ :=
-  (((13 - 3 * Real.sqrt 17) / 2) ^ n * (-1 + Real.sqrt 17) +
-    (1 + Real.sqrt 17) * ((13 + 3 * Real.sqrt 17) / 2) ^ n) / (2 * Real.sqrt 17)
-
-theorem R_eq (n : ℕ) : ((2 : ℝ) ^ (-1 - (n : ℤ)) * ((13 - 3 * Real.sqrt 17) ^ n *
-      (-1 + Real.sqrt 17) + (1 + Real.sqrt 17) * (13 + 3 * Real.sqrt 17) ^ n)) /
-      Real.sqrt 17 = R n := by
-  rw [R, show (-1 - (n : ℤ)) = -((n + 1 : ℕ) : ℤ) by push_cast; ring, zpow_neg, zpow_natCast,
-    div_pow, div_pow, pow_succ]
-  ring
-
-theorem root_step (x : ℝ) (h : x ^ 2 = 13 * x - 4) (j : ℕ) :
-    x ^ (j + 2) = 13 * x ^ (j + 1) - 4 * x ^ j := by
-  linear_combination x ^ j * h
-
-theorem R_rec (j : ℕ) : R (j + 2) = 13 * R (j + 1) - 4 * R j := by
-  have hs : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  have h1 := root_step ((13 - 3 * Real.sqrt 17) / 2) (by linear_combination 9 * hs / 4) j
-  have h2 := root_step ((13 + 3 * Real.sqrt 17) / 2) (by linear_combination 9 * hs / 4) j
-  unfold R
-  rw [h1, h2]
-  ring
-
-theorem closed (m : ℕ) : (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) := by
-  have hs : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  induction m with
-  | zero =>
-    refine ⟨?_, ?_⟩
-    · rw [a1, R, eq_div_iff (by positivity)]; push_cast; ring
-    · rw [a2, R, eq_div_iff (by positivity)]; push_cast
-      linear_combination (-(9 * Real.sqrt 17 / 2)) * hs
-  | succ m ih =>
-    refine ⟨ih.2, ?_⟩
-    have hr := a_rec m
-    rify at hr
-    linarith only [hr, R_rec (m + 1), ih.1, ih.2]
-
-end A208705Proof
-
-open A208705Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a208705.main := by
-  refine ⟨fun n hn => ?_, ?_, fun n hn => ?_⟩
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 3 ≤ n from hn)
-    rw [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega]
-    exact a_rec m
-  · rw [G, PowerSeries.eq_mul_inv_iff_mul_eq (by simp), mul_comm]
-    exact gf
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ n from hn)
-    rw [(closed m).1, R_eq]
-
+  obtain ⟨v1,v2⟩ := vals
+  refine ⟨?_,?_,?_⟩
+  · rintro (_|_|_|k) h <;> first | omega | (have := recA k; simp [Nat.add_assoc]; omega)
+  · rw [G,eq_mul_inv_iff_mul_eq (by simp)]
+    ring_nf
+    ext (_|_|_|n) <;> simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,v1,v2] <;> try norm_num
+    have e := congrArg (Nat.cast : ℕ → ℚ) (recA n)
+    push_cast at e
+    linarith
+  · rintro (_|n) h
+    · omega
+    clear h
+    have hs : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
+    rw [zpow_sub₀ (by norm_num : (2 : ℝ) ≠ 0),zpow_neg,zpow_one,zpow_natCast]
+    field_simp
+    induction n using Nat.twoStepInduction with
+    | zero => rw [v1]; push_cast; grind
+    | one => rw [v2]; push_cast; grind
+    | more n h j =>
+      have e := congrArg (Nat.cast : ℕ → ℝ) (recA n)
+      push_cast at e
+      simp only [Nat.add_assoc,Nat.reduceAdd,pow_add] at h j ⊢
+      grind

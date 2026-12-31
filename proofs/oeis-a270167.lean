@@ -1,181 +1,15 @@
 import OMAStatements.S_oeis_a270167
-import Mathlib
-set_option maxHeartbeats 4000000 in
-section
-/-!
-Proof of the conjectures of the statement oeis-a270167 (OEIS A270167), Rule 107.
 
-Method: stage t of the automaton is described exactly by an explicit region of the plane
-(defined by linear inequalities and a parity condition); one step of the rule maps the description
-at t to the one at t + 1 (a case split on the five cells of the neighbourhood, closed by omega).
-The ON cells of the square are then counted row by row in closed form, and every conjecture
-reduces to a polynomial identity in n and (-1)^n.
--/
+-- Combine @marcusbuffett's local transition proof (A270165) with
+-- @connoranderson's square counts (A270166).
+open OMA.S_oeis_a270167 PowerSeries Finset
 
-namespace OMA.CA_a270167
-
-open OMA.S_oeis_a270167 PowerSeries
-
-abbrev P := ℤ × ℤ
-
-/-- A pattern: background `b` everywhere except on the finite list `L`, where the value is `!b`. -/
-def pic (b : Bool) (L : List P) : ℤ → ℤ → Bool := fun i j => if (i, j) ∈ L then !b else b
-
-/-- One synchronous step of the automaton with Wolfram code `code`. -/
 def nxt (code : ℕ) (g : ℤ → ℤ → Bool) : ℤ → ℤ → Bool := fun i j =>
   code.testBit ((g i j).toNat + 2 * ((g (i + 1) j).toNat + (g (i - 1) j).toNat +
     (g i (j + 1)).toNat + (g i (j - 1)).toNat))
 
-theorem cell_succ (code t : ℕ) : cell code (t + 1) = nxt code (cell code t) := by
-  funext i j
-  rfl
-
-theorem cell_zero (code : ℕ) : cell code 0 = pic false [(0, 0)] := by
-  funext i j
-  by_cases h : i = 0 ∧ j = 0
-  · obtain ⟨rfl, rfl⟩ := h
-    rfl
-  · have h' : (i, j) ∉ [((0 : ℤ), (0 : ℤ))] := by grind
-    simp only [cell, pic, if_neg h']
-    exact decide_eq_false h
-
-/-- Every point of the list lies in the square `[-R, R]²`. -/
-def inR (R : ℕ) (L : List P) : Prop :=
-  ∀ p ∈ L, -(R : ℤ) ≤ p.1 ∧ p.1 ≤ R ∧ -(R : ℤ) ≤ p.2 ∧ p.2 ≤ R
-
-instance (R : ℕ) (L : List P) : Decidable (inR R L) := by
-  unfold inR
-  infer_instance
-
-theorem pic_far {R : ℕ} {L : List P} (hL : inR R L) (b : Bool) (u v : ℤ)
-    (h : ¬(-(R : ℤ) ≤ u ∧ u ≤ R ∧ -(R : ℤ) ≤ v ∧ v ≤ R) := by omega) : pic b L u v = b := by
-  have hm : (u, v) ∉ L := fun hm => h (hL _ hm)
-  simp only [pic, if_neg hm]
-
-/-- The coordinates `-(R+1), ..., R+1`. -/
-def box (R : ℕ) : List ℤ := List.map (fun k : ℕ => (k : ℤ) - ((R : ℤ) + 1)) (List.range (2 * R + 3))
-
-theorem mem_box (R : ℕ) (x : ℤ) (h2 : x ≤ R + 1) (h1 : -((R : ℤ) + 1) ≤ x := by omega) : x ∈ box R := by
-  have e : (((x + R + 1).toNat : ℕ) : ℤ) = x + R + 1 := Int.toNat_of_nonneg (by omega)
-  refine List.mem_map.mpr ⟨(x + R + 1).toNat, List.mem_range.mpr ?_, ?_⟩
-  · grind
-  · omega
-
-theorem step {code R : ℕ} {b b' : Bool} {L L' : List P} (hL : inR R L) (hL' : inR R L')
-    (hbg : code.testBit (b.toNat + 2 * (b.toNat + b.toNat + b.toNat + b.toNat)) = b')
-    (hbox : ∀ x ∈ box R, ∀ y ∈ box R, nxt code (pic b L) x y = pic b' L' x y) :
-    nxt code (pic b L) = pic b' L' := by
-  funext x y
-  by_cases h : (-((R : ℤ) + 1) ≤ x ∧ x ≤ R + 1) ∧ (-((R : ℤ) + 1) ≤ y ∧ y ≤ R + 1)
-  · exact hbox x (mem_box R x h.1.2 h.1.1) y (mem_box R y h.2.2 h.2.1)
-  · rw [pic_far hL' b' x y]
-    simp only [nxt]
-    rw [pic_far hL b x y, pic_far hL b (x + 1) y,
-      pic_far hL b (x - 1) y, pic_far hL b x (y + 1),
-      pic_far hL b x (y - 1)]
-    exact hbg
-
-theorem sum_single (t : ℕ) (p : P) (h : -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t) :
-    ∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
-      (if ((i : ℤ) - t, (j : ℤ) - t) = p then (1 : ℤ) else 0) = 1 := by
-  obtain ⟨p1, p2⟩ := p
-  simp only at h
-  rw [Finset.sum_eq_single (p1 + t).toNat, Finset.sum_eq_single (p2 + t).toNat]
-  · grind
-  · grind
-  · grind
-  · intro i _ hi
-    apply Finset.sum_eq_zero
-    intro j _
-    rw [if_neg]
-    simp only [Prod.mk.injEq, not_and]
-    intro h1
-    omega
-  · grind
-
-theorem sum_mem (t : ℕ) (L : List P) (hn : L.Nodup) (hb : inR t L) :
-    ∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
-      (if ((i : ℤ) - t, (j : ℤ) - t) ∈ L then (1 : ℤ) else 0) = L.length := by
-  induction L with
-  | nil => simp
-  | cons p L ih =>
-    have hp : p ∉ L := (List.nodup_cons.mp hn).1
-    have e : ∀ i j : ℕ, (if ((i : ℤ) - t, (j : ℤ) - t) ∈ p :: L then (1 : ℤ) else 0) =
-        (if ((i : ℤ) - t, (j : ℤ) - t) = p then 1 else 0) +
-        (if ((i : ℤ) - t, (j : ℤ) - t) ∈ L then 1 else 0) := by grind
-    simp only [e, Finset.sum_add_distrib]
-    rw [sum_single t p (hb p List.mem_cons_self),
-      ih (List.nodup_cons.mp hn).2 (fun q hq => hb q (List.mem_cons_of_mem _ hq))]
-    simp only [List.length_cons, Nat.cast_add, Nat.cast_one]
-    ring
-
-theorem count_false (code t : ℕ) (L : List P)
-    (h : cell code t = pic false L) (hn : L.Nodup := by decide) (hb : inR t L := by decide) : (onCount code t : ℤ) = L.length := by
-  rw [← sum_mem t L hn hb]
-  simp only [onCount, h, Nat.cast_sum]
-  refine Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => ?_))
-  by_cases hm : ((i : ℤ) - t, (j : ℤ) - t) ∈ L <;> simp [pic, hm]
-
-theorem count_true (code t : ℕ) (L : List P)
-    (h : cell code t = pic true L) (hn : L.Nodup := by decide) (hb : inR t L := by decide) :
-    (onCount code t : ℤ) = (2 * (t : ℤ) + 1) ^ 2 - L.length := by
-  have hs : (onCount code t : ℤ) = ∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
-      ((1 : ℤ) - (if ((i : ℤ) - t, (j : ℤ) - t) ∈ L then (1 : ℤ) else 0)) := by
-    simp only [onCount, h, Nat.cast_sum]
-    refine Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => ?_))
-    by_cases hm : ((i : ℤ) - t, (j : ℤ) - t) ∈ L <;> simp [pic, hm]
-  rw [hs]
-  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range]
-  rw [sum_mem t L hn hb]
-  push_cast
-  ring
-
-def L0 : List P := [(0, 0)]
-def L1 : List P := [(-1, 0), (0, -1), (0, 1), (1, 0)]
-def L2 : List P := [(-1, -1), (-1, 1), (0, 0), (1, -1), (1, 1)]
-def L3 : List P := [(-2, -1), (-2, 1), (-1, -2), (-1, 2), (1, -2), (1, 2), (2, -1), (2, 1)]
-def L4 : List P := [(-2, -2), (-2, 0), (-2, 2), (-1, -1), (-1, 1), (0, -2), (0, 2), (1, -1), (1, 1), (2, -2), (2, 0), (2, 2)]
-def L5 : List P := [(-3, -2), (-3, 0), (-3, 2), (-2, -3), (-2, 3), (0, -3), (0, 3), (2, -3), (2, 3), (3, -2), (3, 0), (3, 2)]
-def L6 : List P := [(-3, -3), (-3, -1), (-3, 1), (-3, 3), (-2, -2), (-2, 2), (-1, -3), (-1, 3), (1, -3), (1, 3), (2, -2), (2, 2), (3, -3), (3, -1), (3, 1), (3, 3)]
-def L7 : List P := [(-4, -3), (-4, -1), (-4, 1), (-4, 3), (-3, -4), (-3, 0), (-3, 4), (-2, -1), (-2, 1), (-1, -4), (-1, -2), (-1, 2), (-1, 4), (0, -3), (0, 3), (1, -4), (1, -2), (1, 2), (1, 4), (2, -1), (2, 1), (3, -4), (3, 0), (3, 4), (4, -3), (4, -1), (4, 1), (4, 3)]
-def L8 : List P := [(-4, -4), (-4, -2), (-4, 0), (-4, 2), (-4, 4), (-3, -3), (-3, -1), (-3, 1), (-3, 3), (-2, -4), (-2, -2), (-2, 0), (-2, 2), (-2, 4), (-1, -3), (-1, -1), (-1, 1), (-1, 3), (0, -4), (0, -2), (0, 2), (0, 4), (1, -3), (1, -1), (1, 1), (1, 3), (2, -4), (2, -2), (2, 0), (2, 2), (2, 4), (3, -3), (3, -1), (3, 1), (3, 3), (4, -4), (4, -2), (4, 0), (4, 2), (4, 4)]
-
-theorem lay0 : cell 107 0 = pic false L0 := cell_zero 107
-
-theorem lay1 : cell 107 1 = pic true L1 := by
-  rw [cell_succ, lay0]
-  exact step (R := 8) (by decide) (by decide) (by decide) (by decide)
-
-theorem lay2 : cell 107 2 = pic false L2 := by
-  rw [cell_succ, lay1]
-  exact step (R := 8) (by decide) (by decide) (by decide) (by decide)
-
-theorem lay3 : cell 107 3 = pic true L3 := by
-  rw [cell_succ, lay2]
-  exact step (R := 8) (by decide) (by decide) (by decide) (by decide)
-
-theorem lay4 : cell 107 4 = pic false L4 := by
-  rw [cell_succ, lay3]
-  exact step (R := 8) (by decide) (by decide) (by decide) (by decide)
-
-theorem lay5 : cell 107 5 = pic true L5 := by
-  rw [cell_succ, lay4]
-  exact step (R := 8) (by decide) (by decide) (by decide) (by decide)
-
-theorem lay6 : cell 107 6 = pic false L6 := by
-  rw [cell_succ, lay5]
-  exact step (R := 8) (by decide) (by decide) (by decide) (by decide)
-
-theorem lay7 : cell 107 7 = pic true L7 := by
-  rw [cell_succ, lay6]
-  exact step (R := 8) (by decide) (by decide) (by decide) (by decide)
-
-theorem lay8 : cell 107 8 = pic false L8 := by
-  rw [cell_succ, lay7]
-  exact step (R := 8) (by decide) (by decide) (by decide) (by decide)
-
 /-- The square `[-k, k]²`. -/
-abbrev Bx (k : ℤ) (x y : ℤ) : Prop := -k ≤ x ∧ x ≤ k ∧ -k ≤ y ∧ y ≤ k
+abbrev Bx (k : ℤ) (x y : ℤ) : Prop := (-k ≤ x ∧ x ≤ k) ∧ -k ≤ y ∧ y ≤ k
 
 /-- Stage `2m` (for `m ≥ 4`): the even cells of the square `[-m, m]²` except the origin. -/
 def FE (m : ℕ) (x y : ℤ) : Bool := decide (Bx m x y ∧ (x + y) % 2 = 0 ∧ ¬(x = 0 ∧ y = 0))
@@ -185,489 +19,299 @@ outside `[-1, 1]²` and the odd cells of the frame `[-(m+1), m+1]² \ [-m, m]²`
 def FO (m : ℕ) (x y : ℤ) : Bool :=
   decide (¬((x + y) % 2 = 1 ∧ ((Bx ((m : ℤ) - 1) x y ∧ ¬Bx 1 x y) ∨ (Bx ((m : ℤ) + 1) x y ∧ ¬Bx m x y))))
 
-theorem stepE (m : ℕ) (hm : 4 ≤ m) (x y : ℤ) : nxt 107 (FE m) x y = FO m x y := by
-  simp only [nxt]
-  cases h0 : FE m x y <;> cases h1 : FE m (x + 1) y <;> cases h2 : FE m (x - 1) y <;>
-    cases h3 : FE m x (y + 1) <;> cases h4 : FE m x (y - 1) <;>
-    simp only [FE, FO, decide_eq_true_eq, decide_eq_false_iff_not, Bool.toNat_true,
-      Bool.toNat_false, Nat.testBit_eq_decide_div_mod_eq] at h0 h1 h2 h3 h4 ⊢ <;>
-    norm_num <;> push_cast at * <;> omega
+-- Compress the two long straight portions of each axis, preserving
+-- parity and the positions of the centre and the three relevant frames.
+private def scale (m : ℕ) := if m < 6 then m else 6+m%2
 
-theorem stepO (m : ℕ) (hm : 4 ≤ m) (x y : ℤ) : nxt 107 (FO m) x y = FE (m + 1) x y := by
-  simp only [nxt]
-  cases h0 : FO m x y <;> cases h1 : FO m (x + 1) y <;> cases h2 : FO m (x - 1) y <;>
-    cases h3 : FO m x (y + 1) <;> cases h4 : FO m x (y - 1) <;>
-    simp only [FE, FO, decide_eq_true_eq, decide_eq_false_iff_not, Bool.toNat_true,
-      Bool.toNat_false, Nat.testBit_eq_decide_div_mod_eq] at h0 h1 h2 h3 h4 ⊢ <;>
-    norm_num <;> push_cast at * <;> omega
+private def same (h k x u : ℤ) : Prop :=
+  x%2 = u%2 ∧ (x=0 ↔ u=0) ∧ (-1 ≤ x ∧ x ≤ 1 ↔ -1 ≤ u ∧ u ≤ 1) ∧
+  (-h+1 ≤ x ∧ x ≤ h-1 ↔ -k+1 ≤ u ∧ u ≤ k-1) ∧
+  (-h ≤ x ∧ x ≤ h ↔ -k ≤ u ∧ u ≤ k) ∧
+  (-h-1 ≤ x ∧ x ≤ h+1 ↔ -k-1 ≤ u ∧ u ≤ k+1)
 
-theorem base8 : cell 107 8 = FE 4 := by
-  rw [lay8]
-  funext x y
-  by_cases h : (-((8 : ℕ) : ℤ) - 1 ≤ x ∧ x ≤ (8 : ℕ) + 1) ∧ (-((8 : ℕ) : ℤ) - 1 ≤ y ∧ y ≤ (8 : ℕ) + 1)
-  · have hb : ∀ x ∈ box 8, ∀ y ∈ box 8, pic false L8 x y = FE 4 x y := by decide
-    exact hb x (mem_box 8 x h.1.2) y (mem_box 8 y h.2.2)
-  · rw [pic_far (R := 8) (by decide) false x y]
-    simp only [FE, Bx]
-    symm
-    apply decide_eq_false
-    push_cast
-    omega
+set_option maxHeartbeats 1200000 in
+private lemma clip (m : ℕ) (x : ℤ) :
+    ∃ u ∈ Icc (-11:ℤ) 11, ∀ d : ℤ, -1 ≤ d → d ≤ 1 → same m (scale m) (x+d) (u+d) := by
+  have a : scale m ≤ 7 := by unfold scale; split <;> omega
+  have b : scale m % 2 = m%2 := by unfold scale; split <;> omega
+  have c : scale m = m ∨ (6 ≤ m ∧ 6 ≤ scale m) := by unfold scale; split <;> omega
+  by_cases l : x < -(m:ℤ)-2
+  · refine ⟨-(x%2)-10,mem_Icc.mpr (by omega),?_⟩
+    intro d hd hd'; unfold same; omega
+  by_cases r : (m:ℤ)+2 < x
+  · refine ⟨10+x%2,mem_Icc.mpr (by omega),?_⟩
+    intro d hd hd'; unfold same; omega
+  by_cases e : scale m = m
+  · exact ⟨x,mem_Icc.mpr (by omega),by simp [same,e]⟩
+  have : 6 ≤ m ∧ 6 ≤ scale m := c.resolve_left e
+  by_cases l' : x ≤ -(m:ℤ)+2
+  · refine ⟨x+m-scale m,mem_Icc.mpr (by omega),?_⟩
+    intro d hd hd'; unfold same; omega
+  by_cases r' : (m:ℤ)-2 ≤ x
+  · refine ⟨x-m+scale m,mem_Icc.mpr (by omega),?_⟩
+    intro d hd hd'; unfold same; omega
+  by_cases e' : -2 ≤ x ∧ x ≤ 2
+  · refine ⟨x,mem_Icc.mpr (by omega),?_⟩
+    intro d hd hd'; unfold same; omega
+  refine ⟨4-x%2,mem_Icc.mpr (by omega),?_⟩
+  intro d hd hd'; unfold same; omega
 
-theorem cellEO (k : ℕ) : cell 107 (2 * (4 + k)) = FE (4 + k) ∧
-    cell 107 (2 * (4 + k) + 1) = FO (4 + k) := by
-  induction k with
+private lemma transfer {m k : ℕ} {x y u v : ℤ} (a : same m k x u) (b : same m k y v) :
+    FE m x y = FE k u v ∧ FO m x y = FO k u v ∧ FE (m+1) x y = FE (k+1) u v := by
+  have e : (x+y)%2=(u+v)%2 := by have := a.1; have := b.1; omega
+  have s : Bx 1 x y ↔ Bx 1 u v := and_congr a.2.2.1 b.2.2.1
+  have f : Bx ((m:ℤ)-1) x y ↔ Bx ((k:ℤ)-1) u v := by
+    simp only [Bx,neg_sub,show ∀ z : ℤ, 1-z= -z+1 by intro z; omega]
+    exact and_congr a.2.2.2.1 b.2.2.2.1
+  have g : Bx m x y ↔ Bx k u v := and_congr a.2.2.2.2.1 b.2.2.2.2.1
+  have h : Bx ((m:ℤ)+1) x y ↔ Bx ((k:ℤ)+1) u v := by
+    simp only [Bx,show ∀ z : ℤ, -(z+1)= -z-1 by intro z; omega]
+    exact and_congr a.2.2.2.2.2 b.2.2.2.2.2
+  simp only [FE,FO,Nat.cast_add,Nat.cast_one,decide_eq_decide,e,a.2.1,b.2.1,s,f,g,h,iff_self,and_self]
+
+set_option maxHeartbeats 2500000 in
+private lemma transitions (m : ℕ) (hm : 4 ≤ m) (x y : ℤ) :
+    nxt 107 (FE m) x y = FO m x y ∧ nxt 107 (FO m) x y = FE (m+1) x y := by
+  have table : ∀ j ∈ Icc 4 7, ∀ a ∈ Icc (-11:ℤ) 11, ∀ b ∈ Icc (-11:ℤ) 11,
+      nxt 107 (FE j) a b = FO j a b ∧ nxt 107 (FO j) a b = FE (j+1) a b := by decide +kernel
+  obtain ⟨u,hu,hx⟩ := clip m x
+  obtain ⟨v,hv,hy⟩ := clip m y
+  have hx0 := hx 0 (by decide) (by decide)
+  have hy0 := hy 0 (by decide) (by decide)
+  simp only [add_zero] at hx0 hy0
+  have t := transfer hx0 hy0
+  have l := transfer (hx (-1) (by decide) (by decide)) hy0
+  have r := transfer (hx 1 (by decide) (by decide)) hy0
+  have d := transfer hx0 (hy (-1) (by decide) (by decide))
+  have u' := transfer hx0 (hy 1 (by decide) (by decide))
+  simp only [nxt,sub_eq_add_neg,t.1,t.2.1,t.2.2,l.1,l.2.1,r.1,r.2.1,d.1,d.2.1,u'.1,u'.2.1]
+  exact table (scale m) (mem_Icc.mpr (by unfold scale; split <;> omega)) u hu v hv
+
+-- Encode the quadrant of each of the nine initial states, with the
+-- exterior alternating. The next lemma checks every local transition.
+private def frame (t : ℕ) (x y : ℤ) : Bool :=
+  if x.natAbs ≤ 4 ∧ y.natAbs ≤ 4 then
+    (0x1555554abbabb8144403fabfee001444fffbbf8000107ffffba000001 : ℕ).testBit
+      (25*t+5*x.natAbs+y.natAbs)
+  else decide (t%2=1)
+
+set_option maxHeartbeats 1800000 in
+private lemma start (t : ℕ) (h : t ≤ 8) : cell 107 t = frame t := by
+  induction t with
   | zero =>
-    refine ⟨base8, ?_⟩
-    rw [cell_succ, base8]
     funext x y
-    exact stepE 4 (by norm_num) x y
-  | succ k ih =>
-    have h0 : cell 107 (2 * (4 + (k + 1))) = FE (4 + (k + 1)) := by
-      rw [show 2 * (4 + (k + 1)) = 2 * (4 + k) + 1 + 1 by ring, cell_succ, ih.2]
+    by_cases hc : x.natAbs ≤ 4 ∧ y.natAbs ≤ 4
+    · have e : ∀ i ∈ Icc (-4:ℤ) 4, ∀ j ∈ Icc (-4:ℤ) 4,
+          cell 107 0 i j = frame 0 i j := by decide +kernel
+      exact e x (mem_Icc.mpr (by omega)) y (mem_Icc.mpr (by omega))
+    · simp [cell,frame,hc]; omega
+  | succ t ih =>
+    change nxt 107 (cell 107 t) = _
+    rw [ih (by omega)]
+    funext x y
+    by_cases hc : x.natAbs ≤ 5 ∧ y.natAbs ≤ 5
+    · have e : ∀ s ∈ range 8, ∀ i ∈ Icc (-5:ℤ) 5, ∀ j ∈ Icc (-5:ℤ) 5,
+          nxt 107 (frame s) i j = frame (s+1) i j := by decide +kernel
+      exact e t (mem_range.mpr (by omega)) x (mem_Icc.mpr (by omega)) y (mem_Icc.mpr (by omega))
+    · simp (disch := omega) only [nxt,frame,if_neg]
+      rcases Nat.mod_two_eq_zero_or_one t with h|h
+      · rw [h,show t.succ%2=1 by omega]; decide
+      · rw [h,show t.succ%2=0 by omega]; decide
+
+private lemma small (t : ℕ) (ht : t ≤ 8) :
+    onCount 107 t = [1,5,5,41,12,109,16,197,40][t]?.getD 0 := by
+  rw [onCount,start t ht]
+  interval_cases t <;> decide +kernel
+
+private lemma phases (m : ℕ) (hm : 4 ≤ m) :
+    cell 107 (2*m) = FE m ∧ cell 107 (2*m+1) = FO m := by
+  have e : cell 107 (2*m) = FE m := by
+    induction m,hm using Nat.le_induction with
+    | base =>
+      rw [start _ (by decide)]
       funext x y
-      exact stepO (4 + k) (by omega) x y
-    refine ⟨h0, ?_⟩
-    rw [cell_succ, h0]
-    funext x y
-    exact stepE (4 + (k + 1)) (by omega) x y
+      by_cases h : x.natAbs ≤ 4 ∧ y.natAbs ≤ 4
+      · have r : ∀ i ∈ Icc (-4:ℤ) 4, ∀ j ∈ Icc (-4:ℤ) 4,
+            frame 8 i j = FE 4 i j := by decide +kernel
+        exact r x (mem_Icc.mpr (by omega)) y (mem_Icc.mpr (by omega))
+      · simp [frame,h,FE,Bx]; omega
+    | succ m h ih =>
+      rw [show 2*(m+1)=2*m+1+1 by omega]
+      change nxt 107 (nxt 107 (cell 107 (2*m))) = _
+      rw [ih,show nxt 107 (FE m) = FO m from funext fun x => funext (fun y => (transitions m h x y).1)]
+      exact funext fun x => funext (fun y => (transitions m h x y).2)
+  refine ⟨e,?_⟩
+  change nxt 107 (cell 107 (2*m)) = _
+  rw [e]
+  exact funext fun x => funext (fun y => (transitions m hm x y).1)
 
-theorem cellE (m : ℕ) (hm : 4 ≤ m) : cell 107 (2 * m) = FE m := by
-  obtain ⟨k, rfl⟩ : ∃ k, m = 4 + k := ⟨m - 4, by omega⟩
-  exact (cellEO k).1
+def radius (x y : ℤ) : ℤ := max |x| |y|
 
-theorem cellO (m : ℕ) (hm : 4 ≤ m) : cell 107 (2 * m + 1) = FO m := by
-  obtain ⟨k, rfl⟩ : ∃ k, m = 4 + k := ⟨m - 4, by omega⟩
-  exact (cellEO k).2
+noncomputable def sqBox (r : ℕ) : Finset (ℤ×ℤ) := Icc (-(r:ℤ)) r ×ˢ Icc (-(r:ℤ)) r
 
-/-- The number of `j < N` with `lo ≤ j ≤ hi` and `j % 2 = p`. -/
-def cntc (lo hi p N : ℕ) : ℕ := (max (min N (hi + 1)) lo + 1 - p) / 2 - (lo + 1 - p) / 2
+noncomputable def oddBox (r : ℕ) := (sqBox r).filter fun p => (p.1+p.2)%2=1
 
-theorem cnt (lo hi p N : ℕ) (hp : p < 2) :
-    ∑ j ∈ Finset.range N, (if lo ≤ j ∧ j ≤ hi ∧ j % 2 = p then 1 else 0) = cntc lo hi p N := by
-  induction N with
-  | zero => simp only [cntc, Finset.range_zero, Finset.sum_empty]; omega
-  | succ N ih =>
-    rw [Finset.sum_range_succ, ih]
-    simp only [cntc]
+theorem mem_box {r : ℕ} {p : ℤ×ℤ} : p∈sqBox r ↔ radius p.1 p.2 ≤ (r:ℤ) := by
+  simp only [sqBox,mem_product,mem_Icc,radius,max_le_iff,abs_le]
+
+theorem mem_oddBox {r : ℕ} {p : ℤ×ℤ} :
+    p∈oddBox r ↔ radius p.1 p.2 ≤ (r:ℤ) ∧ (p.1+p.2)%2=1 := by
+  simp only [oddBox,mem_filter,mem_box]
+
+theorem box_card (r : ℕ) : (sqBox r).card = (2*r+1)^2 := by
+  rw [sqBox,card_product,Int.card_Icc]
+  have h : ((r:ℤ)+1 - (-(r:ℤ))).toNat = 2*r+1 := by omega
+  rw [h,pow_two]
+
+private theorem center_sum (r : ℕ) (f : ℤ → ℕ) :
+    (∑ i ∈ range (2*r+1), f ((i:ℤ)-r)) = ∑ x ∈ Icc (-(r:ℤ)) r, f x := by
+  apply sum_bij (fun (i : ℕ) _ => (i:ℤ)-r)
+  · intro i hi; simp only [mem_Icc]; have := mem_range.mp hi; omega
+  · intro i _ j _ h; omega
+  · intro x hx
+    obtain ⟨h1,h2⟩ := mem_Icc.mp hx
+    exact ⟨(x+r).toNat,mem_range.mpr (by omega),by omega⟩
+  · intros; rfl
+
+theorem onCount_filter (t : ℕ) : onCount 107 t =
+    ((sqBox t).filter (fun p => cell 107 t p.1 p.2)).card := by
+  rw [onCount,card_filter,sqBox,sum_product]
+  rw [←center_sum]
+  apply sum_congr rfl; intro i _
+  exact center_sum t (fun y => if cell 107 t ((i:ℤ)-t) y then 1 else 0)
+
+private theorem parity_range (r : ℕ) (z : ℤ) :
+    (∑ i ∈ range (2*r), if (z+(i:ℤ))%2=1 then 1 else 0) = r := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    rw [show 2*(r+1)=2*r+1+1 by omega,sum_range_succ,sum_range_succ,ih]
+    push_cast
     split_ifs <;> omega
 
-theorem outer (lo hi N : ℕ) (g : ℕ → ℕ) :
-    ∑ i ∈ Finset.range N, (if lo ≤ i ∧ i ≤ hi then g (i % 2) else 0) =
-      g 0 * cntc lo hi 0 N + g 1 * cntc lo hi 1 N := by
-  have e : ∀ i : ℕ, (if lo ≤ i ∧ i ≤ hi then g (i % 2) else 0) =
-      g 0 * (if lo ≤ i ∧ i ≤ hi ∧ i % 2 = 0 then 1 else 0) +
-      g 1 * (if lo ≤ i ∧ i ≤ hi ∧ i % 2 = 1 then 1 else 0) := by
-    intro i
-    rcases Nat.mod_two_eq_zero_or_one i with h | h
-    · by_cases hb : lo ≤ i ∧ i ≤ hi
-      · grind
-      · grind
-    · by_cases hb : lo ≤ i ∧ i ≤ hi
-      · grind
-      · grind
-  simp only [e, Finset.sum_add_distrib, ← Finset.mul_sum]
-  rw [cnt lo hi 0 N (by norm_num), cnt lo hi 1 N (by norm_num)]
+private theorem parity_full (r : ℕ) (z : ℤ) :
+    (∑ i ∈ range (2*r+1), if (z+(i:ℤ))%2=1 then 1 else 0) =
+      r+(if z%2=1 then 1 else 0) := by
+  rw [sum_range_succ,parity_range]
+  push_cast
+  split_ifs <;> omega
 
-/-- The cells of parity `p` of the square of half-width `k` centred at `(t, t)`, in index coordinates. -/
-abbrev RP (t k p i j : ℕ) : Prop := t - k ≤ i ∧ i ≤ t + k ∧ t - k ≤ j ∧ j ≤ t + k ∧ (i + j) % 2 = p
+theorem oddBox_card (r : ℕ) : (oddBox r).card = 2*r*(r+1) := by
+  rw [oddBox,card_filter,sqBox,sum_product,←center_sum]
+  have row (i : ℕ) : (∑ y ∈ Icc (-(r:ℤ)) (r:ℤ),
+      if ((i:ℤ)-r+y)%2=1 then 1 else 0) = r+(if (i:ℤ)%2=1 then 1 else 0) := by
+    rw [←center_sum]
+    simpa only [show ∀ j : ℕ, (((i:ℤ)-r+((j:ℤ)-r))%2=1) ↔ (((i:ℤ)+j)%2=1) by
+      intro j; omega] using parity_full r i
+  simp_rw [row]
+  rw [sum_add_distrib]
+  have p := parity_full r 0
+  simp only [zero_add] at p
+  simp only [Int.zero_emod,show (0:ℤ) ≠ 1 by decide,if_false,add_zero] at p
+  rw [p]
+  simp
+  ring
 
-theorem rowRP (t k p i : ℕ) (hp : p < 2) :
-    ∑ j ∈ Finset.range (2 * t + 1), (if RP t k p i j then 1 else 0) =
-      if t - k ≤ i ∧ i ≤ t + k then cntc (t - k) (t + k) ((p + i % 2) % 2) (2 * t + 1) else 0 := by
-  split_ifs with hb
-  · rw [← cnt _ _ ((p + i % 2) % 2) _ (by omega)]
-    refine Finset.sum_congr rfl (fun j _ => ?_)
-    simp only [RP]
-    split_ifs with h1 h2 h2 <;> first | rfl | (exfalso; omega)
-  · refine Finset.sum_eq_zero (fun j _ => ?_)
-    rw [if_neg]
-    simp only [RP]
+theorem oddBox_mono {a b : ℕ} (h : a ≤ b) : oddBox a ⊆ oddBox b := by
+  intro p hP
+  rw [mem_oddBox] at *
+  exact ⟨by omega,hP.2⟩
+
+theorem stage_even (h : ℕ) (hh : 4 ≤ h)
+    :
+    onCount 107 (2*h) = 2*h*(h+1) := by
+  rw [onCount_filter]
+  have seteq : (sqBox (2*h)).filter (fun p => cell 107 (2*h) p.1 p.2) =
+      ((sqBox h) \ (oddBox h)).erase (0,0) := by
+    ext ⟨x,y⟩
+    simp only [mem_filter,mem_box,mem_erase,mem_sdiff,mem_oddBox,(phases h hh).1,FE,decide_eq_true_eq,ne_eq,Prod.mk.injEq,Bx,radius,max_le_iff,abs_le]
+    push_cast
     omega
+  have inside : (0,0) ∈ sqBox h \ oddBox h := by
+    simp [mem_sdiff,mem_box,mem_oddBox,radius]
+  have sub : oddBox h ⊆ sqBox h := by exact filter_subset _ _
+  rw [seteq,card_erase_of_mem inside,card_sdiff_of_subset sub,box_card,oddBox_card]
+  have hh' : (2*h+1)^2 = 2*h*(h+1)+2*h*(h+1)+1 := by ring
+  omega
 
-theorem sqN (t k p : ℕ) (hk : k ≤ t) (hp : p < 2) :
-    ∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1), (if RP t k p i j then 1 else 0) =
-      2 * k ^ 2 + 2 * k + 1 - p := by
-  rw [Finset.sum_congr rfl (fun i _ => rowRP t k p i hp)]
-  rw [outer _ _ _ (fun r => cntc (t - k) (t + k) ((p + r) % 2) (2 * t + 1))]
-  have key : (cntc (t - k) (t + k) 0 (2 * t + 1) = k + 1 ∧ cntc (t - k) (t + k) 1 (2 * t + 1) = k) ∨
-      (cntc (t - k) (t + k) 0 (2 * t + 1) = k ∧ cntc (t - k) (t + k) 1 (2 * t + 1) = k + 1) := by
-    simp only [cntc]
+theorem stage_odd (h : ℕ) (hh : 4 ≤ h)
+    :
+    onCount 107 (2*h+1) = 14*h^2+22*h+9 := by
+  obtain ⟨q,hq⟩ : ∃ q, h=q+4 := ⟨h-4,by omega⟩
+  subst h
+  let U := oddBox (q+3) \ oddBox 1
+  let V := oddBox (q+5) \ oddBox (q+4)
+  let T := 2*(q+4)+1
+  have splitting : (sqBox T).filter (fun p => cell 107 T p.1 p.2) = sqBox T \ (U ∪ V) := by
+    ext p
+    simp only [T,U,V,mem_filter,mem_box,mem_sdiff,mem_union,mem_oddBox,(phases (q+4) hh).2,FO,decide_eq_true_eq,Bx,radius,max_le_iff,abs_le]
+    push_cast
     omega
-  interval_cases p <;> simp only [Nat.add_zero, Nat.zero_add, Nat.zero_mod, Nat.one_mod,
-    show (1 + 1) % 2 = 0 by norm_num] <;>
-    rcases key with ⟨k0, k1⟩ | ⟨k0, k1⟩ <;> rw [k0, k1] <;> ring_nf <;> omega
+  have disj : Disjoint U V := by
+    apply disjoint_left.mpr
+    intro p hu hv
+    simp only [U,V,mem_sdiff,mem_oddBox] at hu hv
+    push_cast at *
+    omega
+  have contain : U ∪ V ⊆ sqBox T := by
+    intro p hp
+    simp only [T,U,V,mem_sdiff,mem_union,mem_oddBox,mem_box] at *
+    push_cast at *
+    omega
+  have small : oddBox 1 ⊆ oddBox (q+3) := oddBox_mono (by omega)
+  have large : oddBox (q+4) ⊆ oddBox (q+5) := oddBox_mono (by omega)
+  rw [onCount_filter,splitting,card_sdiff_of_subset contain,card_union_of_disjoint disj]
+  simp only [U,V,T,card_sdiff_of_subset small,card_sdiff_of_subset large,oddBox_card,box_card]
+  have h1 : 2*(q+3)*(q+3+1)=4+(2*q^2+14*q+20) := by ring
+  have h2 : 2*(q+5)*(q+5+1)=2*(q+4)*(q+4+1)+(4*q+20) := by ring
+  have h3 : (2*(2*(q+4)+1)+1)^2=(2*q^2+14*q+20)+(4*q+20)+(14*(q+4)^2+22*(q+4)+9) := by ring
+  omega
 
-theorem sqZ (t k p : ℕ) (hk : k ≤ t := by omega) (hp : p < 2 := by norm_num) :
-    ∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1), (if RP t k p i j then (1 : ℤ) else 0) =
-      2 * (k : ℤ) ^ 2 + 2 * k + 1 - p := by
-  have h := congrArg (fun z : ℕ => (z : ℤ)) (sqN t k p hk hp)
-  simp only [Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero] at h
-  rw [h]
-  push_cast [show p ≤ 2 * k ^ 2 + 2 * k + 1 by omega]
-  ring
+private lemma co (m : ℕ) (hm : 4 ≤ m) : (onCount 107 (2*m+1) : ℚ) =
+    14*(m:ℚ)^2+22*m+9 := by rw [stage_odd m hm]; push_cast; ring
 
-theorem cntE (m : ℕ) (hm : 4 ≤ m) : (onCount 107 (2 * m) : ℤ) = 2 * (m : ℤ) ^ 2 + 2 * m := by
-  have hs : (onCount 107 (2 * m) : ℤ) = ∑ i ∈ Finset.range (2 * (2 * m) + 1), ∑ j ∈ Finset.range (2 * (2 * m) + 1),
-      ((if RP (2 * m) m 0 i j then (1 : ℤ) else 0) - (if RP (2 * m) 0 0 i j then (1 : ℤ) else 0)) := by
-    simp only [onCount, cellE m hm, Nat.cast_sum]
-    refine Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => ?_))
-    simp only [FE, Bx, RP, decide_eq_true_eq]
-    push_cast
-    split_ifs <;> omega
-  rw [hs]
-  simp only [Finset.sum_sub_distrib]
-  rw [sqZ _ _ _, sqZ _ _ _]
-  push_cast
-  ring
+private lemma ce (m : ℕ) (hm : 4 ≤ m) : (onCount 107 (2*m) : ℚ) =
+    2*(m:ℚ)*(m+1) := by rw [stage_even m hm]; push_cast; ring
 
-theorem cntO (m : ℕ) (hm : 4 ≤ m) :
-    (onCount 107 (2 * m + 1) : ℤ) = (4 * (m : ℤ) + 3) ^ 2 - (2 * (m : ℤ) ^ 2 + 2 * m) := by
-  have hs : (onCount 107 (2 * m + 1) : ℤ) =
-      ∑ i ∈ Finset.range (2 * (2 * m + 1) + 1), ∑ j ∈ Finset.range (2 * (2 * m + 1) + 1),
-      ((1 : ℤ) - ((if RP (2 * m + 1) (m - 1) 1 i j then (1 : ℤ) else 0) -
-        (if RP (2 * m + 1) 1 1 i j then (1 : ℤ) else 0) +
-        (if RP (2 * m + 1) (m + 1) 1 i j then (1 : ℤ) else 0) -
-        (if RP (2 * m + 1) m 1 i j then (1 : ℤ) else 0))) := by
-    simp only [onCount, cellO m hm, Nat.cast_sum]
-    refine Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => ?_))
-    simp only [FO, Bx, RP, decide_eq_true_eq]
-    push_cast
-    split_ifs <;> omega
-  rw [hs]
-  simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range]
-  rw [sqZ _ _ _, sqZ _ _ _,
-    sqZ _ _ _, sqZ _ _ _]
-  push_cast [show 1 ≤ m by omega]
-  ring
+private lemma init (n : ℕ) (h : n ≤ 7) : a n = ([4, 0, 36, -29, 97, -93, 181, -157] : List ℤ)[n]?.getD 0 := by
+  rw [a,small _ (by omega),small n (by omega)]
+  interval_cases n <;> decide +kernel
 
-theorem cE (m : ℕ) (hm : 4 ≤ m) : (onCount 107 (2 * m) : ℚ) = 2 * (m : ℚ) ^ 2 + 2 * m := by
-  have h := congrArg (fun z : ℤ => (z : ℚ)) (cntE m hm)
-  push_cast at h
-  exact h
+private lemma closed (n : ℕ) (h : 8 ≤ n) : (a n : ℚ) = 9 / 2 * (1 + (-1 : ℚ) ^ n) + (4 + 6 * (-1 : ℚ) ^ n) * (n : ℚ) + 3 * (-1 : ℚ) ^ n * (n : ℚ) ^ 2 := by
+  rw [a,Int.cast_sub,Int.cast_natCast,Int.cast_natCast]
+  rcases Nat.even_or_odd' n with ⟨m,rfl|rfl⟩
+  · rw [co m (by omega),ce m (by omega)]
+    simp [pow_succ,pow_mul]; ring
+  · rw [show 2*m+1+1=2*(m+1) by omega,ce _ (by omega),co m (by omega)]
+    simp [pow_succ,pow_mul]; ring
 
-theorem cO (m : ℕ) (hm : 4 ≤ m) :
-    (onCount 107 (2 * m + 1) : ℚ) = (4 * (m : ℚ) + 3) ^ 2 - (2 * (m : ℚ) ^ 2 + 2 * m) := by
-  have h := congrArg (fun z : ℤ => (z : ℚ)) (cntO m hm)
-  push_cast at h
-  exact h
-
-theorem cV0 : (onCount 107 0 : ℚ) = 1 := by
-  have := count_false 107 0 L0 lay0
-  have h2 : ((onCount 107 0 : ℤ) : ℚ) = 1 := by
-    rw [this]
-    norm_num [L0]
-  exact_mod_cast h2
-
-theorem cV1 : (onCount 107 1 : ℚ) = 5 := by
-  have := count_true 107 1 L1 lay1
-  have h2 : ((onCount 107 1 : ℤ) : ℚ) = 5 := by
-    rw [this]
-    norm_num [L1]
-  exact_mod_cast h2
-
-theorem cV2 : (onCount 107 2 : ℚ) = 5 := by
-  have := count_false 107 2 L2 lay2
-  have h2 : ((onCount 107 2 : ℤ) : ℚ) = 5 := by
-    rw [this]
-    norm_num [L2]
-  exact_mod_cast h2
-
-theorem cV3 : (onCount 107 3 : ℚ) = 41 := by
-  have := count_true 107 3 L3 lay3
-  have h2 : ((onCount 107 3 : ℤ) : ℚ) = 41 := by
-    rw [this]
-    norm_num [L3]
-  exact_mod_cast h2
-
-theorem cV4 : (onCount 107 4 : ℚ) = 12 := by
-  have := count_false 107 4 L4 lay4
-  have h2 : ((onCount 107 4 : ℤ) : ℚ) = 12 := by
-    rw [this]
-    norm_num [L4]
-  exact_mod_cast h2
-
-theorem cV5 : (onCount 107 5 : ℚ) = 109 := by
-  have := count_true 107 5 L5 lay5
-  have h2 : ((onCount 107 5 : ℤ) : ℚ) = 109 := by
-    rw [this]
-    norm_num [L5]
-  exact_mod_cast h2
-
-theorem cV6 : (onCount 107 6 : ℚ) = 16 := by
-  have := count_false 107 6 L6 lay6
-  have h2 : ((onCount 107 6 : ℤ) : ℚ) = 16 := by
-    rw [this]
-    norm_num [L6]
-  exact_mod_cast h2
-
-theorem cV7 : (onCount 107 7 : ℚ) = 197 := by
-  have := count_true 107 7 L7 lay7
-  have h2 : ((onCount 107 7 : ℤ) : ℚ) = 197 := by
-    rw [this]
-    norm_num [L7]
-  exact_mod_cast h2
-
-theorem cV8 : (onCount 107 8 : ℚ) = 40 := by
-  rw [show (8 : ℕ) = 2 * 4 by norm_num, cE 4 (by norm_num)]
-  try norm_num
-
-theorem cV9 : (onCount 107 9 : ℚ) = 321 := by
-  rw [show (9 : ℕ) = 2 * 4 + 1 by norm_num, cO 4 (by norm_num)]
-  try norm_num
-
-theorem cV10 : (onCount 107 10 : ℚ) = 60 := by
-  rw [show (10 : ℕ) = 2 * 5 by norm_num, cE 5 (by norm_num)]
-  try norm_num
-
-theorem cV11 : (onCount 107 11 : ℚ) = 469 := by
-  rw [show (11 : ℕ) = 2 * 5 + 1 by norm_num, cO 5 (by norm_num)]
-  try norm_num
-
-def G (n : ℕ) : ℚ := (((9 : ℚ) / 2) * (n : ℚ) ^ 0 + (4 : ℚ) * (n : ℚ) ^ 1) + (-1 : ℚ) ^ n * (((9 : ℚ) / 2) * (n : ℚ) ^ 0 + (6 : ℚ) * (n : ℚ) ^ 1 + (3 : ℚ) * (n : ℚ) ^ 2)
-
-theorem aG (n : ℕ) (hn : 8 ≤ n := by norm_num) : (a n : ℚ) = G n := by
-  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · have h := cE m (by omega)
-    have h' := cO m (by omega)
-    have h1 : (-1 : ℚ) ^ (2 * m) = 1 := by rw [pow_mul]; norm_num
-    simp only [a, G, h1]
-    push_cast
-    rw [h, h']
-    ring
-  · have h := cO m (by omega)
-    have h' := cE (m + 1) (by omega)
-    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring] at h'
-    push_cast at h'
-    have h1 : (-1 : ℚ) ^ (2 * m + 1) = -1 := by rw [pow_succ, pow_mul]; norm_num
-    simp only [a, G, h1]
-    push_cast
-    rw [h, h']
-    ring
-
-theorem aV0 : (a 0 : ℚ) = 4 := by
-  simp only [a]
-  push_cast
-  rw [cV1, cV0]
-  norm_num
-
-theorem aV1 : (a 1 : ℚ) = 0 := by
-  simp only [a]
-  push_cast
-  rw [cV2, cV1]
-  norm_num
-
-theorem aV2 : (a 2 : ℚ) = 36 := by
-  simp only [a]
-  push_cast
-  rw [cV3, cV2]
-  norm_num
-
-theorem aV3 : (a 3 : ℚ) = -29 := by
-  simp only [a]
-  push_cast
-  rw [cV4, cV3]
-  norm_num
-
-theorem aV4 : (a 4 : ℚ) = 97 := by
-  simp only [a]
-  push_cast
-  rw [cV5, cV4]
-  norm_num
-
-theorem aV5 : (a 5 : ℚ) = -93 := by
-  simp only [a]
-  push_cast
-  rw [cV6, cV5]
-  norm_num
-
-theorem aV6 : (a 6 : ℚ) = 181 := by
-  simp only [a]
-  push_cast
-  rw [cV7, cV6]
-  norm_num
-
-theorem aV7 : (a 7 : ℚ) = -157 := by
-  simp only [a]
-  push_cast
-  rw [cV8, cV7]
-  norm_num
-
-theorem aV8 : (a 8 : ℚ) = 281 := by
-  simp only [a]
-  push_cast
-  rw [cV9, cV8]
-  norm_num
-
-theorem aV9 : (a 9 : ℚ) = -261 := by
-  simp only [a]
-  push_cast
-  rw [cV10, cV9]
-  norm_num
-
-theorem aV10 : (a 10 : ℚ) = 409 := by
-  simp only [a]
-  push_cast
-  rw [cV11, cV10]
-  norm_num
-
-theorem aV11 : (a 11 : ℚ) = -385 := by
-  rw [aG 11]
-  norm_num [G]
-
-theorem aV12 : (a 12 : ℚ) = 561 := by
-  rw [aG 12]
-  norm_num [G]
-
-theorem aV13 : (a 13 : ℚ) = -533 := by
-  rw [aG 13]
-  norm_num [G]
-
-theorem aV14 : (a 14 : ℚ) = 737 := by
-  rw [aG 14]
-  norm_num [G]
-
-theorem aV15 : (a 15 : ℚ) = -705 := by
-  rw [aG 15]
-  norm_num [G]
-
-theorem aV16 : (a 16 : ℚ) = 937 := by
-  rw [aG 16]
-  norm_num [G]
-
-theorem aV17 : (a 17 : ℚ) = -901 := by
-  rw [aG 17]
-  norm_num [G]
-
-theorem aV18 : (a 18 : ℚ) = 1161 := by
-  rw [aG 18]
-  norm_num [G]
-
-theorem aV19 : (a 19 : ℚ) = -1121 := by
-  rw [aG 19]
-  norm_num [G]
-
-theorem aV20 : (a 20 : ℚ) = 1409 := by
-  rw [aG 20]
-  norm_num [G]
-
-theorem aV21 : (a 21 : ℚ) = -1365 := by
-  rw [aG 21]
-  norm_num [G]
-
-theorem aV22 : (a 22 : ℚ) = 1681 := by
-  rw [aG 22]
-  norm_num [G]
-
-theorem aV23 : (a 23 : ℚ) = -1633 := by
-  rw [aG 23]
-  norm_num [G]
-
-theorem aV24 : (a 24 : ℚ) = 1977 := by
-  rw [aG 24]
-  norm_num [G]
-
-theorem aV25 : (a 25 : ℚ) = -1925 := by
-  rw [aG 25]
-  norm_num [G]
-
-theorem aV26 : (a 26 : ℚ) = 2297 := by
-  rw [aG 26]
-  norm_num [G]
-
-theorem aV27 : (a 27 : ℚ) = -2241 := by
-  rw [aG 27]
-  norm_num [G]
-
-theorem aV28 : (a 28 : ℚ) = 2641 := by
-  rw [aG 28]
-  norm_num [G]
-
-end OMA.CA_a270167
-
-open OMA.CA_a270167 OMA.S_oeis_a270167 PowerSeries in
+set_option maxHeartbeats 1800000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a270167.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro n hn0
-    rcases Nat.lt_or_ge n 8 with h | h
-    · interval_cases n
-      all_goals first
-        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17, aV18, aV19, aV20, aV21, aV22, aV23, aV24, aV25, aV26, aV27, aV28]; done)
-        | (exfalso; revert hp; decide)
-    · rw [aG n h]
-      simp only [G]
-      push_cast
-      ring
-  · intro n hn0 hp
-    rcases Nat.lt_or_ge n 8 with h | h
-    · interval_cases n
-      all_goals first
-        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17, aV18, aV19, aV20, aV21, aV22, aV23, aV24, aV25, aV26, aV27, aV28]; done)
-        | (exfalso; revert hp; decide)
-    · rw [aG n h]
-      simp only [G]
-      rw [Even.neg_one_pow hp]
-      push_cast
-      ring
-  · intro n hn0 hp
-    rcases Nat.lt_or_ge n 8 with h | h
-    · interval_cases n
-      all_goals first
-        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17, aV18, aV19, aV20, aV21, aV22, aV23, aV24, aV25, aV26, aV27, aV28]; done)
-        | (exfalso; revert hp; decide)
-    · rw [aG n h]
-      simp only [G]
-      rw [Odd.neg_one_pow hp]
-      push_cast
-      ring
-  · intro n hn0
-    rcases Nat.lt_or_ge n 13 with h | h
-    · interval_cases n <;> norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17, aV18, aV19, aV20, aV21, aV22, aV23, aV24, aV25, aV26, aV27, aV28]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 13 := ⟨n - 13, by omega⟩
-      rw [show k + 13 - 1 = k + 12 by omega]
-      rw [show k + 13 - 2 = k + 11 by omega]
-      rw [show k + 13 - 3 = k + 10 by omega]
-      rw [show k + 13 - 4 = k + 9 by omega]
-      rw [show k + 13 - 5 = k + 8 by omega]
-      rw [aG (k + 13) (by omega), aG (k + 12) (by omega), aG (k + 11) (by omega), aG (k + 10) (by omega), aG (k + 9) (by omega), aG (k + 8) (by omega)]
-      simp only [G]
-      push_cast
-      ring
-  · have hL : mk (fun n => (a n : ℚ)) * ((1 - X) ^ 2 * (1 + X) ^ 3 : PowerSeries ℚ) = mk (fun n => (a n : ℚ)) + X ^ 1 * mk (fun n => (a n : ℚ)) - C 2 * (X ^ 2 * mk (fun n => (a n : ℚ))) - C 2 * (X ^ 3 * mk (fun n => (a n : ℚ))) + X ^ 4 * mk (fun n => (a n : ℚ)) + X ^ 5 * mk (fun n => (a n : ℚ)) := by
-      try simp only [map_ofNat]
-      ring
-    have hR : (4 + 4 * X + 28 * X ^ 2 - X ^ 3 - 6 * X ^ 5 - 12 * X ^ 6 + 23 * X ^ 7 + 16 * X ^ 8 - 24 * X ^ 9 - 12 * X ^ 10 + 8 * X ^ 11 + 4 * X ^ 12 : PowerSeries ℚ) = C 4 + C 4 * X ^ 1 + C 28 * X ^ 2 - X ^ 3 - C 6 * X ^ 5 - C 12 * X ^ 6 + C 23 * X ^ 7 + C 16 * X ^ 8 - C 24 * X ^ 9 - C 12 * X ^ 10 + C 8 * X ^ 11 + C 4 * X ^ 12 := by
-      try simp only [map_ofNat]
-      ring
-    rw [hL, hR]
-    ext k
-    simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow, coeff_one, coeff_C]
-    rcases Nat.lt_or_ge k 27 with h | h
-    · interval_cases k <;> norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17, aV18, aV19, aV20, aV21, aV22, aV23, aV24, aV25, aV26, aV27, aV28]
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 27 := ⟨k - 27, by omega⟩
-      rw [if_pos (show 1 ≤ j + 27 by omega)]
-      rw [if_pos (show 2 ≤ j + 27 by omega)]
-      rw [if_pos (show 3 ≤ j + 27 by omega)]
-      rw [if_pos (show 4 ≤ j + 27 by omega)]
-      rw [if_pos (show 5 ≤ j + 27 by omega)]
-      rw [if_neg (show j + 27 ≠ 0 by omega)]
-      rw [if_neg (show j + 27 ≠ 1 by omega)]
-      rw [if_neg (show j + 27 ≠ 2 by omega)]
-      rw [if_neg (show j + 27 ≠ 3 by omega)]
-      rw [if_neg (show j + 27 ≠ 5 by omega)]
-      rw [if_neg (show j + 27 ≠ 6 by omega)]
-      rw [if_neg (show j + 27 ≠ 7 by omega)]
-      rw [if_neg (show j + 27 ≠ 8 by omega)]
-      rw [if_neg (show j + 27 ≠ 9 by omega)]
-      rw [if_neg (show j + 27 ≠ 10 by omega)]
-      rw [if_neg (show j + 27 ≠ 11 by omega)]
-      rw [if_neg (show j + 27 ≠ 12 by omega)]
-      rw [show j + 27 - 1 = j + 26 by omega]
-      rw [show j + 27 - 2 = j + 25 by omega]
-      rw [show j + 27 - 3 = j + 24 by omega]
-      rw [show j + 27 - 4 = j + 23 by omega]
-      rw [show j + 27 - 5 = j + 22 by omega]
-      rw [aG (j + 27) (by omega), aG (j + 26) (by omega), aG (j + 25) (by omega), aG (j + 24) (by omega), aG (j + 23) (by omega), aG (j + 22) (by omega)]
-      simp only [G]
-      push_cast
-      ring
+  have recu (n : ℕ) (h : 13 ≤ n) : (a n : ℚ) = -a (n - 1) + 2 * a (n - 2) + 2 * a (n - 3) - a (n - 4) - a (n - 5) := by
+    obtain ⟨m,rfl⟩ : ∃ m, n = m+13 := ⟨n-13,by omega⟩
+    simp (disch := omega) only [closed, Nat.add_sub_assoc, Nat.reduceSub, pow_add]
+    push_cast
+    ring
+  refine ⟨closed, fun n h p => ?_, fun n h p => ?_, recu, ?_⟩
+  · rw [closed n h,p.neg_one_pow]; ring
+  · rw [closed n h,p.neg_one_pow]; ring
+  · have D (F : ℚ⟦X⟧) : F * ((1-X)^2 * (1+X)^3) =
+        F + F*X^1 - C 2*(F*X^2) - C 2*(F*X^3) + F*X^4 + F*X^5 := by
+      (try simp only [map_ofNat]); ring
+    have nc (k : ℕ) [k.AtLeastTwo] : (OfNat.ofNat k : ℚ⟦X⟧) = C (OfNat.ofNat k : ℚ) :=
+      (map_ofNat C k).symm
+    rw [D]
+    ext n
+    simp only [nc,map_sub,map_add,coeff_C_mul,coeff_mul_X_pow',coeff_mk,coeff_one,coeff_X,coeff_X_pow,coeff_C]
+    by_cases h : 13 ≤ n
+    · simp (disch := omega) only [if_pos,if_neg]
+      linarith [recu n h]
+    · have a0 : a 0 = 4 := init 0 (by decide)
+      have a1 : a 1 = 0 := init 1 (by decide)
+      have a2 : a 2 = 36 := init 2 (by decide)
+      have a3 : a 3 = -29 := init 3 (by decide)
+      have a4 : a 4 = 97 := init 4 (by decide)
+      have a5 : a 5 = -93 := init 5 (by decide)
+      have a6 : a 6 = 181 := init 6 (by decide)
+      have a7 : a 7 = -157 := init 7 (by decide)
+      interval_cases n <;> norm_num [a0,a1,a2,a3,a4,a5,a6,a7,closed]

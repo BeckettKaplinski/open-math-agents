@@ -138,25 +138,16 @@ lemma F_succ (p : Option R) (c : R) (k n : ℕ) :
 lemma nvio_iff {n : ℕ} (A : Fin (n + 1) → R) : NewValuesInOrder A ↔ A 0 0 = 0 := by
   constructor
   · intro h
-    by_contra h0
-    have h1 : (0 : Fin 2) < A 0 0 := by
-      rcases Fin.exists_fin_two.mp ⟨A 0 0, rfl⟩ with e | e <;> simp_all
-    obtain ⟨i', j', hlt, -⟩ := h 0 0 0 h1
-    simp at hlt
+    by_contra he
+    obtain ⟨x,y,hl,_⟩ := h 0 0 0 (by omega)
+    simp at hl
   · intro h i j w hw
-    refine ⟨0, 0, ?_, ?_⟩
-    · have e1 : ((0 : Fin (n + 1)) : ℕ) = 0 := rfl
-      have e2 : ((0 : Fin 2) : ℕ) = 0 := rfl
-      rw [e1, e2]
-      by_contra hc
-      have hi : i = 0 := by ext; simp; omega
-      have hj : j = 0 := by ext; simp; omega
-      subst hi hj
-      rw [h] at hw
-      exact absurd hw (Fin.not_lt_zero w)
-    · have hw1 : (w : ℕ) < A i j := hw
-      have : (A i j : ℕ) < 2 := (A i j).isLt
-      ext; simp [h]; omega
+    refine ⟨0,0,?_,by omega⟩
+    by_contra he
+    simp at he
+    have hi : i = 0 := by omega
+    have hj : j = 0 := by omega
+    subst i j; omega
 
 lemma a_succ (n : ℕ) : a (n + 1) = ∑ c : R, if c 0 = 0 then F none c 1 n else 0 := by
   unfold a
@@ -212,9 +203,18 @@ lemma step_check : ∀ (p : Option R) (c : R) (k : Fin 2) (j : Fin 5),
 lemma u_check : ∀ j : Fin 5, (univ.filter fun c : R => c 0 = 0 ∧ cls none c 1 = j).card = U j := by
   decide +kernel
 
-lemma sum_ite_card {α : Type} [Fintype α] (P : α → Prop) [DecidablePred P] (v : ℕ) :
-    (∑ d : α, if P d then v else 0) = (univ.filter P).card * v := by
-  rw [← sum_filter, sum_const, smul_eq_mul]
+-- Group the admissible continuations by the class of their next state.
+lemma collect (P : R → Prop) [DecidablePred P] (f : R → ℕ)
+    (c : R → Fin 5) (v w : Fin 5 → ℕ)
+    (h : ∀ j, (univ.filter fun d => P d ∧ c d = j).card = v j)
+    (e : ∀ d, P d → f d = w (c d)) :
+    (∑ d, if P d then f d else 0) = ∑ j, v j * w j := by
+  simp_rw [← h,← smul_eq_mul,← sum_const, sum_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun d _ => ?_
+  by_cases hd : P d
+  · simp [hd,e d hd]
+  · simp [hd]
 
 lemma F_cls (n : ℕ) : ∀ (p : Option R) (c : R) (k : Fin 2), F p c k n = cnt n (cls p c k) := by
   induction n with
@@ -222,33 +222,11 @@ lemma F_cls (n : ℕ) : ∀ (p : Option R) (c : R) (k : Fin 2), F p c k n = cnt 
   | succ n ih =>
     intro p c k
     rw [F_succ]
-    have hd : ∀ d : R, (if g p c (some d) ≤ k then F (some c) d (k - g p c (some d)) n else 0) =
-        ∑ j : Fin 5, if (g p c (some d) ≤ k ∧ cls (some c) d (k - g p c (some d)) = j)
-          then cnt n j else 0 := by
-      intro d
-      split_ifs with h
-      · rw [show F (some c) d (k - g p c (some d)) n = cnt n (cls (some c) d (k - g p c (some d)))
-          from ih (some c) d ⟨_, by omega⟩]
-        simp [h]
-      · simp [h]
-    rw [sum_congr rfl (fun d _ => hd d), sum_comm]
-    show _ = ∑ j, B (cls p c k) j * cnt n j
-    refine sum_congr rfl fun j _ => ?_
-    rw [sum_ite_card, step_check]
+    exact collect _ _ _ _ _ (step_check p c k) fun d h => ih _ _ ⟨_,by omega⟩
 
 lemma a_cnt (n : ℕ) : a (n + 1) = ∑ j, U j * cnt n j := by
   rw [a_succ]
-  have hc : ∀ c : R, (if c 0 = 0 then F none c 1 n else 0) =
-      ∑ j : Fin 5, if (c 0 = 0 ∧ cls none c 1 = j) then cnt n j else 0 := by
-    intro c
-    split_ifs with h
-    · rw [show F none c 1 n = cnt n (cls none c 1) from F_cls n none c 1]
-      simp [h]
-    · simp [h]
-  rw [sum_congr rfl (fun c _ => hc c), sum_comm]
-  refine sum_congr rfl fun j _ => ?_
-  rw [sum_ite_card, u_check]
-
+  exact collect _ _ _ _ _ u_check fun c _ => F_cls n _ c 1
 
 lemma a_rec (m : ℕ) : (a (m + 5) : ℤ) - 6 * a (m + 4) + 11 * a (m + 3) - 6 * a (m + 2) +
     a (m + 1) = 0 := by
@@ -264,62 +242,32 @@ lemma a4 : a 4 = 38 := by rw [a_cnt]; decide
 theorem gf :
     (1 - 3 * X + X ^ 2) ^ 2 * PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (2 * X ^ 2 * (1 - X) : PowerSeries ℤ) := by
-  rw [mul_comm]
   ring_nf
   ext (_|_|_|_|_|m) <;>
-    simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X, a1, a2, a3, a4]
-  linear_combination a_rec m
+    simp only [map_add,map_sub,map_neg,← map_ofNat C,coeff_C_mul,coeff_mul_C,coeff_mk,
+      coeff_mul_X_pow',coeff_X_pow_mul',coeff_X_pow,coeff_X,coeff_succ_X_mul,coeff_succ_mul_X] <;>
+    simp [a1,a2,a3,a4] <;> norm_num
+  linarith only [a_rec m]
 
-/-- The closed form, written with the roots `(3 ± √5) / 2`. -/
 noncomputable def T (n : ℕ) : ℝ :=
   (2 * Real.sqrt 5 * (((3 - Real.sqrt 5) / 2) ^ n - ((3 + Real.sqrt 5) / 2) ^ n) -
     5 * (1 + Real.sqrt 5) * n * ((3 - Real.sqrt 5) / 2) ^ n +
     5 * (Real.sqrt 5 - 1) * n * ((3 + Real.sqrt 5) / 2) ^ n) / 25
-
-lemma pow_step (x : ℝ) (h : x ^ 2 = 3 * x - 1) (j : ℕ) :
-    x ^ (j + 4) = 6 * x ^ (j + 3) - 11 * x ^ (j + 2) + 6 * x ^ (j + 1) - x ^ j := by
-  linear_combination (x ^ j * (x ^ 2 - 3 * x + 1)) * h
-
-lemma npow_step (x : ℝ) (h : x ^ 2 = 3 * x - 1) (j : ℝ) (k : ℕ) :
-    (j + 4) * x ^ (k + 4) = 6 * (j + 3) * x ^ (k + 3) - 11 * (j + 2) * x ^ (k + 2) +
-      6 * (j + 1) * x ^ (k + 1) - j * x ^ k := by
-  linear_combination (j * x ^ k * (x ^ 2 - 3 * x + 1) + 2 * x ^ (k + 1) * (2 * x - 3)) * h
-
-lemma T_rec (j : ℕ) :
-    T (j + 4) = 6 * T (j + 3) - 11 * T (j + 2) + 6 * T (j + 1) - T j := by
-  have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have ha : ((3 + Real.sqrt 5) / 2) ^ 2 = 3 * ((3 + Real.sqrt 5) / 2) - 1 := by
-    linear_combination hs / 4
-  have hb : ((3 - Real.sqrt 5) / 2) ^ 2 = 3 * ((3 - Real.sqrt 5) / 2) - 1 := by
-    linear_combination hs / 4
-  have e1 := pow_step _ ha j
-  have e2 := pow_step _ hb j
-  have e3 := npow_step _ ha (j : ℝ) j
-  have e4 := npow_step _ hb (j : ℝ) j
-  unfold T
-  push_cast
-  linear_combination (2 * Real.sqrt 5 / 25) * e2 - (2 * Real.sqrt 5 / 25) * e1 -
-    (5 * (1 + Real.sqrt 5) / 25) * e4 + (5 * (Real.sqrt 5 - 1) / 25) * e3
 
 lemma closed (m : ℕ) : (a (m + 1) : ℝ) = T (m + 1) ∧ (a (m + 2) : ℝ) = T (m + 2) ∧
     (a (m + 3) : ℝ) = T (m + 3) ∧ (a (m + 4) : ℝ) = T (m + 4) := by
   have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   induction m with
   | zero =>
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [a1, T]; push_cast; linear_combination (-3 / 25 : ℝ) * hs
-    · rw [a2, T]; push_cast; linear_combination (-19 / 25 : ℝ) * hs
-    · rw [a3, T]; push_cast
-      linear_combination (-13 * Real.sqrt 5 ^ 2 / 100 - 281 / 100 : ℝ) * hs
-    · rw [a4, T]; push_cast
-      linear_combination (-49 * Real.sqrt 5 ^ 2 / 50 - 461 / 50 : ℝ) * hs
+    rw [a1,a2,a3,a4]; unfold T; push_cast; grind
   | succ m ih =>
-    obtain ⟨h1, h2, h3, h4⟩ := ih
-    refine ⟨h2, h3, h4, ?_⟩
-    rw [T_rec (m + 1), ← h1, ← h2, ← h3, ← h4]
-    have h := a_rec m
-    rify at h
-    linarith
+    refine ⟨ih.2.1,ih.2.2.1,ih.2.2.2,?_⟩
+    have e := a_rec m
+    rify at e
+    generalize a = f at *
+    simp only [T,pow_add] at ih ⊢
+    push_cast at ih ⊢
+    grind
 
 lemma T_eq (n : ℕ) : T n = (2 ^ (-(n : ℤ)) * (2 * Real.sqrt 5 * ((3 - Real.sqrt 5) ^ n -
     (3 + Real.sqrt 5) ^ n) - 5 * (3 - Real.sqrt 5) ^ n * (1 + Real.sqrt 5) * n +

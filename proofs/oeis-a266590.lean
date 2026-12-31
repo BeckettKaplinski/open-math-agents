@@ -72,33 +72,30 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266590.main := by
   have P : ∀ n, 7 < n → (a n : ℤ) = 21 * a (n - 2) - 84 * a (n - 4) + 64 * a (n - 6) := fun n hn => by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
     have s0 := a_step2 m; have s2 := a_step2 (m + 2); have s4 := a_step2 (m + 4)
-    simp only [show (m + 2) % 2 = m % 2 by omega, show (m + 4) % 2 = m % 2 by omega,
-      Nat.add_assoc, Nat.reduceAdd] at s2 s4
+    rw [show (m + 2) % 2 = m % 2 by omega, show m + 2 + 4 = m + 6 by ring, show m + 2 + 2 = m + 4 by ring] at s2
+    rw [show (m + 4) % 2 = m % 2 by omega, show m + 4 + 4 = m + 8 by ring, show m + 4 + 2 = m + 6 by ring] at s4
     have p2 : 2 ^ (2 * (m + 2) + 7) = 16 * 2 ^ (2 * m + 7) := by ring_nf
     have p4 : 2 ^ (2 * (m + 4) + 7) = 256 * 2 ^ (2 * m + 7) := by ring_nf
     rw [p2] at s2; rw [p4] at s4
     show (a (m + 8) : ℤ) = 21 * a (m + 6) - 84 * a (m + 4) + 64 * a (m + 2)
     rcases Nat.mod_two_eq_zero_or_one m with hm | hm <;> simp [hm] at s0 s2 s4 <;> omega
   refine ⟨P, ?_, fun n hn ho => ?_, fun n hn he => ?_⟩
-  · have e : ∀ B : ℚ⟦X⟧, B * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X) * (1 + 4 * X)) =
-        B - C 21 * (B * X ^ 2) + C 84 * (B * X ^ 4) - C 64 * (B * X ^ 6) :=
-      fun B => by simp only [map_ofNat]; ring
-    have key : A * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X) * (1 + 4 * X)) =
-        1 + 2 * X - 7 * X ^ 2 + 23 * X ^ 3 - 154 * X ^ 4 + 602 * X ^ 5 + 160 * X ^ 6 - 672 * X ^ 7 := by
-      rw [e, A]
-      ext n
-      simp only [← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
-        coeff_mul_X_pow', coeff_C, coeff_X, coeff_one, coeff_mk]
-      rcases Nat.lt_or_ge 7 n with h | h
-      · have q : (a n : ℚ) = 21 * a (n - 2) - 84 * a (n - 4) + 64 * a (n - 6) := by exact_mod_cast P n h
-        simp (disch := omega) only [if_neg, if_pos]; linarith
-      · obtain ⟨a0, a1, a2, a3⟩ : a 0 = 1 ∧ a 1 = 2 ∧ a 2 = 14 ∧ a 3 = 65 := by decide
-        have a4 : a 4 = 56 := by have h := a_step2 0; simp [a2] at h; norm_num at h; exact h
-        have a5 : a 5 = 1799 := by have h := a_step2 1; simp [a3] at h; norm_num at h; exact h
-        have a6 : a 6 = 224 := by have h := a_step2 2; simp [a4] at h; norm_num at h; exact h
-        have a7 : a 7 = 31775 := by have h := a_step2 3; simp [a5] at h; norm_num at h; exact h
-        interval_cases n <;> norm_num [a0, a1, a2, a3, a4, a5, a6, a7]
-    rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp), mul_one]
+  · rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
+    unfold A
+    have h0 : a 0 = 1 := by decide
+    have h1 : a 1 = 2 := by decide
+    have h2 : a 2 = 14 := by decide
+    have h3 : a 3 = 65 := by decide
+    ring_nf
+    ext n
+    by_cases hn : 7 < n
+    · obtain ⟨k,rfl⟩ : ∃ k, n=k+8 := ⟨n-8,by omega⟩
+      simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow']
+      have h := congrArg (Int.cast : ℤ → ℚ) (P (k+8) (by omega))
+      push_cast at h
+      linear_combination h
+    · interval_cases n <;>
+        simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',h0,h1,h2,h3,a_step2] <;> norm_num
   · obtain ⟨k, rfl⟩ := ho
     obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
     simpa [show 2 * (j + 1) + 1 = 2 * j + 3 by ring, show 2 * j + 3 - 2 = 2 * j + 1 by omega] using a_odd j

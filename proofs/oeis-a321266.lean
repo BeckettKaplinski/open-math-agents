@@ -10,53 +10,91 @@ def InS (x : ℕ) : Prop := ∃ k : ℕ, x = 2 ^ k ∨ x = 3 * 2 ^ k ∨ x = 17 
 theorem InS.pos {x : ℕ} (h : InS x) : 0 < x := by
   obtain ⟨k, h | h | h⟩ := h <;> subst h <;> positivity
 
-theorem InS.double {x : ℕ} (h : InS x) : InS (2 * x) := by
-  obtain ⟨k, h | h | h⟩ := h
-  · exact ⟨k + 1, Or.inl (by rw [h]; ring)⟩
-  · exact ⟨k + 1, Or.inr (Or.inl (by rw [h]; ring))⟩
-  · exact ⟨k + 1, Or.inr (Or.inr (by rw [h]; ring))⟩
+lemma mult (x : ℕ) (h : InS x) : InS (2*x) := by
+  obtain ⟨k,p⟩ := h
+  exact ⟨k+1,by rw [pow_succ];omega⟩
 
 theorem InS.half {y : ℕ} (h : InS (2 * y)) : InS y := by
-  obtain ⟨k, h | h | h⟩ := h
-  · rcases k with _ | j
-    · grind
-    · exact ⟨j, Or.inl (by rw [pow_succ] at h; linarith)⟩
-  · rcases k with _ | j
-    · simp at h
-      omega
-    · exact ⟨j, Or.inr (Or.inl (by rw [pow_succ] at h; linarith))⟩
-  · rcases k with _ | j
-    · simp at h
-      omega
-    · exact ⟨j, Or.inr (Or.inr (by rw [pow_succ] at h; linarith))⟩
+  obtain ⟨_|k,p⟩ := h
+  · norm_num at p; omega
+  · rw [pow_succ] at p; exact ⟨k,by omega⟩
 
 theorem InS.odd {x : ℕ} (h : InS x) (ho : x % 2 = 1) : x = 1 ∨ x = 3 ∨ x = 17 := by
-  obtain ⟨k, h | h | h⟩ := h <;> (
-    rcases k with _ | j
-    · simp at h
+  obtain ⟨_|k,p⟩ := h
+  · simpa using p
+  · rw [pow_succ] at p; omega
+
+-- The first nine values determine the increasing enumeration by rescaling.
+def e : ℕ → ℕ
+  | 0 => 1
+  | 1 => 2
+  | 2 => 3
+  | 3 => 4
+  | 4 => 6
+  | 5 => 8
+  | 6 => 12
+  | 7 => 16
+  | 8 => 17
+  | n+9 => 2 * e (n+6)
+
+lemma e_shift (k : ℕ) (hk : 6 ≤ k) : e (k+3) = 2 * e k := by
+  obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' hk
+  rw [e]
+
+lemma e_mono : StrictMono e := by
+  apply strictMono_nat_of_lt_succ
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    by_cases hn : n<9
+    · interval_cases n <;> decide
+    · obtain ⟨i,rfl⟩ : ∃ i,n=i+9 := ⟨n-9,by omega⟩
+      rw [e_shift (i+6) (by omega),e_shift (i+7) (by omega)]
+      have h := ih (i+6) (by omega)
+      simp [Nat.add_assoc] at h
       omega
-    · rw [pow_succ] at h
-      omega)
+
+lemma e_inS (n : ℕ) : InS (e n) := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    by_cases hn : n<9
+    · have v : ∀ i<9, ∃ k<5, e i=2^k ∨ e i=3*2^k ∨ e i=17*2^k := by decide +kernel
+      obtain ⟨k,_,p⟩ := v n hn
+      exact ⟨k,p⟩
+    · obtain ⟨i,rfl⟩ : ∃ i,n=i+9 := ⟨n-9,by omega⟩
+      rw [e]
+      exact mult _ (ih (i+6) (by omega))
+
+lemma e_surj (x : ℕ) (h : InS x) : ∃ i, e i=x := by
+  induction x using Nat.strong_induction_on with
+  | _ x ih =>
+    obtain ⟨k,p⟩ := h
+    by_cases z : x<24
+    · have v : ∀ y<24, (∃ i<5, y=2^i ∨ y=3*2^i ∨ y=17*2^i) →
+          ∃ i<9, e i=y := by decide +kernel
+      have u : k<5 := by
+        by_contra! w
+        have := Nat.pow_le_pow_right (by decide : 0 < 2) w
+        omega
+      obtain ⟨i,_,e⟩ := v x z ⟨k,u,p⟩
+      exact ⟨i,e⟩
+    · cases k with
+      | zero => norm_num at p; omega
+      | succ k =>
+        rw [pow_succ] at p
+        obtain ⟨i,u⟩ := ih (x/2) (by omega) ⟨k,by omega⟩
+        have h6 : 6 ≤ i := e_mono.le_iff_le.mp (by rw [u]; change 12 ≤ x/2; omega)
+        exact ⟨i+3,by rw [e_shift i h6,u]; omega⟩
 
 theorem below17 {z : ℕ} (h : InS z) (hz : z < 17) :
     z ∈ ({1, 2, 3, 4, 6, 8, 12, 16} : Finset ℕ) := by
-  obtain ⟨k, h | h | h⟩ := h
-  · have hk : k < 5 := by
-      by_contra hc
-      have : 2 ^ 5 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
-      omega
-    interval_cases k <;> simp [h]
-  · have hk : k < 3 := by
-      by_contra hc
-      have : 2 ^ 3 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
-      omega
-    interval_cases k <;> simp [h]
-  · grind
+  obtain ⟨i,rfl⟩ := e_surj z h
+  have r : i < 8 := e_mono.lt_iff_lt.mp (by change e i < 17; assumption)
+  interval_cases i <;> decide
 
 /-- `N` is a sum of squares of distinct members of the set. -/
 def RepS (N : ℕ) : Prop := ∃ t : Finset ℕ, (∀ x ∈ t, InS x) ∧ ∑ x ∈ t, x ^ 2 = N
 
-theorem rep_zero : RepS 0 := ⟨∅, by simp, by simp⟩
 
 theorem rep_step (u : Finset ℕ) (hu : u ⊆ {1, 3, 17}) {M : ℕ} (h : RepS M) :
     RepS (4 * M + ∑ x ∈ u, x ^ 2) := by
@@ -65,7 +103,7 @@ theorem rep_step (u : Finset ℕ) (hu : u ⊆ {1, 3, 17}) {M : ℕ} (h : RepS M)
   · intro x hx
     rcases Finset.mem_union.1 hx with hx | hx
     · obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hx
-      exact (ht y hy).double
+      exact mult _ (ht y hy)
     · have h3 := hu hx
       simp only [Finset.mem_insert, Finset.mem_singleton] at h3
       rcases h3 with rfl | rfl | rfl
@@ -79,7 +117,10 @@ theorem rep_step (u : Finset ℕ) (hu : u ⊆ {1, 3, 17}) {M : ℕ} (h : RepS M)
       have h3 := hu hxu
       simp only [Finset.mem_insert, Finset.mem_singleton] at h3
       omega
-    have hinj : ∀ a ∈ t, ∀ b ∈ t, (fun x => 2 * x) a = (fun x => 2 * x) b → a = b := by grind
+    have hinj : ∀ a ∈ t, ∀ b ∈ t, (fun x => 2 * x) a = (fun x => 2 * x) b → a = b := by
+      intro a _ b _ hab
+      have hab' : 2 * a = 2 * b := hab
+      omega
     rw [Finset.sum_union hd, Finset.sum_image hinj, Finset.mul_sum]
     congr 1
     apply Finset.sum_congr rfl
@@ -100,144 +141,91 @@ theorem rep_o {M o : ℕ} (h : RepS M) (ho : o ∈ offs) : RepS (4 * M + o) := b
   · simpa using rep_step {3, 17} (by decide) h
   · simpa using rep_step {1, 3, 17} (by decide) h
 
-/-- A checker with fuel: peel off the last base-4 digit. -/
-def chk : ℕ → ℕ → Bool
-  | 0, N => N == 0
-  | f + 1, N => N == 0 ||
-      offs.any (fun o => decide (o ≤ N) && (N - o) % 4 == 0 && chk f ((N - o) / 4))
+-- The bit at n records a subset with total weight n.
+def weights : List ℕ := [1, 2, 3, 4, 6, 8, 12, 16, 17, 24, 32, 34, 48, 64, 68, 96, 128]
 
-theorem chk_sound : ∀ f N, chk f N = true → RepS N := by
-  intro f
-  induction f with
-  | zero =>
-    intro N h
-    simp only [chk, beq_iff_eq] at h
-    subst h
-    exact rep_zero
-  | succ f ih =>
-    intro N h
-    simp only [chk, Bool.or_eq_true, List.any_eq_true, Bool.and_eq_true, beq_iff_eq,
-      decide_eq_true_eq] at h
-    rcases h with h0 | ⟨o, ho, ⟨hle, hmod⟩, hc⟩
-    · subst h0
-      exact rep_zero
-    · have h1 := rep_o (ih _ hc) ho
-      have e : 4 * ((N - o) / 4) + o = N := by omega
-      rwa [e] at h1
+def bits : List ℕ → ℕ
+  | [] => 1
+  | x::l => let b := bits l; b ||| b <<< (x^2)
 
-def chunkOK (lo : ℕ) : Bool :=
-  (List.range 1000).all (fun i =>
-    !((lo + i) % 4 == 1 || (lo + i) % 4 == 2) || decide (lo + i ≤ 4182) || chk 10 (lo + i))
+theorem cert : ∀ l : List ℕ, l.Nodup → ∀ n, (bits l).testBit n →
+    ∃ s : Finset ℕ, (∀ x ∈ s, x ∈ l) ∧ ∑ x ∈ s, x^2 = n
+  | [],_,0,_ => ⟨∅,by simp,by simp⟩
+  | [],_,n+1,h => by simp [bits,Nat.testBit_succ] at h
+  | x::l,h,n,e => by
+    obtain ⟨u,v⟩ := List.nodup_cons.mp h
+    simp only [bits,Nat.testBit_or,Nat.testBit_shiftLeft,Bool.or_eq_true,
+      Bool.and_eq_true,decide_eq_true_eq] at e
+    rcases e with w|⟨p,w⟩
+    · obtain ⟨s,r,a⟩ := cert l v _ w
+      exact ⟨s,fun k hk => List.mem_cons_of_mem _ (r k hk),a⟩
+    · obtain ⟨s,r,a⟩ := cert l v _ w
+      refine ⟨insert x s,by simp; grind,?_⟩
+      rw [Finset.sum_insert (fun hx => u (r _ hx)),a]
+      omega
 
-theorem chunk_use {lo : ℕ} (h : chunkOK lo = true) {N : ℕ}
-    (h3 : N % 4 = 1 ∨ N % 4 = 2) (h4 : 4182 < N) (h1 : lo ≤ N := by omega) (h2 : N < lo + 1000 := by omega) : chk 10 N = true := by
-  have h5 := (List.all_eq_true.1 h) (N - lo) (List.mem_range.2 (by omega))
-  have e : lo + (N - lo) = N := by omega
-  rw [e] at h5
-  cases hc : chk 10 N with
-  | true => rfl
-  | false =>
-    rw [hc] at h5
-    simp at h5
-    omega
+theorem getRep {n : ℕ} (h : (bits weights).testBit n) : RepS n := by
+  obtain ⟨s,r,a⟩ := cert weights (by decide) _ h
+  have e : ∀ x ∈ weights, ∃ k < 8, x=2^k ∨ x=3*2^k ∨ x=17*2^k := by decide +kernel
+  refine ⟨s,fun x hx => ?_,a⟩
+  obtain ⟨k,_,p⟩ := e x (r x hx)
+  exact ⟨k,p⟩
 
-theorem c4 : chunkOK 4000 = true := by decide +kernel
-theorem c5 : chunkOK 5000 = true := by decide +kernel
-theorem c6 : chunkOK 6000 = true := by decide +kernel
-theorem c7 : chunkOK 7000 = true := by decide +kernel
-theorem c8 : chunkOK 8000 = true := by decide +kernel
-theorem c9 : chunkOK 9000 = true := by decide +kernel
-theorem c10 : chunkOK 10000 = true := by decide +kernel
-theorem c11 : chunkOK 11000 = true := by decide +kernel
-theorem c12 : chunkOK 12000 = true := by decide +kernel
-theorem c13 : chunkOK 13000 = true := by decide +kernel
-theorem c14 : chunkOK 14000 = true := by decide +kernel
-theorem c15 : chunkOK 15000 = true := by decide +kernel
-theorem c16 : chunkOK 16000 = true := by decide +kernel
-theorem c17 : chunkOK 17000 = true := by decide +kernel
+-- Duplicate the pattern 0110, selecting residues 1 and 2 modulo four.
+def band : ℕ → ℕ
+  | 0 => 6
+  | k+1 => let b := band k; b ||| b <<< (4*2^k)
 
-theorem small (N : ℕ) (h4 : 4182 < N) (hs : N < 18000) (h3 : N % 4 = 1 ∨ N % 4 = 2) :
-    chk 10 N = true := by
-  have hk : 4 ≤ N / 1000 ∧ N / 1000 ≤ 17 := by omega
-  generalize hq : N / 1000 = q at hk
-  obtain ⟨hk1, hk2⟩ := hk
-  interval_cases q
-  · exact chunk_use c4 h3 h4
-  · exact chunk_use c5 h3 h4
-  · exact chunk_use c6 h3 h4
-  · exact chunk_use c7 h3 h4
-  · exact chunk_use c8 h3 h4
-  · exact chunk_use c9 h3 h4
-  · exact chunk_use c10 h3 h4
-  · exact chunk_use c11 h3 h4
-  · exact chunk_use c12 h3 h4
-  · exact chunk_use c13 h3 h4
-  · exact chunk_use c14 h3 h4
-  · exact chunk_use c15 h3 h4
-  · exact chunk_use c16 h3 h4
-  · exact chunk_use c17 h3 h4
+theorem onBand (k : ℕ) : ∀ n < 4*2^k, n%4=1 ∨ n%4=2 → (band k).testBit n := by
+  induction k with
+  | zero => decide
+  | succ k ih =>
+    intro n hn e
+    rw [pow_succ] at hn
+    simp only [band,Nat.testBit_or,Nat.testBit_shiftLeft,Bool.or_eq_true,Bool.and_eq_true,decide_eq_true_eq]
+    by_cases h : n < 4*2^k
+    · exact Or.inl (ih _ h e)
+    · exact Or.inr ⟨by omega,ih _ (by omega) (by omega)⟩
 
-/-- Every `N > 4182` with `N = 1` or `2 mod 4` is a sum of distinct squares of members. -/
-theorem big : ∀ N : ℕ, (N % 4 = 1 ∨ N % 4 = 2) → 4182 < N → RepS N := by
-  intro N
-  induction N using Nat.strong_induction_on with
-  | _ N ih =>
-    intro hc hN
-    by_cases hs : N < 18000
-    · exact chk_sound _ _ (small N hN hs hc)
-    · rcases hc with hc | hc
-      · by_cases hM : ((N - 1) / 4) % 4 = 1 ∨ ((N - 1) / 4) % 4 = 2
-        · have h1 := rep_o (o := 1) (ih ((N - 1) / 4) (by omega) hM (by omega)) (by simp [offs])
-          have e : 4 * ((N - 1) / 4) + 1 = N := by omega
-          rwa [e] at h1
-        · have h1 := rep_o (o := 9) (ih ((N - 1) / 4 - 2) (by omega) (by omega) (by omega))
-            (by simp [offs])
-          have e : 4 * ((N - 1) / 4 - 2) + 9 = N := by omega
-          rwa [e] at h1
-      · by_cases hM : ((N - 10) / 4) % 4 = 1 ∨ ((N - 10) / 4) % 4 = 2
-        · have h1 := rep_o (o := 10) (ih ((N - 10) / 4) (by omega) hM (by omega)) (by simp [offs])
-          have e : 4 * ((N - 10) / 4) + 10 = N := by omega
-          rwa [e] at h1
-        · have h1 := rep_o (o := 290) (ih ((N - 10) / 4 - 70) (by omega) (by omega) (by omega))
-            (by simp [offs])
-          have e : 4 * ((N - 10) / 4 - 70) + 290 = N := by omega
-          rwa [e] at h1
+theorem small (n : ℕ) (h : 4182<n) (e : n<18000) (r : n%4=1 ∨ n%4=2) : RepS n := by
+  have b : (band 12 <<< 4184) &&& bits weights = band 12 <<< 4184 := by decide +kernel
+  have u : (band 12 <<< 4184).testBit n = true := by
+    rw [Nat.testBit_shiftLeft,Bool.and_eq_true,decide_eq_true_eq]
+    exact ⟨by omega, onBand _ _ (by norm_num; omega) (by omega)⟩
+  rw [← b,Nat.testBit_and,Bool.and_eq_true] at u
+  exact getRep u.2
 
-theorem small_sq : ∀ m < 65, m % 2 = 1 → m ≠ 1 → m ≠ 3 → m ≠ 17 → chk 10 (m * m) = true := by
-  decide +kernel
+theorem big : ∀ n : ℕ, (n%4=1 ∨ n%4=2) → 4182<n → RepS n := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro r h
+    by_cases e : n<18000
+    · exact small _ h e r
+    have step (d : ℕ) (hd : d ∈ offs) (p : (n-d)%4=0)
+        (q : (n-d)/4%4=1 ∨ (n-d)/4%4=2) (z : d≤290) : RepS n := by
+      have u := rep_o (ih ((n-d)/4) (by omega) q (by omega)) hd
+      rwa [show 4*((n-d)/4)+d=n by omega] at u
+    rcases r with r|r
+    · by_cases w : (n-1)/4%4=1 ∨ (n-1)/4%4=2
+      · exact step 1 (by decide) (by omega) w (by decide)
+      · exact step 9 (by decide) (by omega) (by omega) (by decide)
+    · by_cases w : (n-10)/4%4=1 ∨ (n-10)/4%4=2
+      · exact step 10 (by decide) (by omega) w (by decide)
+      · exact step 290 (by decide) (by omega) (by omega) (by decide)
 
-/-- (A) the square of a positive non-member is a sum of distinct squares of members. -/
-theorem repA : ∀ m : ℕ, 0 < m → ¬ InS m → RepS (m ^ 2) := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro hm hS
-    rcases Nat.even_or_odd' m with ⟨y, hy | hy⟩
-    · subst hy
-      have hy' : ¬ InS y := fun h => hS h.double
-      have h1 := rep_o (o := 0) (ih y (by omega) (by omega) hy') (by simp [offs])
-      have e : 4 * y ^ 2 + 0 = (2 * y) ^ 2 := by ring
-      rwa [e] at h1
-    · by_cases hb : m < 65
-      · have h1 : m ≠ 1 := by
-          rintro rfl
-          exact hS ⟨0, Or.inl rfl⟩
-        have h3 : m ≠ 3 := by
-          rintro rfl
-          exact hS ⟨0, Or.inr (Or.inl rfl)⟩
-        have h17 : m ≠ 17 := by
-          rintro rfl
-          exact hS ⟨0, Or.inr (Or.inr rfl)⟩
-        have h2 := small_sq m hb (by omega) h1 h3 h17
-        rw [← pow_two] at h2
-        exact chk_sound _ _ h2
-      · have e : m ^ 2 = 4 * (y * y + y) + 1 := by subst hy; ring
-        have hbig : 65 * 65 ≤ m * m := Nat.mul_le_mul (by omega) (by omega)
-        have e2 : m ^ 2 = m * m := pow_two m
-        apply big
-        · left
-          omega
-        · omega
+theorem rep_sq (j : ℕ) : RepS (j^2) := by
+  induction j using Nat.strong_induction_on with
+  | _ j ih =>
+    by_cases h : j<65
+    · have f : ∀ i < 65, (bits weights).testBit (i^2) = true := by decide +kernel
+      exact getRep (f j h)
+    obtain ⟨i,rfl|rfl⟩ := Nat.even_or_odd' j
+    · have u := rep_o (o:=0) (ih i (by omega)) (by decide)
+      rwa [show 4*i^2+0=(2*i)^2 by ring] at u
+    · apply big
+      · left; ring_nf; omega
+      · nlinarith
 
 theorem finite_check : ∀ t ∈ ({1, 2, 3, 4, 6, 8, 12, 16} : Finset ℕ).powerset,
     ∀ x ∈ ({1, 3, 17} : Finset ℕ), (∀ z ∈ t, z < x) → ∑ z ∈ t, z ^ 2 ≠ x ^ 2 := by
@@ -289,7 +277,12 @@ theorem noRepB : ∀ x : ℕ, InS x → ∀ t : Finset ℕ, (∀ z ∈ t, InS z 
         have hz' := ht z hz
         have e : 2 * (z / 2) = z := by omega
         refine ⟨InS.half (by rw [e]; exact hz'.1), by omega⟩
-      · have hinj : ∀ a ∈ t, ∀ b ∈ t, (fun z => z / 2) a = (fun z => z / 2) b → a = b := by grind
+      · have hinj : ∀ a ∈ t, ∀ b ∈ t, (fun z => z / 2) a = (fun z => z / 2) b → a = b := by
+          intro a ha b hb hab
+          have hab' : a / 2 = b / 2 := hab
+          have := hall a ha
+          have := hall b hb
+          omega
         rw [Finset.sum_image hinj]
         have h6 : ∑ z ∈ t, z ^ 2 = 4 * ∑ z ∈ t, (z / 2) ^ 2 := by
           rw [Finset.mul_sum]
@@ -306,104 +299,10 @@ theorem noRepB : ∀ x : ℕ, InS x → ∀ t : Finset ℕ, (∀ z ∈ t, InS z 
         rw [Finset.mem_powerset]
         intro z hz
         exact below17 (ht z hz).1 (by have := (ht z hz).2; omega)
-      have hxm : x ∈ ({1, 3, 17} : Finset ℕ) := by grind
+      have hxm : x ∈ ({1, 3, 17} : Finset ℕ) := by
+        simp only [Finset.mem_insert, Finset.mem_singleton]
+        exact hx3
       exact finite_check t htL x hxm (fun z hz => (ht z hz).2) hsum
-
-/-- The explicit sequence. -/
-def e : ℕ → ℕ
-  | 0 => 1
-  | 1 => 2
-  | 2 => 3
-  | 3 => 4
-  | 4 => 6
-  | 5 => 8
-  | 6 => 12
-  | 7 => 16
-  | 8 => 17
-  | 9 => 24
-  | (n + 10) => 2 * e (n + 7)
-
-theorem e_step (n : ℕ) : e (n + 10) = 2 * e (n + 7) := by
-  rw [e]
-
-theorem e_lt : ∀ n, e n < e (n + 1) := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h : n < 10
-    · interval_cases n <;> decide
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 10 := ⟨n - 10, by omega⟩
-      have h1 := ih (k + 7) (by omega)
-      have h2 : e (k + 10 + 1) = 2 * e (k + 7 + 1) := e_step (k + 1)
-      rw [e_step, h2]
-      omega
-
-theorem e_mono : StrictMono e := strictMono_nat_of_lt_succ e_lt
-
-theorem e_inS : ∀ n, InS (e n) := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h : n < 10
-    · interval_cases n
-      · exact ⟨0, by decide⟩
-      · exact ⟨1, by decide⟩
-      · exact ⟨0, by decide⟩
-      · exact ⟨2, by decide⟩
-      · exact ⟨1, by decide⟩
-      · exact ⟨3, by decide⟩
-      · exact ⟨2, by decide⟩
-      · exact ⟨4, by decide⟩
-      · exact ⟨0, by decide⟩
-      · exact ⟨3, by decide⟩
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 10 := ⟨n - 10, by omega⟩
-      rw [e_step]
-      exact (ih (k + 7) (by omega)).double
-
-theorem e3 (i : ℕ) (hi : 7 ≤ i) : e (i + 3) = 2 * e i := by
-  obtain ⟨j, rfl⟩ : ∃ j, i = j + 7 := ⟨i - 7, by omega⟩
-  exact e_step j
-
-theorem chain (i0 : ℕ) (h0 : 7 ≤ i0) : ∀ k : ℕ, ∃ i, 7 ≤ i ∧ e i = e i0 * 2 ^ k := by
-  intro k
-  induction k with
-  | zero => exact ⟨i0, h0, by simp⟩
-  | succ k ih =>
-    obtain ⟨i, hi, hie⟩ := ih
-    refine ⟨i + 3, by omega, ?_⟩
-    rw [e3 i hi, hie]
-    ring
-
-theorem e_surj : ∀ x : ℕ, InS x → ∃ i, e i = x := by
-  intro x hx
-  obtain ⟨k, h | h | h⟩ := hx
-  · by_cases hk : k < 4
-    · interval_cases k
-      · exact ⟨0, by rw [h]; decide⟩
-      · exact ⟨1, by rw [h]; decide⟩
-      · exact ⟨3, by rw [h]; decide⟩
-      · exact ⟨5, by rw [h]; decide⟩
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 4 := ⟨k - 4, by omega⟩
-      obtain ⟨i, _, hi⟩ := chain 7 (le_refl _) j
-      refine ⟨i, ?_⟩
-      have e7 : e 7 = 16 := by decide
-      rw [hi, h, e7]
-      ring
-  · by_cases hk : k < 3
-    · interval_cases k
-      · exact ⟨2, by rw [h]; decide⟩
-      · exact ⟨4, by rw [h]; decide⟩
-      · exact ⟨6, by rw [h]; decide⟩
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 3 := ⟨k - 3, by omega⟩
-      obtain ⟨i, _, hi⟩ := chain 9 (by norm_num) j
-      refine ⟨i, ?_⟩
-      have e9 : e 9 = 24 := by decide
-      rw [hi, h, e9]
-      ring
-  · obtain ⟨i, _, hi⟩ := chain 8 (by norm_num) k
-    refine ⟨i, ?_⟩
-    have e8 : e 8 = 17 := by decide
-    rw [hi, h, e8]
 
 theorem a_eq_e : ∀ n, a n = e n := by
   intro n
@@ -413,10 +312,16 @@ theorem a_eq_e : ∀ n, a n = e n := by
     have hset : ∀ m : ℕ, (∃ s : Finset (Fin n), ∑ i ∈ s, (a i) ^ 2 = m ^ 2) ↔
         (∃ s : Finset (Fin n), ∑ i ∈ s, (e i) ^ 2 = m ^ 2) := by
       intro m
-      have hcongr : ∀ s : Finset (Fin n), ∑ i ∈ s, (a i) ^ 2 = ∑ i ∈ s, (e i) ^ 2 := by grind
+      have hcongr : ∀ s : Finset (Fin n), ∑ i ∈ s, (a i) ^ 2 = ∑ i ∈ s, (e i) ^ 2 := by
+        intro s
+        apply Finset.sum_congr rfl
+        intro i _
+        rw [ih i i.isLt]
       constructor
-      · grind
-      · grind
+      · rintro ⟨s, hs⟩
+        exact ⟨s, by rw [← hcongr]; exact hs⟩
+      · rintro ⟨s, hs⟩
+        exact ⟨s, by rw [hcongr]; exact hs⟩
     have hinj : ∀ s : Finset (Fin n), ∀ i ∈ s, ∀ j ∈ s,
         (fun i : Fin n => e i) i = (fun i : Fin n => e i) j → i = j := by
       intro s i _ j _ hij
@@ -442,14 +347,15 @@ theorem a_eq_e : ∀ n, a n = e n := by
     · obtain ⟨j, rfl⟩ := e_surj m hS
       have hj : j < n := e_mono.lt_iff_lt.1 hlt'
       exact ⟨{⟨j, hj⟩}, by simp⟩
-    · obtain ⟨t, ht, hsum⟩ := repA m hm0 hS
+    · obtain ⟨t, ht, hsum⟩ := rep_sq m
       refine ⟨Finset.univ.filter (fun i : Fin n => e i ∈ t), ?_⟩
       have himg : (Finset.univ.filter (fun i : Fin n => e i ∈ t)).image (fun i : Fin n => e i)
           = t := by
         ext x
         simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
         constructor
-        · grind
+        · rintro ⟨i, hi, rfl⟩
+          exact hi
         · intro hx
           have h1 : x ^ 2 ≤ ∑ z ∈ t, z ^ 2 :=
             Finset.single_le_sum (f := fun z => z ^ 2) (fun _ _ => Nat.zero_le _) hx
@@ -471,10 +377,4 @@ end SqProof
 theorem OMA.solution : type_of% @OMA.S_oeis_a321266.main := by
   intro n hn
   rw [SqProof.a_eq_e, SqProof.a_eq_e]
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 10 := ⟨n - 10, by omega⟩
-  have e1 : k + 10 - 1 = k + 9 := by omega
-  have e2 : k + 10 - 4 = k + 6 := by omega
-  rw [e1, e2]
-  rcases k with _ | j
-  · decide
-  · exact SqProof.e_step j
+  rw [show n-1=n-4+3 by omega,SqProof.e_shift _ (by omega)]
