@@ -2,10 +2,8 @@ import OMAStatements.S_mo_486410
 
 -- Source: https://mathoverflow.net/questions/486410 (Stahl, explicit affine examples)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/002c5d83b8cf3f8a8464799683c9202e39f4e8cf/proofs/mo-486410.lean
-section
 
-open OMA.S_mo_486410
-open MvPolynomial
+open OMA.S_mo_486410 MvPolynomial IsLocalization.Away
 open Ideal.Quotient (mk mkₐ mk_surjective)
 
 variable {k : Type} [CommRing k]
@@ -31,7 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_486410.main := by
   · -- The defining unit condition is precisely what the localization lift needs.
     refine ⟨by simp [derivedOpen, pi0Aug_map], by simp [derivedOpen, pi0Aug_map],
       fun x y => ⟨?_, fun e => ?_⟩, ⟨Equiv.ofBijective
-        (fun x => IsLocalization.liftAlgHom (M := .powers f) (f := aeval x.1) ?_)
+        (fun x => liftAlgHom f (f := aeval x.1) x.2)
         ⟨fun x y h => ?_, fun φ => ?_⟩⟩⟩
     · rintro ⟨h, _, hx, hy⟩
       simp only [← hx, ← hy, pi0Aug_map]
@@ -48,19 +46,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_486410.main := by
       · ext i
         simp only [h, map_add, ← A.map_comp, id1]
         linear_combination hw i
-    · rintro ⟨_, m, rfl⟩
-      simpa using x.2.pow m
     · ext i
-      simpa using congr($h (algebraMap (MvPolynomial (Fin n) k) _ (X i)))
+      simpa [liftAlgHom] using congr($h (algebraMap (MvPolynomial (Fin n) k) _ (X i)))
     · refine ⟨⟨φ.comp (Algebra.algHom k (MvPolynomial (Fin n) k) _) ∘ X, ?_⟩,
         IsLocalization.algHom_ext (.powers f) (algHom_ext fun i => ?_)⟩
       · show IsUnit _
         rw [← aeval_unique]
-        exact (IsLocalization.Away.algebraMap_isUnit f).map φ
-      · change IsLocalization.lift _ (algebraMap (MvPolynomial (Fin n) k) (Localization.Away f)
-          (X i)) = _
-        rw [IsLocalization.lift_eq]
-        exact aeval_X _ _
+        exact (algebraMap_isUnit f).map φ
+      · simp [Algebra.algHom]
   · exact (nil_open f (pi0Ideal (constSimplicialAlgebra k R))
       (fun z ⟨_, h⟩ => ⟨1, (pow_one z).trans (h.symm.trans (sub_self _))⟩) x).symm
   · refine ⟨fun m => isUnit_one.map (pi0Aug A m),
@@ -86,4 +79,3 @@ theorem OMA.solution : type_of% @OMA.S_mo_486410.main := by
         ((units (∑ i, a i * c i)).2 (e ▸ isUnit_one))
       exact ⟨fun i => c i * v, by simpa only [← mul_assoc, ← Finset.sum_mul] using hv⟩
 
-end

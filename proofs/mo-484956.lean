@@ -124,39 +124,22 @@ theorem form_invariant (n : ℤ) : IsHopfInvariant rep (form n) := by
   -- Group elements have diagonal comultiplication and counit one.
   induction ξ using MonoidAlgebra.induction_on with
   | of g =>
-    let x : H := MonoidAlgebra.of ℂ group g
-    have hx : IsGroupLikeElem ℂ x :=
+    have hx : IsGroupLikeElem ℂ (MonoidAlgebra.of ℂ group g) :=
       MonoidAlgebra.isGroupLikeElem_single_one (A := ℂ) g
-    change form n (actTensor rep (comul x) (v ⊗ₜ[ℂ] w)) =
-      counit x * form n (v ⊗ₜ[ℂ] w)
     rw [hx.comul_eq_tmul_self, hx.counit_eq_one, one_mul]
-    have ht : actTensor rep (x ⊗ₜ[ℂ] x) (v ⊗ₜ[ℂ] w) =
-        rep x v ⊗ₜ[ℂ] rep x w := by simp [actTensor]
-    rw [ht]
-    dsimp only [x]
-    rw [rep_of, rep_of, form_tmul, form_tmul, g.property v w]
+    have gen (u : V) : rep (MonoidAlgebra.single g 1) u = g.val u := rep_of g u
+    simp [actTensor, gen, form_tmul]
+    rw [g.property v w]
   | add x y hx hy =>
     simp only [map_add, LinearMap.add_apply, hx, hy, add_mul]
   | smul r x hx =>
     simp only [map_smul, LinearMap.smul_apply, hx, smul_eq_mul, mul_assoc]
 
-theorem form_test (n m : ℤ) :
-    form n (((1, 0) : V) ⊗ₜ[ℂ] ((0, HahnSeries.single m (1 : ℂ)) : V)) =
-      if n = m then 1 else 0 := by
-  classical
-  rw [form_tmul]
-  simp [area, HahnSeries.coeff_single]
+noncomputable def sample (m : ℤ) : V ⊗[ℂ] V :=
+  ((1, 0) : V) ⊗ₜ[ℂ] ((0, HahnSeries.single m (1 : ℂ)) : V)
 
-theorem form_ne_zero : form 0 ≠ 0 := by
-  intro h
-  have he := form_test 0 0
-  simp [h] at he
-
-theorem no_scalar (c : ℂ) : form 1 ≠ c • form 0 := by
-  intro h
-  have hval := LinearMap.congr_fun h
-    (((1, 0) : V) ⊗ₜ[ℂ] ((0, HahnSeries.single (1 : ℤ) (1 : ℂ)) : V))
-  norm_num [LinearMap.smul_apply, form_test] at hval
+theorem form_test (n m : ℤ) : form n (sample m) = if n = m then 1 else 0 := by
+  simp [sample, form_tmul, area, HahnSeries.coeff_single]
 
 end MO484956
 
@@ -164,5 +147,7 @@ open MO484956 in
 theorem OMA.solution : type_of% @OMA.S_mo_484956.main := by
   intro h
   obtain ⟨c, hc⟩ := h H V rep irreducible (form 0) (form 1)
-    (form_invariant 0) (form_invariant 1) form_ne_zero
-  exact no_scalar c hc
+    (form_invariant 0) (form_invariant 1) (by
+      intro e
+      simpa [e] using form_test 0 0)
+  simpa [form_test] using LinearMap.congr_fun hc (sample 1)

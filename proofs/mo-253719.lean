@@ -1,17 +1,14 @@
 import OMAStatements.S_mo_253719
-import Mathlib
 
 -- Source: https://mathoverflow.net/questions/253719
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/9291f4709d7d9fbc872a60b690e595c9ac98f9a9/proofs/mo-253719.lean
-open OMA.S_mo_253719 in
+open OMA.S_mo_253719
 theorem OMA.solution : type_of% @OMA.S_mo_253719.main := by
   intro Q _ _ R X hu hf hc ho
   -- A denominator change and an Ore product, independent of the chosen subring.
   have rescale {x z : X} {t : R} (e : x.val * t = z.val) (a : R) (q : Q) :
       q * (x.val : Q) = (a : Q) ↔ q * (z.val : Q) = (a*t : R) := by
-    have ht : (t : Q) ≠ 0 := by
-      intro h
-      exact (hu z).ne_zero (by rw [← e, Subring.coe_mul, h, mul_zero])
+    have ht : (t : Q) ≠ 0 := fun h => (hu z).ne_zero (by rw [← e, Subring.coe_mul, h, mul_zero])
     rw [← e, Subring.coe_mul, ← mul_assoc, Subring.coe_mul, mul_left_inj' ht]
   have mulEq {x y u : X} {a b v : R} {p q : Q}
       (ep : p * (x.val : Q) = (a : Q)) (eq : q * (y.val : Q) = (b : Q))
@@ -23,15 +20,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_253719.main := by
   · intro F
     constructor
     · intro A
-      let P := fun q : Q => ∃ (x : X) (a : R), a ∈ F x ∧ q*(x.val : Q)=(a : Q)
+      let P (q : Q) := ∃ (x : X) (a : R), a ∈ F x ∧ q*(x.val : Q)=(a : Q)
       have rep (q : Q) (x : X) (a : R) (eq : q*(x.val : Q)=(a : Q)) : P q ↔ a ∈ F x := by
         refine ⟨?_,fun h => ⟨x,a,h,eq⟩⟩
         rintro ⟨y,b,hb,eb⟩
         obtain ⟨z,t,s,et,es⟩ := hc x y
         apply (A.2.1 x z t a et).2
-        have E : a*t = b*s :=
-          Subtype.ext (((rescale et a q).1 eq).symm.trans ((rescale es b q).1 eb))
-        rw [E]; exact (A.2.1 y z s b es).1 hb
+        have E := ((rescale et a q).1 eq).symm.trans ((rescale es b q).1 eb)
+        rwa [show a*t = b*s from Subtype.ext E, ← A.2.1 y z s b es]
       let T : Subring Q := {
         carrier := P
         zero_mem' := ⟨1,0,(F 1).zero_mem,zero_mul _⟩
@@ -46,14 +42,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_253719.main := by
         mul_mem' := by
           rintro p q ⟨x,a,ha,ep⟩ ⟨y,b,hb,eq⟩
           obtain ⟨u,v,ev⟩ := ho x b
-          exact ⟨y*u, a*v, A.2.2 x y u a b v ha hb ev, mulEq ep eq ev⟩ }
+          exact ⟨_, _, A.2.2 x y u a b v ha hb ev, mulEq ep eq ev⟩ }
       refine ⟨T,⟨?_,?_⟩,?_⟩
       · intro a ha
         exact ⟨1,⟨a,ha⟩,by simpa using (F 1).mul_mem_left (⟨a,ha⟩ : R) (A.1 1),mul_one _⟩
       · intro x a
         obtain ⟨q,e⟩ := (IsUnit.isUnit_iff_mulRight_bijective.mp (hu x)).2 (a : Q)
-        refine ⟨fun ha => ⟨q,(rep q x a e).2 ha,e⟩,?_⟩
-        rintro ⟨s,hs,es⟩; exact (rep s x a es).1 hs
+        exact ⟨fun ha => ⟨q,(rep q x a e).2 ha,e⟩,fun ⟨s,hs,es⟩ => (rep s x a es).1 hs⟩
       · intro S H
         ext q
         obtain ⟨x,a,e⟩ := hf q
@@ -63,19 +58,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_253719.main := by
     · rintro ⟨S,H,-⟩
       refine ⟨fun x => (H.2 x _).2 ⟨1,S.one_mem,one_mul _⟩, ?_, ?_⟩
       · intro x z t a e
-        rw [H.2, H.2]
-        exact exists_congr fun s => and_congr_right fun _ => rescale e a s
-      · intro x y u a b v ha hb ev
-        obtain ⟨p,hp,ep⟩ := (H.2 x a).1 ha
-        obtain ⟨q,hq,eq⟩ := (H.2 y b).1 hb
-        exact (H.2 (y*u) _).2 ⟨p*q, S.mul_mem hp hq, mulEq ep eq ev⟩
+        simp_rw [H.2, rescale e]
+      · intro x y u a b v
+        rw [H.2,H.2,H.2]
+        rintro ⟨p,hp,ep⟩ ⟨q,hq,eq⟩ ev
+        exact ⟨_, S.mul_mem hp hq, mulEq ep eq ev⟩
   · intro S h
-    let num (x : X) : Ideal R := {
+    refine ⟨fun x => {
       carrier := {a | ∃ s ∈ S, s*(x.val : Q)=(a : Q)}
       zero_mem' := ⟨0,S.zero_mem,zero_mul _⟩
       add_mem' := by rintro a b ⟨p,hp,ep⟩ ⟨q,hq,eq⟩; exact ⟨_,S.add_mem hp hq,by rw [add_mul,ep,eq]; rfl⟩
-      smul_mem' := by rintro a b ⟨q,hq,eq⟩; exact ⟨_,S.mul_mem (h a.property) hq,by rw [mul_assoc,eq]; rfl⟩ }
-    refine ⟨num, ⟨h,fun _ _ => Iff.rfl⟩, ?_⟩
+      smul_mem' := by
+        rintro a b ⟨q,hq,eq⟩
+        exact ⟨_,S.mul_mem (h a.property) hq,by rw [mul_assoc,eq]; rfl⟩ },
+      ⟨h,fun _ _ => Iff.rfl⟩, ?_⟩
     intro F H; funext x; ext a; exact H.2 x a
   · intro S h
     letI := (Subring.inclusion h).toModule
@@ -90,5 +86,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_253719.main := by
     · intro D; apply le_antisymm _ H.1; intro q hq
       obtain ⟨x,a,e⟩ := hf q
       obtain ⟨r,er⟩ := D x a ((H.2 x a).2 ⟨q,hq,e⟩)
-      have E : q=(r : Q) := (hu x).mul_right_cancel (e.trans (congrArg (fun b : R => (b : Q)) er))
-      rw [E]; exact r.property
+      rw [(hu x).mul_right_cancel (e.trans (congrArg R.subtype er))]
+      exact r.property

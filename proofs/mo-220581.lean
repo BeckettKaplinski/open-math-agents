@@ -1,9 +1,9 @@
 import OMAStatements.S_mo_220581
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cba4988e2d02ef84c53a0880f53a85db91f22d53/proofs/mo-220581.lean
-namespace OMA.P_mo_220581
-
 open MvPolynomial OMA.S_mo_220581
+
+namespace OMA.P_mo_220581
 
 /-- The six quadratic monomials in three variables. -/
 noncomputable def q : Fin 6 → MvPolynomial (Fin 3) ℂ :=
@@ -71,8 +71,7 @@ theorem surj (d : ℕ) (g : MvPolynomial (Fin 3) ℂ) (hg : g ∈ homogeneousSub
       · exact ⟨2, pow_two _⟩
     obtain ⟨k, hk⟩ := pair
     exact ⟨X k, isHomogeneous_X ℂ k, by simpa [phi] using hk⟩
-  obtain ⟨p, hp, hpe⟩ := key hg
-  exact ⟨p, hp, hpe⟩
+  exact key hg
 
 theorem finrank_hom (n k : ℕ) :
     Module.finrank ℂ (homogeneousSubmodule (Fin n) ℂ k) = (n + k - 1).choose k := by
@@ -87,8 +86,12 @@ theorem finrank_hom (n k : ℕ) :
   rw [hs, Set.ncard_coe_finset, Finset.card_finsuppAntidiag_nat_eq_choose]
   simp
 
-theorem key (d : ℕ) :
-    Module.finrank ℂ (vanishingForms d) + (2 * d + 2).choose 2 = (d + 5).choose 5 := by
+end OMA.P_mo_220581
+
+open OMA.P_mo_220581
+
+theorem OMA.solution : type_of% @OMA.S_mo_220581.main := by
+  intro d
   have hmap : ∀ p ∈ homogeneousSubmodule (Fin 6) ℂ d,
       phi.toLinearMap p ∈ homogeneousSubmodule (Fin 3) ℂ (2 * d) :=
     fun p hp => IsHomogeneous.aeval hp q q_hom
@@ -110,16 +113,7 @@ theorem key (d : ℕ) :
     exact ⟨⟨p, hp⟩, Subtype.ext e⟩
   have h1 := LinearMap.finrank_range_add_finrank_ker (phi.toLinearMap.restrict hmap)
   rw [hr, finrank_top, (Submodule.equivSubtypeMap _ _).finrank_eq, hk, finrank_hom,
-    finrank_hom] at h1
-  have e1 : (3 + 2 * d - 1).choose (2 * d) = (2 * d + 2).choose 2 := by
-    rw [show 3 + 2 * d - 1 = 2 * d + 2 by omega, Nat.choose_symm_add]
-  have e2 : (6 + d - 1).choose d = (d + 5).choose 5 := by
-    rw [show 6 + d - 1 = d + 5 by omega, Nat.choose_symm_add]
-  rw [e1, e2] at h1
+    finrank_hom, show 3 + 2 * d - 1 = 2 * d + 2 by omega,
+    show 6 + d - 1 = d + 5 by omega, Nat.choose_symm_add (b := 2),
+    Nat.choose_symm_add (b := 5)] at h1
   omega
-
-end OMA.P_mo_220581
-
-theorem OMA.solution : type_of% @OMA.S_mo_220581.main := by
-  intro d
-  exact OMA.P_mo_220581.key d

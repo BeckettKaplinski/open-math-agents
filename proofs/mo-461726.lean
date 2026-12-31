@@ -29,21 +29,15 @@ theorem q1 (A B C : ℝ × ℝ) (h : q0 A B C ≠ 0) :
   obtain ⟨r, hr⟩ := hv B (by simp)
   obtain ⟨s, hs⟩ := hv C (by simp)
   apply h
-  have br := congrArg Prod.fst hr
-  have bi := congrArg Prod.snd hr
-  have cr := congrArg Prod.fst hs
-  have ci := congrArg Prod.snd hs
-  simp at br bi cr ci
-  unfold q0
-  rw [show B.1 - A.1 = r * v.1 by linarith, show B.2 - A.2 = r * v.2 by linarith,
-    show C.1 - A.1 = s * v.1 by linarith, show C.2 - A.2 = s * v.2 by linarith]
+  rw [hr, hs]
+  simp [q0]
   ring
 
 theorem q2 (A B C D : ℝ × ℝ) (s t : ℝ) (hst : s + t = 1) :
     q0 A B (s • C + t • D) = s * q0 A B C + t * q0 A B D := by
   have ht : t = 1 - s := by linarith
   subst ht
-  simp only [q0, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  simp [q0]
   ring
 
 theorem q3 (s t u v : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) (h : 0 < u * v) :
@@ -67,9 +61,8 @@ theorem q4 (A B C D : ℝ × ℝ) (h : 0 < q0 A B C * q0 A B D) :
     rw [q2 A B A B a b hab]
     simp only [q0]
     ring
-  have e2 := q2 A B C D s t hst
-  rw [hz, e1] at e2
-  exact q3 s t (q0 A B C) (q0 A B D) hs ht hst h e2.symm
+  apply q3 s t _ _ hs ht hst h
+  rw [← q2 A B C D s t hst, hz, e1]
 
 /-! ### Integer points and the transfer to the real plane -/
 
@@ -226,6 +219,8 @@ theorem q25 (k : Fin 5) : IsStarForest (q18 k) := by
 
 end OMA.P_mo_461726
 
+open OMA.P_mo_461726
+
 theorem OMA.solution : type_of% @OMA.S_mo_461726.main :=
-  ⟨OMA.P_mo_461726.q10, OMA.P_mo_461726.q21, OMA.P_mo_461726.q18, OMA.P_mo_461726.q20,
-    fun k => ⟨OMA.P_mo_461726.q25 k, OMA.P_mo_461726.q22 k⟩⟩
+  ⟨q10, q21, q18, q20,
+    fun k => ⟨q25 k, q22 k⟩⟩
