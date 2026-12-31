@@ -52773,6 +52773,119 @@
     "mradon1337"
    ],
    "issue": 264565
+  },
+  "mo-480839": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/480839",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-480839.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-480839.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264649"
+   ],
+   "reason": "Community review (issue 264649): MathOverflow 480839 ( https://mathoverflow.net/questions/480839 ) states: \"Hartshorne's 1974 conjecture states that a smooth closed subvariety $X$ of $\\mathbb{CP}^r$ of dimension $2/3r$ is necessarily (globally) a complete intersection.\" By definition, a subvariety is irreducible (and connected). In `statements/mo-480839.lean` lines 85-91, the first conjunct formalizing Hartshorne's conjecture omits irreducibility and connectedness on `X : Scheme` (requiring only `IsClosedImmersion i`, `Smooth (i ≫ Proj.toSpecZero ...)`, and `2 * r 3 * d`). `proofs/mo-480839.lean` lines 3-4 explicitly exploit this gap (`The smooth clause permits the reduced union of a coordinate hyperplane and the complementary coordinate point. Its support cannot be a hypersurface`) to refute Hartshorne's open conjecture in `P^4` using the disconnected reducible union `P^3 ⊔ pt`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-480839.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-480839.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264649
+  },
+  "mo-298910": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/298910",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-298910.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-298910.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264662"
+   ],
+   "reason": "Community review (issue 264662): MathOverflow question https://mathoverflow.net/questions/298910 asks for a way to compute the resultant (or test for a shared root) of sparse degree-O(2^n) polynomials over F_2 without exponential computation in n. The formal statement omits resultants, degree/sparsity bounds, algorithms, and complexity entirely, asserting only three elementary identities: f.eval 0 = 0 iff f.coeff 0 = 0, f.eval 1 = 0 iff Even f.support.card, and shared root in the algebraic closure iff not IsCoprime f g. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-298910.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-298910.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264662
+  },
+  "mo-495576": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/495576",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495576.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495576.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264761"
+   ],
+   "reason": "Community review (issue 264761): MathOverflow question 495576 ( https://mathoverflow.net/questions/495576 ) asks whether given f_alpha in C^infty(A) for |alpha| = m satisfying Whitney's Taylor conditions on closed A subset R^n, there exists a smooth C^infty extension g in C^infty(R^n). However, statements/mo-495576.lean encodes C^infty smoothness using `ContDiffOn ℝ ⊤ h U` (line 30) and `ContDiff ℝ ⊤ g` (line 32): [code] In Mathlib's `WithTop ℕ∞` convention, `⊤` is `ω` (real-analytic), not `∞` (`(⊤ : ℕ∞)`, smooth C^∞). proofs/mo-495576.lean directly exploits this mismatch on line 79 (`have han : AnalyticOnNhd ℝ g Set.univ := hg.analyticOnNhd`) via the identity theorem on A = (-∞, 0] ∪ {1} with f = 0 on (-∞, 0] and f(1) = 1, which trivially admits a C^∞ smooth extension. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495576.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495576.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264761
+  },
+  "oeis-a045650": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A045650",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a045650.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a045650.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264775"
+   ],
+   "reason": "Community review (issue 264775): On https://oeis.org/A045650 the sequence starts 3, 9, 23, 58, 153, ... and has exact formula a(n) = floor(e^n) + n (so a(n) ~ e^n). The formal statement defines P (m : ℕ) over all natural numbers including m = 0, shifting a(n) by one index to floor(e^{n-1}) + n - 1 ~ e^{n-1}. The accepted proof relies directly on S 0 = 0 to refute a(n) ~ e^n. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a045650.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a045650.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "eltociear"
+   ],
+   "issue": 264775
+  },
+  "mo-77153": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/77153",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-77153.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-77153.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264825"
+   ],
+   "reason": "Community review (issue 264825): MathOverflow question 77153 ( https://mathoverflow.net/questions/77153 ) does not conjecture that every finite flat algebra `B` over a Henselian local ring `A` has a section of `B → B / N` : the author already disproves that in the post (\"If such a section does not always exist what are the obstructions? Any subcases are also appreciated, for example in (krull) dimension zero ... there are immediate counter-examples if k is not perfect\") and clarifies in comment `c-197186` that `B / N` is assumed flat over `A` . `statements/mo-77153.lean` (lines 13-16) omits both the obstruction/subcase question and the `B / N` flatness hypothesis, stating only the already-refuted universal existence claim, which `proofs/mo-77153.lean` (lines 46-55) refutes via `A = B = ZMod 4` (where `B / nilradical B = ZMod 2` is not even flat over `ZMod 4`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-77153.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-77153.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264825
+  },
+  "mo-352931": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/a/380317",
+    "https://mathoverflow.net/questions/352931",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352931.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352931.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264881"
+   ],
+   "reason": "Community review (issue 264881): Live MO feed and answer https://mathoverflow.net/a/380317 verified. Question asks for the name and references for connected graphs where every edge lies in a triangle. `statements/mo-352931.lean` formalizes only the example `⊤ : SimpleGraph V` for `2 Fintype.card V`, proved in 15 lines. Source: https://mathoverflow.net/questions/352931 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352931.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352931.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264881
+  },
+  "mo-281074": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/281074",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-281074.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-281074.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265002"
+   ],
+   "reason": "Community review (issue 265002): The source question at https://mathoverflow.net/questions/281074 notes that Clark and Jarvis (2001) proved `rho*(x) pi(x)` for `x = 4916` and `rho*(x) = pi(x)` for `2 = x = 1426` (with `x = 3159` later added by Wojowu), and asks whether smaller values of `x` are available. However, `OMA.S_mo_281074.main` in statements/mo-281074.lean states `∃ x : ℕ, x 4916 ∧ Nat.primeCounting x rhoStar x`, omitting the lower bound `2 = x` (or `1426 x`). As a result, `OMA.solution` in proofs/mo-281074.lean proves `main` trivially by choosing `x = 1` (`refine ⟨1, by norm_num, ?_⟩`), where `Nat.primeCounting 1 = 0 1 = rhoStar 1`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-281074.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-281074.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265002
   }
  },
  "known": {
@@ -108889,6 +109002,574 @@
     "eltociear"
    ],
    "issue": 264584
+  },
+  "mo-390619": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/feeds/question/390619",
+    "https://mathoverflow.net/posts/390619/comments",
+    "https://arxiv.org/abs/2511.04314",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-390619.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-390619.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264598"
+   ],
+   "reason": "Community review (issue 264598): Live MO feed (https://mathoverflow.net/feeds/question/390619) and comments (https://mathoverflow.net/posts/390619/comments) verified HTTP 200 (0 answers). External paper verified: https://arxiv.org/abs/2511.04314 (Tomasz Kania). proofs/mo-390619.lean lines 389-390 explicitly cite arXiv:2511.04314. 0 hits in data/settled_elsewhere/*.json and data/status_overrides.json. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-390619.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-390619.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264598
+  },
+  "mo-466015": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/466015",
+    "https://mathoverflow.net/questions/466015#comment1208972_466015",
+    "https://mathoverflow.net/questions/466015#comment1219609_466015",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-466015.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-466015.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264605"
+   ],
+   "reason": "Community review (issue 264605): `statements/mo-466015.lean` (lines 64-68) formalizes Shafarevich finiteness for abelian varieties of dimension `g` over global function fields with good reduction outside `S`, from https://mathoverflow.net/questions/466015 . This exact question was already settled negatively in the MathOverflow comments (cited in lines 16-29 of `statements/mo-466015.lean`), and `proofs/mo-466015.lean` (lines 3649-3686) formalizes Elkies's own family: - https://mathoverflow.net/questions/466015#comment1208972_466015 (Noam D. Elkies, 2024-02-27): \"Even then, I think this conjecture can fail already for $|S|=1$ due to Jacobians of Artin-Schreier curves $y^p - y = P(x)$. For $p=2$ and $p=3$ this already happens for $d=1$ ($y^2-y = x^3 + c t x$, $x^3-x = y^2 + c t y$).\" - https://mathoverflow.net/questions/466015#comment1219609_466015 (Ariyan Javanpeykar, 2024-04-23): \"For every $g\\geq 2$, there is a non-isotrivial morphism $\\mathbb{P}^1\\to \\mathcal{A}_g$ ... Pre-composing with arbitrary endomorphisms of $\\mathbb{P}^1$ ... gives you infinitely many pairwise non-isomorphic families.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-466015.lean Proof: https://github.com/…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 264605
+  },
+  "mo-442295": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/442295#comment1141586_442295",
+    "https://mathoverflow.net/questions/442295",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-442295.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-442295.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264612"
+   ],
+   "reason": "Community review (issue 264612): In https://mathoverflow.net/questions/442295#comment1141586_442295 (2023-03-09), Gregory Arone already gave the counterexample settling https://mathoverflow.net/questions/442295 : \"If $G$ is a finite group, $F$ is a finite complex with an action of $G$, and $E=F \\times_G EG$. Then you have a fibration sequence $F\\to E \\to BG$. All three terms have finite rational cohomology, and $\\chi(BG)=1$. But in general $\\chi(E)\\ne \\chi(F)\\chi(BG)$. The most obvious example is when $F$ is a finite set with a non-trivial action.\" Both `statements/mo-442295.lean` (L33-L38) and `proofs/mo-442295.lean` (L4-L6, L500-L508) explicitly cite and formalize this exact `ℤ/2` free-quotient counterexample (`F = Bool`, `χ(E) = 1 ≠ 2 * 1 = χ(F) * χ(B)`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-442295.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-442295.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264612
+  },
+  "mo-314142": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/314142",
+    "https://arxiv.org/abs/0708.3912",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314142.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-314142.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264624"
+   ],
+   "reason": "Community review (issue 264624): MathOverflow question https://mathoverflow.net/questions/314142 asks whether every finite-dimensional non-semisimple algebra A has some i 0 with Ext_{A^e}^i(D(A), A) != 0. The counterexample in proofs/mo-314142.lean (the 4-dimensional quantum exterior algebra xy = -2yx over ℚ with its Nakayama twist) was already established by Petter Andreas Bergh (2007), 'On the Hochschild (co)homology of quantum exterior algebras' at https://arxiv.org/abs/0708.3912 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314142.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-314142.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 264624
+  },
+  "mo-410843": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/410843",
+    "https://www.pnas.org/doi/10.1073/pnas.37.3.174",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-410843.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-410843.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264628"
+   ],
+   "reason": "Community review (issue 264628): MathOverflow 410843 ( https://mathoverflow.net/questions/410843 ) was already settled both in the literature and in the thread's comments before landing. 1. Literature: R. C. James, \"A Non-Reflexive Banach Space Isometric With Its Second Conjugate Space\", PNAS 37(3):174-177 (1951) ( https://www.pnas.org/doi/10.1073/pnas.37.3.174 ) constructed the non-reflexive James space `J` isometrically isomorphic to its bidual `J**`, providing isometric preduals of all orders `n = 1`. 2. Source comments: `statements/mo-410843.lean` (lines 25-27) itself records: \"M. Daws points to the James space, and the author accepts it as a non-reflexive example (James, 1951, built a non-reflexive Banach space isometric to its bidual).\" `proofs/mo-410843.lean` (lines 1258-1349) formalizes precisely this James space counterexample (`def JJ : JT ≃ₗᵢ[ℝ] StrongDual ℝ (StrongDual ℝ JT)`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-410843.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-410843.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264628
+  },
+  "Erdos883.erdos_883.parts.i": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/hamiltoneyeinc/erdos883-lean",
+    "https://zenodo.org/records/24760129",
+    "https://github.com/google-deepmind/formal-conjectures/pull/9158",
+    "https://www.erdosproblems.com/883",
+    "https://github.com/hamiltoneyeinc/erdos883-lean/releases/tag/v1.0.0",
+    "https://github.com/TheJustinSunPrize/awards/pull/5661",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264638"
+   ],
+   "reason": "Community review (issue 264638): Erdős Problem #883 Part (i) — in its exact all-`n` `FormalConjectures` form as well as its asymptotic form — was already publicly solved and formalized in Lean 4 before PR #203752 (opened 2026-12-06T04:53:13Z, merged 2026-12-06T05:09:22Z). Most directly, https://github.com/hamiltoneyeinc/erdos883-lean (commit `7309ba560c2096927bc793d872201b6924f1f811`, release `v1.0.0` published 2026-12-02T19:38:54Z, Zenodo https://zenodo.org/records/24760129 , linked in https://github.com/google-deepmind/formal-conjectures/pull/9158 on 2026-12-02 and approved for statement alignment on 2026-12-03) proves the verbatim all-`n` `Erdos883.erdos_883.parts.i` statement; an independent rebuild of all 21 Part (i) modules in Lean `v4.33.1` against pinned Mathlib `v4.33.1` succeeded with `#print axioms` reporting only `[propext, Classical.choice, Quot.sound]`. The statement is faithful and PR #203752's proof is genuine (no `sorry`, `axiom`, or `native_decide`), so this is strictly a prior-art report; https://www.erdosproblems.com/883 was last edited 24 October 2025 and has not yet been updated for the 2026 solutions (see also open confirmation issue #212691, where a commenter noted the unread proof claims a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 264638
+  },
+  "mo-365233": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/a/149056",
+    "https://mathoverflow.net/questions/365233",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-365233.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-365233.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264640"
+   ],
+   "reason": "Community review (issue 264640): Live MO comments verified: Tyrone (2020-07-15 10:09) writes 'just use the computation of pi_n of the n-dimensional Hawaiian Earing (which the the (n-1)-fold reduced suspension of the Hawaiian Earing)', accepted by asker nikola karabatic (2020-07-16). Both `statements/mo-365233.lean` and `proofs/mo-365233.lean` cite https://mathoverflow.net/a/149056 . Source: https://mathoverflow.net/questions/365233 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-365233.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-365233.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 264640
+  },
+  "mo-297404": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/297404",
+    "https://mathoverflow.net/questions/76815/-/76872",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-297404.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-297404.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264659"
+   ],
+   "reason": "Community review (issue 264659): MathOverflow question https://mathoverflow.net/questions/297404 asks whether a projective morphism between reduced k-schemes with reduced, nonempty, connected geometric fibers must be O-connected. The exact counterexample used in proofs/mo-297404.lean—the blow-up of the vertex of the projected quartic cone R = k[x^4, x^3 y, x y^3, y^4]—was already given on 2011-09-30 at https://mathoverflow.net/questions/76815/-/76872 and is cited directly in statements/mo-297404.lean. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-297404.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-297404.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264659
+  },
+  "mo-299064": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/299064",
+    "https://arxiv.org/abs/2508.10209",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-299064.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-299064.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264670"
+   ],
+   "reason": "Community review (issue 264670): MathOverflow question https://mathoverflow.net/questions/299064 asks whether there exists a finite set X subset Z with |L(X)| = 2 and 2 not in L(X). Andreas Reinhart already settled this affirmatively in https://arxiv.org/abs/2508.10209 (submitted 13 Aug 2025): Example 3.7 explicitly proves that for X = {0,1,4,5,10,11,12,14,15,16,19,20,21,22,25,26,29,30} and Y = X + {0, 61}, the length set is L(Y) = {3, 4, 5}, which has size = 2 and excludes 2. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-299064.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-299064.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264670
+  },
+  "mo-300479": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/300479",
+    "https://doi.org/10.14492/hokmj/1381758132",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-300479.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-300479.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264675"
+   ],
+   "reason": "Community review (issue 264675): Part 1 of https://mathoverflow.net/questions/300479 (SeparableSpace E ↔ borel E = weakBasicSigma 𝕜 E) was already disproved by D. H. Fremlin in 'Borel sets in non-separable Banach spaces', Hokkaido Math. J. 9(2) (1980), pp. 179-188 (https://doi.org/10.14492/hokmj/1381758132), Section 5 ('Okada's problem'). Both statements/mo-300479.lean and proofs/mo-300479.lean explicitly cite and formalize Fremlin's ℓ¹(ℵ₁) counterexample. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-300479.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-300479.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 264675
+  },
+  "mo-300755": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/300755",
+    "https://doi.org/10.5281/zenodo.24795247",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-300755.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-300755.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264680"
+   ],
+   "reason": "Community review (issue 264680): Before proofs/mo-300755.lean was submitted on 2026-12-09 and merged on 2026-12-10, a complete Lean-verified counterexample to https://mathoverflow.net/questions/300755 was publicly released on 2026-12-03 at https://doi.org/10.5281/zenodo.24795247 (by Tomás Correia, using A = ℝ[x,y,z] with a spherical divisor and the hairy ball theorem to obstruct extending the tangent bundle of S^2). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-300755.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-300755.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264680
+  },
+  "mo-301581": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/301581",
+    "https://oeis.org/A303540",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301581.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301581.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264689"
+   ],
+   "reason": "Community review (issue 264689): The conjecture in https://mathoverflow.net/questions/301581 (formalized in statements/mo-301581.lean) explicitly links https://oeis.org/A303540 , which records verbatim: 'The conjecture is false. A counterexample is n0 = 210107364447 = 3*139*823*612217, for which a(n0) = 0 (confirmed by Zhi-Wei Sun, personal communication). - _Gregoire Golfier_, Nov 27 2026', prior to proofs/mo-301581.lean merging on 2026-12-10. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301581.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301581.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264689
+  },
+  "mo-301894": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/301894",
+    "https://arxiv.org/abs/1112.1343",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301894.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301894.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264694"
+   ],
+   "reason": "Community review (issue 264694): The negative answer to the first question in https://mathoverflow.net/questions/301894 (formalized in statements/mo-301894.lean) is a standard fact in deformation/Hodge theory, stated verbatim in G. Magnússon's paper https://arxiv.org/abs/1112.1343 (cited directly in statements/mo-301894.lean): 'not every family of such manifolds can be polarized, as obstructions arise when the Hodge decomposition of the degree 2 cohomology groups of the fibers varies.' Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301894.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301894.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264694
+  },
+  "mo-425811": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/425811#comment1094563_425811",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-425811.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-425811.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264698"
+   ],
+   "reason": "Community review (issue 264698): The formal statement `OMA.S_mo_425811.main` in statements/mo-425811.lean asks whether every nonseparable Banach space with property (WS) (equivalence of weak and weak-* convergence for dual sequences) is reflexive, and `OMA.disproof` in proofs/mo-425811.lean refutes it using the bounded sequence space `B = ℕ →ᵇ ℝ` (`ℓ^∞`) via Grothendieck's theorem. This exact counterexample and equivalence with Grothendieck spaces were already supplied in the MathOverflow thread before landing: at https://mathoverflow.net/questions/425811#comment1094563_425811 (also cited in the docstring of statements/mo-425811.lean), M. González identified property (WS) as the Grothendieck property and gave `ℓ^∞` as a nonreflexive counterexample. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-425811.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-425811.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264698
+  },
+  "mo-429894": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://en.wikipedia.org/wiki/Center_manifold",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-429894.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-429894.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264711"
+   ],
+   "reason": "Community review (issue 264711): The formal statement `OMA.S_mo_429894.main` in statements/mo-429894.lean formalizes the question of whether there is a unique `C^r` center manifold for every `C^r` vector field (`1 ≤ r`), and `OMA.disproof` in proofs/mo-429894.lean refutes it using `F(x) = ![x 0 ^ 2, -x 1]` and the family `phi c y = ![y 0, c * expNegInvGlue (-(y 0))]`. This exact non-uniqueness counterexample (`x' = x^2, y' = ±y` with flat exponential pieces `y = A e^{±1/x}`) already appears verbatim on the Wikipedia page explicitly referenced in the source question at https://en.wikipedia.org/wiki/Center_manifold under A simple example: \"Consider the system ẋ = x^2, ẏ = y. ... Any orbit not on the stable manifold satisfies an equation of the form y = A e^{-1/x} for some real constant A. It follows that for any real A, we can create a center manifold by piecing together the curve y = A e^{-1/x} for x 0 with the negative x axis (including the origin).\" These pieced curves are `C^∞` (and hence `C^r` for every `r ≥ 1`), as treated in the standard references cited on that page and in the question (Carr, Applications of Centre Manifold Theory; Guckenheimer and Holmes, Section 3.2). Statement: https://github.com/leftto…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 264711
+  },
+  "mo-472677": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/472677",
+    "https://mathoverflow.net/questions/472677#comment1227777_472677",
+    "https://mathoverflow.net/questions/472677#comment1227939_472677",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-472677.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-472677.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264727"
+   ],
+   "reason": "Community review (issue 264727): `statements/mo-472677.lean` formalizes https://mathoverflow.net/questions/472677 asking whether every short exact sequence of termwise-injective bounded cochain complexes over finite-dimensional representations of a finite poset $\\Pi$ splits as cochain complexes. This exact question was already settled negatively in the MathOverflow comments in June 2024 (well before the repository submission): - Comment by Fernando Muro (2024-06-05, https://mathoverflow.net/questions/472677#comment1227777_472677 ): \"No, if that was true the category of finite dimensional representations of your poset would be semi simple. Notice that you can realize any sort exact sequence of representations as $H^0$ of a short exact sequence of such complexes.\" - Follow-up by Fernando Muro (2024-06-06, https://mathoverflow.net/questions/472677#comment1227939_472677 , replying to OP's request for a concrete counterexample): \"Yes, it’s rather elementary. Think of 0 1.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-472677.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-472677.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264727
+  },
+  "mo-424695": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/424695",
+    "https://mathoverflow.net/questions/424695#comment1091736_424695",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-424695.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-424695.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264739"
+   ],
+   "reason": "Community review (issue 264739): statements/mo-424695.lean lines 73-80 formalize the existence claim of MO 424695 https://mathoverflow.net/questions/424695 asking whether there exist `p 0` (`p != 1, 2`) and a nonzero closed shift-invariant subspace `M` of `H^p` not of the form `phi * H^p` for an inner function `phi`. This question was already answered negatively in Christian Remling's comment https://mathoverflow.net/questions/424695#comment1091736_424695 (explicitly cited at statements/mo-424695.lean lines 46-51), stating: \"No, the result stays the same for any p \\infty. This is an exercise in Garnett's book.\" (John B. Garnett, Bounded Analytic Functions, Exercise 18(a), p. 94). proofs/mo-424695.lean lines 2766-2785 refute `main` by executing this standard `H^p` Beurling factorization via the `H^2` closure. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-424695.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-424695.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264739
+  },
+  "mo-424999": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/424999",
+    "https://mathoverflow.net/questions/424999#comment1092508_424999",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-424999.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-424999.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264741"
+   ],
+   "reason": "Community review (issue 264741): statements/mo-424999.lean lines 109-118 formalize MO 424999 https://mathoverflow.net/questions/424999 asking whether every algebraic symplectic manifold over `C` has an etale cover on which the symplectic 2-form is globally exact. On the MO thread itself, Sam Gunningham's comment https://mathoverflow.net/questions/424999#comment1092508_424999 (explicitly cited at statements/mo-424999.lean lines 15-16) already identified the counterexample before landing: \"I think the symplectic form (dx/x)\\wedge(dy/y) on (C^\\times)^2 is not etale locally exact.\" proofs/mo-424999.lean lines 224-225 and 513-611 formalize this exact `(C^\\times)^2` torus and `(dx/x)\\wedge(dy/y)` (`logForm`) counterexample to prove `OMA.disproof`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-424999.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-424999.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 264741
+  },
+  "mo-497582": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/497582",
+    "https://mathoverflow.net/questions/497582#comment1296098_497582",
+    "https://mathoverflow.net/questions/497582#comment1296174_497582",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-497582.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-497582.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264748"
+   ],
+   "reason": "Community review (issue 264748): The MO question https://mathoverflow.net/questions/497582 (asked 2025-07-12) was already settled in the comments by Robert Bryant in July 2025, as explicitly noted in `statements/mo-497582.lean` lines 33-36. On 2025-07-14 at https://mathoverflow.net/questions/497582#comment1296098_497582 Bryant gave `RP^3 = SO(3)` (for `b_1(M)=0`), and at https://mathoverflow.net/questions/497582#comment1296174_497582 gave the simply-connected counterexample `SU(2) ≃ S^3` with left-invariant metric `g = 2 ξ_1^2 + (4/5) ξ_2^2 + (4/5) ξ_3^2`, where `ξ_2, ξ_3` are co-closed eigenforms with eigenvalue `2` while positive function eigenvalues are at least `3`. On 2025-07-15 the OP (`stuart`) replied: \"Thank you! I consider Robert Bryant's comments to be a complete answer, and would accept them as such if able.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-497582.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-497582.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264748
+  },
+  "mo-498029": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/498029",
+    "https://arxiv.org/abs/1605.07769",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-498029.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-498029.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264752"
+   ],
+   "reason": "Community review (issue 264752): Both the source MO thread https://mathoverflow.net/questions/498029 (asked 2025-07-20) and Michel Brion's 2016 paper https://arxiv.org/abs/1605.07769 already settled this question negatively before the PR merged in December 2026. In MO comments on 2025-07-21, Keerthi Madapusi wrote: \"The actual answer is that there exist maps of affine algebraic groups H-G in all characteristics that are non-isomorphic closed immersions that nonetheless induce fully faithful functors Rep(G)-Rep(H). In particular, this gives instances of Tannakian subcategories that are not closed under subquotients\", citing \"Theorem 1 of this paper of Brion ( https://arxiv.org/abs/1605.07769 )\" and taking `H` to be a parabolic subgroup of a reductive group `G`. On 2025-11-03 the OP (David Corwin) explicitly summarized the resulting counterexample: \"G=GL_2 and P the upper triangular invertible matrices\" with \"the 1-dimensional subspace of the standard rep V fixed by P\", which matches the counterexample structure in `proofs/mo-498029.lean` (lines 1141-1167, `iL : Lo ⟶ std`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-498029.lean Proof: https://github.com/lefttosolve2/open-math…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264752
+  },
+  "mo-492041": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/492041",
+    "https://mathoverflow.net/posts/492041/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-492041.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-492041.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264755"
+   ],
+   "reason": "Community review (issue 264755): MathOverflow question 492041 ( https://mathoverflow.net/questions/492041 ) asks whether a Markov operator T : L^1(X, nu) - L^1(Y, mu) mapping the open unit ball U onto V must map the closed unit ball onto V-bar. In the live comments at https://mathoverflow.net/posts/492041/comments (2025-05-04, over 18 months before statements/mo-492041.lean landed in PR #97955 on 2026-11-30), Narutaka OZAWA (#comment-1283873) already provided an explicit counterexample mapping into L^1({0, 1}, unif): \"$T\\colon L^1[0,1]\\ni f\\mapsto (2\\int (1-t)f(t)\\,dt,2\\int tf(t)\\,dt)\\in L^1(\\{0,1\\},\\mathrm{unif})$\" proofs/mo-492041.lean formalizes a discrete N x Bool analog of this same two-point uniform target construction. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-492041.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-492041.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264755
+  },
+  "mo-51270": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/51270",
+    "https://mathoverflow.net/questions/51270#comment126635_51270",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-51270.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-51270.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264772"
+   ],
+   "reason": "Community review (issue 264772): `statements/mo-51270.lean` (`OMA.S_mo_51270.main`, lines 6-15) does not formalize the main open question of https://mathoverflow.net/questions/51270 (characterizing combinatorial Hilbert spaces), and instead formalizes Stefan Geschke's side comment `#126629` asking whether the finite and cofinite subsets of `omega` form a combinatorial Hilbert space. - That exact subquestion was already answered negatively 18 minutes later on 2011-01-06 by asker David Feldman at https://mathoverflow.net/questions/51270#comment126635_51270 : \"If you have all the finite subsets, you have all the singleton subsets, so you have a basis, and you get all of l^2(omega), including many subsets neither finite nor cofinite.\" - `statements/mo-51270.lean` line 10 explicitly notes \"A later comment answers no\", and `proofs/mo-51270.lean` formalizes that exact singleton-basis / `lp.hasSum_single` argument. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-51270.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-51270.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264772
+  },
+  "mo-513798": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://proofxiv.org/papers/7ed7ffd5-e99a-4381-a4d8-df4feff145dd",
+    "https://proofxiv.org/problems/simple-polygons-with-sides-on-n-lines-maximum-number-of-sides-mathoverflow-513798",
+    "https://mathoverflow.net/questions/513798",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-513798.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-513798.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264774"
+   ],
+   "reason": "Community review (issue 264774): The conjecture in `statements/mo-513798.lean` (`OMA.S_mo_513798.main`, `M(n) = n * floor((n-1)/2)` for all `n = 3`, refuted at `n = 7` / 21 sides) was already settled in the negative prior to landing by the ProofXiv paper \"Simple polygons whose sides lie on n lines: a parity obstruction and constructions\" ( https://proofxiv.org/papers/7ed7ffd5-e99a-4381-a4d8-df4feff145dd , Version 1 submitted and verified 2026-11-16; linked from https://proofxiv.org/problems/simple-polygons-with-sides-on-n-lines-maximum-number-of-sides-mathoverflow-513798 ). - Its abstract states: \"Consequently, if n equiv +-1 (mod 8) then M(n) = n(n-1)/2 - 3; in particular the conjectured equality fails for n = 7, 9, 15, 17, ...\", refuting `n = 7` (`M(7) = 18`). - Moreover, `statements/mo-513798.lean` lines 41-42 explicitly cite this ProofXiv preprint. Source: https://mathoverflow.net/questions/513798 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-513798.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-513798.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 264774
+  },
+  "mo-433201": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/433201",
+    "https://mathoverflow.net/posts/433201/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-433201.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-433201.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264780"
+   ],
+   "reason": "Community review (issue 264780): The formal statement asks whether `det D^2 Q = P` always admits a global real polynomial solution `Q` for every `n = 1`, and the merged proof disproves it at `n = 2` (`P = 1 + x^2 + y^2`). However, this `n = 2` question was already settled in the negative by the 2014 paper of Yu. A. Aminov cited in the MathOverflow post itself, as Alexandre Eremenko explicitly pointed out in the MathOverflow comments before the poster narrowed the question to `n = 3`. - Source: https://mathoverflow.net/questions/433201 asks whether `det D^2 Q = P` always has a polynomial solution `Q` and cites \"Aminov - Polynomial solutions of the Monge-Ampère equation\" for `n = 2`. - Prior settlement: https://mathoverflow.net/posts/433201/comments comment `#1115360` (Alexandre Eremenko) states verbatim: \"The paper you refer to says that a polynomial solution does NOT always exist, even in two variables. The author gives a necessary and sufficient condition. So what is your question?\" (after which comment `#1115469` narrows the ask to higher dimensions such as `P(x,y,z) = z - R(x,y)`). - Lean formalization: `statements/mo-433201.lean` lines 31-33 state `∀ (n : ℕ), 1 ≤ n → ∀ P, ∃ Q, (hessian Q).det = P`, and `proofs…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264780
+  },
+  "mo-433573": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/433573",
+    "https://mathoverflow.net/posts/433573/comments",
+    "https://www.math.ias.edu/Voevodsky/files/files-original/Dropbox/Published_papers/Motives/Collection/s2.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-433573.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-433573.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264787"
+   ],
+   "reason": "Community review (issue 264787): Whether `Z_tr(X)` (finite correspondences) is a `cdh` sheaf was already answered negatively verbatim in Denis-Charles Cisinski's MathOverflow comment `#1116460` and in Suslin and Voevodsky's monograph *Cycles, Transfers, and Motivic Homology Theories* (2000, Example 3.1.9 and Theorem 4.2.9), both of which are cited directly in the statement file docstring. The proof formalizes that exact Suslin-Voevodsky blow-up counterexample. - Source: https://mathoverflow.net/questions/433573 asks: \"Suppose $X\\in \\mathrm{Sm}/k$. Is the sheaf with transfers $\\mathbb{Z}_{\\mathrm{tr}}(X)$ a cdh sheaf? Its sections are finite correspondences.\" - Prior settlement: https://mathoverflow.net/posts/433573/comments comment `#1116460` (D.-C. Cisinski) answers verbatim: \"No, it is not: cdh-locally, all finite correspondences are linear combinations of Hilbert cycles (geometric correspondences that are finite and flat on the source).\" In addition, Suslin-Voevodsky (2000) https://www.math.ias.edu/Voevodsky/files/files-original/Dropbox/Published_papers/Motives/Collection/s2.pdf Theorem 4.2.9 shows `c_{equi}` becomes `c` only after `cdh`-sheafification, with Example 3.1.9 giving the exact blow-up of `A^2` count…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264787
+  },
+  "mo-398554": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/posts/398554/comments",
+    "https://mathoverflow.net/questions/398554",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-398554.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-398554.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264832"
+   ],
+   "reason": "Community review (issue 264832): The Zariski local triviality question formalized in `statements/mo-398554.lean` (lines 82-84) was already answered negatively in the MathOverflow thread comments five years before the Lean statement and disproof landed (`#232766`, `#234009`, merged 2026-12-09). At https://mathoverflow.net/posts/398554/comments , Daniel Loughran wrote on 2021-07-28: \"No they are not Zariski locally trivial in general, since finite etale covers are not Zariski locally trivial in general.\" (comment `#1021301`) and \"As for counter-examples, pretty much any example you can write down will suffice. For example the map $\\mathbb{G}_m \\to \\mathbb{G}_m, x \\mapsto x^2$.\" (comment `#1021341`). `statements/mo-398554.lean` (lines 30-32) explicitly acknowledges this comment settlement. Source: https://mathoverflow.net/questions/398554 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-398554.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-398554.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264832
+  },
+  "mo-401716": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/posts/401716/comments",
+    "https://doi.org/10.7146/math.scand.a-11947",
+    "https://mathoverflow.net/questions/401716",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-401716.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-401716.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264835"
+   ],
+   "reason": "Community review (issue 264835): The question in `statements/mo-401716.lean` (lines 36-38) asking whether $K(\\ell_1)$ is weak Hahn-Banach smooth in $B(\\ell_1)$ was already answered negatively in the MathOverflow thread comments long before the disproof landed (`#187793`, 2026-12-09). At https://mathoverflow.net/posts/401716/comments , Dirk Werner wrote on 2021-08-15 (comment `#1027070`): \"The equivalence that you mention is Theorem 4 in Yost's paper in Math. Scand. 50, 100-110 (1982); Zbl 0479.46008 . It seems to me that the proof only uses weak Hahn-Banach smoothness. So the answer to your question is no.\" Indeed, in Theorem 4 (`(ii) = (iii)`) of David Yost's paper ( https://doi.org/10.7146/math.scand.a-11947 , p. 105), the Hahn-Banach separation is applied to the bounded closed convex set `A = cl(A_1 - A_2)` and `x_0`, so norm-attaining functionals suffice by the Bishop-Phelps theorem. Source: https://mathoverflow.net/questions/401716 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-401716.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-401716.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 264835
+  },
+  "mo-462061": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://github.com/Toolbloxindex/solved-problems/tree/v0.0.202612030054/results/mo-462061",
+    "https://www.tomdco.com/research/v0.0.202612030054/mo-462061",
+    "https://doi.org/10.5281/zenodo.24803967",
+    "https://mathoverflow.net/questions/462061",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-462061.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-462061.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264914"
+   ],
+   "reason": "Community review (issue 264914): This counterexample is not new because the exact same formalized statement was already disproved publicly in Lean 4 a week before PR #242081 was opened. On 2026-12-03, Tomas Correia published a verified Lean 4 disproof of `OMA.S_mo_462061.main` using sequences of lower sets in a poset and their Fréchet-filter germs, whereas PR #242081 was opened on 2026-12-10. - **Prior Lean 4 disproof (2026-12-03):** Release commit `523ec980dde7ab7c9779bf9cb70873646453fb55` (`v0.0.202612030054`) proves `theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_462061.main)` at https://github.com/Toolbloxindex/solved-problems/tree/v0.0.202612030054/results/mo-462061 and https://www.tomdco.com/research/v0.0.202612030054/mo-462061 (DOI https://doi.org/10.5281/zenodo.24803967 ). - **Later merged PR (#242081):** Opened `2026-12-10T00:04:19Z` and merged `2026-12-10T11:55:35Z` for `proofs/mo-462061.lean` targeting `OMA.S_mo_462061.main` from `statements/mo-462061.lean`. - **Original source:** https://mathoverflow.net/questions/462061 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-462061.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-462061.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264914
+  },
+  "mo-462543": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/462543",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-462543.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-462543.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264927"
+   ],
+   "reason": "Community review (issue 264927): The formalized subquestion asking whether `g(S^n, S^3)` can be non-abelian was already settled in the negative in the MathOverflow comments nearly three years before the proof landed. John Rognes proved it is always abelian via the Hilton-Eckmann argument, which `statements/mo-462543.lean` even acknowledges in its header. - **Verbatim MO comment 1200286 (John Rognes, 2024-01-19):** `If X is a suspension, then g(X, S^3) is abelian by the Hilton-Eckmann argument. In particular, g(S^n, S^3) = \\pi_n(S^3) is abelian for all n.` (followed by comment 1200351 on 2024-01-20 citing `Thm. 1.6.8 in Spanier's Algebraic Topology`) at https://mathoverflow.net/questions/462543 . - **Formalization scope:** `statements/mo-462543.lean` L45 formalizes only `∃ n : ℕ, ∃ f g : C(Sph n, S3), ¬ (f * g).Homotopic (g * f)`, and L27-L31 explicitly notes it was `already answered in the comments` by Rognes and Tyrone before PR #233042 and PR #234188. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-462543.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-462543.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264927
+  },
+  "mo-462822": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/462822",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-462822.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-462822.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264955"
+   ],
+   "reason": "Community review (issue 264955): The negative answer formalized in `proofs/mo-462822.lean` was already explicitly supplied by the question author in the MathOverflow post itself and its comments in January 2024. The formalization (`statements/mo-462822.lean`) ignores the author's self-answered Heisenberg counterexample and the remaining open realization question `QA2`. - **Verbatim self-answer in https://mathoverflow.net/questions/462822 (`Examples and a solution to QA2`):** `The Heisenber group is the central extension of L_1 = Z^2 by L' = Z with generators x,y for L_1 and z = [x,y] for L'. Now any A_1 in Sp_2(Z) will yield A'(z)=z, so coker(A'-Id)=Z, and we may choose the A_1 so that coker(A_1-Id) is torsion.` - **Author comment 1201910 (2024-01-28):** `If my answer to QA2 is correct, then I think you may close the post. Indeed it also provides a satisfactory answer to QA1: even under very strong condition \"nilpotent of class 2\" we can realize every abelian group as coker(A_z-Id).` - **Proof mirror:** `proofs/mo-462822.lean` constructs that exact Heisenberg group `Counter462822.H` and `A(a,b,c) = (-a,-b,c)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-462822.lean Proof: ht…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264955
+  },
+  "oeis-a322004": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A322004",
+    "https://math.colgate.edu/~integers/o65/o65.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a322004.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a322004.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264980"
+   ],
+   "reason": "Community review (issue 264980): The claim in statements/oeis-a322004.lean (that every n in ℕ equals Fib(i) - p for some Fibonacci number Fib(i) n and prime p) was already disproved prior to both the OEIS entry https://oeis.org/A322004 and formalization. In https://math.colgate.edu/~integers/o65/o65.pdf (Integers 14 (2014), #A65), Ismailescu and Shim cite Lenny Jones (2012) and state verbatim: 'In 2012, Lenny Jones proved that there are infinitely many positive integers that cannot be expressed as F_n - p or F_n + p, where F_n is the nth term of the Fibonacci sequence and p denotes a prime. ... We prove that the numbers 135225 and 208641 have this property as well.' Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a322004.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a322004.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 264980
+  },
+  "mo-244375": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/244375",
+    "https://stacks.math.columbia.edu/tag/0BMQ",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-244375.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-244375.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/264997"
+   ],
+   "reason": "Community review (issue 264997): The formal statement `OMA.S_mo_244375.main` in statements/mo-244375.lean asserts two claims from https://mathoverflow.net/questions/244375 : (1) every Galois category `(C, F)` is finitely extensive, and (2) there exists a Galois category with a connected object `X` satisfying `1 Nat.card (F.obj X)` (so `F` is not the connected-components functor). Both are already proved in the exact Stacks Project section explicitly cited in the opening sentence of the question (`stacks 0BMQ`) at https://stacks.math.columbia.edu/tag/0BMQ : Proposition 58.3.10 proves `F : C - Finite-G-Sets` is an equivalence where `G = Aut(F)` (making `C` finitely extensive, and in proofs/mo-244375.lean part 1 is a 2-line call to Mathlib's `finitaryExtensive_of_preserves_and_reflects_isomorphism`), and states: \"for any connected X the action of G on F(X) is transitive. Hence for general X the functor F sends the connected components of X ... to the G-orbits of F(X).\" Thus `F(X)` for connected `X = G/H` (as in Example 58.3.2) is a transitive `G`-set of cardinality `|G/H| 1` rather than a singleton, directly answering why `F` is not `pi_0`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/stateme…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 264997
+  },
+  "mo-499574": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/499574",
+    "https://arxiv.org/abs/2302.11500",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-499574.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-499574.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265012"
+   ],
+   "reason": "Community review (issue 265012): The MathOverflow post https://mathoverflow.net/questions/499574 asks generally how to translate the attaching difference map to l^2-homology for HNN-extensions over F_2 and specifically asks whether iota_* - j_* is trivial for G = x,y,z *_{a,b}. `statements/mo-499574.lean` drops the general method question (lines 42-44: `Not stated here: the general computation of l^2-Betti numbers for HNN-extensions and the request for a method.`) and formalizes only that example (`theorem main : ∀ (u v : HNNGroup → ℂ), EdgeCycle u v → mayerVietorisMap u v = (0, 0, 0)` on lines 73-75). That exact example was already settled in Will T's comment on https://mathoverflow.net/questions/499574 : I expect in general this will be tricky, but in your example you can apply Proposition 4.8 of the following paper of Kielak-Linton arxiv.org/pdf/2302.11500 to obtain some information; all of the hypotheses of the proposition are defined in the paper. Indeed Proposition 4.8 of Kielak and Linton, *Virtually free-by-cyclic groups* ( https://arxiv.org/abs/2302.11500 ), implies injectivity of `H^2(G, D_{QG}) - H^2(A, D_{QG})`, and in this example G is isomorphic to F_2 so b_2^(2)(G) = 0 forces the Mayer-Vietoris conn…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 265012
   }
  },
  "checked": {
