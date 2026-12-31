@@ -1,83 +1,66 @@
 import OMAStatements.S_oeis_a159772
+import Mathlib
 
 open PowerSeries
 
-private noncomputable def eulerD (f : ℚ⟦X⟧) := X * derivative ℚ f
+private theorem dnum (n : ℕ) [n.AtLeastTwo] :
+    derivative ℚ (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
+  rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]
+  exact Derivation.map_natCast _ n
 
-private theorem coeffEulerD (j : ℕ) (f : ℚ⟦X⟧) :
-    coeff j (eulerD f) = j * coeff j f := by
-  cases j <;> simp [eulerD, coeff_derivative, mul_comm]
-
--- Eliminating T gives a cubic for H = G/X with constant term one.
--- Its partial derivative D in H is a unit. Differentiate twice and clear D³.
-private theorem differential (H : ℚ⟦X⟧) (h0 : constantCoeff H = 1)
-    (root : H^3-H^2 = X*(4*H^3-6*H^2+4*H-1)) :
-    (4-43*X+176*X^2-344*X^3+288*X^4-128*X^5+512*X^6)*eulerD (eulerD H) +
-    (-2-8*X^2+112*X^3+96*X^4-256*X^5+512*X^6)*eulerD H +
-    (-5*X+36*X^2+24*X^3-96*X^4)*H = -3*X+12*X^2+24*X^3-32*X^4 := by
-  let M := H^3-H^2
-  let D := 3*H^2-2*H-X*(12*H^2-12*H+4)
-  let L := 3*H^2-2*H+X*(12*H^2-12*H+4)
-  let R := 6*H-2-X*(24*H-12)
-  have first : D*eulerD H = M := by
-    have d := congrArg (derivative ℚ) root
-    simp [← map_ofNat C] at d
-    simp only [map_ofNat] at d
-    unfold M D eulerD
-    linear_combination X*d - root
-  have second : D*eulerD (eulerD H) = L*eulerD H - R*(eulerD H)^2 := by
-    have d := congrArg (derivative ℚ) first
-    simp [D, M, eulerD, ← map_ofNat C] at d
-    simp only [map_ofNat] at d
-    simp [D, L, R, eulerD]
-    linear_combination X*d
-  have clearD : D^3*eulerD (eulerD H) = L*D*M - R*M^2 := by
-    linear_combination D^2*second + (L*D - R*(D*eulerD H+M))*first
-  let A : ℚ⟦X⟧ := 4-43*X+176*X^2-344*X^3+288*X^4-128*X^5+512*X^6
-  let B : ℚ⟦X⟧ := -2-8*X^2+112*X^3+96*X^4-256*X^5+512*X^6
-  let U := (-5*X+36*X^2+24*X^3-96*X^4)*H
-  let V : ℚ⟦X⟧ := -3*X+12*X^2+24*X^3-32*X^4
-  have cert : A*(L*D*M - R*M^2) + B*D^2*M + (U-V)*D^3 = 0 := by
-    unfold A B U V L D M R
-    linear_combination (8*H^3-6*H^4 + X*(-48*H^2+48*H^3-48*H^4)
-      + X^2*(-288*H+1184*H^2-1472*H^3+960*H^4)
-      + X^3*(-192+2432*H-6144*H^2+5376*H^3-2688*H^4)
-      + X^4*(768-3840*H+1536*H^2+9216*H^3-6912*H^4)
-      + X^5*(1536-12288*H+44032*H^2-65536*H^3+35328*H^4)
-      + X^6*(-2048+16384*H-49152*H^2+61440*H^3-30720*H^4))*root
-  have hn : D ≠ 0 := by
-    intro h
-    have z := congrArg constantCoeff h
-    simp only [D, ← map_ofNat (C (R := ℚ)), map_sub, map_mul, map_pow,
-      constantCoeff_X, constantCoeff_C, h0, map_zero] at z
-    norm_num at z
-  change A*eulerD (eulerD H)+B*eulerD H+U = V
-  apply mul_left_cancel₀ (pow_ne_zero 3 hn)
-  linear_combination A*clearD + B*D^2*first + cert
-
+set_option maxHeartbeats 3000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a159772.main := by
-  intro T G ht hg n hn
-  let H := (1-X*T)⁻¹
-  have h0 : constantCoeff H = 1 := by simp [H, constantCoeff_inv]
-  have hi : (1-X*T)*H = 1 := PowerSeries.mul_inv_cancel _ (by simp)
-  have eq : G = X*H := by linear_combination H*hg - G*hi
-  have root : H^3-H^2 = X*(4*H^3-6*H^2+4*H-1) := by
-    have e : X*T*H = H-1 := by linear_combination -hi
-    have q : H^2*(X*T*H) = X*(H^3+H^2*(X*T*H)+H*(X*T*H)^2+(X*T*H)^3) := by
-      linear_combination X*H^3*ht
-    rw [e] at q
-    linear_combination q
-  have ode :
-      (4-43*X+176*X^2-344*X^3+288*X^4-128*X^5+512*X^6)*eulerD (eulerD G) +
-      (-10+86*X-360*X^2+800*X^3-480*X^4-512*X^6)*eulerD G +
-      (6-48*X+220*X^2-432*X^3+96*X^4+128*X^5)*G =
-        -3*X^2+12*X^3+24*X^4-32*X^5 := by
-    have h := differential H h0 root
-    rw [eq]
-    simp [eulerD] at h ⊢
-    linear_combination X*h
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have c := congrArg (coeff (k+6)) ode
-  simp [add_mul, sub_mul, neg_mul, mul_assoc, ← map_ofNat C,
-    coeff_X_pow_mul', coeff_X_pow, coeffEulerD] at c ⊢
-  linarith only [c]
+  intro T G hT hG n hn
+  have hP : (1 - 4*X)*G^3 +
+      (X*(6*X - 1))*G^2 +
+      (-4*X^3)*G +
+      (X^4) = 0 := by
+    linear_combination X*G^3*hT +
+      (G^2-X*(G^2+(G-X+X*G*T)*G+(G-X)^2+(G-X)*X*G*T+(X*G*T)^2))*hG
+  -- Reduce implicit differentiation modulo the algebraic equation.
+  have nz : ((-3*(4*X - 1))*G^2 +
+      (2*X*(6*X - 1))*G +
+      (-4*X^3) : ℚ⟦X⟧) ≠ 0 := by
+    let H := 1 + T*G
+    have hg : G = X*H := by dsimp [H]; linear_combination hG
+    have h0 : constantCoeff G = 0 := by rw [hg]; simp
+    rw [show ((-3*(4*X - 1))*G^2 + (2*X*(6*X - 1))*G + (-4*X^3) : ℚ⟦X⟧) =
+        X^2*((3-12*X)*H^2+(12*X-2)*H-4*X) by rw [hg]; ring]
+    refine mul_ne_zero (pow_ne_zero _ X_ne_zero) ?_
+    intro h
+    have hc := congrArg constantCoeff h
+    norm_num [H, h0, map_ofNat] at hc
+  have dp := congrArg (derivative ℚ) hP
+  simp [Derivation.leibniz, Derivation.leibniz_pow, dnum] at dp
+  have r : X^2*(16*X^3 + 8*X^2 + 11*X - 4) * derivative ℚ G =
+      (2*(8*X^2 - 4*X + 1))*G^2 +
+      (2*X*(8*X^3 - 6*X^2 + 6*X - 3))*G +
+      (X^3*(8*X + 1)) := by
+    apply mul_left_cancel₀ nz
+    linear_combination (X^2*(16*X^3 + 8*X^2 + 11*X - 4)) * dp -
+      (2*(24*G*X^2 - 12*G*X + 3*G + 32*X^4 + 20*X^2 - 8*X)) * hP
+  have dr := congrArg (derivative ℚ) r
+  simp [Derivation.leibniz, Derivation.leibniz_pow, dnum] at dr
+  have ode : (512*X^8 - 128*X^7 + 288*X^6 - 344*X^5 + 176*X^4 - 43*X^3 + 4*X^2) * derivative ℚ (derivative ℚ G) +
+      (-128*X^6 - 192*X^5 + 456*X^4 - 184*X^3 + 43*X^2 - 6*X) * derivative ℚ G +
+      (128*X^5 + 96*X^4 - 432*X^3 + 220*X^2 - 48*X + 6) * G =
+      -32*X^5 + 24*X^4 + 12*X^3 - 3*X^2 := by
+    have hq : (16*X^3 + 8*X^2 + 11*X - 4 : ℚ⟦X⟧) ≠ 0 := by
+      intro h
+      have hc := congrArg constantCoeff h
+      norm_num [map_ofNat] at hc
+    apply mul_left_cancel₀ (mul_ne_zero (pow_ne_zero 2 X_ne_zero) hq)
+    linear_combination
+      (X^2*(4*X - 1)*(8*X^2 - 4*X + 1)*(16*X^3 + 8*X^2 + 11*X - 4)) * dr +
+      (4*(256*G*X^5 - 320*G*X^4 + 192*G*X^3 - 64*G*X^2 + 12*G*X - G - 512*X^7 - 80*X^5 + 184*X^4 - 89*X^3 +
+        20*X^2 - 2*X)) * r +
+      (-8*(8*X^2 - 4*X + 1)^3) * hP
+  have e := congrArg (coeff n) ode
+  obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hn
+  clear * - e
+  rcases m with _|_|m <;>
+    simp (disch := omega) [add_mul, sub_mul, mul_assoc, ← map_ofNat (C : ℚ →+* _),
+      coeff_X_pow_mul', coeff_X_pow, coeff_derivative] at e <;>
+    simp only [Nat.reduceSubDiff, Nat.cast_add, Nat.cast_ofNat, Nat.cast_zero,
+      coeff_zero_eq_constantCoeff_apply] <;>
+    linear_combination e

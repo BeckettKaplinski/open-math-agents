@@ -1,62 +1,60 @@
 import OMAStatements.S_oeis_a237685
-import Mathlib.Tactic
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Push
 
-/- Clark Kimberling, OEIS A237685. First proof #31891 and desk note #147088
-   give the repeated-part argument and the extremal partition. -/
-namespace OMA.S_oeis_a237685
+-- Kimberling's extremal partition and the repeated-part argument
+-- follow the first solution of A237685 (#31891, desk note #147088).
+open OMA.S_oeis_a237685 Multiset
 
-open Multiset
-
-private lemma mass (p : Multiset ℕ) : (mergeParts p).sum = p.sum := by
-  change (∑ x ∈ p.toFinset, p.count x * x) = p.sum
-  simp [Finset.sum_multiset_count]
-
-/-- After i merges, every repeated part weighs at least 2^i times the initial minimum.
-    In a collision, at most one contributing part could have been a singleton. -/
-private lemma heavy {p : Multiset ℕ} {s : ℕ} (h : ∀ x ∈ p, s ≤ x) (i : ℕ) :
-    ∀ y, 1 < (mergeParts^[i] p).count y → 2^i*s ≤ y := by
+-- In a collision, at most one contributor is unchanged. The
+-- other one has at least doubled a previously repeated part.
+lemma growth {n : ℕ} (p : n.Partition) (i : ℕ) :
+    (mergeParts^[i] p.parts).sum=n ∧
+    ∀ y, 1 < (mergeParts^[i] p.parts).count y → 2^i ≤ y := by
   induction i with
   | zero =>
-    intro y hy
-    simpa using h y (count_pos.mp (by simpa using (lt_trans Nat.zero_lt_one hy)))
+    exact ⟨p.parts_sum,fun _ h => p.parts_pos (count_pos.mp (lt_trans Nat.zero_lt_one h))⟩
   | succ i ih =>
-    let q := mergeParts^[i] p
+    rw [Function.iterate_succ_apply']
+    let q := mergeParts^[i] p.parts
+    constructor
+    · change (∑ x ∈ q.toFinset, q.count x*x) = n
+      simpa [Finset.sum_multiset_count,q] using ih.1
     intro y hy
-    rw [Function.iterate_succ_apply'] at hy
-    have hc : 1 < (q.toFinset.filter fun x => y = q.count x * x).card := by
-      simpa only [mergeParts, count_map, q, Finset.card_def, Finset.filter_val, Multiset.toFinset_val] using hy
-    obtain ⟨x, hx, ne⟩ := Finset.exists_mem_ne hc y
-    obtain ⟨hm, he⟩ := Finset.mem_filter.mp hx
-    have hp := count_pos.mpr (mem_toFinset.mp hm)
-    have hm2 : 1 < q.count x := by
-      by_contra! h
-      rw [show q.count x = 1 by omega, one_mul] at he
-      exact ne he.symm
-    rw [he, pow_succ, mul_right_comm]
-    simpa only [Nat.mul_comm 2] using Nat.mul_le_mul hm2 (ih x hm2)
+    have c : 1 < (q.toFinset.filter fun x => y = q.count x*x).card := by
+      simpa only [mergeParts,count_map,q,Finset.card_def,Finset.filter_val,Multiset.toFinset_val] using hy
+    obtain ⟨a,ha,b,hb,e⟩ := Finset.one_lt_card.mp c
+    simp only [Finset.mem_filter,mem_toFinset] at ha hb
+    have step (x : ℕ) (h : x ∈ q ∧ y=q.count x*x) (ne : x≠y) : 2^(i+1) ≤ y := by
+      have d : 1 < q.count x := by
+        have := count_pos.mpr h.1
+        by_contra! r
+        exact ne (by simpa [show q.count x=1 by omega] using h.2.symm)
+      rw [h.2,pow_succ']
+      exact Nat.mul_le_mul d (ih.2 x d)
+    by_cases r : a=y
+    · exact step _ hb (by omega)
+    exact step _ ha r
 
-private lemma lower {p : Multiset ℕ} {s d : ℕ} (h : ∀ x ∈ p, s ≤ x)
-    (hne : p ≠ 0) (hd : hasDepth p d) : 2^d*s ≤ p.sum := by
+lemma lower {n d : ℕ} (p : n.Partition) (hn : 0<n) (hd : hasDepth p.parts d) : 2^d ≤ n := by
   cases d with
-  | zero =>
-    obtain ⟨x,hx⟩ := Multiset.exists_mem_of_ne_zero hne
-    simpa using (h x hx).trans (Multiset.le_sum_of_mem hx)
+  | zero => exact hn
   | succ i =>
-    have hd' := hd.2 i (by omega)
-    simp only [nodup_iff_count_le_one, not_forall, not_le] at hd'
-    obtain ⟨y, hy⟩ := hd'
-    obtain ⟨r, hr⟩ := exists_add_of_le (le_count_iff_replicate_le.mp hy)
-    have eq : Function.Semiconj (sum : Multiset ℕ → ℕ) mergeParts id := mass
-    have total := eq.iterate_right i p
-    rw [hr, sum_add, sum_replicate] at total
-    simp at total
-    have := heavy h i y hy
-    rw [pow_succ, mul_right_comm]
-    omega
+    have h := hd.2 i (by omega)
+    simp only [nodup_iff_count_le_one,not_forall,not_le] at h
+    obtain ⟨y,hy⟩ := h
+    have s := (growth p (i+1)).1
+    rw [Function.iterate_succ_apply'] at s
+    rw [pow_succ']
+    refine (Nat.mul_le_mul hy ((growth p i).2 y hy)).trans ?_
+    conv_rhs => rw [← s]
+    apply Multiset.le_sum_of_mem
+    apply Multiset.mem_map.mpr
+    exact ⟨y,by simpa using (count_pos.mp (lt_trans Nat.zero_lt_one hy)),rfl⟩
 
 /-- Reverse the first merge: replace a distinguished part 2x by x,x.
     The remaining parts are distinct and at least 2x. -/
-private lemma witness (d : ℕ) (x : ℕ) (hx : 0 < x) :
+lemma witness (d : ℕ) (x : ℕ) (hx : 0 < x) :
     ∃ t : Finset ℕ, (∀ z ∈ t, x ≤ z) ∧
       (x ::ₘ t.val).sum = 2^d*x ∧ hasDepth (x ::ₘ t.val) d := by
   induction d generalizing x with
@@ -67,7 +65,7 @@ private lemma witness (d : ℕ) (x : ℕ) (hx : 0 < x) :
     refine ⟨insert x t, ?_, ?_, ?_⟩
     · simpa [Finset.forall_mem_insert] using fun z hz => (show x ≤ 2*x by omega).trans (ht z hz)
     · simp only [Finset.insert_val_of_notMem hn, sum_cons, pow_succ] at hs ⊢
-      nlinarith
+      rw [mul_assoc]; omega
     · rw [Finset.insert_val_of_notMem hn]
       have hm : mergeParts (x ::ₘ x ::ₘ t.val) = (2*x) ::ₘ t.val := by
         simp only [mergeParts, dedup_cons_of_mem (mem_cons_self x _),
@@ -86,23 +84,13 @@ private lemma witness (d : ℕ) (x : ℕ) (hx : 0 < x) :
       | zero => simp
       | succ i => simpa only [Function.iterate_succ_apply, hm] using hd.2 i (by omega)
 
-/-- With parts restricted to be at least s, the least possible mass at depth d is s·2^d. -/
-theorem leastMass (d s : ℕ) (hs : 0 < s) :
-    IsLeast {n : ℕ | 0 < n ∧ ∃ p : Nat.Partition n,
-      (∀ x ∈ p.parts, s ≤ x) ∧ hasDepth p.parts d} (2^d*s) := by
-  obtain ⟨t,ht,hm,hd⟩ := witness d s hs
-  have hmin : ∀ x ∈ s ::ₘ t.val, s ≤ x := by simpa [Multiset.mem_cons] using ht
-  refine ⟨⟨by positivity, ⟨⟨s ::ₘ t.val, fun h => hs.trans_le (hmin _ h), hm⟩,
-    hmin, hd⟩⟩, ?_⟩
-  rintro n ⟨hn,p,hp,hd⟩
-  have hne : p.parts ≠ 0 := fun e => by simp [← p.parts_sum, e] at hn
-  simpa [p.parts_sum] using lower hp hne hd
-
-end OMA.S_oeis_a237685
-
-open OMA.S_oeis_a237685 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a237685.main := by
   intro d
-  have h (n : ℕ) (p : Nat.Partition n) : (∀ x ∈ p.parts, 1 ≤ x) ↔ True :=
-    iff_true_intro fun _ hx => p.parts_pos hx
-  simpa only [h, true_and, mul_one] using leastMass d 1 (by decide)
+  obtain ⟨t,ht,m,h⟩ := witness d 1 one_pos
+  let p : Nat.Partition (2^d) :=
+    ⟨1 ::ₘ t.val,by
+      intro x hx
+      rcases mem_cons.mp hx with rfl|r
+      · exact one_pos
+      exact ht x r,by simpa using m⟩
+  exact ⟨⟨pow_pos (by decide) d,p,h⟩,fun _ ⟨hn,q,g⟩ => lower q hn g⟩

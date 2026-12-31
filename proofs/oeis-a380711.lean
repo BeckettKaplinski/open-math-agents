@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a380711
-import Mathlib
 
 open OMA.S_oeis_a380711
 open PowerSeries
@@ -8,54 +7,19 @@ namespace P380711
 
 open Finset
 
-theorem sym (f : ℕ → ZMod 2) (m : ℕ) :
-    ∑ p ∈ antidiagonal m, f p.1 * f p.2 = if Even m then f (m / 2) * f (m / 2) else 0 := by
-  have key : ∀ s : Finset (ℕ × ℕ), (∀ p ∈ s, p.1 ≠ p.2) → (∀ p ∈ s, p.swap ∈ s) →
-      ∑ p ∈ s, f p.1 * f p.2 = 0 := by
-    intro s hne hsw
-    refine Finset.sum_involution (fun p _ => p.swap) ?_ ?_ (fun p hp => hsw p hp) ?_
-    · grind
-    · grind
-    · intro p _; simp
-  split_ifs with he
-  · obtain ⟨k, rfl⟩ := he
-    have hk : (k + k) / 2 = k := by omega
-    rw [hk]
-    have hmem : (k, k) ∈ antidiagonal (k + k) := by simp
-    rw [← Finset.add_sum_erase _ _ hmem]
-    rw [key, add_zero]
-    · intro p hp
-      rw [Finset.mem_erase, Finset.HasAntidiagonal.mem_antidiagonal] at hp
-      intro h
-      apply hp.1
-      ext <;> simp <;> omega
-    · intro p hp
-      rw [Finset.mem_erase, Finset.HasAntidiagonal.mem_antidiagonal] at hp ⊢
-      refine ⟨?_, by simp; omega⟩
-      intro h
-      apply hp.1
-      have h1 := congrArg Prod.fst h
-      have h2 := congrArg Prod.snd h
-      simp at h1 h2
-      ext <;> simp <;> omega
-  · apply key
-    · intro p hp h
-      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
-      apply he
-      exact ⟨p.1, by omega⟩
-    · intro p hp
-      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp ⊢
-      simp; omega
-
 theorem fib_iff (n : ℕ) : Fibbinary n ↔
     ¬ (n.testBit 0 = true ∧ n.testBit 1 = true) ∧ Fibbinary (n / 2) := by
   unfold Fibbinary
   constructor
-  · grind
+  · intro H
+    refine ⟨H 0, fun i => ?_⟩
+    have := H (i + 1)
+    rwa [Nat.testBit_add_one, Nat.testBit_add_one n (i + 1)] at this
   · rintro ⟨H0, H⟩ i
     rcases i with _ | i
     · exact H0
-    · grind
+    · rw [Nat.testBit_add_one, Nat.testBit_add_one n (i + 1)]
+      exact H i
 
 theorem fib_even (k : ℕ) : Fibbinary (2 * k) ↔ Fibbinary k := by
   rw [fib_iff, Nat.mul_div_cancel_left _ (by norm_num), Nat.testBit_zero]
@@ -66,34 +30,33 @@ theorem fib_odd (k : ℕ) : Fibbinary (2 * k + 1) ↔ Even k ∧ Fibbinary k := 
     show (2 * k + 1) / 2 = k by omega, Nat.testBit_zero]
   simp only [decide_eq_true_eq, Nat.even_iff]
   constructor
-  · simp
-  · simp
+  · rintro ⟨h1, h2⟩; exact ⟨by omega, h2⟩
+  · rintro ⟨h1, h2⟩; exact ⟨by omega, h2⟩
 
 abbrev φ : ℤ →+* ZMod 2 := Int.castRingHom (ZMod 2)
-
-theorem two_eq_zero : (2 : PowerSeries (ZMod 2)) = 0 := by
-  rw [← map_ofNat (C (R := ZMod 2)) 2, show (OfNat.ofNat 2 : ZMod 2) = 0 by decide, map_zero]
 
 theorem map_abs (F : PowerSeries ℤ) : map φ (absPS F) = map φ F := by
   ext n
   simp only [coeff_map, absPS, coeff_mk]
   rcases abs_choice (coeff n F) with h | h <;> rw [h]
-  simp
+  simp [ZMod.neg_eq_self_mod_two]
 
 theorem cube_rel (A : PowerSeries ℤ) (h : IsGF A) :
     (map φ A) ^ 3 = (map φ A) ^ 2 + X := by
   obtain ⟨B, hB, hA⟩ := h
-  have h1 : (map φ A) ^ 3 * map φ B = 1 := by grind
+  have h1 : (map φ A) ^ 3 * map φ B = 1 := by rw [← map_pow, ← map_mul, hB, map_one]
   have h2 : map φ A = 1 + X * map φ A * map φ B := by
     conv_lhs => rw [hA]
     rw [map_add, map_mul, map_mul, map_abs, map_one, map_X]
   linear_combination (map φ A) ^ 2 * h2 + X * h1
 
 theorem frob (F : PowerSeries (ZMod 2)) : F ^ 2 = expand 2 two_ne_zero F := by
+  have h : map (frobenius (ZMod 2) 2) (expand 2 two_ne_zero F) = F^2 :=
+    MvPowerSeries.map_frobenius_expand 2 two_ne_zero
+  rw [← h]
   ext n
-  rw [pow_two, coeff_mul, sym (fun i => coeff i F) n, coeff_expand]
-  have hx : ∀ x : ZMod 2, x * x = x := by decide
-  grind
+  rw [coeff_map]
+  exact (show ∀ x : ZMod 2, frobenius (ZMod 2) 2 x = x by decide) _
 
 open Classical in
 noncomputable def V : PowerSeries (ZMod 2) := PowerSeries.mk fun k => if Fibbinary k then 1 else 0
@@ -118,9 +81,10 @@ theorem V_rec : V = expand 2 two_ne_zero V + X * expand 2 two_ne_zero (expand 2 
     obtain ⟨m, rfl | rfl⟩ : ∃ m, k = 2 * m ∨ k = 2 * m + 1 := ⟨k / 2, by omega⟩
     · rw [if_pos (dvd_mul_right 2 m), Nat.mul_div_cancel_left _ two_pos, coeff_V, fib_even, zero_add]
       by_cases hf : Fibbinary m
-      · grind
-      · grind
-    · simp
+      · rw [if_pos ⟨even_two_mul m, hf⟩, if_pos hf]
+      · rw [if_neg (fun h => hf h.2), if_neg hf]
+    · have : ¬ Even (2*m+1) := by simp
+      simp [this,show ¬ 2 ∣ 2*m+1 by omega]
 
 theorem V_const : constantCoeff V = 1 := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_V, if_pos]
@@ -130,7 +94,7 @@ theorem V_eq : V + X * V ^ 3 = 1 := by
   have hV : V = V ^ 2 + X * V ^ 4 := by
     conv_lhs => rw [V_rec]
     rw [frob, show V ^ 4 = (V ^ 2) ^ 2 by ring, frob, frob]
-  have h0 : V * (V + X * V ^ 3 - 1) = 0 := by grind
+  have h0 : V * (V + X * V ^ 3 - 1) = 0 := by linear_combination (-1 : PowerSeries (ZMod 2)) * hV
   have hu : IsUnit V := by
     rw [PowerSeries.isUnit_iff_constantCoeff, V_const]; exact isUnit_one
   have := (hu.mul_right_eq_zero).mp h0
@@ -139,18 +103,17 @@ theorem V_eq : V + X * V ^ 3 = 1 := by
 noncomputable def Z : PowerSeries (ZMod 2) := 1 + X * expand 2 two_ne_zero V
 
 theorem Z_rel : Z ^ 3 = Z ^ 2 + X := by
-  have he : expand 2 two_ne_zero V + X ^ 2 * (expand 2 two_ne_zero V) ^ 3 = 1 := by
-    have := congrArg (expand 2 two_ne_zero) V_eq
-    simp_all
+  -- Since Z is inverse to V, the cubic follows from Z - 1 = X V².
   unfold Z
-  linear_combination X * he + X ^ 2 * (expand 2 two_ne_zero V) ^ 2 * two_eq_zero
+  rw [← frob]
+  linear_combination X * ((1+X*V^2)*V+1) * V_eq
 
 theorem uniq (W : PowerSeries (ZMod 2)) (hW : W ^ 3 = W ^ 2 + X) (h0 : constantCoeff W = 1) :
     W = Z := by
   have hZ := Z_rel
   have hZ0 : constantCoeff Z = 1 := by simp [Z]
   set Q := W ^ 2 + W * Z + Z ^ 2 - W - Z with hQ
-  have hprod : (W - Z) * Q = 0 := by grind
+  have hprod : (W - Z) * Q = 0 := by rw [hQ]; linear_combination hW - hZ
   have hu : IsUnit Q := by
     rw [PowerSeries.isUnit_iff_constantCoeff, hQ]
     simp only [map_sub, map_add, map_mul, map_pow, h0, hZ0]
@@ -163,27 +126,26 @@ theorem coeff_Z (m : ℕ) :
   rw [Z, map_add, coeff_succ_X_mul, coeff_expand, coeff_one, if_neg (by omega), zero_add]
   split_ifs <;> simp_all [coeff_V]
 
+theorem modZ (A : PowerSeries ℤ) (h : IsGF A) : map φ A = Z := by
+  apply uniq _ (cube_rel A h)
+  obtain ⟨B, _, hA⟩ := h
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_map,hA]
+  simp
+
 theorem parity (A : PowerSeries ℤ) (h : IsGF A) (n : ℕ) (hn : 0 < n) :
     Odd (coeff n A) ↔ ∃ k : ℕ, Fibbinary k ∧ n = 2 * k + 1 := by
-  have h0 : constantCoeff (map φ A) = 1 := by
-    obtain ⟨B, _, hA⟩ := h
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, hA]
-    simp
-  have hAZ := uniq _ (cube_rel A h) h0
   have hc : ((coeff n A : ℤ) : ZMod 2) = coeff n (map φ A) := by rw [coeff_map]; rfl
-  rw [← ZMod.intCast_eq_one_iff_odd, hc, hAZ]
+  rw [← ZMod.intCast_eq_one_iff_odd, hc, modZ A h]
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [coeff_Z]
-  obtain ⟨k, rfl | rfl⟩ : ∃ k, m = 2 * k ∨ m = 2 * k + 1 := ⟨m / 2, by omega⟩
-  · simp
-  · grind
-
-theorem modZ (A : PowerSeries ℤ) (h : IsGF A) : map φ A = Z := by
-  have h0 : constantCoeff (map φ A) = 1 := by
-    obtain ⟨B, _, hA⟩ := h
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, hA]
-    simp
-  exact uniq _ (cube_rel A h) h0
+  split_ifs with e b
+  · exact iff_of_true rfl ⟨m/2,b,by omega⟩
+  · simp only [zero_ne_one,false_iff]
+    rintro ⟨k,hk,h⟩
+    exact b (by rwa [show m/2 = k by omega])
+  · simp only [zero_ne_one,false_iff]
+    rintro ⟨k,_,h⟩
+    omega
 
 theorem luc (n k : ℕ) :
     (n.choose k : ZMod 2) = ((n % 2).choose (k % 2) : ZMod 2) * ((n / 2).choose (k / 2) : ZMod 2) := by
@@ -217,7 +179,7 @@ theorem T1 (k : ℕ) : ((3 * k).choose k : ZMod 2) = if Fibbinary k then 1 else 
         simp
       · rw [show 3 * (2 * i + 1) + 1 = 2 * (3 * i + 2) + 0 by ring,
           luc' _ _ _ _ (by norm_num) (by norm_num)]
-        have : ¬ Even (2 * i + 1) := by simp
+        have : ¬ Even (2 * i + 1) := by rw [Nat.not_even_iff_odd]; exact odd_two_mul_add_one i
         simp [this]
 
 open Classical in
@@ -309,7 +271,8 @@ theorem exists_gf : ∃ A, IsGF A := by
   have hc : constantCoeff U = 1 := by
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_U]; simp
   set A := invOfUnit U 1 with hAdef
-  have hAU : A * U = 1 := by simp_all
+  have hAU : A * U = 1 := by
+    rw [mul_comm]; exact mul_invOfUnit U 1 (by rw [hc]; rfl)
   refine ⟨A, PowerSeries.mk b, ?_, ?_⟩
   · rw [D_eq, ← mul_pow, hAU, one_pow]
   · have : A * (1 - X * absPS (PowerSeries.mk b)) = 1 := hAU

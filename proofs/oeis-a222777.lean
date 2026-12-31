@@ -1,117 +1,94 @@
 import OMAStatements.S_oeis_a222777
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
-namespace OMA.P_oeis_a222777
+open OMA.S_oeis_a222777 Finset
 
-open OMA.S_oeis_a222777
+-- The two parities have equally many blocked colours. After either
+-- choice, one new predecessor is remembered, up to a maximum of two.
+def T (k d : ℕ) (g : ℕ → ℤ) :=
+  ((k-d:ℕ):ℤ)*g k + if k < 7 then g (k+1) else 0
+def nextD (d : ℕ) := if d=0 then 1 else 2
+def F : ℕ → ℕ → ℕ → ℤ
+  | 0,_,_ => 1
+  | n+1,k,d => T k d fun j => T j d fun l => F n l (nextD d)
 
-private def nextCard (a : ℕ) : ℕ := if a = 0 then 1 else 2
+def Good (k d : ℕ) (s : List ℕ) := s.toFinset ⊆ range k ∧ s.toFinset.card=d
 
-private def stepRight (b na j : ℕ) (f : ℕ → ℕ → ℕ → ℤ) : ℤ :=
-  ((j - b : ℕ) : ℤ) * f j (nextCard b) na + if j < 7 then f (j + 1) (nextCard b) na else 0
+lemma Good.mono {k d l s} (p : Good k d s) (h : k≤l) : Good l d s :=
+  ⟨p.1.trans (range_mono h),p.2⟩
 
-private def F : ℕ → ℕ → ℕ → ℕ → ℤ
-  | 0, _, _, _ => 1
-  | n + 1, k, a, b =>
-      ((k - a : ℕ) : ℤ) * stepRight b (nextCard a) k (F n) +
-        if k < 7 then stepRight b (nextCard a) (k + 1) (F n) else 0
+lemma reduce {k d s} {f : ℕ → ℕ → ℤ} {g : ℕ → ℤ} (p : Good k d s)
+    (h : ∀ c j, k≤j → Good j (nextD d) (remember c s) → f c j=g j) :
+    choices k s f = T k d g := by
+  have keep (c j) (hj : k≤j) (hc : c<j) (fresh : c∉s.toFinset) : f c j=g j := by
+    apply h c j hj
+    constructor
+    · intro x hx
+      rcases List.mem_cons.mp (List.mem_toFinset.mp hx) with rfl|hx
+      · exact mem_range.mpr hc
+      exact (p.mono hj).1 (List.mem_toFinset.mpr (List.mem_of_mem_take hx))
+    rw [← p.2]
+    cases s with
+    | nil => rfl
+    | cons x t =>
+      have e : c ≠ x := fun r => fresh (by simp [r])
+      simp [remember,nextD,e]
+  have e : ∀ c ∈ range k \ s.toFinset, f c k=g k := fun c hc =>
+    keep c k le_rfl (mem_range.mp (mem_sdiff.mp hc).1) (mem_sdiff.mp hc).2
+  rw [choices,T,sum_congr rfl e,sum_const,card_sdiff_of_subset p.1,card_range,p.2,nsmul_eq_mul,
+    keep k (k+1) (Nat.le_succ k) (by omega) (fun h => lt_irrefl _ (mem_range.mp (p.1 h)))]
 
-private lemma remember_lt {c k : ℕ} {l : List ℕ} (hc : c < k) (hl : ∀ x ∈ l, x < k) :
-    ∀ x ∈ remember c l, x < k := fun x hx => by
-  rcases List.mem_cons.mp hx with rfl | hx
-  · exact hc
-  · exact hl x (List.mem_of_mem_take hx)
-
-private lemma remember_card {c : ℕ} {l : List ℕ} (hc : c ∉ l.toFinset) :
-    (remember c l).toFinset.card = nextCard l.toFinset.card := by
-  cases l with
-  | nil => simp [remember, nextCard]
-  | cons a t =>
-    have hca : c ≠ a := fun h => hc (by simp [h])
-    simp [remember, nextCard, hca]
-
-private lemma choices_const {k : ℕ} {blocked : List ℕ} {f : ℕ → ℕ → ℤ} {g : ℕ → ℤ}
-    (hb : ∀ x ∈ blocked, x < k)
-    (h1 : ∀ c ∈ Finset.range k \ blocked.toFinset, f c k = g k)
-    (h2 : k < 7 → f k (k + 1) = g (k + 1)) :
-    choices k blocked f =
-      ((k - blocked.toFinset.card : ℕ) : ℤ) * g k + if k < 7 then g (k + 1) else 0 := by
-  have hsub : blocked.toFinset ⊆ Finset.range k := fun x hx =>
-    Finset.mem_range.mpr (hb x (List.mem_toFinset.mp hx))
-  unfold choices
-  rw [Finset.sum_congr rfl h1, Finset.sum_const, Finset.card_sdiff_of_subset hsub,
-    Finset.card_range, nsmul_eq_mul]
-  split_ifs with hk
-  · rw [h2 hk]
-  · rfl
-
-private lemma rows_eq_F (n : ℕ) :
-    ∀ k left right, (∀ x ∈ left, x < k) → (∀ x ∈ right, x < k) →
-      rows n k left right = F n k left.toFinset.card right.toFinset.card := by
-  induction n with
-  | zero => intros; rfl
+lemma count (n) {l r k d} (hl : Good k d l) (hr : Good k d r) : rows n k l r = F n k d := by
+  induction n generalizing l r k d with
+  | zero => rfl
   | succ n ih =>
-    intro k left right hl hr
-    have hinner : ∀ j c, c < j → c ∉ left.toFinset → (∀ x ∈ left, x < j) → (∀ x ∈ right, x < j) →
-        choices j right (fun e l => rows n l (remember e right) (remember c left)) =
-          stepRight right.toFinset.card (nextCard left.toFinset.card) j (F n) := by
-      intro j c hcj hcnm hlj hrj
-      refine choices_const
-        (g := fun l => F n l (nextCard right.toFinset.card) (nextCard left.toFinset.card))
-        hrj (fun e he => ?_) (fun _ => ?_)
-      all_goals
-        rw [ih, remember_card, remember_card]
-        all_goals simp only [Finset.mem_sdiff, Finset.mem_range, List.mem_toFinset] at *
-        all_goals first | (apply remember_lt <;> grind) | grind
-    simp only [rows, F]
-    refine choices_const
-      (g := fun j => stepRight right.toFinset.card (nextCard left.toFinset.card) j (F n)) hl
-      (fun c hc => hinner k c (Finset.mem_range.mp (Finset.mem_sdiff.mp hc).1)
-        (Finset.mem_sdiff.mp hc).2 hl hr)
-      (fun _ => hinner (k + 1) k (Nat.lt_succ_self k)
-        (fun h => Nat.lt_irrefl k (hl k (List.mem_toFinset.mp h)))
-        (fun x hx => Nat.lt_succ_of_lt (hl x hx)) (fun x hx => Nat.lt_succ_of_lt (hr x hx)))
+    rw [rows,F]
+    refine reduce hl fun c j u h => reduce (hr.mono u) fun e i v p => ih p (h.mono v)
 
-private lemma F_all (n : ℕ) :
-    F n 7 2 2 = 25 ^ n ∧ F n 6 2 2 = 25 ^ n ∧ 2 * F n 5 2 2 = 9 ^ n + 25 ^ n ∧
-    6 * F n 4 2 2 = 2 * 4 ^ n + 3 * 9 ^ n + 25 ^ n ∧
-    24 * F n 3 2 2 = 9 + 8 * 4 ^ n + 6 * 9 ^ n + 25 ^ n := by
+lemma F_all (n : ℕ) :
+    F n 7 2 = 25 ^ n ∧ F n 6 2 = 25 ^ n ∧ 2 * F n 5 2 = 9 ^ n + 25 ^ n ∧
+    6 * F n 4 2 = 2 * 4 ^ n + 3 * 9 ^ n + 25 ^ n ∧
+    24 * F n 3 2 = 9 + 8 * 4 ^ n + 6 * 9 ^ n + 25 ^ n := by
   induction n with
   | zero => norm_num [F]
   | succ n ih =>
     obtain ⟨h7, h6, h5, h4, h3⟩ := ih
-    simp only [F, stepRight, nextCard, pow_succ]
+    simp only [F, T, nextD, pow_succ]
     norm_num
-    split_ands <;> linarith
+    refine ⟨?_,?_,?_,?_,?_⟩ <;> linarith
 
-private lemma four_mul_coeff (t : ℕ) :
+lemma four_mul_coeff (t : ℕ) :
     4 * coeff (t + 3) = 9 + 32 * 4 ^ t + 60 * 9 ^ t + 35 * 25 ^ t := by
-  have hc : coeff (t + 3) = F (t + 3) 0 0 0 := by
-    simpa [coeff] using rows_eq_F (t + 3) 0 [] [] (by simp) (by simp)
-  have hstart : F (t + 3) 0 0 0 = 6 * F t 3 2 2 + 18 * F t 4 2 2 + 9 * F t 5 2 2 + F t 6 2 2 := by
-    simp [F, stepRight, nextCard]; ring
+  have hc : coeff (t + 3) = F (t + 3) 0 0 := by
+    exact count _ (by simp [Good]) (by simp [Good])
+  have hstart : F (t + 3) 0 0 = 6 * F t 3 2 + 18 * F t 4 2 + 9 * F t 5 2 + F t 6 2 := by
+    simp [F, T, nextD]; ring
   obtain ⟨_, h6, h5, h4, h3⟩ := F_all t
   linarith
 
-end OMA.P_oeis_a222777
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a222777.main := by
-  open OMA.S_oeis_a222777 OMA.P_oeis_a222777 in
-  refine ⟨fun m => ?_, fun t => ?_⟩
-  · by_cases hm : m ≤ 6
-    · have e (k) : coeff (k + 1) = F (k + 1) 0 0 0 := by
-        simpa [coeff] using rows_eq_F (k+1) 0 [] [] (by simp) (by simp)
-      interval_cases m <;> norm_num [shift, numerator, e, coeff.eq_1, F, stepRight, nextCard]
-    · obtain ⟨t, rfl⟩ : ∃ t, m = t + 7 := ⟨m - 7, by omega⟩
-      have hnum : numerator (t + 7) = 0 := by cases t <;> rfl
-      have h0 := four_mul_coeff t; have h1 := four_mul_coeff (t + 1)
-      have h2 := four_mul_coeff (t + 2); have h3 := four_mul_coeff (t + 3)
-      have h4 := four_mul_coeff (t + 4)
-      simp [hnum, shift]
-      simp only [pow_succ] at h1 h2 h3 h4
+  refine ⟨fun m => ?_,fun t => ?_⟩
+  · have h := four_mul_coeff
+    have a : coeff 1 = 2 := by decide +kernel
+    have b : coeff 2 = 7 := by decide +kernel
+    obtain _|_|_|_|_|_|_|t := m
+    rotate_left 7
+    · simp [shift,numerator]
+      have e := h t
+      have f := h (t+1)
+      have g := h (t+2)
+      have i := h (t+3)
+      have j := h (t+4)
+      simp only [pow_succ] at f g i j
       linarith
+    all_goals
+      have c := h 0
+      have d := h 1
+      have e := h 2
+      have f := h 3
+      norm_num [shift,numerator,show coeff 0=0 by rfl,a,b] at c d e f ⊢ <;> omega
   · rw [four_mul_coeff]
-    norm_num [pow_add, pow_mul]
+    simp only [pow_add,pow_mul]
+    norm_num
     ring

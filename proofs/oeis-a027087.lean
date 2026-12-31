@@ -351,49 +351,17 @@ lemma hF0 : (1 - 3 * X - X ^ 2 - X ^ 3) * F 0 = (1 - 2 * X + X ^ 2) + (-3 * X ^ 
 
 /-! ### The differential equation and the recurrence -/
 
-lemma θR : θ (1 - 3 * X - X ^ 2 - X ^ 3) = (-3 * X - 2 * X ^ 2 - 3 * X ^ 3) := by
-  simp only [θ_sub, θ_mul, θ_X_pow, θ_X, θ_ofNat, θ_one]
-  push_cast
-  ring
-
-lemma θP : θ (1 - 2 * X + X ^ 2) = (-2 * X + 2 * X ^ 2) := by
-  simp only [θ_add, θ_sub, θ_mul, θ_X_pow, θ_X, θ_ofNat, θ_one]
-  push_cast
-  ring
-
-lemma θQ : θ (-3 * X ^ 2 - X ^ 4) = (-6 * X ^ 2 - 4 * X ^ 4) := by
-  simp only [θ_sub, θ_mul, θ_X_pow, θ_ofNat, θ_neg]
-  push_cast
-  ring
-
-/-- Mathar's recurrence as a differential equation: L F_0 = B. -/
+set_option maxHeartbeats 1500000 in
 lemma ode : pl [3, -15, 7, 25, 17, 19, 5, 3] * θ (F 0) + pl [0, -6, 10, 8, 24, -2, -2] * F 0 = pl [0, -3, 1, -2, -18, -11, 1] := by
-  have e1 : (1 - 3 * X - X ^ 2 - X ^ 3) * F 0 = (1 - 2 * X + X ^ 2) + (-3 * X ^ 2 - X ^ 4) * M := hF0
-  have e2 : (-3 * X - 2 * X ^ 2 - 3 * X ^ 3) * F 0 + (1 - 3 * X - X ^ 2 - X ^ 3) * θ (F 0) =
-      (-2 * X + 2 * X ^ 2) + (-6 * X ^ 2 - 4 * X ^ 4) * M + (-3 * X ^ 2 - X ^ 4) * θ M := by
-    have h := congrArg θ e1
-    rw [θ_mul (1 - 3 * X - X ^ 2 - X ^ 3) (F 0), θ_add (1 - 2 * X + X ^ 2) ((-3 * X ^ 2 - X ^ 4) * M), θ_mul (-3 * X ^ 2 - X ^ 4) M, θR, θP, θQ] at h
-    linear_combination h
-  have e4 := θM
-  have hK : ((1 - 8 * X + 16 * X ^ 2 + 8 * X ^ 3 - 22 * X ^ 4 - 24 * X ^ 5 - 24 * X ^ 6 - 8 * X ^ 7 - 3 * X ^ 8) : ℚ⟦X⟧) ≠ 0 := by
-    apply ne_zero_of_constantCoeff
-    simp
-  have h : (1 - 8 * X + 16 * X ^ 2 + 8 * X ^ 3 - 22 * X ^ 4 - 24 * X ^ 5 - 24 * X ^ 6 - 8 * X ^ 7 - 3 * X ^ 8) * ((3 - 15 * X + 7 * X ^ 2 + 25 * X ^ 3 + 17 * X ^ 4 + 19 * X ^ 5 + 5 * X ^ 6 + 3 * X ^ 7) * θ (F 0) + (-6 * X + 10 * X ^ 2 + 8 * X ^ 3 + 24 * X ^ 4 - 2 * X ^ 5 - 2 * X ^ 6) * F 0) = (1 - 8 * X + 16 * X ^ 2 + 8 * X ^ 3 - 22 * X ^ 4 - 24 * X ^ 5 - 24 * X ^ 6 - 8 * X ^ 7 - 3 * X ^ 8) * (-3 * X + X ^ 2 - 2 * X ^ 3 - 18 * X ^ 4 - 11 * X ^ 5 + X ^ 6) := by
-    linear_combination (3 * X - 17 * X ^ 2 - 3 * X ^ 3 + 105 * X ^ 4 - 2 * X ^ 5 - 42 * X ^ 6 - 278 * X ^ 7 - 510 * X ^ 8 - 401 * X ^ 9 - 277 * X ^ 10 - 87 * X ^ 11 - 27 * X ^ 12) * e1 + (3 - 30 * X + 88 * X ^ 2 - 10 * X ^ 3 - 229 * X ^ 4 - 12 * X ^ 5 + 184 * X ^ 6 + 332 * X ^ 7 + 345 * X ^ 8 + 202 * X ^ 9 + 112 * X ^ 10 + 30 * X ^ 11 + 9 * X ^ 12) * e2 + (-9 * X ^ 2 + 72 * X ^ 3 - 150 * X ^ 4 - 24 * X ^ 5 + 101 * X ^ 6 + 176 * X ^ 7 + 332 * X ^ 8 + 208 * X ^ 9 + 193 * X ^ 10 + 72 * X ^ 11 + 42 * X ^ 12 + 8 * X ^ 13 + 3 * X ^ 14) * e4
-  have ha1 : pl [3, -15, 7, 25, 17, 19, 5, 3] = (3 - 15 * X + 7 * X ^ 2 + 25 * X ^ 3 + 17 * X ^ 4 + 19 * X ^ 5 + 5 * X ^ 6 + 3 * X ^ 7) := by
-    simp only [pl, sum_range_succ, range_zero, sum_empty, List.length_cons, List.length_nil,
-      List.getD_cons_zero, List.getD_cons_succ, map_neg, map_ofNat C]
-    ring
-  have ha0 : pl [0, -6, 10, 8, 24, -2, -2] = (-6 * X + 10 * X ^ 2 + 8 * X ^ 3 + 24 * X ^ 4 - 2 * X ^ 5 - 2 * X ^ 6) := by
-    simp only [pl, sum_range_succ, range_zero, sum_empty, List.length_cons, List.length_nil,
-      List.getD_cons_zero, List.getD_cons_succ, map_neg, map_ofNat C, map_zero]
-    ring
-  have hB : pl [0, -3, 1, -2, -18, -11, 1] = (-3 * X + X ^ 2 - 2 * X ^ 3 - 18 * X ^ 4 - 11 * X ^ 5 + X ^ 6) := by
-    simp only [pl, sum_range_succ, range_zero, sum_empty, List.length_cons, List.length_nil,
-      List.getD_cons_zero, List.getD_cons_succ, map_neg, map_ofNat C, map_one, map_zero]
-    ring
-  rw [ha1, ha0, hB]
-  exact mul_left_cancel₀ hK h
+  have e1 := hF0
+  have e2 := congrArg θ e1
+  simp only [θ_mul, θ_sub, θ_add, θ_neg, θ_X_pow, θ_ofNat, θ_one, θ_X] at e2
+  push_cast at e2
+  simp only [pl, sum_range_succ, range_zero, sum_empty, List.length_cons, List.length_nil,
+    List.getD_cons_zero, List.getD_cons_succ, map_neg, map_ofNat C, map_one, map_zero]
+  linear_combination (3 * X + 7 * X ^ 2 + 5 * X ^ 3 + 9 * X ^ 4) * e1 +
+    (3 - 6 * X - 8 * X ^ 2 - 2 * X ^ 3 - 3 * X ^ 4) * e2 +
+    (-9 * X ^ 2 - 6 * X ^ 4 - X ^ 6) * θM
 
 lemma u_a (m : ℕ) : u m 0 = a m := by
   rw [u, if_pos (by omega), a, Nat.sub_zero]

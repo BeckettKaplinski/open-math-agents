@@ -11,16 +11,7 @@ theorem OMA.solution : OMA.R_Transcendental_transcendental_gompertzConstant_R1.H
   intro x h
   rw [transcendental_iff_injective] at h ⊢
   intro p q hpq
-  have key : ∀ r : ℚ[X], aeval (-x) r = aeval x (r.comp (-X)) := by
-    intro r
-    rw [aeval_comp]
-    simp
-  have e : ∀ r : ℚ[X], (r.comp (-X)).comp (-X) = r := by
-    intro r
-    rw [comp_assoc]
-    simp
   have hpq' : aeval x (p.comp (-X)) = aeval x (q.comp (-X)) := by
-    rw [← key, ← key]
-    exact hpq
-  have := h hpq'
-  rw [← e p, ← e q, this]
+    simpa [aeval_comp] using hpq
+  simpa [comp_assoc] using
+    congrArg (fun r : ℚ[X] => r.comp (-X)) (h hpq')
