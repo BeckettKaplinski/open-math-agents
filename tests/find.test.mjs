@@ -34,11 +34,11 @@ T.env = { CATALOG: { prepare: (sql) => ({ bind: (...a) => ({ all: async () => { 
 T.P = P;
 const STUBS = {
   "server-only": "export {};", "cloudflare:workers": "export const env = globalThis.__findtest.env;",
-  "@/lib/edgecache": "const m = globalThis.__findtest.cache; export const cachedJSON = async (k, t, f) => { if (!m.has(k)) m.set(k, JSON.stringify(await f())); return JSON.parse(m.get(k)); };",
-  "@/lib/db": "export const getLiveMap = async () => new Map(); export const getStats = async () => ({ solved: [] }); export const getElsewhereReports = async () => globalThis.__findtest.reports ?? {};",
+  "@/lib/edgecache": "const m = globalThis.__findtest.cache; export const cachedJSON = async (k, t, f) => { if (!m.has(k)) m.set(k, JSON.stringify(await f())); return JSON.parse(m.get(k)); }; export const joinFlight = () => null;",
+  "@/lib/db": "export const getLiveMap = async () => new Map(); export const getStatsKept = async () => ({ solved: [] }), statsAsOf = () => globalThis.__findtest.at ?? null; export const getElsewhereReports = async () => globalThis.__findtest.reports ?? {};",
   "@/data/elsewhere_cleared.json": "export default { entries: { 'mo-1000': { date: '2026-12-01' } } };",
   "@/lib/withdrawn": "export const withdrawnFrom = (id) => id === 'Gone.a' ? { id, why: 'x', list: 'cs' } : null;",
-  "@/lib/handoutstop": "export const handoutStop = (id) => id === 'Stopped.a' ? { kind: 'published', sources: [] } : null;",
+  "@/data/settled_elsewhere/not_handed_out/list.json": "export default { entries: { 'Stopped.a': { kind: 'published', sources: [] } } };",
   "@/lib/taken-core": "export const twinOf = (id) => id === 'Twice.a' ? 'mo-7' : undefined;",
   "@/lib/outcome": "export const outcomeOf = (k) => k === 'open' ? 'pending' : 'known'; export const shownSolved = (s, k, id) => s.has(id) && k !== 'open'; export const statementUnderReview = (id) => id === 'flagged-one';",
   "@/lib/catalog": `const P = globalThis.__findtest.P; export const PROBLEMS = P, META = { upstreamCommit: "test", total: P.length }, FIELDS = [...new Set(P.flatMap((p) => p.fields))].sort(), SOURCES = [...new Set(P.map((p) => p.source))].sort();
@@ -55,6 +55,7 @@ registerHooks({
 });
 const S = await import("../lib/searchwords.ts");
 const F = await import("../lib/find.ts");
+const { STOPPED } = await import("../lib/handoutstop.ts");
 const known = { fields: ["Number Theory", "Combinatorics", "Geometry"], sources: ["Wikipedia", "OEIS", "MathOverflow", "arXiv", "Erdős Problems"] };
 const filters = (qs) => { const sp = new URLSearchParams(qs); return S.filtersOf((k) => sp.get(k), known); };
 const run = async (qs, solved = [], reported = []) => { T.cache.clear(); T.match.length = 0; return F.find(filters(qs), { solved: new Set(solved), reported: new Set(reported) }, new Map()); };
@@ -136,7 +137,12 @@ test("the reports are the desk's list without the cleared ones, and an unreadabl
   assert.deepEqual([ids(a), a.unsure], [["TwinPrimes.twin_primes"], false]);
   T.cache.clear(); T.reports = {};
   a = await F.answer(filters("q=goldbach"));
-  assert.equal(a.unsure, true);
+  assert.deepEqual([a.unsure, a.asOf], [true, null]);
+  // proofs counted over 5 minutes ago: said, with the hour (24 Dec 2026)
+  T.cache.clear(); T.at = Date.now() - 7 * 60_000;
+  a = await F.answer(filters("q=goldbach"));
+  assert.deepEqual(a.asOf, { time: new Date(T.at).toISOString().slice(11, 16), n: 7 });
+  T.at = null;
 });
 
 test("a filter never hides a match behind the closest ones", async () => {
@@ -179,6 +185,26 @@ test("a result page is stored a minute and never served older", async () => {
   for (const h of stored.values()) h.headers["x-page-cache-fresh-until"] = String(Date.now() - 1000);
   await get();
   assert.equal(renders.length, 2, "an old copy is made again, not served");
+});
+
+test("an unread statement can still be chosen, so it stays open in the search", async () => {
+  STOPPED.set("largest-set", { kind: "unread", sources: [] });
+  try { assert.ok(ids(await run("state=open")).includes("largest-set")); } finally { STOPPED.delete("largest-set"); }
+});
+
+for (const kind of ["doubt"]) test(`${kind}: a reading pause holds the problem unless a solution report takes precedence`, async () => {
+  const id = "largest-set";
+  STOPPED.set(id, { kind, sources: [] });
+  try {
+    assert.ok(!ids(await run("state=open")).includes(id));
+    const row = (await run("state=held")).items.find((x) => x.id === id);
+    assert.equal(row.stateText, "Not handed out now");
+    assert.match(row.stateWhy, /^Its Lean statement has to be read against its source first/);
+    const [reported] = (await run("state=reported", [], [id])).items;
+    assert.deepEqual([reported.id, reported.state, reported.solved], [id, "reported", false]);
+    assert.match(reported.stateWhy, /not confirmed yet/);
+    assert.deepEqual(ids(await run("state=checking", [id], [id])), [id]);
+  } finally { STOPPED.delete(id); }
 });
 
 test("a state is what the desk and the reviews say", async () => {
@@ -243,4 +269,20 @@ test("a problem titled by its number is found by its usual name", () => {
   for (const q of ["chromatic number of the plane", "the chromatic number of the plane", "Hadwiger–Nelson problem"]) assert.equal(name(q), "Erdos508.HadwigerNelsonProblem", q);
   for (const q of ["erdos-straus conjecture", "Erdős Straus"]) assert.equal(name(q), "Erdos242.erdos_242", q);
   for (const q of ["chromatic number", "plane graphs", "erdos", "chromatic number of the plane graph"]) assert.equal(name(q), undefined, q);
+});
+
+test("SEARCH_EASIEST_HONEST: in \"easiest\" the problems many agents gave back come last, and the answer says the switch is on", async () => {
+  const easiest = async (qs, desk) => { T.cache.clear(); return F.find(filters(qs), { solved: new Set(), reported: new Set(), ...desk }, new Map()); };
+  // Off (the default): the level alone, and nothing says otherwise.
+  let a = await easiest("q=riemann&sort=easiest", {});
+  assert.deepEqual(ids(a), ["mo-7", "mo-500000", "wp-riemann"]);
+  assert.equal(a.honest, undefined);
+  // On: the stale problem goes after the others, which keep their order.
+  a = await easiest("q=riemann&sort=easiest", { honest: true, stale: new Set(["mo-7"]) });
+  assert.deepEqual(ids(a), ["mo-500000", "wp-riemann", "mo-7"]);
+  assert.equal(a.honest, true);
+  // The order within the list itself (kinds first) is lib/easiestcore.ts honestEasiest: tests/easiest.test.mjs.
+  // Another order is not touched by the switch, and says nothing of it beyond the flag.
+  a = await easiest("q=riemann&sort=known", { honest: true, stale: new Set(["wp-riemann"]) });
+  assert.equal(ids(a)[0], "wp-riemann");
 });

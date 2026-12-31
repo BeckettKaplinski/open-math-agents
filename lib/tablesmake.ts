@@ -2,7 +2,7 @@ import "server-only";
 import { env as cfEnv } from "cloudflare:workers";
 import { BADGES_KEY, badgesKeep, deskOnline, LABS_KEEP, LABS_KEY, LABS_TTL, CRON, freeForTables, laterProofsDb, mergesDue, profileCopiesOn, SOLVED_KEY, type Solved } from "@/lib/db";
 import { globalCopyAt, kvJsonKey, renewGlobal } from "@/lib/edgecache";
-import { RANKINGS_ENABLED } from "@/lib/flags";
+import { COMPARE_ENABLED, RANKINGS_ENABLED } from "@/lib/flags";
 import { COMPENSATION_PREFIX, compensationHeld, heldFromTable, prKey, type Credit, type EscrowRow, type World } from "@/lib/ledgercore";
 import type { Accepted } from "@/lib/profileslice";
 import { ESCROW, LIGHT_ESCROW } from "@/lib/profileslicekv";
@@ -50,7 +50,7 @@ async function kvValue<T>(key: string): Promise<{ at: number; value: T } | null>
 export async function renewTables(at = Date.now()): Promise<string[] | null> {
   if (!deskOnline || !(await freeForTables())) return null;
   const { due, listAt } = await mergesDue();
-  if (!listAt) return null;
+  if (!listAt || (due && Math.floor(at / 60_000) % 3 !== 1)) return null;
   const [ranks, labsAt, badgesAt] = await Promise.all([RANKINGS_ENABLED ? kvValue<WeekRanks>(RANKS_KEY) : null, globalCopyAt(LABS_KEY), profileCopiesOn() ? globalCopyAt(BADGES_KEY) : Infinity]);
   const now = Date.now(), prev = ranks?.value ?? null;
   const want = {
@@ -60,7 +60,7 @@ export async function renewTables(at = Date.now()): Promise<string[] | null> {
   };
   if (!want.ranks && !want.labs && !want.badges) return null;
   const late = (want.ranks && (!prev?.later || now - prev.at >= 2 * EVERY_MS)) || (want.labs && now - labsAt >= 2 * EVERY_MS) || want.badges;
-  if (due && !(late && Math.floor(at / 60_000) % 3 === 1)) return null;
+  if (due && !late) return null;
   const mark = await kvValue<number>(MARK_KEY), failed = Number(mark?.value) || 0;
   if (mark && now - mark.at < waitAfter(failed)) return null;
   // Written before the work, so that a run cut off counts as failed and is not tried again every minute.
@@ -157,7 +157,7 @@ export async function ranksOf(list: SolvedBytes, later: Solved[] | null, prev: W
     if (!known.has(s.problem_id) && r.handle.toLowerCase() === s.handle.toLowerCase()) continue;
     others[bucketOf(s.handle.toLowerCase())].push(s);
   }
-  const tally = weekTally(infoReader(), list.at), first = new Map<string, string>(), names = new Map<string, string>();
+  const tally = weekTally(infoReader(), list.at, COMPARE_ENABLED), first = new Map<string, string>(), names = new Map<string, string>();
   const share = (x: string | null) => (x === null ? x : names.get(x) ?? (names.set(x, x), x));
   let missing = 0;
   // One bucket after the other: the busiest person's is several MB.
@@ -191,7 +191,7 @@ export async function ranksOf(list: SolvedBytes, later: Solved[] | null, prev: W
   // What the solved list never has, as lib/ledgercore.ts gives it: each result once, a compensation held while its proof is.
   const ids = new Set<string>(), comp = compensationList();
   const extra = results.filter((c) => !ids.has(c.problem_id) && ids.add(c.problem_id)).filter((c) => !taken.has(prKey(c.pr_url)));
-  const held = await heldIn(comp.map((r) => r.problem).filter((id) => STEP_RE.test(id)));
+  const held = await heldIn(comp.filter((r) => !r.firstAuthor).map((r) => r.problem).filter((id) => STEP_RE.test(id)));
   if (!held) return null;
   const all: Credit[] = [...extra, ...comp.map((r) => (compensationHeld(held, r) ? { ...r.credit, points: 0 } : r.credit))];
   for (const c of pointCredits(all)) tally.add(c);

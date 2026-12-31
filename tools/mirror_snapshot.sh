@@ -11,7 +11,9 @@ if [[ $mode == --publish-dir ]]; then
   artifact_dir=${2:?--publish-dir requires an artifact directory}
   args+=("$artifact_dir"); marker=${3:-}
 fi
-slot=10780; [[ $mode != --incremental ]] || slot=880
+slot=10780; [[ $mode != --incremental ]] || slot=${OMA_MIRROR_INCREMENTAL_SLOT:-880}
+# A larger slot only for the manual catch-up workflow's first bundle (mirror-catchup.yml); hz1's timer keeps 880 s.
+[[ $slot =~ ^[1-9][0-9]{1,4}$ ]] || { echo 'OMA_MIRROR_INCREMENTAL_SLOT must be 10-99999 seconds' >&2; exit 2; }
 [[ $mode != --base ]] || slot=20400
 if [[ $marker != --within-slot ]]; then
   exec timeout -k 5 "$(( slot + 10 ))" bash "$0" "${args[@]}" --within-slot
@@ -35,10 +37,24 @@ base_phase=${OMA_MIRROR_BASE_PHASE:-both}
 : "${OMA_MIRROR_EPHEMERAL_BASE:=0}"
 : "${OMA_MIRROR_SHORT_FETCH_RETRY:=1}"  # 1: at most 3 fetch tries (5 s, 15 s backoff); 0: the old long backoff
 [[ $OMA_MIRROR_SHORT_FETCH_RETRY == 0 || $OMA_MIRROR_SHORT_FETCH_RETRY == 1 ]] || exit 1
+: "${OMA_MIRROR_BASE_FETCH_RETRY:=0}"  # 1 (--base only): base_fetch_main below replaces both policies
+[[ $OMA_MIRROR_BASE_FETCH_RETRY == 0 || $OMA_MIRROR_BASE_FETCH_RETRY == 1 ]] || exit 1
 [[ $OMA_MIRROR_EPHEMERAL_BASE == 0 || ( $OMA_MIRROR_EPHEMERAL_BASE == 1 && $mode == --base && $OMA_MIRROR_STORE == dir ) ]] || {
   echo 'ephemeral base requires the opt-in dir base build' >&2; exit 1;
 }
 : "${OMA_MIRROR_KEEP_PREVIOUS_SECONDS:=21600}"
+# 1 only in mirror-catchup.yml's final --incremental: retry a manifest CAS conflict (hz1's timer may write it
+# meanwhile), write no failure-only manifest, stream the upload check, and pack with every core. hz1 leaves it 0.
+: "${OMA_MIRROR_CATCHUP_PUBLISH:=0}"
+[[ $OMA_MIRROR_CATCHUP_PUBLISH == 0 || ( $OMA_MIRROR_CATCHUP_PUBLISH == 1 && $mode == --incremental ) ]] || {
+  echo 'OMA_MIRROR_CATCHUP_PUBLISH=1 is only for --incremental' >&2; exit 1;
+}
+# 1 when the catch-up stopped partway: publish the link up to the producer's own main (the last good step), with no
+# fetch of main and the published fetched_at kept, so consumers never take it as fresh; the next run seeds from it.
+: "${OMA_MIRROR_CATCHUP_PARTIAL:=0}"
+[[ $OMA_MIRROR_CATCHUP_PARTIAL == 0 || ( $OMA_MIRROR_CATCHUP_PARTIAL == 1 && $OMA_MIRROR_CATCHUP_PUBLISH == 1 ) ]] || {
+  echo 'OMA_MIRROR_CATCHUP_PARTIAL=1 requires OMA_MIRROR_CATCHUP_PUBLISH=1' >&2; exit 1;
+}
 [[ $OMA_MIRROR_KEEP_PREVIOUS_SECONDS =~ ^(0|[1-9][0-9]{0,8})$ ]] || exit 1
 : "${OMA_MIRROR_WARN_AFTER:=3}" "${OMA_MIRROR_MAX_MB:=512}" "${OMA_MIRROR_MULTIPART_MB:=512}"
 case "$OMA_MIRROR_STORE" in r2|path|dir) ;; *) exit 1;; esac
@@ -67,7 +83,7 @@ for name in ${!GIT_TRACE@}; do unset "$name"; done
 unset GIT_CURL_VERBOSE GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS GIT_ASKPASS SSH_ASKPASS
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$work/gitconfig" GIT_TERMINAL_PROMPT=0
 printf '[credential]\n\thelper =\n[core]\n\taskPass =\n' > "$GIT_CONFIG_GLOBAL"
-if [[ $mode == --incremental ]]; then
+if [[ $mode == --incremental && $OMA_MIRROR_CATCHUP_PUBLISH == 0 ]]; then
   printf '\tpackedGitLimit = 256m\n\tdeltaBaseCacheLimit = 64m\n[pack]\n\tthreads = 1\n\twindowMemory = 64m\n' >> "$GIT_CONFIG_GLOBAL"
 fi
 chmod 600 "$GIT_CONFIG_GLOBAL"
@@ -180,7 +196,7 @@ lengths = [line.split(':', 1)[1].strip() for line in pathlib.Path(sys.argv[1]).r
            if line.lower().startswith('content-length:')]
 assert lengths and lengths[-1] == sys.argv[2], 'uploaded object size mismatch'
 PY
-  if [[ $mode == --publish-dir ]]; then
+  if [[ $mode == --publish-dir || $OMA_MIRROR_CATCHUP_PUBLISH == 1 ]]; then
     # No multi-GB verification file. pipefail checks curl as well as the hash;
     # HTTP failure/redirects cannot pass on a matching body alone.
     budget=$(remaining); (( budget > 5 )) || return 1
@@ -437,7 +453,7 @@ finish() {
     echo "oma-source=producer result=failed failures=$failures; retaining last good snapshot" >&2
     if (( failures >= OMA_MIRROR_WARN_AFTER )); then echo "ALERT: oma-mirror has failed $failures consecutive runs" >&2; fi
     # Never roll back an ambiguous PUT or a competing publisher. Failure-only updates preserve timestamps.
-    if [[ $mode == --incremental ]] && (( loaded && ! publishing )); then
+    if [[ $mode == --incremental && $OMA_MIRROR_CATCHUP_PUBLISH == 0 ]] && (( loaded && ! publishing )); then
       python3 -I - "$work/old.json" "$failures" > "$work/failed.json" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1])); m['failures'] = int(sys.argv[2]); print(json.dumps(m))
@@ -579,8 +595,81 @@ if [[ $mode == --base ]]; then
   if [[ $(git -C "$repo" config --get remote.origin.promisor || true) == true ]]; then fetch_flags=(--refetch --no-filter); fi
 fi
 fetch_cap=600; [[ $mode != --base ]] || fetch_cap=3600
+[[ $mode != --base || $OMA_MIRROR_BASE_FETCH_RETRY != 1 ]] || fetch_cap=${OMA_MIRROR_BASE_FETCH_BUDGET:-5400}
+[[ $fetch_cap =~ ^[1-9][0-9]{1,5}$ ]] || { echo 'OMA_MIRROR_BASE_FETCH_BUDGET must be 10-999999 seconds' >&2; exit 1; }
+# BEGIN base_fetch_main (tests/test_mirror_fetch_retry.sh sources this block)
+# The --base GitHub fetch: each attempt may use the whole remaining budget (OMA_MIRROR_BASE_FETCH_ATTEMPT
+# caps it; 0, the default, means no cap) and is killed when it stops making progress (stderr --progress
+# output and objects/pack bytes both still for 180 s, until this attempt has written a pack index); 429 and other transient
+# failures back off 60, 120, 240, 480 s (+jitter) until the overall budget (fetch_cap) runs out.
+# One line per attempt: attempt= elapsed= limit= bytes= reason=. Sets ok and attempt like fetch_main.
+base_fetch_main() {
+  local cap=${OMA_MIRROR_BASE_FETCH_ATTEMPT:-0} stall=${OMA_MIRROR_BASE_FETCH_STALL:-180}
+  local poll=${OMA_MIRROR_BASE_FETCH_POLL:-5} delay=${OMA_MIRROR_BASE_FETCH_BACKOFF:-60}
+  local t0=$SECONDS objdir errf pid rc reason bytes size0 size peak errsz last_seen last_change
+  local budget elapsed t_attempt pause killed pfd waited=0
+  objdir=$(git -C "$repo" rev-parse --path-format=absolute --git-path objects)
+  errf=$(mktemp "${work:-${TMPDIR:-/tmp}}/fetch-err.XXXXXX")
+  # Poll with read -t on an idle FIFO, not an external sleep.
+  rm -f "$errf.poll"; mkfifo -m 600 "$errf.poll"; exec {pfd}<> "$errf.poll"
+  ok=0; attempt=0
+  pack_bytes() { local f n=0; for f in "$objdir"/pack/*; do [[ ! -f $f ]] || n=$(( n + $(stat -c %s "$f" 2>/dev/null || echo 0) )); done; echo "$n"; }
+  # A pack index written during this attempt: the transfer is done and local checks may be quiet.
+  new_idx() { local f; for f in "$objdir"/pack/pack-*.idx; do [[ ! $f -nt $errf.mark ]] || return 0; done; return 1; }
+  while :; do
+    elapsed=$(( SECONDS - t0 )); (( elapsed >= waited )) || elapsed=$waited
+    budget=$(( fetch_cap - elapsed )); (( budget > 5 )) || break
+    (( cap == 0 || budget <= cap )) || budget=$cap
+    attempt=$(( attempt + 1 )); t_attempt=$SECONDS; killed=
+    if [[ $OMA_MIRROR_STORE == dir ]]; then
+      python3 -I "$here/mirror_artifact.py" space "$repo" bundle
+    fi
+    size0=$(pack_bytes); peak=$size0; : > "$errf"; touch "$errf.mark"
+    timeout -k 2 "$budget" git -C "$repo" -c protocol.version=2 -c gc.auto=0 -c maintenance.auto=false \
+      fetch --progress --no-tags "${fetch_flags[@]}" origin "+refs/heads/main:$ref" 2> "$errf" &
+    pid=$!; last_seen=-1:-1; last_change=$SECONDS
+    while kill -0 "$pid" 2>/dev/null; do
+      read -r -t "$poll" -u "$pfd" _ || :
+      kill -0 "$pid" 2>/dev/null || break
+      size=$(pack_bytes); errsz=$(stat -c %s "$errf" 2>/dev/null || echo 0); (( size <= peak )) || peak=$size
+      if [[ $size:$errsz != "$last_seen" ]]; then last_seen=$size:$errsz; last_change=$SECONDS
+      elif (( SECONDS - last_change >= stall )) && ! new_idx; then
+        # Before the pack lands, silence means a stalled transfer.
+        killed=stall; kill -TERM "$pid" 2>/dev/null || :; break
+      fi
+    done
+    rc=0; wait "$pid" || rc=$?
+    size=$(pack_bytes); (( size <= peak )) || peak=$size  # before a failed attempt's tmp packs are removed
+    if (( rc != 0 )) || [[ -n $killed ]]; then
+      # timeout(1) leads its own process group; no git helper may outlive the attempt or keep writing.
+      kill -KILL -- -"$pid" 2>/dev/null || :
+      rm -f -- "$objdir"/pack/tmp_pack_* "$objdir"/pack/tmp_idx_*
+    fi
+    bytes=$(( peak - size0 )); (( bytes >= 0 )) || bytes=0
+    if (( rc == 0 )); then reason=ok
+    elif [[ -n $killed ]]; then reason=$killed
+    elif (( rc == 124 || rc == 137 )); then reason=wall
+    elif grep -qiE 'repository not found|authentication failed|could not read username' "$errf"; then reason=fatal
+    elif grep -qiE 'HTTP[/ 0-9.]*429|returned error: 429|too many requests' "$errf"; then reason=429
+    else reason=rc$rc; fi
+    echo "oma-mirror: base fetch attempt=$attempt elapsed=$(( SECONDS - t_attempt ))s limit=${budget}s bytes=$bytes reason=$reason" >&2
+    if [[ $reason == ok ]]; then ok=1; break; fi
+    tr '\r' '\n' < "$errf" | grep -v -E '^(remote: )?(Counting|Compressing|Receiving|Resolving|Enumerating|Total)|^[[:space:]]*$' | tail -3 >&2 || :
+    [[ $reason != fatal ]] || break
+    pause=$(( delay + RANDOM % (delay / 4 + 1) ))
+    elapsed=$(( SECONDS - t0 )); (( elapsed >= waited )) || elapsed=$waited
+    (( elapsed + pause + 60 < fetch_cap )) || break  # no pause for a final attempt shorter than 60 s
+    echo "oma-mirror: GitHub fetch attempt=$attempt failed; retry in ${pause}s" >&2
+    sleep "$pause"; waited=$(( elapsed + pause ))
+    (( delay >= 480 )) || delay=$(( delay * 2 ))
+  done
+  exec {pfd}<&-
+  rm -f "$errf" "$errf.poll" "$errf.mark"
+}
+# END base_fetch_main
 fetch_main() {
   fetch_start=$SECONDS; waited=0; delay=30; ok=0; attempt=0
+  if [[ $mode == --base && $OMA_MIRROR_BASE_FETCH_RETRY == 1 ]]; then base_fetch_main; else
   [[ $OMA_MIRROR_SHORT_FETCH_RETRY != 1 ]] || delay=5
   while :; do
     elapsed=$(( SECONDS - fetch_start )); (( elapsed >= waited )) || elapsed=$waited
@@ -600,11 +689,17 @@ fetch_main() {
     if [[ $OMA_MIRROR_SHORT_FETCH_RETRY == 1 ]]; then delay=15
     else delay=$(( delay * 2 )); (( delay <= 600 )) || delay=600; fi
   done
+  fi
   (( ok )) || { echo "oma-mirror: GitHub fetch failed after $attempt attempts (budget ${fetch_cap}s); stopping" >&2; exit 1; }
   new_tip=$(git -C "$repo" rev-parse "$ref")
   fetched_now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 }
-fetch_main
+if [[ $OMA_MIRROR_CATCHUP_PARTIAL == 1 ]]; then
+  new_tip=$(git -C "$repo" rev-parse --verify refs/heads/main^{commit})
+  echo "oma-mirror: partial catch-up publication up to $new_tip (no fetch of main)" >&2
+else
+  fetch_main
+fi
 if [[ $mode == --base ]]; then
   objects=$(git -C "$repo" rev-parse --path-format=absolute --git-path objects)
   phase_log fetch "$(( $(du -sk "$objects" | cut -f1) * 1024 ))"
@@ -622,6 +717,11 @@ if [[ -f $OMA_MIRROR_STATE/last-tip ]]; then
 fi
 git -C "$repo" update-ref refs/heads/main "$new_tip"
 fetched_now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+if [[ $OMA_MIRROR_CATCHUP_PARTIAL == 1 ]]; then
+  # Keep the published freshness: this tip is not main.
+  fetched_now=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["fetched_at"])' "$work/old.json")
+  [[ $fetched_now =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
+fi
 fi
 verify_bundle() {
   local bundle=$1 bundle_bytes
@@ -681,7 +781,7 @@ make_bundle() {
     if [[ $OMA_MIRROR_STORE == dir ]]; then
       python3 -I "$here/mirror_artifact.py" space "$work/new.bundle" bundle
     fi
-    [[ $bundle_kind != base ]] || pack_config=(-c pack.threads=0 -c pack.windowMemory=256m)
+    [[ $bundle_kind != base && $OMA_MIRROR_CATCHUP_PUBLISH == 0 ]] || pack_config=(-c pack.threads=0 -c pack.windowMemory=256m)
     GIT_NO_LAZY_FETCH=1 git -C "$repo" "${pack_config[@]}" bundle create "$bundle" "${revisions[@]}"
     [[ $bundle_kind != base ]] || phase_log bundle-create "$(wc -c < "$bundle" | tr -d '[:space:]')"
     if [[ $OMA_MIRROR_EPHEMERAL_BASE == 1 ]]; then
@@ -692,6 +792,8 @@ make_bundle() {
   verify_bundle "$bundle"
   if [[ $bundle_kind == base ]]; then bundle_url="base/$sha.bundle"
   else bundle_url="inc/${bundle_from:0:12}-${new_tip:0:12}.bundle"; fi
+  # The catch-up's verification store can be as large as its bundle: free it before the upload (an existing key re-verifies).
+  [[ $OMA_MIRROR_CATCHUP_PUBLISH == 0 ]] || rm -rf "$work/verify.git"
   put "$bundle" "$bundle_url" "$sha" || rc=$?
   if (( rc == 17 )); then
     # Another producer/retry owns this key. Validate its bytes and retain its checksum,
@@ -753,6 +855,17 @@ fi
 # and bridge from this base to fresh main if hz1 advanced during the build. Never rebuild the base.
 base_tip=$new_tip; base_sha=$sha; base_size=$size
 for publish_attempt in 1 2 3; do
+  if [[ $mode == --incremental && $publish_attempt -gt 1 ]]; then
+    # Only after a definite CAS conflict with OMA_MIRROR_CATCHUP_PUBLISH=1: the bundle stays valid while the
+    # base is the same and the published tip is not ahead of (or beside) this one.
+    load_manifest
+    (( loaded )) && [[ $(head -1 "$work/chain" | cut -d ' ' -f2) == "$published_base" ]] || {
+      echo 'oma-mirror: base changed during the catch-up publication; stopping' >&2; exit 1;
+    }
+    GIT_NO_LAZY_FETCH=1 git -C "$repo" merge-base --is-ancestor "$(tail -1 "$work/chain" | cut -d ' ' -f2)" "$new_tip" 2>/dev/null || {
+      echo 'oma-mirror: the published tip moved past this one; stopping' >&2; exit 1;
+    }
+  fi
   if [[ $mode == --base ]]; then
     load_manifest
     if (( loaded )); then
@@ -802,8 +915,8 @@ PY
   put "$work/manifest.json" manifest.json "$(sha256sum "$work/manifest.json" | cut -d ' ' -f1)" || publish_rc=$?
   (( publish_rc != 0 )) || break
   # Retry only a definite CAS rejection, never an ambiguous transport failure.
-  [[ $mode == --base && $publish_rc == 18 && $publish_attempt -lt 3 ]] || exit "$publish_rc"
-  echo "oma-mirror: manifest changed; retrying base publication ($publish_attempt/3)" >&2
+  [[ ( $mode == --base || $OMA_MIRROR_CATCHUP_PUBLISH == 1 ) && $publish_rc == 18 && $publish_attempt -lt 3 ]] || exit "$publish_rc"
+  echo "oma-mirror: manifest changed; retrying $mode publication ($publish_attempt/3)" >&2
 done
 printf '0\n' > "$work/failures"; mv -f "$work/failures" "$OMA_MIRROR_STATE/failures"
 # Revisit durable records on every confirmed publication, including unchanged ticks.
