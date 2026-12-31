@@ -53034,6 +53034,123 @@
     "eltociear"
    ],
    "issue": 265282
+  },
+  "mo-269461": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/269461",
+    "https://mathoverflow.net/questions/269461#comment666481_269461",
+    "https://mathoverflow.net/questions/269461#comment666562_269461",
+    "https://mathoverflow.net/questions/269461#comment668181_269461",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-269461.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-269461.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265434"
+   ],
+   "reason": "Community review (issue 265434): MathOverflow 269461 ( https://mathoverflow.net/questions/269461 ) defines a variety to be integral, separated, and finite type, and asks whether every projective variety `X` admits a surjective morphism from an affine variety `Y`, explicitly stating: \"In the original question, we do not require Y to be irreducible (which turns it into a trivial problem)\". `statements/mo-269461.lean` (L5-L16) deliberately chooses the acknowledged trivial reading (`IsAffine Y` on any quasi-compact `[CompactSpace X]` scheme without irreducibility/integrality: \"we do not require Y to be irreducible. Thus Y is deliberately an affine SCHEME, not an integral variety\"), reducing `proofs/mo-269461.lean` (L5-L9) to a 4-line call to `Scheme.exists_hom_isAffine_of_isZariskiLocalAtSource`. Moreover, comments on the question already settle the genuine irreducible-variety version: Dan Petersen `c-666450` (Jouanolou trick), Daniel Litt `c-666481` ( https://mathoverflow.net/questions/269461#comment666481_269461 ) and `c-666562` ( https://mathoverflow.net/questions/269461#comment666562_269461 ), and Mohan `c-668181` ( https://mathoverflow.net/questions/269461#comment668181_269461 ). Statement: https://github.com/lef…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265434
+  },
+  "mo-14489": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/14489",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-14489.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-14489.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265473"
+   ],
+   "reason": "Community review (issue 265473): - MO source (https://mathoverflow.net/questions/14489 ) asks for literature definitions of series of singularities and limits lim A_n = A_infty, lim D_n = D_infty extending to modules/sheaves so that every MCM module over the limit comes from a finite stage. - statements/mo-14489.lean replaces this with JetConverges (eventual equality of ideals mod (x,y)^m) and ModuleJetConverges on restrictRelations L (I n), explicitly noting in its docstring: 'No assertion about Cohen-Macaulay type is made.' Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-14489.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-14489.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 265473
+  },
+  "mo-395384": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/395384",
+    "https://mathoverflow.net/posts/395384/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-395384.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-395384.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265535"
+   ],
+   "reason": "Community review (issue 265535): In https://mathoverflow.net/questions/395384 the OP already defines the topological map [(u,w)] - [[u/|u|], [w/|w|], |u|^2], explicitly remarks \"this map is certainly neither injective, as it loses the relative phase of u and w, nor is it smooth\", and asks whether \"there is an algebraic version of the construction which is better behaved\". Comments on https://mathoverflow.net/posts/395384/comments reinforce this: Gregory Arone (2021-06-15) writes out the topological join map explicitly, and Edwin Beggs (2021-06-15) notes: \"This is the map in the post I think. A problem is to extend this to an algebraic result (in terms of algebraic geometry), which might have a CP^1 instead of [0,1].\" Instead of formalizing an algebraic-geometry version, `statements/mo-395384.lean` (lines 11-15, 67-90) drops the algebraic question completely and asserts only continuity, surjectivity, formulas, and circle-phase fibres of the already-known topological map `φ`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-395384.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-395384.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 265535
+  },
+  "oeis-a316589": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A316589",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a316589.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a316589.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265554"
+   ],
+   "reason": "Community review (issue 265554): The formal statement does not formalize an open problem or conjecture; it merely encodes a single finite worked example already computed in the source OEIS entry. On https://oeis.org/A316589 , there is no conjecture—only a sequence definition, programs, and the example (`%e`): \"149 belongs to this sequence as it is prime, it satisfies the Collatz conjecture in 23 (that is prime) steps; no other prime number greater than 149 and less than 163 satisfies the conjecture in a prime number of steps (151 does it in 15 steps; 157 in 36 steps); and the prime number 163 also satisfies it in 23 steps, just as 149 does.\" In `statements/oeis-a316589.lean` lines 26-30, `theorem main` asserts only that finite ground check on `149, 151, 157, 163`, proved in 11 lines via `decide` and `norm_num`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a316589.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a316589.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 265554
+  },
+  "oeis-a324249": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A324249",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a324249.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a324249.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265566"
+   ],
+   "reason": "Community review (issue 265566): The formal statement drops the only open aspect of the source entry and asserts only a finite verification of the already-published OEIS data table and example. On https://oeis.org/A324249 , there is no open conjecture besides the Collatz finiteness remark (\"Note that the Collatz conjecture is assumed. Otherwise there may exist (very large) odd numbers for which no finite dropping time exists\"), while the entry already publishes all 59 terms (`%S/%T/%U`) and notes in `%e`: \"a(1) = 37 for A324248(1) = 27, but a(20) = 15 for A324248(20) = 283 == 27 (mod 256) (no mod 256 pattern).\" `statements/oeis-a324249.lean` lines 9-11 and 43-49 explicitly restrict `theorem main` to checking that exact 59-term published prefix and the mod-256 non-periodicity witness (`27` and `283`), discharged in 13 lines by `decide +kernel`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a324249.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a324249.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265566
+  },
+  "opg-direct-proof-of-a-theorem-about-compact-funcoids": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://www.openproblemgarden.org/op/direct_proof_of_a_theorem_about_compact_funcoids",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/opg-direct-proof-of-a-theorem-about-compact-funcoids.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/opg-direct-proof-of-a-theorem-about-compact-funcoids.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265568"
+   ],
+   "reason": "Community review (issue 265568): The formal statement drops the defining open requirement of the source problem, leaving only the bare propositional truth of a result the source itself describes as already derivable classically. The Open Problem Garden entry at https://www.openproblemgarden.org/op/direct_proof_of_a_theorem_about_compact_funcoids states verbatim: \"The main purpose here is to find a direct proof of this conjecture. It seems that this conjecture can be derived from the well known theorem about existence of exactly one uniformity on a compact set. But that would be what I call an indirect proof, we need a direct proof instead.\" In `statements/opg-direct-proof-of-a-theorem-about-compact-funcoids.lean` lines 22-26, the formalizer explicitly admits: \"Lean cannot express that a proof is direct: `main` only says that the two propositions hold, so a proof through the classical theorem ... also proves it\" (and in Conjecture 2, reflexivity plus `g ∘ g⁻¹ ≤ g` immediately forces symmetry and transitivity of `g`, reducing it to Conjecture 1). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/opg-direct-proof-of-a-theorem-about-compact-funcoids.lean Proof: https://github.com/lefttos…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265568
+  },
+  "mo-123661": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/123661",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-123661.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-123661.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265573"
+   ],
+   "reason": "Community review (issue 265573): The MathOverflow question https://mathoverflow.net/questions/123661 asks: \"Let B be the group of upper triangular n-by-n matrices of determinant 1 over a finite field F. What is the group of outer automorphisms of B? More generally, what are outer automorphisms of the Borel subgroup of a finite Chevalley group?\" Instead of determining the full outer automorphism group Out(B) for general n (or for Borel subgroups of finite Chevalley groups), statements/mo-123661.lean lines 19-80 restricts exclusively to n = 2 (`borelSL2 F`), defines a single family `diagAuto F c` sending `!![a, b; 0, d]` to `!![a, c * b; 0, d]`, and in `theorem main` (lines 74-80) proves only when `diagAuto F c` is inner (`iff ∃ u : Fˣ, u ^ 2 = c`) plus the single witness `F = ZMod 3, c = -1`. This omits all other automorphisms (including Frobenius field automorphisms for non-prime finite fields) as well as all ranks n = 3 and general Chevalley Borel subgroups. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-123661.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-123661.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "eltociear"
+   ],
+   "issue": 265573
   }
  },
  "known": {
@@ -109940,6 +110057,280 @@
     "eltociear"
    ],
    "issue": 265374
+  },
+  "mo-293742": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/posts/293742/comments",
+    "https://mathoverflow.net/questions/293742",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-293742.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-293742.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265402"
+   ],
+   "reason": "Community review (issue 265402): `proofs/mo-293742.lean` refutes Adams's `rho(n)` bound for quasi-spheres using the `n = 3, nu = 1` hyperboloid (`R x S^1`). This trivial counterexample family was already pointed out in the 2018 comments on https://mathoverflow.net/posts/293742/comments : Mamuka Jibladze (#729129) noted \"Are not they just diffeomorphic to some \\mathbb{R}^i\\times S^j?\", YCor (#729132) confirmed \"I mentioned that there are trivial counterexamples, it's enough for me at the moment\", and the asker Arimakat (#729258) acknowledged \"Thanks to @მამუკაჯიბლაძე. It is a better question, is there a similar bound for vector fields on \\mathbb{R}^{\\nu}\\times S^{m-1}.\" (`statements/mo-293742.lean` also notes \"The comments mention counterexamples\"). Source: https://mathoverflow.net/questions/293742 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-293742.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-293742.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265402
+  },
+  "mo-286429": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/286429#comment707891_286429",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-286429.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-286429.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265454"
+   ],
+   "reason": "Community review (issue 265454): `statements/mo-286429.lean` (L6-L9) explicitly omits the derived right-adjoint question and states: \"Todd Trimble's 2017-11-19 comment gives the obstruction at the initial object. Only the Lean formalization of this argument is this submission's own.\" Todd Trimble completely settled the ordinary right-adjoint question on 2017-11-19 in comment `c-707891` ( https://mathoverflow.net/questions/286429#comment707891_286429 ): \"It doesn't preserve initial objects, since surely ℤ → R is initial in Rings_R, but the initial bimodule is the zero bimodule.\" `proofs/mo-286429.lean` (L6-L30) directly formalizes this obstruction at `R = ℤ` (`S = ℤ` initial in `Rings_ℤ` mapped to nonzero `ℤ`-bimodule `ℤ ⊗ ℤᵒᵖ` vs zero bimodule). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-286429.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-286429.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265454
+  },
+  "mo-324060": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/324060",
+    "https://arxiv.org/abs/2012.12197",
+    "https://doi.org/10.1017/S0013091522000037",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-324060.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-324060.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265497"
+   ],
+   "reason": "Community review (issue 265497): `statements/mo-324060.lean` lines 15-20 negates the extension of the Breuer-Guralnick-Kantor conjecture (`3/2-generated - every proper quotient is cyclic`) to 2-generated infinite groups from https://mathoverflow.net/questions/324060 . This exact question (also posed as Question 1 in Donoven and Harper 2020) was already settled before landing by Charles Garnet Cox in 'On the spread of infinite groups' (Dec 2020, https://arxiv.org/abs/2012.12197 , published Proc. Edinburgh Math. Soc. 65(1), 2022, https://doi.org/10.1017/S0013091522000037 ): \"The groups G_k := Alt(Z), t^k, indexed over the naturals, satisfy: i) for every k in N, the group G_k is 2-generated; ii) for every k in N, every proper quotient of G_k is cyclic; but iii) for every k in {3, 4, ...}, the group G_k is not 3/2-generated i.e. s(G_k)=0.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-324060.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-324060.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265497
+  },
+  "mo-333592": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/333592",
+    "https://mathoverflow.net/posts/333592/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-333592.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-333592.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265507"
+   ],
+   "reason": "Community review (issue 265507): `statements/mo-333592.lean` lines 33-38 negates an absolute upper bound on the Schur norm of `((a i - b j) / (a i + b j))` from https://mathoverflow.net/questions/333592 . As already noted in the file's own docstring (lines 22-24), fedja explicitly gave the negative answer and counterexample construction in the MO comments at https://mathoverflow.net/posts/333592/comments : - fedja (C[0]): \"Is it upper bounded by an absolute constant independent of m,n? You cannot get that much unless you have some extra restrictions on a,b. Let m=n and let a_j=b_j be a fast increasing sequence. Then your multiplier is essentially -1 if ij, 0 if i=j and 1 if ij, which has norm about log n\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-333592.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-333592.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265507
+  },
+  "mo-126899": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/126899",
+    "https://mathoverflow.net/a/154455",
+    "https://mathoverflow.net/posts/126899/comments",
+    "https://mathoverflow.net/questions/126899/-/154455#154455",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-126899.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-126899.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265511"
+   ],
+   "reason": "Community review (issue 265511): `statements/mo-126899.lean` proves only the standard Jacobian-algebra bound `Module.finrank ℂ (LocalRingAt p ⧸ localJacobian f p) ≤ (d-1)^n` (lines 211-223). This exact bound was already provided on MathOverflow at https://mathoverflow.net/questions/126899 : Dmitry Kerner's answer https://mathoverflow.net/a/154455 states: \"Well, for the hypersurface $X_d\\subset\\Bbb{P}^n$ the \\\"most degenerate\\\" isolated singularity is of the type: $\\{x^d_1+\\cdots+x^d_n=0\\}$. Thus, $\\mu_{max}=(d-1)^n$.\" And Vivek Shende's comment at https://mathoverflow.net/posts/126899/comments already gives the exact Jacobian-algebra Bezout proof: \"Of course, $(d-1)^n$ really is an upper bound, since $\\mu= \\mathrm{dim} \\,\\mathbb{C}[x_1, \\ldots, x_n]/(\\partial f/ \\partial x_i) \\le (d-1)^n$ if finite by Bezout.\" Source: https://mathoverflow.net/questions/126899/-/154455#154455 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-126899.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-126899.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265511
+  },
+  "mo-131869": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/a/204737",
+    "https://mathoverflow.net/questions/131869",
+    "https://mathoverflow.net/questions/131869/-/204737#204737",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-131869.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-131869.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265518"
+   ],
+   "reason": "Community review (issue 265518): `statements/mo-131869.lean` explicitly states in its header (lines 11-18 of file / 1573-1581 of dossier): \"Following the answer, computing a generators-and-relations presentation of the ring of global sections Gamma(X_sigma, O_{X_sigma}) = k[sigma^v cap M] reduces to...\" and formalizes that exact Hilbert-basis surjection and toric binomial ideal kernel plus the standard conifold witness. Lars Kastner's live answer https://mathoverflow.net/a/204737 on https://mathoverflow.net/questions/131869 already states this verbatim: \"Find a Hilbert basis of (the dual of) your cone. Compute the toric ideal for the Hilbert basis... $k[x_1,\\ldots, x_m]\\to k[\\sigma^\\vee\\cap M],\\ x_i\\mapsto x^{h_i}$ ... $I=( x^u - x^v\\ | u,v\\in\\mathbb Z^m_{\\ge 0},\\ H\\cdot(u-v)=0).$\" Source: https://mathoverflow.net/questions/131869/-/204737#204737 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-131869.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-131869.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265518
+  },
+  "mo-132259": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/132259/boundedness-of-solutions-to-delta-u-f-u-on-r2/133031#133031",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-132259.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-132259.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265521"
+   ],
+   "reason": "Community review (issue 265521): The claim in `statements/mo-132259.lean` (L43-49)—that for `f = 0` not identically zero, if `Δv = g*v` has a positive `C^2` solution on `ℝ^2` then no positive `C^2` solution `u` of `Δu = (f+g)*u` is bounded above—was already proved in Kelei Wang's answer https://mathoverflow.net/questions/132259/boundedness-of-solutions-to-delta-u-f-u-on-r2/133031#133031 using the quotient `v/u`, integration by parts, and a logarithmic radial cutoff. `proofs/mo-132259.lean` (L62-545) directly formalizes that exact cutoff argument via `zt` and `energy_ineq`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-132259.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-132259.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265521
+  },
+  "mo-133791": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/133791",
+    "https://mathoverflow.net/questions/133791/-/134199#134199",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-133791.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-133791.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265524"
+   ],
+   "reason": "Community review (issue 265524): All three questions at https://mathoverflow.net/questions/133791 were already answered negatively on 2013-06-20 by David E Speyer at https://mathoverflow.net/questions/133791/-/134199#134199 using Nagata's rings over a polynomial ring over a field. `statements/mo-133791.lean` (L16-19) explicitly notes this prior settlement and merely formalizes an alternative counterexample over `Q[X, Y, Z]` proving the same negative existential claim `main` (L420-426). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-133791.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-133791.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "eltociear"
+   ],
+   "issue": 265524
+  },
+  "mo-388955": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/388955",
+    "https://github.com/openai/math/blob/main/preprints/A-positive-solution-to-Tingleys-problem-September-23-2026/paper.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-388955.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-388955.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265529"
+   ],
+   "reason": "Community review (issue 265529): The source question https://mathoverflow.net/questions/388955 asks Problem 1 (\"Has every finite-dimensional Banach space a Mazur-Ulam basis?\") and explicitly notes: \"Remark 2. This problem is a partial case of a more general (still unsolved) Tingley's problem asking whether every bijective isometry between the unit spheres of two Banach spaces extends to a linear isometry of the Banach spaces.\" In `statements/mo-388955.lean` (lines 26-28, 47-50; merged Dec 2, 2026), `main` formalizes Problem 1 while stating that Tingley's problem \"is open\". However, prior to Dec 2026, OpenAI released https://github.com/openai/math/blob/main/preprints/A-positive-solution-to-Tingleys-problem-September-23-2026/paper.pdf (dated September 23, 2026; initial GitHub commit Oct 6, 2026), proving full Theorem 1.1: \"Every surjective isometry between the unit spheres of real Banach spaces extends uniquely to a surjective real-linear isometry, giving an affirmative solution to Tingley's problem.\" Any self-isometry of a compact unit sphere of a finite-dimensional real Banach space is surjective (as noted in `statements/mo-388955.lean` lines 22-23), so Theorem 1.1 extends it linearly to fix any norm-1 basis and h…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 265529
+  },
+  "mo-396672": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/396672",
+    "https://arxiv.org/abs/1711.05991",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-396672.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-396672.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265540"
+   ],
+   "reason": "Community review (issue 265540): In https://mathoverflow.net/questions/396672 the OP already states: \"Even though it is known that \\gamma_k I_g^1 \\leq J_g^1(k) for all k, I cannot prove it or find any reference.\" `statements/mo-396672.lean` (lines 25-47) formalizes the general group-action version: `theorem main : ∀ (π M : Type) [Group π] [Group M] (ρ : M →* MulAut π) (n : ℕ), (J ρ 1).lowerCentralSeries n ≤ J ρ (n + 1)`. This general theorem was already proved verbatim in Jacques Darné (2017) https://arxiv.org/abs/1711.05991 (following Kaloujnine and Andreadakis 1965): Theorem `Kaloujnine` proves that `A_*(G_*)` is a strongly central series via the three-subgroup lemma; Lemma `Explicit_A_*` proves `A_j(G) = { σ ∈ Aut(G) | [σ, G] ⊆ Γ_{j+1}(G) }` (trivial action on `G/Γ_{j+1}(G)`); Remark `A_on_K` pulls back `A_*(G_*)` along `K - Aut(G)` to obtain a strongly central series `A_*(K, Γ_*(G))`; and Proposition `gammaSCF` proves `Γ_*(H)` is the minimal strongly central series on `H`, yielding `Γ_k(J_1) ≤ J_k`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-396672.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-396672.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265540
+  },
+  "mo-461054": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/461054",
+    "https://arxiv.org/abs/1711.04504",
+    "https://mathoverflow.net/posts/461054/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-461054.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-461054.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265545"
+   ],
+   "reason": "Community review (issue 265545): The claim in https://mathoverflow.net/questions/461054 was already settled negatively by Theorem 6 of Kupavskii, Pach, and Tardos (2017) https://arxiv.org/abs/1711.04504 : \"We also show that no convex polygon with more than three sides can be tiled with finitely many triangles such that no pair of them share a full side.\" Moreover, comments on https://mathoverflow.net/posts/461054/comments explicitly pointed this out: 1001 (2023-12-30): \"doesn't this follow from theorem 6 in the paper?\", and the OP Nandakumar R (2024-01-09) confirmed: \"indeed, 'Let k = 4. In any tiling of a convex k-gon with finitely many triangles, there are two triangles that share an edge' - so the answer is clearly NO.\" Even `statements/mo-461054.lean` (lines 30-36) acknowledges \"The answer was already known\". Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-461054.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-461054.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265545
+  },
+  "oeis-a295185": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A295185",
+    "https://oeis.org/A288189",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a295185.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a295185.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265552"
+   ],
+   "reason": "Community review (issue 265552): The inequality `A288189(n) = A295185(n)` for `n = 3` (`statements/oeis-a295185.lean`, L35) is already stated unconditionally in the Formula section of OEIS A295185 and follows directly from the definitions of A295185 and its sister entry A288189. Source: https://oeis.org/A295185 Sister entry: https://oeis.org/A288189 Verbatim from OEIS A295185 and A288189: - `%F A295185 a(n) = A288189(n).` (unconditional formula line on A295185, superseding the stale `%C Conjecture:` line) - `%N A295185 a(n) is the smallest composite number whose prime divisors (with multiplicity) sum to prime(n); n = 3.` - `%N A288189 a(n) is the smallest composite number whose sum of prime divisors (with multiplicity) is divisible by prime(n).` - `%C A288189 In most cases a(n) = A288814(prime(n)) but there are exceptions ... These examples occur when there is a number r such that A001414(r*p) is less than A288814(p).` (where `A288814(prime(n)) = A295185(n)`) Every composite with `sopfr(m) = prime(n)` satisfies `prime(n) | sopfr(m)`, and `2^((prime(n)-3)/2) * 3` witnesses nonemptiness for `n = 3` (`proofs/oeis-a295185.lean`, L6-16). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/o…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265552
+  },
+  "mo-124576": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/124576/-/154013#154013",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-124576.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-124576.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265579"
+   ],
+   "reason": "Community review (issue 265579): The undefinability conjecture formalized in `statements/mo-124576.lean` (L131-134)—that no formula `P` defines externally finite sets `{y | R y x}.Finite` inside a model of `ZF` with an internal refutation—was already settled in full by Carlos at https://mathoverflow.net/questions/124576/-/154013#154013 using `{n ∈ ω | P(n)}` to violate internal induction. Indeed, `statements/mo-124576.lean` (L26-27) cites this MathOverflow answer directly, and `proofs/mo-124576.lean` (L333-346) formalizes that same argument. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-124576.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-124576.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265579
+  },
+  "mo-361809": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/361809",
+    "https://mathoverflow.net/posts/361809/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-361809.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-361809.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265597"
+   ],
+   "reason": "Community review (issue 265597): The source https://mathoverflow.net/questions/361809 asks whether every primitive (modular) ideal `I` of a `C*`-algebra inductive limit `lim A_n` is an inductive limit `lim I_i` of primitive (modular) ideals `I_i` of `A_i`. This was already settled negatively on May 31, 2020 by David Handelman in a comment on https://mathoverflow.net/questions/361809 (see https://mathoverflow.net/posts/361809/comments ): \"No. Let `B` be a simple unital AF `C*`-algebra that is not ultrasimplicial (that is, its ordered `K_0` group is not of rank one); we can find examples so that in addition, `B` is the completion of `A = lim A_i` (`A_i` finite-dimensional `C*`-algebras) and the induced maps `K_0(A_i) - K_0(A_{i+1})` are one to one ... Then `{0}` is a primitive ideal, but cannot be a limit of primitive ideals in the `A_i`, since it can only be a limit of the zero ideals, all but finitely many of which are not primitive.\" Both `statements/mo-361809.lean` L33-L46 and Handelman's example refute the claim for unital `C*`-algebra limits via `{0}` being primitive in the simple limit `L` while `{0}` is non-primitive in non-simple finite-dimensional building blocks. Statement: https://github.com/lefttosolve2…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265597
+  },
+  "mo-365938": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/365938",
+    "https://mathoverflow.net/posts/365938/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-365938.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-365938.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265600"
+   ],
+   "reason": "Community review (issue 265600): The source https://mathoverflow.net/questions/365938 asks: \"If `X, Y, Z` are connected varieties over `C`, with morphisms `X - Z, Y - Z`, is it true that the fiber product `X x_Z Y` is connected?\" Explicit negative answers were already posted in comments on https://mathoverflow.net/questions/365938 (see https://mathoverflow.net/posts/365938/comments ) on July 18, 2020: - Mohan: \"Try `X,Y,Z` all equal to `C*` and the morphisms `z |- z^2`.\" (acknowledged by the asker as decomposing into `{(x,x) : x != 0} sqcup {(x,-x) : x != 0}`). - R. van Dobben de Bruyn: \"Whenever `X - Y` is a finite etale Galois cover of degree `d 1`, the fibre product `X x_Y X` splits up as a disjoint union of `d` sheets. This can happen for smooth projective varieties as well, e.g. the multiplication by `n` map `E - E` on an elliptic curve (say `n` invertible in `k`).\" These verbatim comments settled `statements/mo-365938.lean` L32-L41 negatively years prior. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-365938.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-365938.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265600
+  },
+  "mo-109569": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/109569",
+    "https://mathoverflow.net/questions/109569/-/109587#109587",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-109569.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-109569.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265601"
+   ],
+   "reason": "Community review (issue 265601): The source question at https://mathoverflow.net/questions/109569 asks for ways to rewrite `x^T (A + k I)^{-1} A x` without repeated matrix inversion, and Dima Pasechnik answered on 2012-10-14 at https://mathoverflow.net/questions/109569/-/109587#109587 : 'Just use the usual Cramer rule for the inverse of A+kI. This shows that f(k) is a rational function of k with degrees of numerator and denominator bounded by N'. Both statements/mo-109569.lean lines 11-15 ('The Cramer rule answer gives a quotient of polynomials of degrees at most the matrix size. main asserts the existence of those two polynomials') and proofs/mo-109569.lean directly formalize this 2012 source answer (14 years before landing on 2026-12-10). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-109569.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-109569.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265601
   }
  },
  "checked": {
