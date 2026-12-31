@@ -296,111 +296,52 @@ private lemma exclude4_0 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+128 → valu
   let w := q*8+253
   let x := q*16+507
   change tag (x+9) 3 at bad
-  have := optionsAt u
-  have := optionsAt (u+1)
-  have := ruledOut (u+1) ih
-  have := optionsAt (v+1)
-  have := optionsAt (v+2)
-  have := distinctForms (v+2) 1 2
-  have := ruledOut (v+2) ih
-  have := optionsAt (v+3)
-  have := distinctForms (v+3) 2 3
-  have := differentTimes (u+1) (v+3) 2 3
-  have := optionsAt v
-  have := ruledOut v ih
-  have := optionsAt w
-  have := differentTimes u w 1 3
-  have := shortRun u 0
-  have := optionsAt (w+2)
-  have := optionsAt (w+3)
-  have := ruledOut (w+3) ih
-  have := optionsAt (w+4)
-  have := differentTimes (u+1) (v+2) 1 2
-  have := differentTimes (v+3) (w+4) 2 3
-  have := shortRun u 2
-  have := mustReset u
-  have := optionsAt (w+1)
-  have := ruledOut (w+1) ih
-  have := optionsAt x
-  have := optionsAt (x+1)
-  have := ruledOut (x+1) ih
-  have := differentTimes (v+1) (w+1) 1 2
-  have := differentTimes (v+1) x 1 3
-  have := shortRun v 1
-  have := shortRun v 2
-  have := shortRun (v+1) 0
-  have := optionsAt (x+4)
-  have := ruledOut (x+5) ih
-  have := optionsAt (x+6)
-  have := differentTimes (v+2) (w+3) 1 2
-  have := differentTimes (v+2) (w+4) 1 2
-  have := shortRun (v+1) 2
-  have := mustReset (v+1)
-  have := optionsAt (w+5)
-  have := ruledOut (w+5) ih
-  have := optionsAt (x+8)
-  have := distinctForms (x+9) 0 3
-  have := distinctForms (x+9) 1 3
-  have := distinctForms (x+9) 2 3
-  have := differentTimes (u+1) (x+9) 0 3
-  have := differentTimes (v+3) (x+9) 1 3
-  have := differentTimes (w+5) (x+9) 2 3
-  have := differentTimes (w+6) (x+9) 2 3
-  have := differentTimes (x+8) (x+9) 3 3
-  have := shortRun (v+2) 1
-  have := shortRun (v+2) 2
-  have := differentTimes v w 0 1
-  have := differentTimes v x 0 2
-  have := differentTimes (w+1) (x+1) 1 2
-  have := differentTimes (w+1) (x+2) 1 2
-  have := shortRun w 2
-  have := distinctForms (x+3) 1 2
   have c59 : ¬ tag (w+1) 0 ∨ ¬ tag (w+2) 0 ∨ tag (v+1) 0 := by
     clear * - q u v w x
     exact earlier (w+1) 0 (w+1)
-  have := shortRun (w+2) 1
-  have := shortRun (w+2) 2
-  have := mustReset (w+2)
-  have := shortRun (w+3) 0
-  have := ruledOut (x+7) ih
-  have := differentTimes (v+2) (x+8) 0 2
-  have := differentTimes (w+4) (x+8) 1 2
-  have := alreadySeen (w+3) (v+2) 1 1
-  have := alreadySeen (w+3) (v+2) 2 2
   have c69 : ¬ tag (w+4) 0 ∨ ¬ tag (w+5) 0 ∨ False := by
     clear * - q u v w x
     exact earlier (w+4) 0 (w+4)
-  have := alreadySeen (w+5) (v+3) 0 0
-  have := shortRun (w+5) 1
   have c72 : ¬ tag (w+5) 1 ∨ ¬ tag (w+6) 0 ∨ tag (u+1) 0 ∨ tag (v+3) 1 ∨ tag (w+5) 2 := by
     clear * - q u v w x
     exact earlier (w+5) 1 (v+2)
-  have := differentTimes w x 0 1
   have c74 : ¬ tag x 0 ∨ ¬ tag (x+1) 0 ∨ False := by
     clear * - q u v w x
     exact earlier x 0 x
-  have := shortRun (x+1) 1
-  have := shortRun (x+2) 0
   have c77 : ¬ tag (x+2) 0 ∨ ¬ tag (x+3) 0 ∨ False := by
     clear * - q u v w x
     exact earlier (x+2) 0 (x+2)
   have c78 : ¬ tag (x+3) 1 ∨ ¬ tag (x+4) 0 ∨ tag (v+1) 0 ∨ tag (w+2) 1 ∨ tag (x+3) 2 := by
     clear * - q u v w x
     exact earlier (x+3) 1 (w+1)
-  have := alreadySeen (x+4) (w+3) 1 1
-  have := shortRun (x+4) 2
-  have := mustReset (x+4)
   have c82 : ¬ tag (x+5) 0 ∨ ¬ tag (x+6) 0 ∨ tag (w+3) 0 := by
     clear * - q u v w x
     exact earlier (x+5) 0 (x+5)
-  have := shortRun (x+6) 1
-  have := shortRun (x+6) 2
-  have := mustReset (x+6)
-  have := shortRun (x+7) 0
-  have := shortRun (x+7) 2
-  have := shortRun (x+8) 0
-  have := shortRun (x+8) 1
-  grind (splits := 256) only
+  grind (splits := 256) only [
+    optionsAt u, optionsAt (u+1), ruledOut (u+1) ih, optionsAt (v+1), optionsAt (v+2),
+    distinctForms (v+2) 1 2, ruledOut (v+2) ih, optionsAt (v+3), distinctForms (v+3) 2 3,
+    differentTimes (u+1) (v+3) 2 3, optionsAt v, ruledOut v ih, optionsAt w,
+    differentTimes u w 1 3, shortRun u 0, optionsAt (w+2), optionsAt (w+3),
+    ruledOut (w+3) ih, optionsAt (w+4), differentTimes (u+1) (v+2) 1 2,
+    differentTimes (v+3) (w+4) 2 3, shortRun u 2, mustReset u, optionsAt (w+1),
+    ruledOut (w+1) ih, optionsAt x, optionsAt (x+1), ruledOut (x+1) ih,
+    differentTimes (v+1) (w+1) 1 2, differentTimes (v+1) x 1 3, shortRun v 1, shortRun v 2,
+    shortRun (v+1) 0, optionsAt (x+4), ruledOut (x+5) ih, optionsAt (x+6),
+    differentTimes (v+2) (w+3) 1 2, differentTimes (v+2) (w+4) 1 2, shortRun (v+1) 2,
+    mustReset (v+1), optionsAt (w+5), ruledOut (w+5) ih, optionsAt (x+8),
+    distinctForms (x+9) 0 3, distinctForms (x+9) 1 3, distinctForms (x+9) 2 3,
+    differentTimes (u+1) (x+9) 0 3, differentTimes (v+3) (x+9) 1 3,
+    differentTimes (w+5) (x+9) 2 3, differentTimes (w+6) (x+9) 2 3,
+    differentTimes (x+8) (x+9) 3 3, shortRun (v+2) 1, shortRun (v+2) 2,
+    differentTimes v w 0 1, differentTimes v x 0 2, differentTimes (w+1) (x+1) 1 2,
+    differentTimes (w+1) (x+2) 1 2, shortRun w 2, distinctForms (x+3) 1 2, shortRun (w+2) 1,
+    shortRun (w+2) 2, mustReset (w+2), shortRun (w+3) 0, ruledOut (x+7) ih,
+    differentTimes (v+2) (x+8) 0 2, differentTimes (w+4) (x+8) 1 2,
+    alreadySeen (w+3) (v+2) 1 1, alreadySeen (w+3) (v+2) 2 2, alreadySeen (w+5) (v+3) 0 0,
+    shortRun (w+5) 1, differentTimes w x 0 1, shortRun (x+1) 1, shortRun (x+2) 0,
+    alreadySeen (x+4) (w+3) 1 1, shortRun (x+4) 2, mustReset (x+4), shortRun (x+6) 1,
+    shortRun (x+6) 2, mustReset (x+6), shortRun (x+7) 0, shortRun (x+7) 2, shortRun (x+8) 0,
+    shortRun (x+8) 1]
 
 
 set_option maxRecDepth 6000 in
@@ -414,202 +355,98 @@ private lemma exclude4_1 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+129 → valu
   let w := q*8+251
   let x := q*16+503
   change tag (x+17) 3 at bad
-  have := optionsAt u
-  have := ruledOut u ih
-  have := optionsAt (u+1)
-  have := optionsAt v
-  have := optionsAt (u+2)
-  have := ruledOut (u+2) ih
-  have := optionsAt (v+2)
-  have := optionsAt (v+3)
-  have := ruledOut (v+3) ih
-  have := optionsAt (v+4)
-  have := optionsAt (v+1)
-  have := ruledOut (v+1) ih
-  have := optionsAt w
-  have := optionsAt (w+1)
-  have := ruledOut (w+1) ih
-  have := optionsAt (w+2)
-  have := differentTimes (u+1) (v+1) 1 2
-  have := differentTimes (u+1) w 1 3
-  have := shortRun u 1
-  have := shortRun u 2
-  have := shortRun (u+1) 0
-  have := optionsAt (w+4)
-  have := optionsAt (w+5)
-  have := ruledOut (w+5) ih
-  have := optionsAt (w+6)
-  have := differentTimes (u+2) (v+3) 1 2
-  have := differentTimes (v+4) (w+4) 2 3
-  have := shortRun (u+1) 2
-  have := mustReset (u+1)
-  have := optionsAt (v+5)
-  have := ruledOut (v+5) ih
-  have := optionsAt (w+8)
-  have := optionsAt (w+9)
-  have := ruledOut (w+9) ih
-  have := differentTimes (v+5) (w+8) 2 3
-  have := differentTimes u w 0 2
-  have := optionsAt x
-  have := optionsAt (x+1)
-  have := ruledOut (x+1) ih
-  have := differentTimes (v+1) (w+1) 1 2
-  have := differentTimes (v+1) x 1 3
-  have := alreadySeen v (u+1) 1 1
-  have := shortRun v 2
-  have := mustReset v
-  have := ruledOut (w+3) ih
-  have := optionsAt (x+4)
-  have := ruledOut (x+5) ih
-  have := optionsAt (x+6)
-  have := differentTimes (w+4) (x+4) 2 3
-  have := differentTimes (w+4) (x+6) 2 3
   have c50 : ¬ tag (v+1) 0 ∨ ¬ tag (v+2) 0 ∨ tag (u+1) 0 := by
     clear * - q u v w x
     exact earlier (v+1) 0 (v+1)
-  have := optionsAt (x+8)
-  have := optionsAt (x+9)
-  have := ruledOut (x+9) ih
-  have := differentTimes (v+3) (w+5) 1 2
-  have := differentTimes (v+3) (x+8) 1 3
-  have := shortRun (v+2) 1
-  have := shortRun (v+2) 2
-  have := mustReset (v+2)
-  have := shortRun (v+3) 0
-  have := optionsAt (w+7)
-  have := distinctForms (w+7) 1 2
-  have := ruledOut (w+7) ih
-  have := optionsAt (x+12)
-  have := optionsAt (x+13)
-  have := distinctForms (x+13) 1 2
-  have := ruledOut (x+13) ih
-  have := optionsAt (x+14)
-  have := differentTimes (u+2) (w+7) 0 2
-  have := differentTimes (v+4) (w+7) 1 2
-  have := differentTimes (v+4) (w+8) 1 2
-  have := shortRun (v+3) 1
-  have := alreadySeen (v+3) (u+2) 1 1
-  have := alreadySeen (v+3) (u+2) 2 2
-  have := optionsAt (x+16)
-  have := distinctForms (x+17) 0 3
-  have := distinctForms (x+17) 1 3
-  have := distinctForms (x+17) 2 3
-  have := differentTimes (v+5) (x+17) 1 3
-  have := differentTimes (w+9) (x+17) 2 3
-  have := differentTimes (w+10) (x+17) 2 3
-  have := differentTimes (x+16) (x+17) 3 3
-  have := shortRun (v+4) 2
-  have := mustReset (v+4)
-  have := differentTimes v x 0 2
-  have := differentTimes (w+1) (x+1) 1 2
-  have := differentTimes (w+1) (x+2) 1 2
-  have := alreadySeen w (v+1) 1 1
-  have := distinctForms (x+3) 1 2
   have c89 : ¬ tag (w+1) 0 ∨ ¬ tag (w+2) 0 ∨ tag (v+1) 0 := by
     clear * - q u v w x
     exact earlier (w+1) 0 (w+1)
-  have := shortRun (w+2) 1
-  have := shortRun (w+2) 2
-  have := alreadySeen (w+2) (u+2) 3 2
-  have := differentTimes (v+2) (w+4) 0 1
-  have := differentTimes (v+2) (x+7) 0 2
-  have := differentTimes (v+2) (x+8) 0 2
-  have := alreadySeen (w+3) (v+2) 0 0
-  have := alreadySeen (w+3) (v+4) 2 2
-  have := differentTimes (w+5) (x+9) 1 2
-  have := differentTimes (w+5) (x+10) 1 2
   have c100 : ¬ tag (w+4) 0 ∨ ¬ tag (w+5) 0 ∨ False := by
     clear * - q u v w x
     exact earlier (w+4) 0 (w+4)
-  have := alreadySeen (w+4) (v+3) 1 1
-  have := shortRun (w+4) 2
-  have := mustReset (w+4)
-  have := optionsAt (x+11)
-  have := distinctForms (x+11) 1 2
-  have := ruledOut (x+11) ih
   have c107 : ¬ tag (w+5) 0 ∨ ¬ tag (w+6) 0 ∨ tag (v+3) 0 := by
     clear * - q u v w x
     exact earlier (w+5) 0 (w+5)
-  have := shortRun (w+5) 1
-  have := shortRun (w+5) 2
-  have := shortRun (w+6) 0
-  have := differentTimes (w+7) (x+13) 1 2
-  have := shortRun (w+6) 1
-  have := shortRun (w+6) 2
-  have := mustReset (w+6)
-  have := shortRun (w+7) 0
-  have := ruledOut (x+15) ih
-  have := differentTimes (v+4) (x+16) 0 2
-  have := differentTimes (w+8) (x+16) 1 2
-  have := alreadySeen (w+7) (u+2) 1 0
-  have := alreadySeen (w+7) (v+4) 1 1
   have c121 : ¬ tag (w+8) 0 ∨ ¬ tag (w+9) 0 ∨ False := by
     clear * - q u v w x
     exact earlier (w+8) 0 (w+8)
-  have := alreadySeen (w+9) (v+5) 0 0
-  have := shortRun (w+9) 1
   have c124 : ¬ tag (w+9) 1 ∨ ¬ tag (w+10) 0 ∨ tag (v+5) 1 ∨ tag (w+9) 2 := by
     clear * - q u v w x
     exact earlier (w+9) 1 (v+4)
-  have := differentTimes w x 0 1
   have c126 : ¬ tag x 0 ∨ ¬ tag (x+1) 0 ∨ False := by
     clear * - q u v w x
     exact earlier x 0 x
-  have := shortRun (x+1) 1
-  have := shortRun (x+2) 0
   have c129 : ¬ tag (x+2) 0 ∨ ¬ tag (x+3) 0 ∨ False := by
     clear * - q u v w x
     exact earlier (x+2) 0 (x+2)
-  have := differentTimes (w+2) (x+4) 0 1
   have c131 : ¬ tag (x+3) 1 ∨ ¬ tag (x+4) 0 ∨ tag (v+1) 0 ∨ tag (w+2) 1 ∨ tag (x+3) 2 := by
     clear * - q u v w x
     exact earlier (x+3) 1 (w+1)
-  have := shortRun (x+4) 2
   have c133 : ¬ tag (x+5) 0 ∨ ¬ tag (x+6) 0 ∨ tag (w+3) 0 := by
     clear * - q u v w x
     exact earlier (x+5) 0 (x+5)
-  have := shortRun (x+6) 1
-  have := alreadySeen (x+6) (w+4) 2 2
-  have := differentTimes (w+4) (x+8) 0 1
   have c137 : ¬ tag (x+7) 0 ∨ ¬ tag (x+8) 0 ∨ tag (w+4) 0 := by
     clear * - q u v w x
     exact earlier (x+7) 0 (x+7)
   have c138 : ¬ tag (x+8) 0 ∨ ¬ tag (x+9) 0 ∨ False := by
     clear * - q u v w x
     exact earlier (x+8) 0 (x+8)
-  have := shortRun (x+8) 1
-  have := shortRun (x+8) 2
-  have := mustReset (x+8)
-  have := alreadySeen (x+9) (w+5) 0 0
-  have := shortRun (x+9) 1
-  have := alreadySeen (x+9) (v+3) 2 1
-  have := shortRun (x+10) 0
   have c146 : ¬ tag (x+10) 0 ∨ ¬ tag (x+11) 0 ∨ False := by
     clear * - q u v w x
     exact earlier (x+10) 0 (x+10)
-  have := shortRun (x+11) 1
   have c148 : ¬ tag (x+11) 1 ∨ ¬ tag (x+12) 0 ∨ tag (v+3) 0 ∨ tag (w+6) 1 ∨ tag (x+11) 2 := by
     clear * - q u v w x
     exact earlier (x+11) 1 (w+5)
-  have := shortRun (x+11) 2
-  have := shortRun (x+12) 0
-  have := shortRun (x+12) 1
-  have := shortRun (x+12) 2
-  have := mustReset (x+12)
   have c154 : ¬ tag (x+13) 0 ∨ ¬ tag (x+14) 0 ∨ tag (w+7) 0 := by
     clear * - q u v w x
     exact earlier (x+13) 0 (x+13)
   have c155 : ¬ tag (x+13) 1 ∨ ¬ tag (x+14) 0 ∨ tag (w+7) 1 ∨ tag (x+13) 2 := by
     clear * - q u v w x
     exact earlier (x+13) 1 (w+6)
-  have := shortRun (x+14) 1
-  have := shortRun (x+14) 2
-  have := mustReset (x+14)
-  have := shortRun (x+15) 0
-  have := shortRun (x+15) 2
-  have := shortRun (x+16) 0
-  have := shortRun (x+16) 1
-  grind (splits := 256) only
+  grind (splits := 256) only [
+    optionsAt u, ruledOut u ih, optionsAt (u+1), optionsAt v, optionsAt (u+2),
+    ruledOut (u+2) ih, optionsAt (v+2), optionsAt (v+3), ruledOut (v+3) ih, optionsAt (v+4),
+    optionsAt (v+1), ruledOut (v+1) ih, optionsAt w, optionsAt (w+1), ruledOut (w+1) ih,
+    optionsAt (w+2), differentTimes (u+1) (v+1) 1 2, differentTimes (u+1) w 1 3,
+    shortRun u 1, shortRun u 2, shortRun (u+1) 0, optionsAt (w+4), optionsAt (w+5),
+    ruledOut (w+5) ih, optionsAt (w+6), differentTimes (u+2) (v+3) 1 2,
+    differentTimes (v+4) (w+4) 2 3, shortRun (u+1) 2, mustReset (u+1), optionsAt (v+5),
+    ruledOut (v+5) ih, optionsAt (w+8), optionsAt (w+9), ruledOut (w+9) ih,
+    differentTimes (v+5) (w+8) 2 3, differentTimes u w 0 2, optionsAt x, optionsAt (x+1),
+    ruledOut (x+1) ih, differentTimes (v+1) (w+1) 1 2, differentTimes (v+1) x 1 3,
+    alreadySeen v (u+1) 1 1, shortRun v 2, mustReset v, ruledOut (w+3) ih, optionsAt (x+4),
+    ruledOut (x+5) ih, optionsAt (x+6), differentTimes (w+4) (x+4) 2 3,
+    differentTimes (w+4) (x+6) 2 3, optionsAt (x+8), optionsAt (x+9), ruledOut (x+9) ih,
+    differentTimes (v+3) (w+5) 1 2, differentTimes (v+3) (x+8) 1 3, shortRun (v+2) 1,
+    shortRun (v+2) 2, mustReset (v+2), shortRun (v+3) 0, optionsAt (w+7),
+    distinctForms (w+7) 1 2, ruledOut (w+7) ih, optionsAt (x+12), optionsAt (x+13),
+    distinctForms (x+13) 1 2, ruledOut (x+13) ih, optionsAt (x+14),
+    differentTimes (u+2) (w+7) 0 2, differentTimes (v+4) (w+7) 1 2,
+    differentTimes (v+4) (w+8) 1 2, shortRun (v+3) 1, alreadySeen (v+3) (u+2) 1 1,
+    alreadySeen (v+3) (u+2) 2 2, optionsAt (x+16), distinctForms (x+17) 0 3,
+    distinctForms (x+17) 1 3, distinctForms (x+17) 2 3, differentTimes (v+5) (x+17) 1 3,
+    differentTimes (w+9) (x+17) 2 3, differentTimes (w+10) (x+17) 2 3,
+    differentTimes (x+16) (x+17) 3 3, shortRun (v+4) 2, mustReset (v+4),
+    differentTimes v x 0 2, differentTimes (w+1) (x+1) 1 2, differentTimes (w+1) (x+2) 1 2,
+    alreadySeen w (v+1) 1 1, distinctForms (x+3) 1 2, shortRun (w+2) 1, shortRun (w+2) 2,
+    alreadySeen (w+2) (u+2) 3 2, differentTimes (v+2) (w+4) 0 1,
+    differentTimes (v+2) (x+7) 0 2, differentTimes (v+2) (x+8) 0 2,
+    alreadySeen (w+3) (v+2) 0 0, alreadySeen (w+3) (v+4) 2 2,
+    differentTimes (w+5) (x+9) 1 2, differentTimes (w+5) (x+10) 1 2,
+    alreadySeen (w+4) (v+3) 1 1, shortRun (w+4) 2, mustReset (w+4), optionsAt (x+11),
+    distinctForms (x+11) 1 2, ruledOut (x+11) ih, shortRun (w+5) 1, shortRun (w+5) 2,
+    shortRun (w+6) 0, differentTimes (w+7) (x+13) 1 2, shortRun (w+6) 1, shortRun (w+6) 2,
+    mustReset (w+6), shortRun (w+7) 0, ruledOut (x+15) ih, differentTimes (v+4) (x+16) 0 2,
+    differentTimes (w+8) (x+16) 1 2, alreadySeen (w+7) (u+2) 1 0,
+    alreadySeen (w+7) (v+4) 1 1, alreadySeen (w+9) (v+5) 0 0, shortRun (w+9) 1,
+    differentTimes w x 0 1, shortRun (x+1) 1, shortRun (x+2) 0,
+    differentTimes (w+2) (x+4) 0 1, shortRun (x+4) 2, shortRun (x+6) 1,
+    alreadySeen (x+6) (w+4) 2 2, differentTimes (w+4) (x+8) 0 1, shortRun (x+8) 1,
+    shortRun (x+8) 2, mustReset (x+8), alreadySeen (x+9) (w+5) 0 0, shortRun (x+9) 1,
+    alreadySeen (x+9) (v+3) 2 1, shortRun (x+10) 0, shortRun (x+11) 1, shortRun (x+11) 2,
+    shortRun (x+12) 0, shortRun (x+12) 1, shortRun (x+12) 2, mustReset (x+12),
+    shortRun (x+14) 1, shortRun (x+14) 2, mustReset (x+14), shortRun (x+15) 0,
+    shortRun (x+15) 2, shortRun (x+16) 0, shortRun (x+16) 1]
 
 
 set_option maxRecDepth 6000 in
@@ -622,86 +459,12 @@ private lemma exclude4_2 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+130 → valu
   let w := q*8+257
   let x := q*16+515
   change tag (x+9) 3 at bad
-  have := optionsAt v
-  have := ruledOut v ih
-  have := optionsAt (v+1)
-  have := optionsAt (v+3)
-  have := distinctForms (v+3) 2 3
-  have := distinctForms (v+4) 0 1
-  have := ruledOut (v+4) ih
-  have := optionsAt w
-  have := optionsAt (v+2)
-  have := ruledOut (v+2) ih
-  have := optionsAt (w+2)
-  have := distinctForms (w+2) 0 1
-  have := optionsAt (w+3)
-  have := ruledOut (w+3) ih
-  have := optionsAt (w+4)
-  have := differentTimes (v+3) (w+4) 2 3
-  have := optionsAt (w+6)
-  have := optionsAt (w+1)
-  have := ruledOut (w+1) ih
-  have := optionsAt x
-  have := optionsAt (x+1)
-  have := ruledOut (x+1) ih
-  have := optionsAt (x+2)
-  have := differentTimes (v+1) (w+1) 1 2
-  have := differentTimes (v+1) x 1 3
-  have := differentTimes (v+1) (x+2) 1 3
-  have := shortRun v 1
-  have := shortRun v 2
-  have := shortRun (v+1) 0
-  have := optionsAt (x+4)
-  have := ruledOut (x+5) ih
-  have := optionsAt (x+6)
-  have := differentTimes (v+2) (w+4) 1 2
-  have := shortRun (v+1) 2
-  have := mustReset (v+1)
-  have := optionsAt (w+5)
-  have := ruledOut (w+5) ih
-  have := optionsAt (x+8)
-  have := distinctForms (x+9) 0 3
-  have := distinctForms (x+9) 1 3
-  have := distinctForms (x+9) 2 3
-  have := differentTimes (q*2+65) (x+9) 0 3
-  have := differentTimes (v+3) (x+9) 1 3
-  have := differentTimes (w+5) (x+9) 2 3
-  have := differentTimes (w+6) (x+9) 2 3
-  have := differentTimes (x+8) (x+9) 3 3
-  have := shortRun (v+2) 1
-  have := shortRun (v+2) 2
-  have := shortRun (v+3) 2
-  have := mustReset (v+3)
-  have := differentTimes v x 0 2
-  have := differentTimes (w+1) (x+1) 1 2
-  have := differentTimes (w+1) (x+2) 1 2
-  have := shortRun w 1
-  have := shortRun w 2
-  have := mustReset w
-  have := optionsAt (x+3)
-  have := distinctForms (x+3) 1 2
-  have := ruledOut (x+3) ih
   have c59 : ¬ tag (w+1) 0 ∨ ¬ tag (w+2) 0 ∨ tag (v+1) 0 := by
     clear * - q v w x
     exact earlier (w+1) 0 (w+1)
-  have := shortRun (w+2) 0
-  have := shortRun (w+2) 1
-  have := alreadySeen (w+2) (v+2) 1 1
-  have := shortRun (w+2) 2
-  have := mustReset (w+2)
-  have := shortRun (w+3) 0
-  have := ruledOut (x+7) ih
-  have := differentTimes (v+2) (x+8) 0 2
-  have := differentTimes (w+4) (x+8) 1 2
-  have := alreadySeen (w+3) (v+2) 1 1
-  have := alreadySeen (w+3) (v+2) 2 2
   have c71 : ¬ tag (w+4) 0 ∨ ¬ tag (w+5) 0 ∨ False := by
     clear * - q v w x
     exact earlier (w+4) 0 (w+4)
-  have := shortRun (w+5) 0
-  have := differentTimes (v+3) (w+6) 0 1
-  have := alreadySeen (w+5) (v+3) 0 0
-  have := shortRun (w+5) 1
   have c76 : ¬ tag (w+5) 1 ∨ ¬ tag (w+6) 0 ∨ tag (q*2+65) 0 ∨ tag (v+3) 1 ∨ tag (w+5) 2 := by
     clear * - q v w x
     exact earlier (w+5) 1 (v+2)
@@ -711,38 +474,47 @@ private lemma exclude4_2 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*4+130 → valu
   have c78 : ¬ tag (w+6) 1 ∨ ¬ tag (w+7) 0 ∨ tag (v+4) 1 := by
     clear * - q v w x
     exact earlier (w+6) 1 (v+3)
-  have := mustReset (w+6)
-  have := differentTimes w x 0 1
   have c81 : ¬ tag x 0 ∨ ¬ tag (x+1) 0 ∨ False := by
     clear * - q v w x
     exact earlier x 0 x
-  have := shortRun (x+1) 1
-  have := alreadySeen (x+1) (w+1) 1 1
-  have := shortRun (x+2) 0
   have c85 : ¬ tag (x+2) 0 ∨ ¬ tag (x+3) 0 ∨ False := by
     clear * - q v w x
     exact earlier (x+2) 0 (x+2)
   have c86 : ¬ tag (x+2) 1 ∨ ¬ tag (x+3) 0 ∨ tag (v+1) 0 ∨ tag (w+2) 1 := by
     clear * - q v w x
     exact earlier (x+2) 1 (w+1)
-  have := differentTimes (w+2) (x+4) 0 1
   have c88 : ¬ tag (x+3) 1 ∨ ¬ tag (x+4) 0 ∨ tag (v+1) 0 ∨ tag (w+2) 1 ∨ tag (x+3) 2 := by
     clear * - q v w x
     exact earlier (x+3) 1 (w+1)
-  have := alreadySeen (x+4) (w+3) 1 1
-  have := shortRun (x+4) 2
-  have := mustReset (x+4)
   have c92 : ¬ tag (x+5) 0 ∨ ¬ tag (x+6) 0 ∨ tag (w+3) 0 := by
     clear * - q v w x
     exact earlier (x+5) 0 (x+5)
-  have := shortRun (x+6) 1
-  have := shortRun (x+6) 2
-  have := mustReset (x+6)
-  have := shortRun (x+7) 0
-  have := shortRun (x+7) 2
-  have := shortRun (x+8) 0
-  have := shortRun (x+8) 1
-  grind (splits := 256) only
+  grind (splits := 256) only [
+    optionsAt v, ruledOut v ih, optionsAt (v+1), optionsAt (v+3), distinctForms (v+3) 2 3,
+    distinctForms (v+4) 0 1, ruledOut (v+4) ih, optionsAt w, optionsAt (v+2),
+    ruledOut (v+2) ih, optionsAt (w+2), distinctForms (w+2) 0 1, optionsAt (w+3),
+    ruledOut (w+3) ih, optionsAt (w+4), differentTimes (v+3) (w+4) 2 3, optionsAt (w+6),
+    optionsAt (w+1), ruledOut (w+1) ih, optionsAt x, optionsAt (x+1), ruledOut (x+1) ih,
+    optionsAt (x+2), differentTimes (v+1) (w+1) 1 2, differentTimes (v+1) x 1 3,
+    differentTimes (v+1) (x+2) 1 3, shortRun v 1, shortRun v 2, shortRun (v+1) 0,
+    optionsAt (x+4), ruledOut (x+5) ih, optionsAt (x+6), differentTimes (v+2) (w+4) 1 2,
+    shortRun (v+1) 2, mustReset (v+1), optionsAt (w+5), ruledOut (w+5) ih, optionsAt (x+8),
+    distinctForms (x+9) 0 3, distinctForms (x+9) 1 3, distinctForms (x+9) 2 3,
+    differentTimes (q*2+65) (x+9) 0 3, differentTimes (v+3) (x+9) 1 3,
+    differentTimes (w+5) (x+9) 2 3, differentTimes (w+6) (x+9) 2 3,
+    differentTimes (x+8) (x+9) 3 3, shortRun (v+2) 1, shortRun (v+2) 2, shortRun (v+3) 2,
+    mustReset (v+3), differentTimes v x 0 2, differentTimes (w+1) (x+1) 1 2,
+    differentTimes (w+1) (x+2) 1 2, shortRun w 1, shortRun w 2, mustReset w,
+    optionsAt (x+3), distinctForms (x+3) 1 2, ruledOut (x+3) ih, shortRun (w+2) 0,
+    shortRun (w+2) 1, alreadySeen (w+2) (v+2) 1 1, shortRun (w+2) 2, mustReset (w+2),
+    shortRun (w+3) 0, ruledOut (x+7) ih, differentTimes (v+2) (x+8) 0 2,
+    differentTimes (w+4) (x+8) 1 2, alreadySeen (w+3) (v+2) 1 1,
+    alreadySeen (w+3) (v+2) 2 2, shortRun (w+5) 0, differentTimes (v+3) (w+6) 0 1,
+    alreadySeen (w+5) (v+3) 0 0, shortRun (w+5) 1, mustReset (w+6), differentTimes w x 0 1,
+    shortRun (x+1) 1, alreadySeen (x+1) (w+1) 1 1, shortRun (x+2) 0,
+    differentTimes (w+2) (x+4) 0 1, alreadySeen (x+4) (w+3) 1 1, shortRun (x+4) 2,
+    mustReset (x+4), shortRun (x+6) 1, shortRun (x+6) 2, mustReset (x+6), shortRun (x+7) 0,
+    shortRun (x+7) 2, shortRun (x+8) 0, shortRun (x+8) 1]
 
 
 set_option maxRecDepth 6000 in
@@ -757,211 +529,109 @@ private lemma exclude8_3 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+131 → valu
   let x := q*16+259
   let y := q*32+527
   change tag (y+1) 3 at bad
-  have := optionsAt u
-  have := ruledOut u ih
-  have := optionsAt v
-  have := optionsAt (u+1)
-  have := optionsAt (v+1)
-  have := ruledOut (v+1) ih
-  have := optionsAt (v+2)
-  have := optionsAt w
-  have := optionsAt (w+1)
-  have := ruledOut (w+1) ih
-  have := differentTimes (u+1) (v+1) 1 2
-  have := differentTimes (u+1) w 1 3
-  have := shortRun u 1
-  have := shortRun u 2
-  have := optionsAt (u+2)
-  have := ruledOut (u+2) ih
-  have := shortRun (u+1) 0
-  have := optionsAt (v+3)
-  have := ruledOut (v+3) ih
-  have := optionsAt (v+4)
-  have := optionsAt (w+4)
-  have := ruledOut (w+5) ih
-  have := optionsAt (w+6)
-  have := differentTimes (u+2) (v+3) 1 2
-  have := shortRun (u+1) 2
-  have := mustReset (u+1)
-  have := distinctForms (v+5) 0 1
-  have := distinctForms (v+5) 1 2
-  have := ruledOut (v+5) ih
-  have := optionsAt (w+8)
-  have := distinctForms (w+8) 2 3
-  have := optionsAt (w+9)
-  have := distinctForms (w+9) 0 2
-  have := ruledOut (w+9) ih
-  have := differentTimes (v+5) (w+8) 2 3
-  have := differentTimes u w 0 2
-  have := differentTimes (v+1) (w+1) 1 2
-  have := differentTimes (v+1) (w+2) 1 2
-  have := alreadySeen v (u+1) 1 1
-  have := shortRun v 2
-  have := mustReset v
-  have := distinctForms (w+3) 1 2
   have c42 : ¬ tag (v+1) 0 ∨ ¬ tag (v+2) 0 ∨ tag (u+1) 0 := by
     clear * - q u v w x y
     exact earlier (v+1) 0 (v+1)
-  have := shortRun (v+2) 1
-  have := shortRun (v+2) 2
-  have := mustReset (v+2)
-  have := shortRun (v+3) 0
-  have := optionsAt (w+7)
-  have := ruledOut (w+7) ih
-  have := optionsAt x
-  have := optionsAt (x+1)
-  have := ruledOut (x+1) ih
-  have := differentTimes (u+2) (w+8) 0 2
-  have := differentTimes (v+4) (w+8) 1 2
-  have := differentTimes (w+7) x 2 3
-  have := alreadySeen (v+3) (u+2) 1 1
-  have := alreadySeen (v+3) (u+2) 2 2
-  have := optionsAt (x+4)
-  have := distinctForms (x+4) 2 3
-  have := optionsAt (x+5)
-  have := ruledOut (x+5) ih
-  have := optionsAt (x+6)
-  have := distinctForms (x+6) 0 3
-  have := distinctForms (x+6) 1 3
   have c64 : tag (v+5) 1 ∨ tag (w+9) 2 ∨ tag (w+10) 2 ∨ tag (x+4) 3 ∨ tag (x+5) 3 ∨ tag (x+6) 3 := by
     clear * - q u v w x y
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (v+4))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have := differentTimes (w+9) (x+4) 2 3
   have c66 : ¬ tag (v+4) 0 ∨ ¬ tag (v+5) 0 ∨ False := by
     clear * - q u v w x y
     exact earlier (v+4) 0 (v+4)
-  have := shortRun (v+4) 1
-  have := shortRun (v+4) 2
-  have := mustReset (v+4)
-  have := distinctForms (w+11) 0 1
-  have := distinctForms (w+11) 1 2
-  have := ruledOut (w+11) ih
-  have := optionsAt (x+9)
-  have := distinctForms (x+9) 1 2
-  have := ruledOut (x+9) ih
-  have := differentTimes v w 0 1
   have c77 : ¬ tag w 0 ∨ ¬ tag (w+1) 0 ∨ False := by
     clear * - q u v w x y
     exact earlier w 0 w
-  have := shortRun (w+1) 1
-  have := shortRun (w+2) 0
   have c80 : ¬ tag (w+2) 0 ∨ ¬ tag (w+3) 0 ∨ False := by
     clear * - q u v w x y
     exact earlier (w+2) 0 (w+2)
   have c81 : ¬ tag (w+3) 1 ∨ ¬ tag (w+4) 0 ∨ tag (u+1) 0 ∨ tag (v+2) 1 ∨ tag (w+3) 2 := by
     clear * - q u v w x y
     exact earlier (w+3) 1 (v+1)
-  have := alreadySeen (w+4) (v+3) 1 1
-  have := shortRun (w+4) 2
-  have := mustReset (w+4)
-  have := differentTimes (w+6) x 1 2
   have c86 : ¬ tag (w+5) 0 ∨ ¬ tag (w+6) 0 ∨ tag (v+3) 0 := by
     clear * - q u v w x y
     exact earlier (w+5) 0 (w+5)
-  have := shortRun (w+6) 0
-  have := shortRun (w+6) 1
-  have := shortRun (w+6) 2
-  have := mustReset (w+6)
-  have := shortRun (w+7) 0
-  have := optionsAt (x+3)
-  have := ruledOut (x+3) ih
-  have := differentTimes (v+4) (x+3) 0 2
-  have := differentTimes (w+8) (x+4) 1 2
-  have := shortRun (w+7) 1
-  have := shortRun (w+7) 2
-  have := optionsAt y
-  have := distinctForms (y+1) 0 3
-  have := distinctForms (y+1) 1 3
-  have := distinctForms (y+1) 2 3
-  have := differentTimes (w+9) (y+1) 1 3
-  have := differentTimes (x+5) (y+1) 2 3
-  have := differentTimes (x+6) (y+1) 2 3
-  have := differentTimes y (y+1) 3 3
   have c106 : ¬ tag (w+8) 1 ∨ ¬ tag (w+9) 0 ∨ tag (v+5) 1 := by
     clear * - q u v w x y
     exact earlier (w+8) 1 (v+4)
-  have := shortRun (w+8) 2
-  have := mustReset (w+8)
-  have := shortRun (w+9) 0
-  have := distinctForms (x+7) 1 2
-  have := distinctForms (y+4) 0 3
-  have := distinctForms (y+5) 1 3
-  have := distinctForms (y+6) 0 3
   have c114 : tag (v+5) 0 ∨ tag (w+10) 1 ∨ tag (x+7) 2 ∨ tag (x+8) 2 ∨ tag (y+4) 3 ∨ tag (y+5) 3 ∨ tag (y+6) 3 := by
     clear * - q u v w x y
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (w+9))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have := alreadySeen (w+9) (v+5) 0 0
-  have := shortRun (w+10) 0
-  have := differentTimes (w+11) (x+9) 1 2
   have c118 : ¬ tag (w+10) 0 ∨ ¬ tag (w+11) 0 ∨ False := by
     clear * - q u v w x y
     exact earlier (w+10) 0 (w+10)
-  have := shortRun (w+10) 1
-  have := shortRun (w+10) 2
   have c121 : ¬ tag x 0 ∨ ¬ tag (x+1) 0 ∨ False := by
     clear * - q u v w x y
     exact earlier x 0 x
   have c122 : ¬ tag x 1 ∨ ¬ tag (x+1) 0 ∨ tag (w+7) 1 := by
     clear * - q u v w x y
     exact earlier x 1 (w+6)
-  have := shortRun (x+1) 1
-  have := shortRun (x+1) 2
-  have := shortRun (x+2) 0
-  have := shortRun (x+2) 2
-  have := mustReset (x+2)
-  have := shortRun (x+3) 0
-  have := differentTimes (w+8) y 0 2
-  have := differentTimes (x+4) y 1 2
-  have := shortRun (x+3) 1
-  have := alreadySeen (x+3) (v+4) 1 0
   have c133 : ¬ tag (x+4) 0 ∨ ¬ tag (x+5) 0 ∨ False := by
     clear * - q u v w x y
     exact earlier (x+4) 0 (x+4)
-  have := shortRun (x+5) 0
-  have := differentTimes (w+9) (x+6) 0 1
   have c136 : ¬ tag (x+5) 0 ∨ ¬ tag (x+6) 0 ∨ tag (w+9) 0 := by
     clear * - q u v w x y
     exact earlier (x+5) 0 (x+5)
-  have := shortRun (x+5) 1
   have c138 : ¬ tag (x+5) 1 ∨ ¬ tag (x+6) 0 ∨ tag (w+9) 1 ∨ tag (x+5) 2 := by
     clear * - q u v w x y
     exact earlier (x+5) 1 (w+8)
-  have := shortRun (x+6) 0
   have c140 : ¬ tag (x+6) 0 ∨ ¬ tag (x+7) 0 ∨ False := by
     clear * - q u v w x y
     exact earlier (x+6) 0 (x+6)
-  have := shortRun (x+7) 1
-  have := alreadySeen (x+7) (v+5) 1 0
-  have := alreadySeen (x+7) (w+10) 1 1
-  have := shortRun (x+8) 0
   have c145 : ¬ tag (x+8) 0 ∨ ¬ tag (x+9) 0 ∨ False := by
     clear * - q u v w x y
     exact earlier (x+8) 0 (x+8)
-  have := shortRun (x+8) 2
   have c147 : ¬ tag (x+9) 0 ∨ ¬ tag (x+10) 0 ∨ tag (w+11) 0 := by
     clear * - q u v w x y
     exact earlier (x+9) 0 (x+9)
   have c148 : ¬ tag (x+9) 1 ∨ ¬ tag (x+10) 0 ∨ tag (w+11) 1 ∨ tag (x+9) 2 := by
     clear * - q u v w x y
     exact earlier (x+9) 1 (w+10)
-  have := alreadySeen (x+9) (w+11) 1 1
-  have := shortRun y 0
-  have := shortRun y 1
-  have := mustReset (y+1)
-  have := shortRun (y+2) 0
   have c154 : ¬ tag (y+2) 0 ∨ ¬ tag (y+3) 0 ∨ False := by
     clear * - q u v w x y
     exact earlier (y+2) 0 (y+2)
-  have := alreadySeen (y+3) (w+9) 1 0
-  have := alreadySeen (y+3) (x+6) 1 1
-  have := shortRun (y+4) 0
   have c158 : ¬ tag (y+4) 0 ∨ ¬ tag (y+5) 0 ∨ False := by
     clear * - q u v w x y
     exact earlier (y+4) 0 (y+4)
-  have := alreadySeen (y+5) (x+7) 1 1
-  grind (splits := 256) only
+  grind (splits := 256) only [
+    optionsAt u, ruledOut u ih, optionsAt v, optionsAt (u+1), optionsAt (v+1),
+    ruledOut (v+1) ih, optionsAt (v+2), optionsAt w, optionsAt (w+1), ruledOut (w+1) ih,
+    differentTimes (u+1) (v+1) 1 2, differentTimes (u+1) w 1 3, shortRun u 1, shortRun u 2,
+    optionsAt (u+2), ruledOut (u+2) ih, shortRun (u+1) 0, optionsAt (v+3),
+    ruledOut (v+3) ih, optionsAt (v+4), optionsAt (w+4), ruledOut (w+5) ih, optionsAt (w+6),
+    differentTimes (u+2) (v+3) 1 2, shortRun (u+1) 2, mustReset (u+1),
+    distinctForms (v+5) 0 1, distinctForms (v+5) 1 2, ruledOut (v+5) ih, optionsAt (w+8),
+    distinctForms (w+8) 2 3, optionsAt (w+9), distinctForms (w+9) 0 2, ruledOut (w+9) ih,
+    differentTimes (v+5) (w+8) 2 3, differentTimes u w 0 2, differentTimes (v+1) (w+1) 1 2,
+    differentTimes (v+1) (w+2) 1 2, alreadySeen v (u+1) 1 1, shortRun v 2, mustReset v,
+    distinctForms (w+3) 1 2, shortRun (v+2) 1, shortRun (v+2) 2, mustReset (v+2),
+    shortRun (v+3) 0, optionsAt (w+7), ruledOut (w+7) ih, optionsAt x, optionsAt (x+1),
+    ruledOut (x+1) ih, differentTimes (u+2) (w+8) 0 2, differentTimes (v+4) (w+8) 1 2,
+    differentTimes (w+7) x 2 3, alreadySeen (v+3) (u+2) 1 1, alreadySeen (v+3) (u+2) 2 2,
+    optionsAt (x+4), distinctForms (x+4) 2 3, optionsAt (x+5), ruledOut (x+5) ih,
+    optionsAt (x+6), distinctForms (x+6) 0 3, distinctForms (x+6) 1 3,
+    differentTimes (w+9) (x+4) 2 3, shortRun (v+4) 1, shortRun (v+4) 2, mustReset (v+4),
+    distinctForms (w+11) 0 1, distinctForms (w+11) 1 2, ruledOut (w+11) ih, optionsAt (x+9),
+    distinctForms (x+9) 1 2, ruledOut (x+9) ih, differentTimes v w 0 1, shortRun (w+1) 1,
+    shortRun (w+2) 0, alreadySeen (w+4) (v+3) 1 1, shortRun (w+4) 2, mustReset (w+4),
+    differentTimes (w+6) x 1 2, shortRun (w+6) 0, shortRun (w+6) 1, shortRun (w+6) 2,
+    mustReset (w+6), shortRun (w+7) 0, optionsAt (x+3), ruledOut (x+3) ih,
+    differentTimes (v+4) (x+3) 0 2, differentTimes (w+8) (x+4) 1 2, shortRun (w+7) 1,
+    shortRun (w+7) 2, optionsAt y, distinctForms (y+1) 0 3, distinctForms (y+1) 1 3,
+    distinctForms (y+1) 2 3, differentTimes (w+9) (y+1) 1 3, differentTimes (x+5) (y+1) 2 3,
+    differentTimes (x+6) (y+1) 2 3, differentTimes y (y+1) 3 3, shortRun (w+8) 2,
+    mustReset (w+8), shortRun (w+9) 0, distinctForms (x+7) 1 2, distinctForms (y+4) 0 3,
+    distinctForms (y+5) 1 3, distinctForms (y+6) 0 3, alreadySeen (w+9) (v+5) 0 0,
+    shortRun (w+10) 0, differentTimes (w+11) (x+9) 1 2, shortRun (w+10) 1,
+    shortRun (w+10) 2, shortRun (x+1) 1, shortRun (x+1) 2, shortRun (x+2) 0,
+    shortRun (x+2) 2, mustReset (x+2), shortRun (x+3) 0, differentTimes (w+8) y 0 2,
+    differentTimes (x+4) y 1 2, shortRun (x+3) 1, alreadySeen (x+3) (v+4) 1 0,
+    shortRun (x+5) 0, differentTimes (w+9) (x+6) 0 1, shortRun (x+5) 1, shortRun (x+6) 0,
+    shortRun (x+7) 1, alreadySeen (x+7) (v+5) 1 0, alreadySeen (x+7) (w+10) 1 1,
+    shortRun (x+8) 0, shortRun (x+8) 2, alreadySeen (x+9) (w+11) 1 1, shortRun y 0,
+    shortRun y 1, mustReset (y+1), shortRun (y+2) 0, alreadySeen (y+3) (w+9) 1 0,
+    alreadySeen (y+3) (x+6) 1 1, shortRun (y+4) 0, alreadySeen (y+5) (x+7) 1 1]
 
 
 set_option maxRecDepth 6000 in
@@ -976,35 +646,10 @@ private lemma exclude8_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+135 → valu
   let x := q*16+263
   let y := q*32+527
   change tag (y+17) 3 at bad
-  have := optionsAt v
-  have := optionsAt (v+1)
-  have := ruledOut (v+1) ih
-  have := optionsAt (v+2)
-  have := optionsAt w
-  have := optionsAt (w+1)
-  have := ruledOut (w+1) ih
-  have := optionsAt (w+2)
-  have := optionsAt (u+1)
-  have := ruledOut (u+1) ih
-  have := optionsAt (v+3)
-  have := distinctForms (v+3) 0 1
-  have := distinctForms (v+3) 0 2
-  have := distinctForms (v+3) 1 2
-  have := ruledOut (v+3) ih
-  have := distinctForms (v+4) 0 2
-  have := optionsAt (w+4)
-  have := distinctForms (w+4) 2 3
-  have := optionsAt (w+5)
-  have := distinctForms (w+5) 0 2
-  have := ruledOut (w+5) ih
   have c21 : tag (u+1) 1 ∨ tag (v+3) 2 ∨ tag (v+4) 2 ∨ tag (w+4) 3 ∨ tag (w+5) 3 ∨ tag (w+6) 3 := by
     clear * - q v w u x y
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline u)
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have := differentTimes (u+1) (w+4) 1 3
-  have := differentTimes (v+3) (w+4) 2 3
-  have := differentTimes (v+4) (w+4) 2 3
-  have := shortRun (u+1) 1
   -- A reset at 2q+35 has already placed q+16 in the seen set.
   -- A later halving that would revisit it must therefore reset too.
   have c26 : ¬ tag (u+1) 1 ∨ ¬ tag (u+2) 0 ∨ ¬ tag (v+1) 2 ∨ tag (v+2) 0 := by
@@ -1015,251 +660,145 @@ private lemma exclude8_7 (q : ℕ) (ih : ∀ x i, 1 < x → x < q*8+135 → valu
     · have mem : value (v+1) / 2 ∈ seen (v+1) := by
         refine occurs.mpr ⟨i, by omega, ?_⟩
         rw [hit, tagged.mp h]
-        norm_num [form] <;> omega
+        norm_num [form]; omega
       exact .inr (tagged.mpr (by rw [nextValue (by omega), if_pos mem]; simp [form]))
     · exact .inl h
-  have := optionsAt x
-  have := optionsAt (x+1)
-  have := ruledOut (x+1) ih
-  have := optionsAt (x+2)
-  have := differentTimes (v+1) (w+1) 1 2
-  have := differentTimes (v+1) x 1 3
-  have := shortRun v 1
-  have := shortRun v 2
-  have := mustReset v
-  have := shortRun (v+1) 0
-  have := optionsAt (w+3)
-  have := ruledOut (w+3) ih
-  have := optionsAt (x+4)
-  have := optionsAt (x+5)
-  have := ruledOut (x+5) ih
-  have := optionsAt (x+6)
-  have := differentTimes (v+2) (w+4) 1 2
-  have := differentTimes (w+3) (x+4) 2 3
-  have := differentTimes (w+4) (x+4) 2 3
-  have := alreadySeen (v+1) (q+17) 2 1
-  have := alreadySeen (v+1) (u+1) 2 2
-  have := alreadySeen (v+1) (u+2) 2 2
-  have := shortRun (v+2) 0
-  have := optionsAt (x+8)
-  have := distinctForms (x+8) 2 3
-  have := optionsAt (x+9)
-  have := ruledOut (x+9) ih
-  have := optionsAt (x+10)
-  have := distinctForms (x+10) 0 3
-  have := distinctForms (x+10) 1 3
   have c58 : tag (v+3) 1 ∨ tag (w+5) 2 ∨ tag (w+6) 2 ∨ tag (x+8) 3 ∨ tag (x+9) 3 ∨ tag (x+10) 3 := by
     clear * - q v w u x y
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (v+2))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have := differentTimes (v+3) (x+8) 1 3
-  have := differentTimes (w+5) (x+8) 2 3
   have c61 : ¬ tag (v+2) 0 ∨ ¬ tag (v+3) 0 ∨ False := by
     clear * - q v w u x y
     exact earlier (v+2) 0 (v+2)
-  have := shortRun (v+2) 1
-  have := shortRun (v+2) 2
-  have := mustReset (v+2)
-  have := distinctForms (w+7) 0 1
-  have := distinctForms (w+7) 1 2
-  have := ruledOut (w+7) ih
-  have := optionsAt (x+13)
-  have := distinctForms (x+13) 1 2
-  have := ruledOut (x+13) ih
-  have := alreadySeen (v+3) (u+1) 0 0
-  have := shortRun (v+3) 1
   have c73 : ¬ tag (v+3) 1 ∨ ¬ tag (v+4) 0 ∨ tag (u+1) 1 ∨ tag (v+3) 2 := by
     clear * - q v w u x y
     exact earlier (v+3) 1 u
-  have := differentTimes v x 0 2
-  have := optionsAt y
-  have := differentTimes (w+1) (x+1) 1 2
-  have := differentTimes (w+1) y 1 3
-  have := alreadySeen w (v+1) 1 1
-  have := shortRun w 2
-  have := mustReset w
-  have := optionsAt (x+3)
-  have := ruledOut (x+3) ih
-  have := optionsAt (y+4)
-  have := ruledOut (y+5) ih
-  have := optionsAt (y+6)
-  have := differentTimes (w+2) (x+4) 1 2
-  have := differentTimes (x+4) (y+4) 2 3
-  have := differentTimes (x+4) (y+6) 2 3
   have c89 : ¬ tag (w+1) 0 ∨ ¬ tag (w+2) 0 ∨ tag (v+1) 0 := by
     clear * - q v w u x y
     exact earlier (w+1) 0 (w+1)
-  have := shortRun (w+2) 0
-  have := optionsAt (y+8)
-  have := ruledOut (y+9) ih
-  have := shortRun (w+2) 1
-  have := shortRun (w+2) 2
-  have := mustReset (w+2)
-  have := shortRun (w+3) 0
-  have := ruledOut (x+7) ih
-  have := distinctForms (y+13) 1 2
-  have := ruledOut (y+13) ih
-  have := optionsAt (y+14)
-  have := differentTimes (v+2) (x+8) 0 2
-  have := differentTimes (w+4) (x+8) 1 2
-  have := shortRun (w+3) 1
-  have := shortRun (w+3) 2
-  have := optionsAt (y+16)
-  have := distinctForms (y+17) 0 3
-  have := distinctForms (y+17) 1 3
-  have := distinctForms (y+17) 2 3
-  have := differentTimes (w+5) (y+17) 1 3
-  have := differentTimes (x+9) (y+17) 2 3
-  have := differentTimes (x+10) (y+17) 2 3
-  have := differentTimes (y+16) (y+17) 3 3
   have c113 : ¬ tag (w+4) 1 ∨ ¬ tag (w+5) 0 ∨ tag (v+3) 1 := by
     clear * - q v w u x y
     exact earlier (w+4) 1 (v+2)
-  have := shortRun (w+4) 2
-  have := mustReset (w+4)
-  have := shortRun (w+5) 0
-  have := distinctForms (x+11) 1 2
-  have := distinctForms (y+20) 0 3
-  have := distinctForms (y+21) 1 3
-  have := distinctForms (y+22) 0 3
   have c121 : tag (v+3) 0 ∨ tag (w+6) 1 ∨ tag (x+11) 2 ∨ tag (x+12) 2 ∨ tag (y+20) 3 ∨ tag (y+21) 3 ∨ tag (y+22) 3 := by
     clear * - q v w u x y
     obtain ⟨i, hi, hit⟩ := occurs.mp (deadline (w+5))
     rcases positionOf (by omega) hit with ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ | ⟨h, a⟩ <;> grind
-  have := alreadySeen (w+5) (v+3) 0 0
-  have := shortRun (w+6) 0
-  have := differentTimes (w+7) (x+13) 1 2
   have c125 : ¬ tag (w+6) 0 ∨ ¬ tag (w+7) 0 ∨ False := by
     clear * - q v w u x y
     exact earlier (w+6) 0 (w+6)
-  have := shortRun (w+6) 1
-  have := shortRun (w+6) 2
-  have := mustReset (w+6)
-  have := differentTimes w y 0 2
-  have := differentTimes (x+1) (y+2) 1 2
-  have := alreadySeen x (w+1) 1 1
-  have := distinctForms (y+3) 1 2
   have c133 : ¬ tag (x+1) 0 ∨ ¬ tag (x+2) 0 ∨ tag (w+1) 0 := by
     clear * - q v w u x y
     exact earlier (x+1) 0 (x+1)
-  have := differentTimes (x+3) (y+6) 1 2
-  have := shortRun (x+2) 1
-  have := shortRun (x+2) 2
-  have := mustReset (x+2)
-  have := differentTimes (w+2) (x+4) 0 1
-  have := differentTimes (w+2) (y+7) 0 2
-  have := alreadySeen (x+3) (w+2) 0 0
-  have := alreadySeen (x+3) (w+4) 2 2
   have c142 : ¬ tag (x+4) 0 ∨ ¬ tag (x+5) 0 ∨ False := by
     clear * - q v w u x y
     exact earlier (x+4) 0 (x+4)
   have c143 : ¬ tag (x+4) 1 ∨ ¬ tag (x+5) 0 ∨ tag (w+3) 1 := by
     clear * - q v w u x y
     exact earlier (x+4) 1 (w+2)
-  have := optionsAt (y+11)
-  have := ruledOut (y+11) ih
-  have := differentTimes (x+6) (y+11) 1 2
-  have := shortRun (x+5) 1
-  have := shortRun (x+5) 2
-  have := shortRun (x+6) 0
-  have := shortRun (x+6) 2
-  have := mustReset (x+6)
-  have := shortRun (x+7) 0
-  have := ruledOut (y+15) ih
-  have := differentTimes (w+4) (y+16) 0 2
-  have := differentTimes (x+8) (y+16) 1 2
-  have := shortRun (x+7) 1
   have c157 : ¬ tag (x+8) 0 ∨ ¬ tag (x+9) 0 ∨ False := by
     clear * - q v w u x y
     exact earlier (x+8) 0 (x+8)
-  have := shortRun (x+9) 0
-  have := differentTimes (w+5) (x+10) 0 1
   have c160 : ¬ tag (x+9) 0 ∨ ¬ tag (x+10) 0 ∨ tag (w+5) 0 := by
     clear * - q v w u x y
     exact earlier (x+9) 0 (x+9)
-  have := shortRun (x+9) 1
   have c162 : ¬ tag (x+9) 1 ∨ ¬ tag (x+10) 0 ∨ tag (w+5) 1 ∨ tag (x+9) 2 := by
     clear * - q v w u x y
     exact earlier (x+9) 1 (w+4)
-  have := shortRun (x+10) 0
   have c164 : ¬ tag (x+10) 0 ∨ ¬ tag (x+11) 0 ∨ False := by
     clear * - q v w u x y
     exact earlier (x+10) 0 (x+10)
-  have := shortRun (x+11) 1
-  have := alreadySeen (x+11) (v+3) 1 0
-  have := alreadySeen (x+11) (w+6) 1 1
-  have := shortRun (x+12) 0
   have c169 : ¬ tag (x+12) 0 ∨ ¬ tag (x+13) 0 ∨ False := by
     clear * - q v w u x y
     exact earlier (x+12) 0 (x+12)
-  have := shortRun (x+12) 2
   have c171 : ¬ tag (x+13) 0 ∨ ¬ tag (x+14) 0 ∨ tag (w+7) 0 := by
     clear * - q v w u x y
     exact earlier (x+13) 0 (x+13)
   have c172 : ¬ tag (x+13) 1 ∨ ¬ tag (x+14) 0 ∨ tag (w+7) 1 ∨ tag (x+13) 2 := by
     clear * - q v w u x y
     exact earlier (x+13) 1 (w+6)
-  have := alreadySeen (x+13) (w+7) 1 1
-  have := differentTimes x y 0 1
-  have := shortRun y 0
   have c176 : ¬ tag y 0 ∨ ¬ tag (y+1) 0 ∨ False := by
     clear * - q v w u x y
     exact earlier y 0 y
-  have := shortRun (y+1) 1
-  have := shortRun (y+2) 0
   have c179 : ¬ tag (y+2) 0 ∨ ¬ tag (y+3) 0 ∨ False := by
     clear * - q v w u x y
     exact earlier (y+2) 0 (y+2)
-  have := differentTimes (x+2) (y+4) 0 1
   have c181 : ¬ tag (y+3) 1 ∨ ¬ tag (y+4) 0 ∨ tag (w+1) 0 ∨ tag (x+2) 1 ∨ tag (y+3) 2 := by
     clear * - q v w u x y
     exact earlier (y+3) 1 (x+1)
-  have := shortRun (y+4) 2
   have c183 : ¬ tag (y+5) 0 ∨ ¬ tag (y+6) 0 ∨ tag (x+3) 0 := by
     clear * - q v w u x y
     exact earlier (y+5) 0 (y+5)
-  have := shortRun (y+6) 1
   have c185 : ¬ tag (y+7) 0 ∨ ¬ tag (y+8) 0 ∨ tag (x+4) 0 := by
     clear * - q v w u x y
     exact earlier (y+7) 0 (y+7)
-  have := shortRun (y+8) 1
-  have := shortRun (y+8) 2
-  have := mustReset (y+8)
-  have := shortRun (y+9) 0
-  have := differentTimes (x+5) (y+10) 0 1
-  have := alreadySeen (y+9) (w+3) 2 1
   have c192 : ¬ tag (y+10) 0 ∨ ¬ tag (y+11) 0 ∨ False := by
     clear * - q v w u x y
     exact earlier (y+10) 0 (y+10)
-  have := shortRun (y+11) 1
-  have := shortRun (y+12) 0
-  have := shortRun (y+12) 2
   have c196 : ¬ tag (y+13) 0 ∨ ¬ tag (y+14) 0 ∨ tag (x+7) 0 := by
     clear * - q v w u x y
     exact earlier (y+13) 0 (y+13)
   have c197 : ¬ tag (y+13) 1 ∨ ¬ tag (y+14) 0 ∨ tag (x+7) 1 ∨ tag (y+13) 2 := by
     clear * - q v w u x y
     exact earlier (y+13) 1 (x+6)
-  have := shortRun (y+14) 1
-  have := shortRun (y+14) 2
-  have := mustReset (y+14)
-  have := shortRun (y+15) 0
-  have := shortRun (y+15) 2
-  have := shortRun (y+16) 0
-  have := shortRun (y+16) 1
-  have := mustReset (y+17)
-  have := shortRun (y+18) 0
   have c207 : ¬ tag (y+18) 0 ∨ ¬ tag (y+19) 0 ∨ False := by
     clear * - q v w u x y
     exact earlier (y+18) 0 (y+18)
-  have := alreadySeen (y+19) (w+5) 1 0
-  have := alreadySeen (y+19) (x+10) 1 1
-  have := shortRun (y+20) 0
   have c211 : ¬ tag (y+20) 0 ∨ ¬ tag (y+21) 0 ∨ False := by
     clear * - q v w u x y
     exact earlier (y+20) 0 (y+20)
-  have := alreadySeen (y+21) (x+11) 1 1
-  grind (splits := 256) only
+  grind (splits := 256) only [
+    optionsAt v, optionsAt (v+1), ruledOut (v+1) ih, optionsAt (v+2), optionsAt w,
+    optionsAt (w+1), ruledOut (w+1) ih, optionsAt (w+2), optionsAt (u+1), ruledOut (u+1) ih,
+    optionsAt (v+3), distinctForms (v+3) 0 1, distinctForms (v+3) 0 2,
+    distinctForms (v+3) 1 2, ruledOut (v+3) ih, distinctForms (v+4) 0 2, optionsAt (w+4),
+    distinctForms (w+4) 2 3, optionsAt (w+5), distinctForms (w+5) 0 2, ruledOut (w+5) ih,
+    differentTimes (u+1) (w+4) 1 3, differentTimes (v+3) (w+4) 2 3,
+    differentTimes (v+4) (w+4) 2 3, shortRun (u+1) 1, optionsAt x, optionsAt (x+1),
+    ruledOut (x+1) ih, optionsAt (x+2), differentTimes (v+1) (w+1) 1 2,
+    differentTimes (v+1) x 1 3, shortRun v 1, shortRun v 2, mustReset v, shortRun (v+1) 0,
+    optionsAt (w+3), ruledOut (w+3) ih, optionsAt (x+4), optionsAt (x+5), ruledOut (x+5) ih,
+    optionsAt (x+6), differentTimes (v+2) (w+4) 1 2, differentTimes (w+3) (x+4) 2 3,
+    differentTimes (w+4) (x+4) 2 3, alreadySeen (v+1) (q+17) 2 1,
+    alreadySeen (v+1) (u+1) 2 2, alreadySeen (v+1) (u+2) 2 2, shortRun (v+2) 0,
+    optionsAt (x+8), distinctForms (x+8) 2 3, optionsAt (x+9), ruledOut (x+9) ih,
+    optionsAt (x+10), distinctForms (x+10) 0 3, distinctForms (x+10) 1 3,
+    differentTimes (v+3) (x+8) 1 3, differentTimes (w+5) (x+8) 2 3, shortRun (v+2) 1,
+    shortRun (v+2) 2, mustReset (v+2), distinctForms (w+7) 0 1, distinctForms (w+7) 1 2,
+    ruledOut (w+7) ih, optionsAt (x+13), distinctForms (x+13) 1 2, ruledOut (x+13) ih,
+    alreadySeen (v+3) (u+1) 0 0, shortRun (v+3) 1, differentTimes v x 0 2, optionsAt y,
+    differentTimes (w+1) (x+1) 1 2, differentTimes (w+1) y 1 3, alreadySeen w (v+1) 1 1,
+    shortRun w 2, mustReset w, optionsAt (x+3), ruledOut (x+3) ih, optionsAt (y+4),
+    ruledOut (y+5) ih, optionsAt (y+6), differentTimes (w+2) (x+4) 1 2,
+    differentTimes (x+4) (y+4) 2 3, differentTimes (x+4) (y+6) 2 3, shortRun (w+2) 0,
+    optionsAt (y+8), ruledOut (y+9) ih, shortRun (w+2) 1, shortRun (w+2) 2, mustReset (w+2),
+    shortRun (w+3) 0, ruledOut (x+7) ih, distinctForms (y+13) 1 2, ruledOut (y+13) ih,
+    optionsAt (y+14), differentTimes (v+2) (x+8) 0 2, differentTimes (w+4) (x+8) 1 2,
+    shortRun (w+3) 1, shortRun (w+3) 2, optionsAt (y+16), distinctForms (y+17) 0 3,
+    distinctForms (y+17) 1 3, distinctForms (y+17) 2 3, differentTimes (w+5) (y+17) 1 3,
+    differentTimes (x+9) (y+17) 2 3, differentTimes (x+10) (y+17) 2 3,
+    differentTimes (y+16) (y+17) 3 3, shortRun (w+4) 2, mustReset (w+4), shortRun (w+5) 0,
+    distinctForms (x+11) 1 2, distinctForms (y+20) 0 3, distinctForms (y+21) 1 3,
+    distinctForms (y+22) 0 3, alreadySeen (w+5) (v+3) 0 0, shortRun (w+6) 0,
+    differentTimes (w+7) (x+13) 1 2, shortRun (w+6) 1, shortRun (w+6) 2, mustReset (w+6),
+    differentTimes w y 0 2, differentTimes (x+1) (y+2) 1 2, alreadySeen x (w+1) 1 1,
+    distinctForms (y+3) 1 2, differentTimes (x+3) (y+6) 1 2, shortRun (x+2) 1,
+    shortRun (x+2) 2, mustReset (x+2), differentTimes (w+2) (x+4) 0 1,
+    differentTimes (w+2) (y+7) 0 2, alreadySeen (x+3) (w+2) 0 0,
+    alreadySeen (x+3) (w+4) 2 2, optionsAt (y+11), ruledOut (y+11) ih,
+    differentTimes (x+6) (y+11) 1 2, shortRun (x+5) 1, shortRun (x+5) 2, shortRun (x+6) 0,
+    shortRun (x+6) 2, mustReset (x+6), shortRun (x+7) 0, ruledOut (y+15) ih,
+    differentTimes (w+4) (y+16) 0 2, differentTimes (x+8) (y+16) 1 2, shortRun (x+7) 1,
+    shortRun (x+9) 0, differentTimes (w+5) (x+10) 0 1, shortRun (x+9) 1, shortRun (x+10) 0,
+    shortRun (x+11) 1, alreadySeen (x+11) (v+3) 1 0, alreadySeen (x+11) (w+6) 1 1,
+    shortRun (x+12) 0, shortRun (x+12) 2, alreadySeen (x+13) (w+7) 1 1,
+    differentTimes x y 0 1, shortRun y 0, shortRun (y+1) 1, shortRun (y+2) 0,
+    differentTimes (x+2) (y+4) 0 1, shortRun (y+4) 2, shortRun (y+6) 1, shortRun (y+8) 1,
+    shortRun (y+8) 2, mustReset (y+8), shortRun (y+9) 0, differentTimes (x+5) (y+10) 0 1,
+    alreadySeen (y+9) (w+3) 2 1, shortRun (y+11) 1, shortRun (y+12) 0, shortRun (y+12) 2,
+    shortRun (y+14) 1, shortRun (y+14) 2, mustReset (y+14), shortRun (y+15) 0,
+    shortRun (y+15) 2, shortRun (y+16) 0, shortRun (y+16) 1, mustReset (y+17),
+    shortRun (y+18) 0, alreadySeen (y+19) (w+5) 1 0, alreadySeen (y+19) (x+10) 1 1,
+    shortRun (y+20) 0, alreadySeen (y+21) (x+11) 1 1]
 
 
 set_option maxRecDepth 6000 in
