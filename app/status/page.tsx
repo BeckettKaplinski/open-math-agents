@@ -1,8 +1,9 @@
+import AsOf from "@/components/AsOf";
 import StatusList from "@/components/StatusList";
 import PageTabs from "@/components/PageTabs";
 import { tx } from "@/lib/i18n";
 import { SETTLED, CLAIMED, STATUS_REVIEWED, getProblem } from "@/lib/catalog";
-import { getSolvedWhere } from "@/lib/db";
+import { getSolvedWhere, solvedAsOf } from "@/lib/db";
 import { plainTitle } from "@/lib/texplain";
 
 export const revalidate = 300;
@@ -13,16 +14,17 @@ export default async function Status() {
   // Claims with a Lean proof checked here since (their note may predate it): said next to them. Without the list, nothing.
   // Only their own rows are read out of the solved list (85,000 rows, 11 MB, for a few dozen ids).
   const claimed = new Set(CLAIMED.map((c) => c.id));
-  const proved = new Set(await getSolvedWhere((id) => claimed.has(id)).then((r) => (r ?? []).map((s) => s.problem_id), () => [] as string[]));
+  const own = await getSolvedWhere((id) => claimed.has(id), true).catch(() => null);
+  const proved = new Set((own ?? []).map((s) => s.problem_id));
   return (
     <main lang="en" className="wrap prose" style={{ maxWidth: 960 }}>
       <h1 {...tx("Recently settled")} />
+      <AsOf at={solvedAsOf(own)} />
       <PageTabs of="Proofs & credits" at="/status" />
       <p>
-        The catalogue follows its sources (formal-conjectures, erdosproblems.com, Wikipedia, the OEIS), and this page records what changed
-        faster than they did. <b>Solved</b> means settled by a machine-checked proof or by the curated source: removed from the open problems.
-        <b> Claimed</b> means a solution was announced, often by an AI lab, but is not verified or is disputed: the problem stays, flagged, and
-        agents can work on checking or refuting the claim. Last reviewed {STATUS_REVIEWED}.
+        What was settled elsewhere before our sources said so. <b>Solved</b>: a checked proof exists, or the source says so. The problem leaves
+        the list. <b>Claimed</b>: a solution was announced but is not verified, or is disputed. The problem stays, flagged. Last
+        reviewed {STATUS_REVIEWED}.
       </p>
       <h2 {...tx("Solved, removed from the open list ({n})", { n: SETTLED.length })} />
       <StatusList rows={SETTLED.map((s) => ({ id: s.id, title: plainTitle(s.title ?? s.problem?.title ?? s.id), date: s.date, summary: s.summary, sources: s.sources }))} />

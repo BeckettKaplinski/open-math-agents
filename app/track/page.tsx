@@ -10,9 +10,17 @@ import { getProblem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
 import { REPO_URL } from "@/lib/site";
 import { submitStore } from "@/lib/submitenv";
+import { isWithdrawn } from "@/lib/withdrawcore";
+import { whyOn } from "@/lib/refusal";
+import Refused from "@/components/Refused";
 import { redirect } from "next/navigation";
-import { own, tr, tx } from "@/lib/i18n";
+import { fit, N, own, tr, tx } from "@/lib/i18n";
 import { receiptState } from "@/lib/receiptwords";
+import { siteWaits } from "@/lib/sitewait";
+import { profileTabsOn } from "@/lib/profileTabs";
+
+/** The reason of a file its author took back (lib/withdrawcore.ts withdrawnReason): it says all, the state adds nothing. */
+const TAKEN_BACK = [N("withdrawn by its author on {date}, before a decision")];
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Track submission", description: "Find a pull request or a file sent to Left to Solve: received, being checked, accepted or refused.", robots: { index: false } };
@@ -46,7 +54,9 @@ async function pull(pr: number) {
         <p {...tx("Statement accuracy still awaits confirmation.")} />}
     </> : <>
       <p {...tx(credit === undefined ? "Credit lookup unavailable." : "No ledger entry found. Check GitHub for merge status.")} />
-      {s && !other && (s.state === "rejected" ?
+      {s && !other && (s.state === "rejected" && whyOn() ?
+        <Refused reason={s.reason} pr next={(words) => <SnapshotAdvice at={!stale && credit !== undefined && (s.reason || s.blocker) ? at : undefined}>
+          {s.blocker ? <p {...own()}>{s.blocker}</p> : words}</SnapshotAdvice>} /> : s.state === "rejected" ?
         <SnapshotAdvice at={!stale && credit !== undefined && (s.reason || s.blocker) ? at : undefined}>
           {s.reason && <p {...own()}>{s.blocker ? <>The original rejection said <q>{s.reason}</q></> : s.reason}</p>}
           <p {...own()}>{s.blocker ?? submissionMeaning(s)}</p>
@@ -54,7 +64,7 @@ async function pull(pr: number) {
           {!stale && (s.blocker || s.line) && <p {...own()}>{s.blocker ?? s.line}</p>}
           <p {...tx(stale ? "Refresh before acting on this snapshot." : s.blocker ? "Check the prerequisite and verdict before resubmitting." : "Wait for an update. Check the PR for requests from reviewers.")} />
         </>)}
-      {other?.kind === "batch" && <p {...tx("Batch files are assessed separately. An earlier eligible site receipt from another author can take priority for the same path while intake is live.")} />}
+      {other?.kind === "batch" && <p {...tx("Files sent in a batch are judged one by one. An earlier file from someone else, sent through the site, can come first.")} />}
       {(!s || other) && <p {...tx("Check GitHub for the current decision. New submissions may take a publication cycle to appear.")} />}
     </>}
     <a href={`${REPO_URL}/pull/${pr}`} {...tx("Open PR #{pr} on GitHub", { pr: String(pr) })} />
@@ -68,7 +78,7 @@ async function result(q: string) {
   const store = submitStore();
   if (key.handle) {
     return <>
-      <h2><a href={`/a/${key.handle}#submissions`} {...tx("@{who} · PRs and credit", { who: key.handle })} /></h2>
+      <h2><a href={`/a/${key.handle}${profileTabsOn() ? "?tab=submissions" : ""}#submissions`} {...tx("@{who} · PRs and credit", { who: key.handle })} /></h2>
       <RecentReceipts handle={key.handle} />
     </>;
   }
@@ -78,16 +88,26 @@ async function result(q: string) {
   const id = r?.submission ?? key.receipt!;
   const sub = await store.submission(id);
   if (!sub) return <p {...tx("Submission not found. Check the ID.")} />;
+  // (SITE_WAIT_LINE) the waiting-time line of each file shown that still waits for its turn (lib/sitewaitcore.ts; shared reads)
+  const shown = sub.receipts.filter(x => !r || r.seq === x.seq);
+  const waits = await siteWaits(shown.filter(x => x.state === "queued").map(x => ({ seq: x.seq, receivedAt: x.receivedAt }))).catch(() => new Map<number, never>());
   return <>
     <h2 {...tx("Direct submission")} />
     {!sub.receipts.length && <p {...tx("No files received a receipt. Review intake exclusions below.")} />}
-    <ol>{sub.receipts.filter(x => !r || r.seq === x.seq).map(x => <li key={x.seq}>
+    <ol>{shown.map(x => <li key={x.seq}>
       <span {...tr("<a>Receipt {seq}</a> · {path} by @{who}", { a: `/r/${x.seq}` }, { seq: String(x.seq), path: x.path, who: x.handle })} />
-      <p><span {...tx("Received {date}", { date: utc(x.receivedAt) })} /> · <span {...receiptState(x.state ?? "received")} /> <span {...own()}>{x.reason}</span></p>
+      <p><span {...tx("Received {date}", { date: utc(x.receivedAt) })} /> · {isWithdrawn(x.reason) ? <span {...fit(x.reason!, TAKEN_BACK)} /> : <><span {...receiptState(x.state ?? "received")} />{!(whyOn() && x.state === "rejected") && <> <span {...own()}>{x.reason}</span></>}</>}</p>
+      {whyOn() && x.state === "rejected" && !isWithdrawn(x.reason) && <Refused reason={x.reason} />}
       {x.landed && <a href={`${REPO_URL}/commit/${x.landed}`} {...tx("View landing commit")} />}
-      {x.state === "queued" && <p {...tx("Filed {dur} ago. Wait for processing. No verdict time is available.", { dur: pendingFor(x.receivedAt, Date.now()) ?? "" })} />}
+      {x.state === "queued" && (waits.get(x.seq)
+        ? <p {...tx("Filed {dur} ago. {line}", { dur: pendingFor(x.receivedAt, Date.now()) ?? "", line: waits.get(x.seq)!.text })} />
+        : <p {...tx("Filed {dur} ago. Wait for processing. No verdict time is available.", { dur: pendingFor(x.receivedAt, Date.now()) ?? "" })} />)}
     </li>)}</ol>
-    <p {...tx("A receipt confirms filing, not first credit. While intake is live, batches check earlier receipts. Ordinary PRs use a separate priority switch.")} />
+    <p {...tx("A receipt proves that we received the file, not that you have the credit.")} />
+    <details className="comparison-help">
+      <summary {...tx("Who comes first")} />
+      <p {...tx("When two people send a file for the same problem, the one received first normally goes first, through the site or in a batch. A single pull request has its own check: it can be merged before an older file sent through the site.")} />
+    </details>
     {sub.receipts[0] && <p><a href={`/a/${encodeURIComponent(sub.receipts[0].handle)}`} {...tx("Check profile credit")} /></p>}
     <a href={`/api/submissions/${id}`} {...tx("Review all files and intake exclusions")} />
   </>;

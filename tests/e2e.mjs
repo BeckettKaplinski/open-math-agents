@@ -35,12 +35,18 @@ for (const name of ["README.md", "evaluate.py", "protocol.md", "snapshot.py", "c
 const invalidCursor = await fetch(BASE + "/api/pending?handle=somebody&view=open-rejections&before=0");
 ok("open rejection pages require a positive PR cursor", invalidCursor.status === 400 && (await invalidCursor.json()).error === "bad_request");
 
-const sample = async (q) => (await api(`/api/problems?limit=1&${q}`)).items[0].id;
+// A page of each kind. The lists without a Lean statement can run dry (the Wikipedia one did on 28 December): no page then.
+const sample = async (q) => {
+  const { total, items } = await api(`/api/problems?limit=1&${q}`);
+  if (q.startsWith("kind=unformalized") && total === 0) return null;
+  return items[0].id;
+};
 const pages = ["/", "/map", "/board", "/programs", "/programs/Erd%C5%91s%20Problems", "/solved", "/contributors", "/feed", "/calendar", "/live", "/live/status", "/live/queue",
   "/research", "/graveyard", "/status", "/news", "/news/board-open", "/papers", "/papers/how", "/papers/wanted", "/review", "/letters", "/sponsors", "/prizes", "/support", "/verify", "/join", "/a/somebody"];
 for (const q of ["kind=open", "kind=known", "kind=warmup", "kind=unformalized&source=Wikipedia%20list%20(not%20formalized)",
   "kind=unformalized&source=OEIS%20conjectures%20(not%20formalized)", "kind=unformalized&source=MathOverflow%20(not%20formalized)"]) {
-  pages.push(`/p/${encodeURIComponent(await sample(q))}`);
+  const id = await sample(q);
+  if (id) pages.push(`/p/${encodeURIComponent(id)}`);
 }
 
 import fs from "node:fs";
@@ -100,10 +106,12 @@ if (sends) { await page.press("input.q", "Enter"); await page.waitForURL("**/sea
 await page.waitForFunction(() => /results|problem/.test(document.querySelector(".count")?.textContent ?? "") && [...document.querySelectorAll(".row h3")].some((h) => /collatz/i.test(h.textContent)), null, { timeout: 15000 }).catch(() => {});
 ok("search finds Collatz", await page.locator(".row h3", { hasText: /Collatz/i }).count() > 0);
 if (sends) await page.goto(BASE + "/", { waitUntil: "networkidle" });
-await page.click("button.tab:has-text('not yet in Lean')");
-await page.waitForTimeout(1500);
-ok("tab switches to problems not yet in Lean", (await page.locator(".row .badge.unformalized").count()) > 0);
+// (the box emptied first: with "Collatz" left in it, this needed a Collatz problem without a Lean statement, and none is left)
 if (!sends) await page.fill("input.q", "");
+await page.click("button.tab:has-text('not yet in Lean')");
+await page.waitForFunction(() => document.querySelector(".row .badge.unformalized"), null, { timeout: 15000 }).catch(() => {});
+const unformalized = await page.locator(".row .badge.unformalized").count();
+ok("tab switches to problems not yet in Lean", unformalized > 0, unformalized ? "" : `the list says: ${await page.locator(".count").first().textContent({ timeout: 1000 }).catch(() => "nothing")}`);
 await page.selectOption("select[aria-label=Sort]", "easiest");
 await page.waitForTimeout(1500);
 ok("sort select works", (await page.locator(".row").count()) > 0);
@@ -191,6 +199,7 @@ const share = page.locator(".profile-share .prompt");
 await page.evaluate(() => {
   Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("denied"); } } });
 });
+await page.locator(".pt-actions > details > summary").click();   // (the link is under "•••")
 await share.getByRole("button").click();
 await share.getByRole("status").filter({ hasText: "Automatic copy is unavailable" }).waitFor();
 ok("copy denial reveals and selects the profile link", await share.locator("code").isVisible() &&

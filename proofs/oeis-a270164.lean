@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a270164
-import Mathlib
 /-!
 Proof of the conjectures of the statement oeis-a270164 (OEIS A270164), Rule 107.
 
@@ -141,7 +140,7 @@ theorem count_true (code t : ℕ) (L : List P) (hn : L.Nodup) (hb : inR t L)
   rw [hs]
   simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range]
   rw [sum_mem t L hn hb]
-  push_cast
+
   ring
 
 def L0 : List P := [(0, 0)]
@@ -206,7 +205,7 @@ theorem stepE (m : ℕ) (hm : 4 ≤ m) (x y : ℤ) : nxt 107 (FE m) x y = FO m x
     cases h3 : FE m x (y + 1) <;> cases h4 : FE m x (y - 1) <;>
     simp only [FE, FO, decide_eq_true_eq, decide_eq_false_iff_not, Bool.toNat_true,
       Bool.toNat_false, Nat.testBit_eq_decide_div_mod_eq] at h0 h1 h2 h3 h4 ⊢ <;>
-    norm_num <;> push_cast at * <;> omega
+    norm_num <;> omega
 
 set_option maxHeartbeats 4000000 in
 theorem stepO (m : ℕ) (hm : 4 ≤ m) (x y : ℤ) : nxt 107 (FO m) x y = FE (m + 1) x y := by
@@ -215,7 +214,7 @@ theorem stepO (m : ℕ) (hm : 4 ≤ m) (x y : ℤ) : nxt 107 (FO m) x y = FE (m 
     cases h3 : FO m x (y + 1) <;> cases h4 : FO m x (y - 1) <;>
     simp only [FE, FO, decide_eq_true_eq, decide_eq_false_iff_not, Bool.toNat_true,
       Bool.toNat_false, Nat.testBit_eq_decide_div_mod_eq] at h0 h1 h2 h3 h4 ⊢ <;>
-    norm_num <;> push_cast at * <;> omega
+    norm_num <;> omega
 
 theorem base8 : cell 107 8 = FE 4 := by
   rw [lay8]
@@ -314,7 +313,7 @@ theorem sqN (t k p : ℕ) (hk : k ≤ t) (hp : p < 2) :
       (cntc (t - k) (t + k) 0 (2 * t + 1) = k ∧ cntc (t - k) (t + k) 1 (2 * t + 1) = k + 1) := by
     simp only [cntc]
     omega
-  interval_cases p <;> simp only [Nat.add_zero, Nat.zero_add, Nat.zero_mod, Nat.one_mod,
+  interval_cases p <;> simp only [Nat.add_zero, Nat.zero_add, Nat.one_mod,
     show (1 + 1) % 2 = 0 by norm_num] <;>
     rcases key with ⟨k0, k1⟩ | ⟨k0, k1⟩ <;> rw [k0, k1] <;> ring_nf <;> omega
 
@@ -428,17 +427,11 @@ theorem cV7 : (onCount 107 7 : ℚ) = 197 := by
     norm_num [L7]
   exact_mod_cast h2
 
-theorem cV8 : (onCount 107 8 : ℚ) = 40 := by
-  rw [show (8 : ℕ) = 2 * 4 by norm_num, cE 4 (by norm_num)]
-  try norm_num
 
-theorem cV9 : (onCount 107 9 : ℚ) = 321 := by
-  rw [show (9 : ℕ) = 2 * 4 + 1 by norm_num, cO 4 (by norm_num)]
-  try norm_num
 
-theorem cV10 : (onCount 107 10 : ℚ) = 60 := by
-  rw [show (10 : ℕ) = 2 * 5 by norm_num, cE 5 (by norm_num)]
-  try norm_num
+
+
+
 
 
 
@@ -511,178 +504,26 @@ theorem aV7 : (a 7 : ℚ) = 197 := by
   simp only [a]
   exact_mod_cast cV7
 
-theorem aV8 : (a 8 : ℚ) = 40 := by
-  simp only [a]
-  exact_mod_cast cV8
-
-theorem aV9 : (a 9 : ℚ) = 321 := by
-  simp only [a]
-  exact_mod_cast cV9
-
-theorem aV10 : (a 10 : ℚ) = 60 := by
-  simp only [a]
-  exact_mod_cast cV10
-
-theorem aV11 : (a 11 : ℚ) = 469 := by
-  rw [aG 11 (by norm_num)]
-  norm_num [G]
-
-theorem aV12 : (a 12 : ℚ) = 84 := by
-  rw [aG 12 (by norm_num)]
-  norm_num [G]
-
-theorem aV13 : (a 13 : ℚ) = 645 := by
-  rw [aG 13 (by norm_num)]
-  norm_num [G]
-
-theorem aV14 : (a 14 : ℚ) = 112 := by
-  rw [aG 14 (by norm_num)]
-  norm_num [G]
-
-theorem aV15 : (a 15 : ℚ) = 849 := by
-  rw [aG 15 (by norm_num)]
-  norm_num [G]
-
-theorem aV16 : (a 16 : ℚ) = 144 := by
-  rw [aG 16 (by norm_num)]
-  norm_num [G]
-
-theorem aV17 : (a 17 : ℚ) = 1081 := by
-  rw [aG 17 (by norm_num)]
-  norm_num [G]
-
-theorem aV18 : (a 18 : ℚ) = 180 := by
-  rw [aG 18 (by norm_num)]
-  norm_num [G]
-
-theorem aV19 : (a 19 : ℚ) = 1341 := by
-  rw [aG 19 (by norm_num)]
-  norm_num [G]
-
-theorem aV20 : (a 20 : ℚ) = 220 := by
-  rw [aG 20 (by norm_num)]
-  norm_num [G]
-
-theorem aV21 : (a 21 : ℚ) = 1629 := by
-  rw [aG 21 (by norm_num)]
-  norm_num [G]
-
-theorem aV22 : (a 22 : ℚ) = 264 := by
-  rw [aG 22 (by norm_num)]
-  norm_num [G]
-
-theorem aV23 : (a 23 : ℚ) = 1945 := by
-  rw [aG 23 (by norm_num)]
-  norm_num [G]
-
-theorem aV24 : (a 24 : ℚ) = 312 := by
-  rw [aG 24 (by norm_num)]
-  norm_num [G]
-
-theorem aV25 : (a 25 : ℚ) = 2289 := by
-  rw [aG 25 (by norm_num)]
-  norm_num [G]
-
-theorem aV26 : (a 26 : ℚ) = 364 := by
-  rw [aG 26 (by norm_num)]
-  norm_num [G]
-
-theorem aV27 : (a 27 : ℚ) = 2661 := by
-  rw [aG 27 (by norm_num)]
-  norm_num [G]
-
-theorem aV28 : (a 28 : ℚ) = 420 := by
-  rw [aG 28 (by norm_num)]
-  norm_num [G]
-
-theorem aV29 : (a 29 : ℚ) = 3061 := by
-  rw [aG 29 (by norm_num)]
-  norm_num [G]
-
-theorem aV30 : (a 30 : ℚ) = 480 := by
-  rw [aG 30 (by norm_num)]
-  norm_num [G]
-
 end OMA.CA_a270164
 
+set_option maxHeartbeats 1500000 in
 open OMA.CA_a270164 OMA.S_oeis_a270164 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a270164.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro n hn0
-    rcases Nat.lt_or_ge n 8 with h | h
-    · interval_cases n
-      all_goals first
-        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17, aV18, aV19, aV20, aV21, aV22, aV23, aV24, aV25, aV26, aV27, aV28, aV29, aV30]; done)
-        | (exfalso; revert hp; decide)
-    · rw [aG n h]
-      simp only [G]
-      push_cast
-      ring
-  · intro n hn0 hp
-    rcases Nat.lt_or_ge n 8 with h | h
-    · interval_cases n
-      all_goals first
-        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17, aV18, aV19, aV20, aV21, aV22, aV23, aV24, aV25, aV26, aV27, aV28, aV29, aV30]; done)
-        | (exfalso; revert hp; decide)
-    · rw [aG n h]
-      simp only [G]
-      rw [Even.neg_one_pow hp]
-      push_cast
-      ring
-  · intro n hn0 hp
-    rcases Nat.lt_or_ge n 8 with h | h
-    · interval_cases n
-      all_goals first
-        | (norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17, aV18, aV19, aV20, aV21, aV22, aV23, aV24, aV25, aV26, aV27, aV28, aV29, aV30]; done)
-        | (exfalso; revert hp; decide)
-    · rw [aG n h]
-      simp only [G]
-      rw [Odd.neg_one_pow hp]
-      push_cast
-      ring
-  · intro n hn0
-    rcases Nat.lt_or_ge n 14 with h | h
-    · interval_cases n <;> norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17, aV18, aV19, aV20, aV21, aV22, aV23, aV24, aV25, aV26, aV27, aV28, aV29, aV30]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 14 := ⟨n - 14, by omega⟩
-      rw [show k + 14 - 2 = k + 12 by omega]
-      rw [show k + 14 - 4 = k + 10 by omega]
-      rw [show k + 14 - 6 = k + 8 by omega]
-      rw [aG (k + 14) (by omega), aG (k + 12) (by omega), aG (k + 10) (by omega), aG (k + 8) (by omega)]
-      simp only [G]
-      push_cast
-      ring
-  · have hL : mk (fun n => (a n : ℚ)) * ((1 - X) ^ 3 * (1 + X) ^ 3 : PowerSeries ℚ) = mk (fun n => (a n : ℚ)) - C 3 * (X ^ 2 * mk (fun n => (a n : ℚ))) + C 3 * (X ^ 4 * mk (fun n => (a n : ℚ))) - X ^ 6 * mk (fun n => (a n : ℚ)) := by
-      try simp only [map_ofNat]
-      ring
-    have hR : (1 + 5 * X + 2 * X ^ 2 + 26 * X ^ 3 + X ^ 5 - 6 * X ^ 6 - 12 * X ^ 7 + 23 * X ^ 8 + 16 * X ^ 9 - 24 * X ^ 10 - 12 * X ^ 11 + 8 * X ^ 12 + 4 * X ^ 13 : PowerSeries ℚ) = 1 + C 5 * X ^ 1 + C 2 * X ^ 2 + C 26 * X ^ 3 + X ^ 5 - C 6 * X ^ 6 - C 12 * X ^ 7 + C 23 * X ^ 8 + C 16 * X ^ 9 - C 24 * X ^ 10 - C 12 * X ^ 11 + C 8 * X ^ 12 + C 4 * X ^ 13 := by
-      try simp only [map_ofNat]
-      ring
-    rw [hL, hR]
-    ext k
-    simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow, coeff_one, coeff_C]
-    rcases Nat.lt_or_ge k 29 with h | h
-    · interval_cases k <;> norm_num [aV0, aV1, aV2, aV3, aV4, aV5, aV6, aV7, aV8, aV9, aV10, aV11, aV12, aV13, aV14, aV15, aV16, aV17, aV18, aV19, aV20, aV21, aV22, aV23, aV24, aV25, aV26, aV27, aV28, aV29, aV30]
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 29 := ⟨k - 29, by omega⟩
-      rw [if_pos (show 2 ≤ j + 29 by omega)]
-      rw [if_pos (show 4 ≤ j + 29 by omega)]
-      rw [if_pos (show 6 ≤ j + 29 by omega)]
-      rw [if_neg (show j + 29 ≠ 0 by omega)]
-      rw [if_neg (show j + 29 ≠ 1 by omega)]
-      rw [if_neg (show j + 29 ≠ 2 by omega)]
-      rw [if_neg (show j + 29 ≠ 3 by omega)]
-      rw [if_neg (show j + 29 ≠ 5 by omega)]
-      rw [if_neg (show j + 29 ≠ 6 by omega)]
-      rw [if_neg (show j + 29 ≠ 7 by omega)]
-      rw [if_neg (show j + 29 ≠ 8 by omega)]
-      rw [if_neg (show j + 29 ≠ 9 by omega)]
-      rw [if_neg (show j + 29 ≠ 10 by omega)]
-      rw [if_neg (show j + 29 ≠ 11 by omega)]
-      rw [if_neg (show j + 29 ≠ 12 by omega)]
-      rw [if_neg (show j + 29 ≠ 13 by omega)]
-      rw [show j + 29 - 2 = j + 27 by omega]
-      rw [show j + 29 - 4 = j + 25 by omega]
-      rw [show j + 29 - 6 = j + 23 by omega]
-      rw [aG (j + 29) (by omega), aG (j + 27) (by omega), aG (j + 25) (by omega), aG (j + 23) (by omega)]
-      simp only [G]
-      push_cast
-      ring
+  · intro n hn
+    rw [aG n hn,G]
+    ring
+  · intro n hn hp
+    rw [aG n hn,G, Even.neg_one_pow hp]
+    ring
+  · intro n hn hp
+    rw [aG n hn,G, Odd.neg_one_pow hp]
+    ring
+  · intro n hn
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simp (disch := omega) [aG,G,pow_add]
+    ring
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|_|_|_|_|_|_|m) <;>
+      simp (disch := omega) [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,
+        aV0,aV1,aV2,aV3,aV4,aV5,aV6,aV7,aG,G,pow_add] <;> ring
