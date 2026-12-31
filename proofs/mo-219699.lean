@@ -36,74 +36,59 @@ lemma bern_mo219699 (m : ℕ) : ∃ P : ℝ[X], P.natDegree ≤ 2 * m ∧
     pow_le_pow_left₀ (by norm_num) (by norm_num) m
   have e4 : (4 : ℝ) ^ m * ((1 / 16) ^ m * (17 / 16) ^ (2 * m)) = (289 / 1024) ^ m := by
     rw [pow_mul, ← mul_pow, ← mul_pow]; norm_num
+  have term (v w : ℝ) (a b : ℕ) (hv : |v| ≤ 1/16) (e : v+w=1)
+      (ha : m ≤ a) (hb : b ≤ 2*m) :
+      |v^a * w^b| ≤ (1/16)^m * (17/16)^(2*m) := by
+    have hw : |w| ≤ 17/16 := by
+      rw [abs_le] at hv ⊢
+      constructor <;> linarith
+    rw [abs_mul, abs_pow, abs_pow]
+    exact mul_le_mul
+      ((pow_le_pow_of_le_one (abs_nonneg _) (by linarith : |v| ≤ 1) ha).trans
+        (pow_le_pow_left₀ (abs_nonneg _) hv _))
+      ((pow_le_pow_left₀ (abs_nonneg _) hw _).trans (pow_le_pow_right₀ (by norm_num) hb))
+      (by positivity) (by positivity)
   refine ⟨∑ j ∈ s, C ((2 * m).choose j : ℝ) * X ^ j * (1 - X) ^ (2 * m - j), ?_, ?_, ?_⟩
   · apply natDegree_sum_le_of_forall_le
     intro j hj
-    have hj' : j ≤ 2 * m := by grind
-    calc (C ((2 * m).choose j : ℝ) * X ^ j * (1 - X) ^ (2 * m - j)).natDegree
-        ≤ (C ((2 * m).choose j : ℝ) * X ^ j).natDegree + ((1 - X : ℝ[X]) ^ (2 * m - j)).natDegree :=
-          natDegree_mul_le
-      _ ≤ j + (2 * m - j) := by
-          apply add_le_add
-          · grind
-          · refine natDegree_pow_le.trans ?_
-            have : (1 - X : ℝ[X]).natDegree ≤ 1 := by
-              refine (natDegree_sub_le _ _).trans ?_
-              simp
-            nlinarith
-      _ = 2 * m := by omega
+    have hj' : j ≤ 2 * m := by
+      simp only [hs, Finset.mem_filter, Finset.mem_range] at hj; omega
+    refine natDegree_mul_le.trans ((add_le_add ?_ ?_).trans (Nat.add_sub_of_le hj').le)
+    · exact (natDegree_C_mul_le _ _).trans (by rw [natDegree_X_pow])
+    · refine natDegree_pow_le.trans ?_
+      have h : (1 - X : ℝ[X]).natDegree ≤ 1 := (natDegree_sub_le _ _).trans (by simp)
+      simpa using Nat.mul_le_mul_left (2*m-j) h
   · intro v hv
-    have hv1 : |v| ≤ 1 := by linarith
-    simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, eval_sub, eval_one]
-    have := sumbound_mo219699 m s (Finset.filter_subset _ _) (fun j => v ^ j * (1 - v) ^ (2 * m - j))
-      ((1 / 16) ^ m * (17 / 16) ^ (2 * m)) ?_ (by positivity)
-    · grind
-    · intro j hj
-      simp only [hs, Finset.mem_filter, Finset.mem_range] at hj
-      rw [abs_mul, abs_pow, abs_pow]
-      apply mul_le_mul _ _ (by positivity) (by positivity)
-      · calc |v| ^ j ≤ |v| ^ m := pow_le_pow_of_le_one (abs_nonneg _) hv1 (by omega)
-          _ ≤ (1 / 16) ^ m := pow_le_pow_left₀ (abs_nonneg _) hv m
-      · have h1 : |1 - v| ≤ 17 / 16 := by
-          calc |1 - v| ≤ |1| + |v| := abs_sub _ _
-            _ ≤ 17 / 16 := by rw [abs_one]; linarith
-        calc |1 - v| ^ (2 * m - j) ≤ (17 / 16) ^ (2 * m - j) := pow_le_pow_left₀ (abs_nonneg _) h1 _
-          _ ≤ (17 / 16) ^ (2 * m) := pow_le_pow_right₀ (by norm_num) (by omega)
+    simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, eval_sub, eval_one, mul_assoc]
+    refine le_trans ?_ key
+    rw [← e4]
+    refine sumbound_mo219699 m s (Finset.filter_subset _ _) _ _ ?_ (by positivity)
+    intro j hj
+    exact term _ _ _ _ hv (by ring) (Finset.mem_filter.mp hj).2.le (by omega)
   · intro v hv
-    have hv1 : |1 - v| ≤ 1 / 16 := by grind
-    have hall : (∑ j ∈ Finset.range (2 * m + 1), ((2 * m).choose j : ℝ) * (v ^ j * (1 - v) ^ (2 * m - j))) = 1 := by
-      have h := (add_pow v (1 - v) (2 * m)).symm
-      rw [show v + (1 - v) = 1 by ring, one_pow] at h
-      refine Eq.trans ?_ h
-      apply Finset.sum_congr rfl
-      intro j _; ring
-    have hsplit : (∑ j ∈ s, ((2 * m).choose j : ℝ) * (v ^ j * (1 - v) ^ (2 * m - j))) +
-        (∑ j ∈ t, ((2 * m).choose j : ℝ) * (v ^ j * (1 - v) ^ (2 * m - j))) = 1 := by
-      rw [hs, ht, Finset.sum_filter_add_sum_filter_not]; exact hall
-    simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, eval_sub, eval_one]
-    have := sumbound_mo219699 m t (Finset.filter_subset _ _) (fun j => v ^ j * (1 - v) ^ (2 * m - j))
-      ((1 / 16) ^ m * (17 / 16) ^ (2 * m)) ?_ (by positivity)
-    · grind
-    · intro j hj
-      simp only [ht, Finset.mem_filter, Finset.mem_range] at hj
-      rw [abs_mul, abs_pow, abs_pow, mul_comm ((1 / 16 : ℝ) ^ m)]
-      apply mul_le_mul _ _ (by positivity) (by positivity)
-      · have h1 : |v| ≤ 17 / 16 := by
-          calc |v| = |1 - (1 - v)| := by ring_nf
-            _ ≤ |1| + |1 - v| := abs_sub _ _
-            _ ≤ 17 / 16 := by rw [abs_one]; linarith
-        calc |v| ^ j ≤ (17 / 16) ^ j := pow_le_pow_left₀ (abs_nonneg _) h1 _
-          _ ≤ (17 / 16) ^ (2 * m) := pow_le_pow_right₀ (by norm_num) (by omega)
-      · calc |1 - v| ^ (2 * m - j) ≤ |1 - v| ^ m :=
-              pow_le_pow_of_le_one (abs_nonneg _) (by linarith) (by omega)
-          _ ≤ (1 / 16) ^ m := pow_le_pow_left₀ (abs_nonneg _) hv1 m
+    let g := fun j => ((2*m).choose j : ℝ) * (v^j * (1-v)^(2*m-j))
+    have hall : (∑ j ∈ s, g j) + (∑ j ∈ t, g j) = 1 := by
+      rw [hs, ht, Finset.sum_filter_add_sum_filter_not]
+      have h := (add_pow v (1-v) (2*m)).symm
+      rw [show v+(1-v)=1 by ring, one_pow] at h
+      exact Eq.trans (Finset.sum_congr rfl fun j _ => by dsimp [g]; ring) h
+    simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, eval_sub, eval_one, mul_assoc]
+    rw [abs_sub_comm, sub_eq_iff_eq_add'.mpr hall.symm]
+    refine le_trans ?_ key
+    rw [← e4]
+    refine sumbound_mo219699 m t (Finset.filter_subset _ _) (fun j => v^j * (1-v)^(2*m-j)) _ ?_ (by positivity)
+    intro j hj
+    simp only [ht, Finset.mem_filter, Finset.mem_range] at hj
+    rw [abs_sub_comm] at hv
+    rw [mul_comm (v^j)]
+    exact term _ _ _ _ hv (by ring) (by omega) (by omega)
 
 lemma err_mo219699 (s Δ w η ε K : ℝ) (hs : 0 ≤ s) (hw : |w| ≤ η) (hη1 : η ≤ 1) (hη0 : 0 ≤ η)
     (hK : |Δ| * (2 * s + |Δ|) ≤ K) (hKε : K * η ≤ ε) : |(s + Δ * w) ^ 2 - s ^ 2| ≤ ε := by
   rw [show (s + Δ * w) ^ 2 - s ^ 2 = Δ * w * (2 * s + Δ * w) by ring, abs_mul, abs_mul]
   have h1 : |2 * s + Δ * w| ≤ 2 * s + |Δ| := by
     calc |2 * s + Δ * w| ≤ |2 * s| + |Δ * w| := abs_add_le _ _
-      _ = 2 * s + |Δ| * |w| := by grind
+      _ = 2 * s + |Δ| * |w| := by rw [abs_of_nonneg (show (0:ℝ) ≤ 2 * s by linarith), abs_mul]
       _ ≤ 2 * s + |Δ| * 1 := by gcongr; linarith
       _ = 2 * s + |Δ| := by ring
   calc |Δ| * |w| * |2 * s + Δ * w| ≤ |Δ| * η * (2 * s + |Δ|) := by
@@ -152,7 +137,7 @@ lemma core_mo219699 (y0 y1 a b c d L R : ℝ) (f : ℝ → ℝ) (hy0 : 0 ≤ y0)
   have hKε0 : 0 < K / ε := by positivity
   have hlKε : Real.log (K / ε) = Real.log K - Real.log ε :=
     Real.log_div (by linarith) hε.ne'
-  have hlam : Real.log (1 / ε) = - Real.log ε := by simp
+  have hlam : Real.log (1 / ε) = - Real.log ε := by rw [one_div, Real.log_inv]
   have hlam2 : Real.log 2 ≤ Real.log (1 / ε) :=
     Real.log_le_log (by norm_num) (by rw [le_div_iff₀ hε]; linarith)
   have hlKε0 : 0 ≤ Real.log (K / ε) := by rw [hlKε]; linarith
@@ -181,7 +166,8 @@ lemma core_mo219699 (y0 y1 a b c d L R : ℝ) (f : ℝ → ℝ) (hy0 : 0 ≤ y0)
       exact Nat.mul_le_mul_right _ hPdeg
     have hdp : (q ^ 2).natDegree ≤ 4 * m * D := by
       refine natDegree_pow_le.trans ?_
-      grind
+      calc 2 * q.natDegree ≤ 2 * (2 * m * D) := Nat.mul_le_mul_left _ hdq
+        _ = 4 * m * D := by ring
     have hdpR : ((q ^ 2).natDegree : ℝ) ≤ 4 * m * D := by exact_mod_cast hdp
     have hmR : (m : ℝ) ≤ ((Real.log K / Real.log 2 + 1) / Real.log 3 + 1 / Real.log 2) *
         Real.log (1 / ε) := by
@@ -220,30 +206,8 @@ lemma core_mo219699 (y0 y1 a b c d L R : ℝ) (f : ℝ → ℝ) (hy0 : 0 ≤ y0)
 
 theorem OMA.solution : type_of% @OMA.S_mo_219699.main := by
   intro y0 y1 a b c d hy0 hy1 _ hab hcd hdisj
-  have hsep : b < c ∨ d < a := by
-    by_contra hcon
-    push_neg at hcon
-    have m1 : max a c ∈ Set.Icc a b := ⟨le_max_left _ _, max_le hab hcon.1⟩
-    have m2 : max a c ∈ Set.Icc c d := ⟨le_max_right _ _, max_le hcon.2 hcd⟩
-    grind
-  have sub1 : Set.Icc a b ⊆ Set.Icc (min a c) (max b d) :=
-    Set.Icc_subset_Icc (min_le_left _ _) (le_max_left _ _)
-  have sub2 : Set.Icc c d ⊆ Set.Icc (min a c) (max b d) :=
-    Set.Icc_subset_Icc (min_le_right _ _) (le_max_right _ _)
-  rcases hsep with h | h
-  · refine core_mo219699 y0 y1 a b c d _ _ (fun x => max 0 (min 1 ((x - b) / (c - b)))) hy0 hy1
-      (by fun_prop) ?_ ?_ sub1 sub2
-    · intro x hx
-      have : (x - b) / (c - b) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith [hx.2]) (by linarith)
-      grind
-    · intro x hx
-      have : 1 ≤ (x - b) / (c - b) := by rw [le_div_iff₀ (by linarith)]; linarith [hx.1]
-      grind
-  · refine core_mo219699 y0 y1 a b c d _ _ (fun x => max 0 (min 1 ((a - x) / (a - d)))) hy0 hy1
-      (by fun_prop) ?_ ?_ sub1 sub2
-    · intro x hx
-      have : (a - x) / (a - d) ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith [hx.1]) (by linarith)
-      grind
-    · intro x hx
-      have : 1 ≤ (a - x) / (a - d) := by rw [le_div_iff₀ (by linarith)]; linarith [hx.2]
-      grind
+  obtain ⟨f,h0,h1,_⟩ := exists_continuous_zero_one_of_isClosed isClosed_Icc isClosed_Icc hdisj
+  exact core_mo219699 y0 y1 a b c d (min a c) (max b d) f hy0 hy1
+    f.continuous.continuousOn (fun _ h => h0 h) (fun _ h => h1 h)
+    (Set.Icc_subset_Icc (min_le_left _ _) (le_max_left _ _))
+    (Set.Icc_subset_Icc (min_le_right _ _) (le_max_right _ _))
