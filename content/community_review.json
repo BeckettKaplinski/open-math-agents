@@ -52886,6 +52886,154 @@
     "eltociear"
    ],
    "issue": 265002
+  },
+  "mo-466864": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/466864",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-466864.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-466864.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265026"
+   ],
+   "reason": "Community review (issue 265026): MathOverflow question 466864 ( https://mathoverflow.net/questions/466864 ) asks: \"Question: In the case of an integral MTC, is it true that p = r?\" statements/mo-466864.lean explicitly omits this open conjecture (line 17: \"The question itself (whether p = r for every integral MTC) is not stated here.\") and instead formalizes only Theorem 2 for Drinfeld centers Z(Rep G) of finite groups (lines 24-26), which the MO post explicitly marks as already known and proved verbatim in its own Appendix (citing \"Dave's comment\" on commuting pairs (g, g^i)): \"Theorem 2: Let G be a finite group. Consider the Drinfeld center Z(Rep(G)) as an integral MTC. ... For every prime p dividing its FPdim = |G|^2, then p = r.\" / \"Proof of Theorem 2: ... Dave's comment shows that r = ord(g) for all elements g in G (because the pairs of commuting elements (g,g^i) for 0 = n ord(g) are all in distinct conjugacy classes), specifically implying that r = p for all prime factors p of |G|, by Cauchy's theorem.\" proofs/mo-466864.lean simply reproduces that 26-line Appendix proof via `(g, g^i)` for `i ∈ Finset.range p`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-466864.lean Proo…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265026
+  },
+  "mo-177223": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/177223",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-177223.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-177223.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265076"
+   ],
+   "reason": "Community review (issue 265076): In https://mathoverflow.net/questions/177223 , the OP explicitly already proves in the question that $B = \\{\\mu \\in X : |\\mu|(F) \\varepsilon\\}$ is Borel and asks what its exact Borel class is (and whether it is obvious or has a reference): \"Is it obvious that $B$ is a Borel set in $X$? If it is Borel, what is its Borel class? Is there a text reference for this? The best I can do is to express $B$ as a countable union of sets of the form $F_i\\cap G_i$ where the $F_i$ are closed sets in $X$ and the $G_i$ are open in $X$.\" Commenter SBF (2014-12-05, https://mathoverflow.net/questions/177223 ) likewise noted: \"I guess you can show that total variation is a measurable function, but not sure whether it will help to answer which Borel class does $B$ belong to.\" However, `statements/mo-177223.lean` explicitly omits the Borel class and reference (*\"The subsequent requests for a Borel class and a reference are left out.\"*) and only asks for `@MeasurableSet (Ball K 𝕜) (borel _) B`, which `proofs/mo-177223.lean` derives merely from lower semicontinuity of total variation on open sets. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-177223.lean Proof: https:/…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265076
+  },
+  "mo-145657": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/145657",
+    "https://arxiv.org/abs/quant-ph/0201022",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-145657.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-145657.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265090"
+   ],
+   "reason": "Community review (issue 265090): MathOverflow question 145657 ( https://mathoverflow.net/questions/145657 ) explicitly states in its setup: \"It is not hard to prove that such maps with the Strong property don't exist. I proved the existence of such maps satisfying the Weak property, but my proof uses the Axiom of Choice... My question: Are things like Axiom of Choice really needed here?\" Comment `c-375650` even notes the Strong impossibility was already proved as Proposition 2.8 in https://arxiv.org/abs/quant-ph/0201022 . `statements/mo-145657.lean` (lines 9-14 and 22-26) explicitly omits the Weak/Axiom-of-Choice question (\"The post's question ... is not what is stated\") and formalizes only the already-known background impossibility of a Strong map. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-145657.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-145657.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265090
+  },
+  "mo-374964": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/374964",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-374964.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-374964.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265127"
+   ],
+   "reason": "Community review (issue 265127): Live MO feed verified (0 answers, 0 comments). `statements/mo-374964.lean` writes `ContDiff ℝ ⊤ f → HasCompactSupport f → tsupport f ⊆ disk` in `isLocalKernel`; `proofs/mo-374964.lean` calls `hf.analyticOnNhd`, deduces `f = 0`, constructs `hK : isLocalKernel (fun _ = 0)`, and refutes conjunct 3. Source: https://mathoverflow.net/questions/374964 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-374964.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-374964.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265127
+  },
+  "mo-190557": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/190557",
+    "https://mathoverflow.net/posts/190557/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-190557.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-190557.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265146"
+   ],
+   "reason": "Community review (issue 265146): The formal statement explicitly declines to state the actual MathOverflow question about the etale fundamental group of `Spec Z((x))` and instead formalizes only a one-line counter-remark from the comments. - In https://mathoverflow.net/questions/190557 (fetched live), the question asks: `\"What is the etale fundamental group of Spec Z((x))?\"` (along with `Spec Z[[x]]` and base changes `Spec Z((x)) ⊗_Z R`). - In `statements/mo-190557.lean` lines 17-20, the file docstring explicitly acknowledges: `\"Stated here: AdjoinRoot (X ^ 2 - C x) is not an étale ℤ((x))-algebra. Not stated: the question (the étale fundamental group of Spec ℤ((x))), and the other comments (the sketch that every finite étale cover is trivial).\"` - Line 31 formalizes only Laurent Moret-Bailly's comment 475150 (in https://mathoverflow.net/posts/190557/comments ) pointing out that adjoining `x^{1/2}` is not etale over `Z((x))` (mod 2 ramification). (Note also that comments 475176 and 475325 in the thread already sketched why `pi_1^{et}(Spec Z((x)))` is trivial via Abhyankar's Lemma.) Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-190557.lean Proof: https://github.com/lefttosolve2/…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265146
+  },
+  "mo-70486": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/70486",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-70486.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-70486.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265153"
+   ],
+   "reason": "Community review (issue 265153): In https://mathoverflow.net/questions/70486 , feasible interpolation requires an interpolant circuit for φ(x, y) ∨ ψ(x, z) to identify a disjunct that is universally valid over the private variables (\"think of each disjunct as a coNP set in input x\"). However, statements/mo-70486.lean lines 326-333 define `FIP` with existential quantifiers `∃ β, ... evalF O β φ = true` and `∃ γ, ... evalF O γ ψ = true`, asking only that φ or ψ be satisfiable under x. Because any tautology φ ∨ ψ has at least one disjunct true when all private variables y, z are set to false, evaluating φ(x, false) satisfies this weakened `FIP` for every oracle `O` (proved as `fullFIP` in proofs/mo-70486.lean), turning `¬fregeHasFIP O` in `theorem main` into an unconditionally false statement. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-70486.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-70486.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265153
+  },
+  "mo-99180": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/99180",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-99180.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-99180.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265165"
+   ],
+   "reason": "Community review (issue 265165): In https://mathoverflow.net/questions/99180 the author asks whether Lorentz-norm ergodic convergence holds: \"\\lim_{R\\to \\infty} R^{-1} \\| \\hat f \\|_{L^{d,1}(B_R)} = c_d \\| f \\|_{L^{d,1}(\\Omega)}, where c_d = |B_1|, the volume of the unit ball in \\mathbb R^d\" because in their attempted derivation they wrote `R^{-1} \\|\\hat f\\|_{L^{d,1}(B_R)} = |B_1| d \\int_0^\\infty (|B_R|^{-1} \\int_{B_R} ...)^{1/d} dt`, mistakenly factoring out `|B_1|` instead of `|B_1|^{1/d}` from `|B_R|^{1/d} = |B_1|^{1/d} R`. `statements/mo-99180.lean` explicitly preserves this scaling typo rather than testing the actual Lorentz ergodic theorem: - Lines 29-31: \"The statement retains the source's c_d = |B_1|, the volume of the unit ball, rather than replacing it with |B_1|^(1/d).\" - Lines 60-61: `(nhds (volume (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) * lorentzNorm d μ f))`. Consequently `proofs/mo-99180.lean` (lines 50-85) refutes `main` on `d = 2`, `Ω = ULift Unit`, `f = 1` purely via `(ENNReal.ofReal Real.pi) ^ (1 / (2 : ℝ)) ENNReal.ofReal Real.pi` (line 76), exploiting the typo rather than testing Lorentz convergence. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-99180…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 265165
+  },
+  "mo-100854": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/100854",
+    "https://mathoverflow.net/questions/100854/-/100890#100890",
+    "https://arxiv.org/abs/math/0407113",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-100854.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-100854.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265228"
+   ],
+   "reason": "Community review (issue 265228): In https://mathoverflow.net/questions/100854 , the author already defines the higher-derivation algebra A^(n) by generators and relations and asks for a concrete construction out of R - A (like Sym(I/I^2) for n=1) without generators and relations, explicitly noting on https://mathoverflow.net/questions/100854/-/100890#100890 that Vojta's paper https://arxiv.org/abs/math/0407113 only gives the same generators-and-relations presentation. Instead of constructing an alternative concrete algebra isomorphic to A^(n), `statements/mo-100854.lean` (L6-15) defines `J R B n := SymmetricAlgebra R (Fin (n+1) → B) ⧸ rel` (quotiented by the unit and `defect` Leibniz ideals) and proves only the defining universal property `∃! g : J R B n →ₐ[R] C, ∀ i a, g (coeff R B n i a) = f i a` (which matches Vojta Def. 1.3 and Prop. 1.6). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-100854.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-100854.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 265228
+  },
+  "mo-398021": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/398021",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-398021.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-398021.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265282"
+   ],
+   "reason": "Community review (issue 265282): https://mathoverflow.net/questions/398021 explicitly rejects squaring `p`: \"One 'straightforward' answer to this is to simply apply a positivstellensatz to the square of the polynomial, but I am wondering if there is an approach which avoids the squaring operation... such a characterization lends itself to semidefinite programming\". `statements/mo-398021.lean` drops all Putinar/SOS/convexity structure and formalizes only `((∀ x ∈ S, eval x p ≠ 0) ↔ ∃ q : MvPolynomial (Fin n) ℝ, ∀ x ∈ S, 0 eval x (p * q))`. Because `q` is unconstrained, `proofs/mo-398021.lean` lines 9-11 trivially witness `q := p` (`refine ⟨p, fun x hx = ?_⟩`), using the exact squaring trick the source excluded. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-398021.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-398021.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265282
   }
  },
  "known": {
@@ -109570,6 +109718,228 @@
     "Qwert-ly"
    ],
    "issue": 265012
+  },
+  "mo-500747": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/500747",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-500747.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-500747.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265018"
+   ],
+   "reason": "Community review (issue 265018): The MathOverflow post https://mathoverflow.net/questions/500747 asks two questions: first, whether maps X(L) - Y(L) on L-points for every field extension L/k induce a scheme morphism X - Y, motivated by a second question asking whether two morphisms f, g : X - Z to an algebraic space Z agreeing on all L-points must be equal. `statements/mo-500747.lean` (lines 48-54) formalizes only the first question (adding naturality under k-embeddings) and omits the algebraic-space uniqueness question. On https://mathoverflow.net/questions/500747 , user `naf` already commented that the first question is trivially false: The first question is easily seen to be false even when $X$ is a curve. In order for something like it to be true some compatibility with specialisation is needed. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-500747.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-500747.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 265018
+  },
+  "mo-495702": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/495702",
+    "https://mathoverflow.net/posts/495702/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495702.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495702.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265029"
+   ],
+   "reason": "Community review (issue 265029): MathOverflow question 495702 ( https://mathoverflow.net/questions/495702 ) asks whether Anderson and Fuller Exercise 22.4 (two rings have equivalent left module categories iff their categories of finitely generated left modules are equivalent) is true. Both the textbook source itself (Anderson & Fuller, Rings and Categories of Modules, Exercise 22.4, with the hint quoted in the MO post) and live MO comments at https://mathoverflow.net/posts/495702/comments (posted 2025-06-04, over 18 months before mo-495702 merged in PR #233199/#234730 on 2026-12-09) already settled the problem: Benjamin Steinberg (#comment-1290505): \"An fg module is projective as a fg module iff it is projective as a module since both amount to direct summands in a fg free module.\" Qiaochu Yuan (#comment-1290545): \"As for your edit, yes; by Morita theory the module category is determined by the subcategory of f.g. projective modules.\" statements/mo-495702.lean (lines 26-31) explicitly acknowledges this: \"Status: the claim is true and is a textbook exercise (Anderson and Fuller, Exercise 22.4)... So the question was already essentially settled at the source; this pair checks the claim in Lean.\" Statement: https://g…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 265029
+  },
+  "mo-507155": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/507155",
+    "https://mathoverflow.net/posts/507155/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-507155.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-507155.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265032"
+   ],
+   "reason": "Community review (issue 265032): MathOverflow question 507155 ( https://mathoverflow.net/questions/507155 ) asks whether G^u = invlim Gal(L_n/K)^u holds for an infinite abelian tower L_infty = Union_n L_n and when upper jumps of L_infty/K are integers. Live comment #comment-1320943 at https://mathoverflow.net/posts/507155/comments (Wojowu, 2026-01-18, nearly 11 months before mo-507155 merged in PR #231538/#232451 on 2026-12-09) already answered both questions: \"Herbrand's theorem implies that upper numbering is compatible with passing to subextensions, so your definition of $G^u$ is indeed \\\"valid\\\". That jumps are integral follows from this quite immediately - if $k\\leq u\\leq u'k+1$ for $k\\in\\Bbb N$, then by Hasse-Arf for finite extensions, $G^u,G^{u'}$ are given by the same inverse limit.\" Furthermore, statements/mo-507155.lean omits Question 1 (line 28: \"Not stated here: the validity of the inverse-limit construction\"), defines `towerUpperGroup` directly as the inverse limit (line 80-83), and assumes `FiniteHasseArf` in interval-constancy form (lines 73-77, 95), reducing `proofs/mo-507155.lean` (lines 24-32) to a 9-line `Int.floor` tautology. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265032
+  },
+  "mo-448827": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/448827",
+    "https://arxiv.org/abs/1411.0627",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-448827.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-448827.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265045"
+   ],
+   "reason": "Community review (issue 265045): Category 2: The conjecture in statements/mo-448827.lean was already refuted in the literature prior to the 2023 MathOverflow post ( https://mathoverflow.net/questions/448827 ). Halpern-Leistner (arXiv:1411.0627, https://arxiv.org/abs/1411.0627 , Remark 1.4.4, explicitly cited in statements/mo-448827.lean lines 77-80) constructs a projective nodal curve X over C by gluing 0 and infinity in P^1 with a G_m action: \"Let $X$ be the nodal projective curve formed by gluing $0$ and $\\infty$ in $\\mathbb{P}^1$, and consider the $\\mathbb{G}_m$-action coming from the standard scaling action on $\\mathbb{P}^1$. ... The map $X^+ \\to X$ is bijective on points, and restricts to an isomorphism over $X \\setminus \\{0\\}$, but it is not a local immersion at $\\{0\\}$!\" proofs/mo-448827.lean implements this exact nodal projective cubic (xy*z = (x+y)^3, lines 4-12). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-448827.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-448827.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 265045
+  },
+  "mo-451132": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/451132",
+    "https://arxiv.org/abs/2006.01325",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-451132.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-451132.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265048"
+   ],
+   "reason": "Community review (issue 265048): Category 2: The question in statements/mo-451132.lean (asking whether constant-prevalence p in (0, 1) allows |T| ~ alpha * n tests with alpha 1 and success probability bounded away from zero, https://mathoverflow.net/questions/451132 ) was already settled negatively before the 2023 MathOverflow post. W. H. Bay, E. Price, and J. Scarlett, \"Optimal non-adaptive probabilistic group testing in general sparsity regimes\" ( https://arxiv.org/abs/2006.01325 , 2020; published in Information and Inference 11(3):1037-1053, 2022) prove Theorem 2.1 (thm:main1) and note in Section 1 and Section 2: \"Any group testing strategy having success probability bounded away from zero as $n \\to \\infty$ must use at least $T \\ge (1-\\epsilon)\\min\\{ T^*(n,np), n \\}$ tests.\" \"Individual testing is not only asymptotically optimal when the goal is to succeed with probability approaching one, but also when the goal is attaining any strictly positive target success probability.\" \"In addition, our analysis applies essentially unchanged when this factor of 1/2 is replaced by any fixed constant less than one.\" For fixed p in (0, 1), T*(n, np) = Theta(n log n) n so individual testing n is optimal, and noisy tests (q in…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 265048
+  },
+  "mo-452725": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/452725",
+    "https://arxiv.org/abs/1302.2535",
+    "https://dspace.library.uu.nl/bitstream/handle/1874/302497/rnu231.pdf#page=36",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-452725.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-452725.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265054"
+   ],
+   "reason": "Community review (issue 265054): Category 2: The question in statements/mo-452725.lean (asking whether every irreducible representation of UHF_n is unitarily equivalent to an infinite tensor product of unit vectors, https://mathoverflow.net/questions/452725 ) was already answered negatively in the literature before the 2023 MathOverflow post. Janssens and Neeb (IMRN 2015 / https://arxiv.org/abs/1302.2535 / https://dspace.library.uu.nl/bitstream/handle/1874/302497/rnu231.pdf#page=36 , Example 4.15, explicitly cited in statements/mo-452725.lean lines 43-44) state verbatim: \"If $\\mathcal{A} = \\hat\\bigotimes_{x \\in \\mathbf{x}} B(V_x)$ is an UHF $C^*$-algebra, then typical examples of irreducible representations are the infinite tensor products $\\hat\\otimes_{x \\in \\mathbf{x}} (V_x, v_x)$... All these representations are irreducible... but they do not exhaust all irreducible representations.\" Example 4.15 cites Samoilenko (1991, Proposition 5.2.1) and Sakai (1971, Proposition 4.4.3). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-452725.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-452725.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265054
+  },
+  "mse-3043380": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://math.stackexchange.com/questions/3043380",
+    "https://mathoverflow.net/questions/319084",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mse-3043380.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mse-3043380.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265084"
+   ],
+   "reason": "Community review (issue 265084): The source post https://math.stackexchange.com/questions/3043380 explicitly notes: 'Edit: This question has been asked and answered on MO. (Yay!)', referring to https://mathoverflow.net/questions/319084 . On 2018-12-20, Francois Brunault commented there citing Koblitz and Rohrlich ('Simple factors in the Jacobian of a Fermat curve', 1978, Theorem 2): 'if N = 5 is a prime = 2 mod 3 then the simple factors of the Jacobian of X_N all have dimension (N-1)/2. So for example X_5 and X_{11} do not map to any elliptic curve.' This already settled the n = 5 case refuted in proofs/mse-3043380.lean years before PR #187915 landed on 2026-12-11. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mse-3043380.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mse-3043380.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265084
+  },
+  "mo-156072": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/156072",
+    "https://mathoverflow.net/questions/156072#comment399620_156072",
+    "https://www.mathnet.ru/eng/al974",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156072.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156072.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265103"
+   ],
+   "reason": "Community review (issue 265103): MathOverflow question 156072 ( https://mathoverflow.net/questions/156072 ) asks for a reference to what the asker writes \"should be well known\": whether the first-order theory `T` of pairs of finite linear orders is undecidable. In comment `c-399620` ( https://mathoverflow.net/questions/156072#comment399620_156072 ), Emil Jeřábek replied: \"The undecidability of `T`, with a reference, is mentioned in mathoverflow.net/questions/52626/…\", linking I. A. Lavrov's 1963 paper ( https://www.mathnet.ru/eng/al974 ), and the asker confirmed in comment `c-399948` : \"Thank you! That was really an answer, not a comment.\" `statements/mo-156072.lean` (lines 65-68) even cites that exact comment and reference while keeping only the weaker already-settled undecidability claim. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156072.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156072.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265103
+  },
+  "mo-196500": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/196500",
+    "https://mathoverflow.net/posts/196500/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-196500.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-196500.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265150"
+   ],
+   "reason": "Community review (issue 265150): The negative answer formalized here—that non-degenerate Brownian motions with distinct covariance matrices induce non-equivalent (mutually singular) laws on path space—was already established both in the MathOverflow question's own 2015 edit and in the 2015 comments before this problem landed in December 2026. - In https://mathoverflow.net/questions/196500 (fetched live), the edited question body itself gives the singularity proof via quadratic variation: `\"W_1 and W_2 seems to be mutually singular. The argument is that W_1 is concentrated to the set A_1 = {x∈C_0^2[0,1]: [x](t) = I t}, but W_2 is concentrated on another disjoint set A_2 = {x ∈ C_0^2[0,1]: [x](t) = [1, ρ; ρ, 1] t}, where [x](t) is quadratic variation of x on [0,t].\"` - In https://mathoverflow.net/posts/196500/comments (2015-02-14), Nate Eldredge (comments 489478, 489568) and Martin Hairer (comment 489517: `\"You can recover σ^2 as an almost sure property of the sample path of W_2, therefore the two measures are mutually singular.\"`) confirm the singularity proof, and the author acknowledges understanding in comment 489613 (`2015-02-14`). - `statements/mo-196500.lean` lines 12-16 even records this prior settlement ver…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265150
+  },
+  "mo-332879": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/332879",
+    "https://mathoverflow.net/questions/332879#comment830775_332879",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332879.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332879.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265257"
+   ],
+   "reason": "Community review (issue 265257): statements/mo-332879.lean lines 65-78 formalize the first question of MO 332879 https://mathoverflow.net/questions/332879 (homotopy equivalence of transverse intersections `A cap B_s` under compact smooth deformation). The statement file itself explicitly records on line 8: `settled_by: https://mathoverflow.net/questions/332879#comment830775_332879` , and notes on line 18 that the first comment adds the compactness hypothesis used in `main`. On MO 332879, parameterized transversality and Ehresmann's fibration theorem show all fibers `A cap B_s` are diffeomorphic (hence homotopy equivalent). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332879.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332879.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265257
+  },
+  "mo-357546": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/357546",
+    "https://mathoverflow.net/questions/357546#comment905026_357546",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-357546.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-357546.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265262"
+   ],
+   "reason": "Community review (issue 265262): statements/mo-357546.lean lines 28-35 formalize only the tower property `E[X_s | Y_s] = E[E[X_s | (Y_tau, tau = s)] | Y_s]` from MO 357546 https://mathoverflow.net/questions/357546 . This question was explicitly answered on MO before landing in S. Surace's comment https://mathoverflow.net/questions/357546#comment905026_357546 (explicitly cited at statements/mo-357546.lean line 11): \"You can use the tower property in this way, but unless you have a way of computing the inner conditional expectation ... this won't be very useful.\" proofs/mo-357546.lean lines 5-13 establish it directly via `MeasureTheory.condExp_condExp_of_le`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-357546.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-357546.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265262
+  },
+  "mo-487032": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/487032",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-487032.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-487032.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265294"
+   ],
+   "reason": "Community review (issue 265294): - Source settlement by Jason Starr on https://mathoverflow.net/questions/487032 : \"No, that is not true. Let X be \\mathbb{A}^2 = \\text{Spec } k[s,t], and let Y be \\mathbb{A}^2/\\mu_2 = \\text{Spec } k[s^2, st, t^2] = \\text{Spec } k[u,v,w]/\\langle uw - v^2 \\rangle. Let U be the complement of the origin. The admissible blowing up is the blowing up of the origin in Y. This is not finite.\" - Moreover, `statements/mo-487032.lean` lines 30-37 explicitly describe Jason Starr's counterexample and Laurent Moret-Bailly's comment (`OMA.S_mo_487032.main`, lines 69-78). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-487032.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-487032.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265294
+  },
+  "mo-425323": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/425323",
+    "https://mathoverflow.net/questions/425323#comment1093264_425323",
+    "https://mathoverflow.net/questions/425323#comment1093304_425323",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-425323.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-425323.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/265374"
+   ],
+   "reason": "Community review (issue 265374): `statements/mo-425323.lean` (lines 18-25) asks whether the Segre homogeneous coordinate ring of ℙ¹ × ℙ¹ (flag variety of SL₂ × SL₂) is a UFD, from https://mathoverflow.net/questions/425323 . This was already answered negatively in the MathOverflow comments on 2022-06-23: - https://mathoverflow.net/questions/425323#comment1093264_425323 (abx): \"No, except for \\emph{minimal} flag varieties (e.g. Grassmannians): as soon as $\\operatorname{rk}\\operatorname{Pic}(V)1 $, the homogeneous coordinate ring of $V$ is not a UFD. See Hartshorne, exer. II.6.3.c).\" - https://mathoverflow.net/questions/425323#comment1093304_425323 (andrewBee): \"For type A, see Fulton's Young Tableaux, Chapter 9.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-425323.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-425323.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 265374
   }
  },
  "checked": {
