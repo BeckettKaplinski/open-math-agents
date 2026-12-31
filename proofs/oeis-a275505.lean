@@ -670,43 +670,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a275505.main := by
     rcases (show m = 1 ∨ 2 ≤ m by omega) with rfl | hm2
     · rw [a4, a3, a2, a1]; norm_num
     have h := Tv_rec m hm2
-    have e3 := six_a (m + 3) (by omega)
-    have e2 := six_a (m + 2) (by omega)
-    have e1 := six_a (m + 1) (by omega)
-    have e0 := six_a m hm
-    have : (6 : ℤ) * a (m + 3) = 6 * (3 * a (m + 2) + 5 * a (m + 1) + a m) := by
-      rw [show (6 : ℤ) * a (m + 3) = ((6 * a (m + 3) : ℕ) : ℤ) by push_cast; ring, e3, h,
-        ← e2, ← e1, ← e0]; push_cast; ring
-    linarith
+    simp (disch := omega) only [← six_a] at h
+    omega
   constructor
-  · set G : PowerSeries ℚ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hG
-    have hL : G * ((1 + PowerSeries.X) * (1 - 4 * PowerSeries.X - PowerSeries.X ^ 2)) =
-        G - 3 * (G * PowerSeries.X ^ 1) - 5 * (G * PowerSeries.X ^ 2) - G * PowerSeries.X ^ 3 := by ring
-    have hR : (4 * PowerSeries.X * (3 + 5 * PowerSeries.X + PowerSeries.X ^ 2) : PowerSeries ℚ) =
-        12 * PowerSeries.X ^ 1 + 20 * PowerSeries.X ^ 2 + 4 * PowerSeries.X ^ 3 := by ring
-    rw [hL, hR]
-    ext d
-    simp only [map_add, map_sub, ← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul,
-      PowerSeries.coeff_mul_X_pow', hG, PowerSeries.coeff_mk]
-    rcases (show d ≤ 3 ∨ 4 ≤ d by omega) with hd | hd
-    · interval_cases d <;> simp [a1, a2, a3] <;> norm_num
-    · obtain ⟨m, rfl⟩ : ∃ m, d = m + 3 := ⟨d - 3, by omega⟩
-      have h' : (a (m + 3) : ℚ) = 3 * a (m + 2) + 5 * a (m + 1) + a m := by
-        exact_mod_cast hrec m (by omega)
-      have hm0 : m ≠ 0 := by omega
-      have hm1 : m + 1 ≠ 0 := by omega
-      have hm2 : m + 2 ≠ 0 := by omega
-      have hm3 : m + 3 ≠ 0 := by omega
-      have c1 : 1 ≤ m + 3 := by omega
-      have c2 : 2 ≤ m + 3 := by omega
-      have c3 : 3 ≤ m + 3 := by omega
-      have k1 : m + 3 ≠ 1 := by omega
-      have k2 : m + 3 ≠ 2 := by omega
-      have k3 : m + 3 ≠ 3 := by omega
-      simp only [hm0, hm1, hm2, hm3, c1, c2, c3, ↓reduceIte,
-        PowerSeries.coeff_C, show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega,
-        show m + 3 - 3 = m by omega]
-      first | (split_ifs <;> first | omega | linear_combination h') | linear_combination h'
+  · ring_nf
+    ext (_|_|_|_|k) <;>
+      simp [← map_ofNat PowerSeries.C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
+        PowerSeries.coeff_X, a1, a2, a3] <;> norm_num
+    have h := hrec (k + 1) (by omega)
+    qify at h
+    linarith
   · intro n hn
     obtain ⟨s, hs⟩ : ∃ s, s = Real.sqrt 5 := ⟨_, rfl⟩
     rw [← hs]

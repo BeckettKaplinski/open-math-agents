@@ -257,26 +257,18 @@ end OMA.Pa268905
 
 open OMA.Pa268905 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a268905.main := by
-  have key : PowerSeries.mk (fun n => (OMA.S_oeis_a268905.a n : ℚ)) * (C (1 : ℚ) + C (-6 : ℚ) * X ^ 1 + C (9 : ℚ) * X ^ 2) = C (36 : ℚ) * X ^ 2 + C (-48 : ℚ) * X ^ 3 + C (12 : ℚ) * X ^ 4 := by
-    ext n
-    simp only [mul_add, map_add, mul_left_comm _ (C _), coeff_C_mul, coeff_mul_C,
-      mul_comm (PowerSeries.mk _) (X ^ _), PowerSeries.coeff_X_pow_mul', coeff_mk, coeff_C_mul_X_pow,
-      coeff_C, coeff_X_pow]
-    rcases Nat.lt_or_ge n 5 with hn | hn
-    · interval_cases n <;> simp [v0, v1, v2, v3, v4] <;> norm_num
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-      have rr := congrArg (Nat.cast : ℕ → ℚ) (recS k)
-      push_cast at rr
-      simp only [show 1 ≤ k + 5 by omega, show ¬ (k + 5 = 1) by omega, show k + 5 - 1 = k + 4 by omega, show 2 ≤ k + 5 by omega, show ¬ (k + 5 = 2) by omega, show k + 5 - 2 = k + 3 by omega, show 3 ≤ k + 5 by omega, show ¬ (k + 5 = 3) by omega, show k + 5 - 3 = k + 2 by omega, show 4 ≤ k + 5 by omega, show ¬ (k + 5 = 4) by omega, show k + 5 - 4 = k + 1 by omega, show ¬ (k + 5 = 0) by omega, if_true, if_false, Nat.sub_zero]
-      linarith
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-    have rr := congrArg (Nat.cast : ℕ → ℤ) (recS k)
-    push_cast at rr
-    simp only [show k + 5 - 1 = k + 4 by omega, show k + 5 - 2 = k + 3 by omega]
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    have := recS k
+    simp
+    omega
+  · ring_nf
+    ext (_|_|_|_|_|k) <;>
+      simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, v0, v1, v2, v3, v4] <;> norm_num
+    have h := recS k
+    qify at h
     linarith
-  · convert key using 2 <;> (try simp only [map_neg, map_ofNat, map_one, map_zero]) <;> ring
   · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
     exact (closed k).1

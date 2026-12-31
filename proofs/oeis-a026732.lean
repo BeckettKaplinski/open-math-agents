@@ -23,57 +23,16 @@ open Finset PowerSeries
 /-! ### The operator θ = X d/dX on rational power series -/
 
 /-- θ multiplies the n-th coefficient by n. -/
-noncomputable def θ (F : ℚ⟦X⟧) : ℚ⟦X⟧ := PowerSeries.mk fun n => (n : ℚ) * coeff n F
+noncomputable def θ : Derivation ℚ ℚ⟦X⟧ ℚ⟦X⟧ := (X : ℚ⟦X⟧) • derivative ℚ
 
-lemma coeff_θ (F : ℚ⟦X⟧) (n : ℕ) : coeff n (θ F) = n * coeff n F := coeff_mk _ _
+lemma coeff_θ (F : ℚ⟦X⟧) (n : ℕ) : coeff n (θ F) = n * coeff n F := by
+  change coeff n (X * d⁄dX ℚ F) = _
+  cases n with
+  | zero => simp [coeff_zero_eq_constantCoeff_apply]
+  | succ n => simp [coeff_succ_X_mul, coeff_derivative, mul_comm]
 
-lemma θ_add (F G : ℚ⟦X⟧) : θ (F + G) = θ F + θ G := by
-  ext n
-  simp [coeff_θ, mul_add]
-
-lemma θ_sub (F G : ℚ⟦X⟧) : θ (F - G) = θ F - θ G := by
-  ext n
-  simp [coeff_θ, mul_sub]
-
-lemma θ_mul (F G : ℚ⟦X⟧) : θ (F * G) = θ F * G + F * θ G := by
-  ext n
-  simp only [coeff_θ, map_add, coeff_mul, mul_sum, ← sum_add_distrib]
-  refine sum_congr rfl (fun p hp => ?_)
-  rw [HasAntidiagonal.mem_antidiagonal] at hp
-  rw [← hp]
-  push_cast
-  ring
-
-lemma θ_C (c : ℚ) : θ (C c) = 0 := by
-  ext n
-  rw [coeff_θ, coeff_C]
-  split_ifs with h <;> simp [h]
-
-lemma θ_one : θ 1 = 0 := by
-  rw [← map_one C, θ_C]
-
-lemma θ_ofNat (c : ℕ) [c.AtLeastTwo] : θ (no_index (OfNat.ofNat c : ℚ⟦X⟧)) = 0 := by
-  rw [← map_ofNat C c, θ_C]
-
-lemma θ_X : θ X = X := by
-  ext n
-  rw [coeff_θ, coeff_X]
-  split_ifs with h <;> simp [h]
-
-lemma θ_X_pow (k : ℕ) : θ (X ^ k) = (k : ℚ⟦X⟧) * X ^ k := by
-  ext n
-  rw [coeff_θ, coeff_X_pow, ← map_natCast C, coeff_C_mul, coeff_X_pow]
-  split_ifs with h <;> simp [h]
-
-lemma θ_neg (F : ℚ⟦X⟧) : θ (-F) = -θ F := by
-  ext n
-  simp [coeff_θ]
-
-lemma θ_sq (F : ℚ⟦X⟧) : θ (F ^ 2) = 2 * F * θ F := by
-  rw [pow_two, θ_mul]
-  ring
-
-
+lemma θ_X : θ X = X := by simp [θ, Derivation.smul_apply]
+lemma θ_C (c : ℚ) : θ (C c) = 0 := by simp [θ, Derivation.smul_apply]
 
 lemma ne_zero_of_constantCoeff {G : ℚ⟦X⟧} (h : constantCoeff G ≠ 0) : G ≠ 0 := by
   intro hG
@@ -83,25 +42,6 @@ lemma ne_zero_of_constantCoeff {G : ℚ⟦X⟧} (h : constantCoeff G ≠ 0) : G 
 lemma cc_ofNat (c : ℕ) [c.AtLeastTwo] :
     constantCoeff (no_index (OfNat.ofNat c : ℚ⟦X⟧)) = OfNat.ofNat c := by
   rw [← map_ofNat C c, constantCoeff_C]
-
-/-- The polynomial sum_i cs_i X^i. -/
-noncomputable def pl (cs : List ℚ) : ℚ⟦X⟧ := ∑ i ∈ range cs.length, C (cs.getD i 0) * X ^ i
-
-lemma coeff_pl_mul (cs : List ℚ) (G : ℚ⟦X⟧) (n : ℕ) (h : cs.length ≤ n + 1) :
-    coeff n (pl cs * G) = ∑ i ∈ range cs.length, cs.getD i 0 * coeff (n - i) G := by
-  unfold pl
-  rw [sum_mul, map_sum]
-  refine sum_congr rfl (fun i hi => ?_)
-  rw [mem_range] at hi
-  rw [mul_assoc, coeff_C_mul, coeff_X_pow_mul', if_pos (by omega)]
-
-lemma coeff_pl_big (cs : List ℚ) (n : ℕ) (h : cs.length ≤ n) : coeff n (pl cs) = 0 := by
-  unfold pl
-  rw [map_sum]
-  refine sum_eq_zero (fun i hi => ?_)
-  rw [mem_range] at hi
-  rw [coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
-
 
 /-! ### The array A026725 -/
 
@@ -336,7 +276,8 @@ lemma Lw_const : constantCoeff Lw = 1 := by
 /-- Lw = 1/sqrt(1 - 4w): Lw^2 (1 - 4w) = 1. -/
 lemma Lw_sq : Lw ^ 2 * (1 - 4 * X) = 1 := by
   have h : θ (Lw ^ 2 * (1 - 4 * X)) = 0 := by
-    rw [θ_mul, θ_sq, θ_sub, θ_one, θ_mul, θ_ofNat, θ_X]
+    simp [Derivation.leibniz, smul_eq_mul, θ_X, ← map_ofNat C, θ_C]
+    simp only [map_ofNat]
     linear_combination (2 * Lw) * θLw
   rw [θ_const_eq h]
   simp [Lw_const]
@@ -467,76 +408,40 @@ lemma hG : (2 - 4 * X - 8 * X ^ 2 + 16 * X ^ 3 - 2 * X ^ 4 + 4 * X ^ 5) * G = (2
 lemma ode0 : (2 - 8 * X ^ 2) * θ L2 = (8 * X ^ 2) * L2 := by
   have hsq : L2 ^ 2 * (1 - 4 * X ^ 2) = 1 := Lq_sq 2 (by norm_num)
   have h := congrArg θ hsq
-  simp only [θ_add, θ_sub, θ_mul, θ_sq, θ_X_pow, θ_X, θ_ofNat, θ_one, θ_neg, Nat.cast_ofNat] at h
+  simp [Derivation.leibniz, smul_eq_mul, θ_X, ← map_ofNat C, θ_C] at h
+  simp only [map_ofNat] at h
   have hL : L2 ≠ 0 := ne_zero_of_constantCoeff (by
     rw [show L2 = Lw.subst (X ^ 2 : ℚ⟦X⟧) from rfl, Lq_const 2 (by norm_num)]
     norm_num)
   apply mul_left_cancel₀ hL
   linear_combination h
 
+set_option maxHeartbeats 900000 in
 /-- Mathar's recurrence as a differential equation: L G = B. -/
-lemma ode : pl [-1, 0, 9, 0, -23, 0, 11, 0, 4] * θ (G) + pl [1, 2, -3, -10, 3, 6, -29, 2, 4] * G = pl [1, 2, -3, -8, 7, 18, -5] := by
+lemma ode : (-1 + 9*X^2 - 23*X^4 + 11*X^6 + 4*X^8) * θ (G) + (1 + 2*X^1 - 3*X^2 - 10*X^3 + 3*X^4 + 6*X^5 - 29*X^6 + 2*X^7 + 4*X^8) * G = (1 + 2*X^1 - 3*X^2 - 8*X^3 + 7*X^4 + 18*X^5 - 5*X^6) := by
   have e1 : (2 - 4 * X - 8 * X ^ 2 + 16 * X ^ 3 - 2 * X ^ 4 + 4 * X ^ 5) * G = (2 - X - 8 * X ^ 2 + 5 * X ^ 3 - 2 * X ^ 4) + (X - 5 * X ^ 3 + 4 * X ^ 5) * L2 := hG
   have e2 : (-4 * X - 16 * X ^ 2 + 48 * X ^ 3 - 8 * X ^ 4 + 20 * X ^ 5) * G + (2 - 4 * X - 8 * X ^ 2 + 16 * X ^ 3 - 2 * X ^ 4 + 4 * X ^ 5) * θ (G) =
       (-X - 16 * X ^ 2 + 15 * X ^ 3 - 8 * X ^ 4) + (X - 15 * X ^ 3 + 20 * X ^ 5) * L2 + (X - 5 * X ^ 3 + 4 * X ^ 5) * θ (L2) := by
     have h := congrArg θ e1
-    simp only [θ_add, θ_sub, θ_mul, θ_sq, θ_X_pow, θ_X, θ_ofNat, θ_one, θ_neg, Nat.cast_ofNat] at h
+    simp [Derivation.leibniz, smul_eq_mul, θ_X, ← map_ofNat C, θ_C] at h
+    simp only [map_ofNat] at h
     linear_combination h
   have o1 := ode0
   have hK : ((-4 + 8 * X) : ℚ⟦X⟧) ≠ 0 := ne_zero_of_constantCoeff (by simp [cc_ofNat])
-  have h : (-4 + 8 * X) * ((-1 + 9 * X ^ 2 - 23 * X ^ 4 + 11 * X ^ 6 + 4 * X ^ 8) * θ (G) + (1 + 2 * X - 3 * X ^ 2 - 10 * X ^ 3 + 3 * X ^ 4 + 6 * X ^ 5 - 29 * X ^ 6 + 2 * X ^ 7 + 4 * X ^ 8) * G) = (-4 + 8 * X) * (1 + 2 * X - 3 * X ^ 2 - 8 * X ^ 3 + 7 * X ^ 4 + 18 * X ^ 5 - 5 * X ^ 6) := by
-    linear_combination (-2 + 22 * X ^ 2 - 32 * X ^ 4) * e1 + (2 - 10 * X ^ 2 + 8 * X ^ 4) * e2 + (X - 6 * X ^ 3 + 9 * X ^ 5 - 4 * X ^ 7) * o1
-  have ha1 : pl [-1, 0, 9, 0, -23, 0, 11, 0, 4] = (-1 + 9 * X ^ 2 - 23 * X ^ 4 + 11 * X ^ 6 + 4 * X ^ 8) := by
-    simp only [pl, sum_range_succ, range_zero, sum_empty, List.length_cons, List.length_nil,
-      List.getD_cons_zero, List.getD_cons_succ, map_neg, map_ofNat C, map_one, map_zero]
-    ring
-  have ha0 : pl [1, 2, -3, -10, 3, 6, -29, 2, 4] = (1 + 2 * X - 3 * X ^ 2 - 10 * X ^ 3 + 3 * X ^ 4 + 6 * X ^ 5 - 29 * X ^ 6 + 2 * X ^ 7 + 4 * X ^ 8) := by
-    simp only [pl, sum_range_succ, range_zero, sum_empty, List.length_cons, List.length_nil,
-      List.getD_cons_zero, List.getD_cons_succ, map_neg, map_ofNat C, map_one, map_zero]
-    ring
-  have hB : pl [1, 2, -3, -8, 7, 18, -5] = (1 + 2 * X - 3 * X ^ 2 - 8 * X ^ 3 + 7 * X ^ 4 + 18 * X ^ 5 - 5 * X ^ 6) := by
-    simp only [pl, sum_range_succ, range_zero, sum_empty, List.length_cons, List.length_nil,
-      List.getD_cons_zero, List.getD_cons_succ, map_neg, map_ofNat C, map_one, map_zero]
-    ring
-  rw [ha1, ha0, hB]
-  exact mul_left_cancel₀ hK h
+  apply mul_left_cancel₀ hK
+  linear_combination (-2 + 22 * X ^ 2 - 32 * X ^ 4) * e1 + (2 - 10 * X ^ 2 + 8 * X ^ 4) * e2 + (X - 6 * X ^ 3 + 9 * X ^ 5 - 4 * X ^ 7) * o1
 
 /-- Mathar's recurrence. -/
 theorem recur : ∀ n : ℕ, 8 ≤ n →
     (-(n : ℤ) + 1) * (a n : ℤ) + 2 * (a (n - 1) : ℤ) + 3 * (3 * (n : ℤ) - 7) * (a (n - 2) : ℤ) - 10 * (a (n - 3) : ℤ) + (-23 * (n : ℤ) + 95) * (a (n - 4) : ℤ) + 6 * (a (n - 5) : ℤ) + (11 * (n : ℤ) - 95) * (a (n - 6) : ℤ) + 2 * (a (n - 7) : ℤ) + 4 * ((n : ℤ) - 7) * (a (n - 8) : ℤ) = 0 := by
   intro n hn
   have h := congrArg (coeff n) ode
-  rw [map_add, coeff_pl_mul _ _ _ (by norm_num; omega), coeff_pl_mul _ _ _ (by norm_num; omega), coeff_pl_big _ _ (by norm_num; omega)] at h
-  simp only [coeff_θ, G, coeff_mk, sum_range_succ, sum_range_zero, zero_add, List.getD_cons_zero,
-    List.getD_cons_succ, List.length_cons, List.length_nil, Nat.sub_zero] at h
-  have c1 : ((n - 1 : ℕ) : ℚ) = (n : ℚ) - 1 := by
-    rw [Nat.cast_sub (by omega)]
-    norm_num
-  have c2 : ((n - 2 : ℕ) : ℚ) = (n : ℚ) - 2 := by
-    rw [Nat.cast_sub (by omega)]
-    norm_num
-  have c3 : ((n - 3 : ℕ) : ℚ) = (n : ℚ) - 3 := by
-    rw [Nat.cast_sub (by omega)]
-    norm_num
-  have c4 : ((n - 4 : ℕ) : ℚ) = (n : ℚ) - 4 := by
-    rw [Nat.cast_sub (by omega)]
-    norm_num
-  have c5 : ((n - 5 : ℕ) : ℚ) = (n : ℚ) - 5 := by
-    rw [Nat.cast_sub (by omega)]
-    norm_num
-  have c6 : ((n - 6 : ℕ) : ℚ) = (n : ℚ) - 6 := by
-    rw [Nat.cast_sub (by omega)]
-    norm_num
-  have c7 : ((n - 7 : ℕ) : ℚ) = (n : ℚ) - 7 := by
-    rw [Nat.cast_sub (by omega)]
-    norm_num
-  have c8 : ((n - 8 : ℕ) : ℚ) = (n : ℚ) - 8 := by
-    rw [Nat.cast_sub (by omega)]
-    norm_num
-  rw [c1, c2, c3, c4, c5, c6, c7, c8] at h
-  have goal : (-(n : ℚ) + 1) * (a n : ℚ) + 2 * (a (n - 1) : ℚ) + 3 * (3 * (n : ℚ) - 7) * (a (n - 2) : ℚ) - 10 * (a (n - 3) : ℚ) + (-23 * (n : ℚ) + 95) * (a (n - 4) : ℚ) + 6 * (a (n - 5) : ℚ) + (11 * (n : ℚ) - 95) * (a (n - 6) : ℚ) + 2 * (a (n - 7) : ℚ) + 4 * ((n : ℚ) - 7) * (a (n - 8) : ℚ) = 0 := by
-    linear_combination h
-  exact_mod_cast goal
+  simp (disch := omega) only [add_mul, sub_mul, mul_assoc, neg_mul, map_add, map_sub, map_neg,
+    one_mul, ← map_ofNat C, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow,
+    coeff_θ, G, coeff_mk, if_pos, if_neg, coeff_one, coeff_C] at h
+  simp (disch := omega) [Nat.cast_sub] at h
+  qify
+  linear_combination h
 
 
 /-- Mathar's conjecture. -/

@@ -16,35 +16,28 @@ theorem OMA.solution : type_of% @OMA.S_mse_4522800.main := by
     rw [mem_ball, dist_eq_norm, lt_inv_mul_iff₀ hC] at hy
     exact hn.trans_lt hy
   have bc (hT : uniformBallImage T) : uniformBallClosure T :=
-    let ⟨r, hr, h⟩ := hT
-    ⟨r, hr, fun x ε hε => (h x ε hε).trans subset_closure⟩
+    hT.imp fun _ h => ⟨h.1, fun x ε he => (h.2 x ε he).trans subset_closure⟩
   have sb (hT : uniformBallClosure T) : Surjective T := by
     obtain ⟨r, hr, h⟩ := hT
     have approx (y : F) : ∃ x, ‖y - T x‖ ≤ 1/2 * ‖y‖ ∧ ‖x‖ ≤ 2/r * ‖y‖ := by
-      by_cases hy : y = 0
-      · exact ⟨0, by simp [hy]⟩
-      have hp := norm_pos_iff.mpr hy
-      have hyb : y ∈ ball (T 0) (r * (2/r * ‖y‖)) := by
-        rw [map_zero, mem_ball_zero_iff, ← mul_assoc, mul_div_cancel₀ _ hr.ne']
-        linarith
+      obtain rfl | hp := eq_zero_or_norm_pos y
+      · exact ⟨0, by simp⟩
       obtain ⟨_, ⟨x, hx, rfl⟩, hd⟩ :=
-        mem_closure_iff.mp (h 0 _ (by positivity) hyb) (1/2 * ‖y‖) (by positivity)
+        mem_closure_iff.mp (h 0 (2/r * ‖y‖) (by positivity) (show y ∈ _ by
+          rw [map_zero, mem_ball_zero_iff, ← mul_assoc, mul_div_cancel₀ _ hr.ne']
+          linarith)) (1/2 * ‖y‖) (by positivity)
       exact ⟨x, by rw [← dist_eq_norm]; exact hd.le, (mem_ball_zero_iff.mp hx).le⟩
-    choose g hg using approx
+    choose g hg hg' using approx
     intro y
     let u (n : ℕ) := (fun z => z - T (g z))^[n] y
     have hu (n : ℕ) : u (n+1) = u n - T (g (u n)) := iterate_succ_apply' _ _ _
-    have hs : Summable (fun n => ‖u n‖) := by
+    have hs : Summable (norm ∘ u) := by
       apply summable_of_ratio_norm_eventually_le (r := 1/2) (by norm_num)
-      exact Filter.Eventually.of_forall fun n => by simpa [hu] using (hg (u n)).1
-    have ht : Summable (fun n => g (u n)) :=
-      .of_norm_bounded (hs.mul_left (2/r)) fun n => (hg _).2
-    have hsum := hs.of_norm
-    have tail := (summable_nat_add_iff 1).mpr hsum
+      exact Filter.Eventually.of_forall fun n => by simpa [hu] using hg (u n)
     refine ⟨∑' n, g (u n), ?_⟩
-    rw [T.map_tsum ht]
-    have eq (n : ℕ) : T (g (u n)) = u n - u (n+1) := by rw [hu, sub_sub_cancel]
-    simp_rw [eq]
-    rw [hsum.tsum_sub tail, hsum.tsum_eq_zero_add, add_sub_cancel_right]
+    rw [T.map_tsum (.of_norm_bounded (hs.mul_left (2/r)) fun n => hg' _)]
+    simp_rw [show ∀ n, T (g (u n)) = u n - u (n+1) from fun n => by rw [hu, sub_sub_cancel]]
+    rw [hs.of_norm.tsum_sub ((summable_nat_add_iff 1).mpr hs.of_norm),
+      hs.of_norm.tsum_eq_zero_add, add_sub_cancel_right]
     rfl
   exact ⟨⟨bi, sb ∘ bc⟩, ⟨bc ∘ bi, sb⟩⟩

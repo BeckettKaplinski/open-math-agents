@@ -18,21 +18,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a251421.main := by
     simp [a, countedWords, completions, nonconstant, tw]
     ring
   have R (k : ℕ) : ((a (k+4) : ℕ) : ℤ) = 2 * a (k+3) + 2 * a (k+2) - 4 * a (k+1) := by
-    have : ((a (k+4) : ℕ) : ℚ) = 2 * a (k+3) + 2 * a (k+2) - 4 * a (k+1) := by
-      obtain ⟨j, rfl | rfl⟩ := k.even_or_odd' <;> have := E j <;> have := E (j+1) <;>
-        have := O j <;> have := O (j+1) <;> have := O (j+2) <;> ring_nf at * <;> linarith
-    exact_mod_cast this
+    qify
+    obtain ⟨j, rfl | rfl⟩ := k.even_or_odd' <;> have := E j <;> have := E (j+1) <;>
+      have := O j <;> have := O (j+1) <;> have := O (j+2) <;> ring_nf at * <;> linarith
   refine ⟨?_, fun n h0 h => ?_, fun n h0 h => ?_⟩
-  · rw [mul_comm _ (mk _), show ((1 - 2*X) * (1 - 2*X^2) : ℤ⟦X⟧) = C 1 * X^0 + C (-2) * X^1 + C (-2) * X^2
-        + C 4 * X^3 by simp only [map_neg, map_ofNat, map_one]; ring,
-      show (2 * X * (1 + 4*X - 8*X^2) : ℤ⟦X⟧) = C 2 * X^1 + C 8 * X^2 + C (-16) * X^3 by
-        simp only [map_neg, map_ofNat]; ring]
-    ext n
-    simp only [mul_add, map_add, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C, coeff_mk, coeff_C]
-    rcases n with _|_|_|_|n
-    iterate 4 (simp <;> decide)
-    simp [R]
-    ring
+  · rw [mul_comm _ (mk _)]
+    ring_nf
+    ext (_|_|_|_|n) <;>
+      simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X]
+    rotate_right
+    · linear_combination R n
+    all_goals decide
   · obtain ⟨j, rfl⟩ : ∃ j, n = 2*j+2 := ⟨n/2-1, by omega⟩
     rw [← @Nat.cast_inj ℚ, E, show (2*j+2)/2 = j+1 by omega]
     push_cast

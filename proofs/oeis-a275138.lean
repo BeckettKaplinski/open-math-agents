@@ -380,68 +380,35 @@ lemma a3 : a 3 = 224 := by rw [a_cnt]; decide +kernel
 theorem gf :
     (1 - 4 * X - 4 * X ^ 2) * PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (4 * X * (1 + 8 * X + 4 * X ^ 2) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 4 * X - 4 * X ^ 2) * s = s - (s * C (4 : ℤ)) * X ^ 1 -
-      (s * C (4 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (4 * X * (1 + 8 * X + 4 * X ^ 2) : PowerSeries ℤ) =
-      C (4 : ℤ) * X ^ 1 + C (32 : ℤ) * X ^ 2 + C (16 : ℤ) * X ^ 3 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega]
-    simp
-    omega
+  rw [mul_comm]
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X, a1, a2, a3]
+  linear_combination a_rec m
 
 /-- The closed form. -/
 noncomputable def T (n : ℕ) : ℝ := 2 * ((2 - 2 * Real.sqrt 2) ^ n + (2 * (1 + Real.sqrt 2)) ^ n)
 
-lemma pow_step (x : ℝ) (h : x ^ 2 = 4 * x + 4) (j : ℕ) :
-    x ^ (j + 2) = 4 * x ^ (j + 1) + 4 * x ^ j := by
-  linear_combination (x ^ j) * h
-
 lemma T_rec (j : ℕ) : T (j + 2) = 4 * T (j + 1) + 4 * T j := by
-  have hs : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have ha : (2 - 2 * Real.sqrt 2) ^ 2 = 4 * (2 - 2 * Real.sqrt 2) + 4 := by
-    linear_combination 4 * hs
-  have hb : (2 * (1 + Real.sqrt 2)) ^ 2 = 4 * (2 * (1 + Real.sqrt 2)) + 4 := by
-    linear_combination 4 * hs
-  have e1 := pow_step _ ha j
-  have e2 := pow_step _ hb j
   unfold T
-  linear_combination 2 * e1 + 2 * e2
-
-lemma closed (m : ℕ) : (a (m + 2) : ℝ) = T (m + 2) ∧ (a (m + 3) : ℝ) = T (m + 3) := by
   have hs : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  induction m with
-  | zero =>
-    refine ⟨?_, ?_⟩
-    · rw [a2, T]; push_cast; linear_combination (-16 : ℝ) * hs
-    · rw [a3, T]; push_cast; linear_combination (-96 : ℝ) * hs
-  | succ m ih =>
-    obtain ⟨h1, h2⟩ := ih
-    refine ⟨h2, ?_⟩
-    have hr : (a (m + 4) : ℝ) = 4 * a (m + 3) + 4 * a (m + 2) := by
-      have := a_rec m
-      have h' : (a (m + 4) : ℤ) = 4 * a (m + 3) + 4 * a (m + 2) := by linarith
-      exact_mod_cast h'
-    rw [T_rec (m + 2)]
-    rw [show m + 1 + 3 = m + 4 by ring, hr, show m + 2 + 1 = m + 3 by ring, h1, h2]
+  linear_combination 8 * ((2 - 2 * Real.sqrt 2) ^ j + (2 * (1 + Real.sqrt 2)) ^ j) * hs
+
+lemma closed (m : ℕ) : (a (m + 2) : ℝ) = T (m + 2) := by
+  have hs : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  induction m using Nat.twoStepInduction with
+  | zero => rw [a2, T]; push_cast; linear_combination (-16 : ℝ) * hs
+  | one => rw [a3, T]; push_cast; linear_combination (-96 : ℝ) * hs
+  | more m h₁ h₂ =>
+    rw [T_rec (m + 2), ← h₁, ← h₂]
+    have h := a_rec m
+    rify at h
+    linarith
 
 end OMA.P_oeis_a275138
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a275138.main := by
   refine ⟨OMA.P_oeis_a275138.gf, fun n hn => ?_⟩
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  exact (OMA.P_oeis_a275138.closed m).1
+  exact OMA.P_oeis_a275138.closed m
 

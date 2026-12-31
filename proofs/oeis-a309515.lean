@@ -304,35 +304,18 @@ private lemma part309515_gf
         ((1 - X) ^ 4 * (1 + X) ^ 3 * (1 - X + X ^ 2) ^ 2 * (1 + X ^ 2) ^ 2 * (1 + X + X ^ 2) ^ 2) =
       2 * X ^ 4 * (1 + X + 5 * X ^ 2 + 9 * X ^ 4 + 9 * X ^ 6 + 7 * X ^ 8 + 4 * X ^ 10 - X ^ 11
         + X ^ 12)) := by
-  have recQ : ∀ n : ℕ, 18 < n →
-      (a n : ℚ) = a (n - 1) - a (n - 2) + a (n - 3) + a (n - 4) - a (n - 5) + 3 * a (n - 6)
-        - 3 * a (n - 7) + 2 * a (n - 8) - 2 * a (n - 9) - 2 * a (n - 10) + 2 * a (n - 11)
-        - 3 * a (n - 12) + 3 * a (n - 13) - a (n - 14) + a (n - 15) + a (n - 16) - a (n - 17)
-        + a (n - 18) - a (n - 19) := by
-    intro n hn
-    exact_mod_cast rec n hn
-  let A := PowerSeries.mk (fun n => (a n : ℚ))
-  have lhs : A * ((1 - X) ^ 4 * (1 + X) ^ 3 * (1 - X + X ^ 2) ^ 2 * (1 + X ^ 2) ^ 2 * (1 + X + X ^ 2) ^ 2) =
-        A - A*X^1 + A*X^2 - A*X^3
-        - A*X^4 + A*X^5 - C (3 : ℚ) * (A*X^6) + C (3 : ℚ) * (A*X^7)
-        - C (2 : ℚ) * (A*X^8) + C (2 : ℚ) * (A*X^9) + C (2 : ℚ) * (A*X^10) - C (2 : ℚ) * (A*X^11)
-        + C (3 : ℚ) * (A*X^12) - C (3 : ℚ) * (A*X^13) + A*X^14 - A*X^15
-        - A*X^16 + A*X^17 - A*X^18 + A*X^19 := by
-    norm_num [map_ofNat]
-    ring
-  have rhs : 2 * X ^ 4 * (1 + X + 5 * X ^ 2 + 9 * X ^ 4 + 9 * X ^ 6 + 7 * X ^ 8 + 4 * X ^ 10 - X ^ 11 + X ^ 12) =
-        C (2 : ℚ) * (X^4) + C (2 : ℚ) * (X^5) + C (10 : ℚ) * (X^6) + C (18 : ℚ) * (X^8)
-        + C (18 : ℚ) * (X^10) + C (14 : ℚ) * (X^12) + C (8 : ℚ) * (X^14) - C (2 : ℚ) * (X^15)
-        + C (2 : ℚ) * (X^16) := by
-    norm_num [map_ofNat]
-    ring
-  change A * ((1 - X) ^ 4 * (1 + X) ^ 3 * (1 - X + X ^ 2) ^ 2 * (1 + X ^ 2) ^ 2 * (1 + X + X ^ 2) ^ 2) = _
-  rw [lhs, rhs]
+  ring_nf
   ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', A, coeff_mk, coeff_C]
+  have shift (f : PowerSeries ℚ) : coeff n (f * X) =
+      if 1 ≤ n then coeff (n - 1) f else 0 := by
+    simpa using coeff_mul_X_pow' f 1 n
+  simp only [map_add, map_sub, ← map_ofNat C, coeff_mul_C, coeff_mul_X_pow',
+    shift, coeff_mk, coeff_X_pow]
   by_cases hn : 18 < n
   · simp (disch := omega) only [if_pos, if_neg]
-    linarith [recQ n hn]
+    have h := rec n hn
+    qify at h
+    linarith
   · have hv (k : ℕ) (hk : k < 19) :
         a k = ([0, 0, 0, 0, 2, 4, 12, 10, 22, 26, 46, 46, 80, 82, 124, 124, 180, 188, 266] : List ℕ).getD k 0 :=
       part309515_values ⟨k,hk⟩

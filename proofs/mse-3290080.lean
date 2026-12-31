@@ -2,15 +2,11 @@ import OMAStatements.S_mse_3290080
 
 lemma R {a b : ℕ} (h : a ≤ b) (hb : 0 < b) : 100 * (b + 1) ^ a ≤ 272 * b ^ a := by
   have B : (0 : ℝ) < b := by positivity
-  have : ((b : ℝ) + 1) ^ a ≤ Real.exp 1 * b ^ a := by
-    calc ((b : ℝ) + 1) ^ a = (1 + 1 / b) ^ a * b ^ a := by rw [← mul_pow]; field_simp
-      _ ≤ Real.exp (1 / b) ^ a * b ^ a := by gcongr; linarith [Real.add_one_le_exp (1 / (b : ℝ))]
-      _ ≤ _ := by
-        gcongr
-        rw [← Real.exp_nat_mul, Real.exp_le_exp, mul_one_div, div_le_one B]
-        exact_mod_cast h
-  have := Real.exp_one_lt_d9
-  exact_mod_cast (by nlinarith [pow_pos B a] : (100 : ℝ) * ((b : ℝ) + 1) ^ a ≤ 272 * b ^ a)
+  have H := (pow_le_pow_right₀ (show (1:ℝ) ≤ 1 + (b:ℝ)⁻¹ by simp) h).trans
+    Real.one_add_inv_pow_le_exp
+  have K := mul_le_mul_of_nonneg_right H (pow_pos B a).le
+  rw [← mul_pow, add_mul, one_mul, inv_mul_cancel₀ B.ne'] at K
+  exact_mod_cast (by nlinarith [Real.exp_one_lt_d9, pow_pos B a] : (100 : ℝ) * ((b : ℝ) + 1) ^ a ≤ 272 * b ^ a)
 
 lemma Q {a c : ℕ} (ha : 3 ≤ a) (h : a ≤ c) : c ^ a ≤ a ^ c := by
   refine Nat.le_induction le_rfl (fun c h ih => ?_) c h
@@ -35,10 +31,10 @@ theorem OMA.solution : type_of% @OMA.S_mse_3290080.main := by
       · interval_cases a <;> simp_all
       · linarith [T a g]
   obtain h2 | h2 := lt_or_gt_of_ne hab
-  · obtain ⟨c, rfl⟩ : ∃ c, b = c + 1 := ⟨b - 1, by omega⟩
+  · obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le' hb
+    have hac : a ≤ c := by omega
     have : 9 ≤ c ^ 2 := by nlinarith
     have : 9 * c ≤ c ^ a := le_trans (by nlinarith) (Nat.pow_le_pow_right (by omega) h)
     rw [pow_succ] at e
-    nlinarith [R (show a ≤ c by omega) (by omega), Nat.mul_le_mul_left a (Q h (show a ≤ c by omega)),
-      Nat.mul_le_mul_right (c ^ a) h]
+    nlinarith [R hac (by omega), Nat.mul_le_mul h (Q h hac)]
   · linarith [Q g h2.le]

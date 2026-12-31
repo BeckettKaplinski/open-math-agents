@@ -630,41 +630,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a275229.main := by
   have hrec : ∀ m : ℕ, 1 ≤ m → (a (m + 2) : ℤ) = 7 * a (m + 1) - 8 * a m := by
     intro m hm
     have h := Tv_rec m hm
-    have e2 := six_a (m + 2) (by omega)
-    have e1 := six_a (m + 1) (by omega)
-    have e0 := six_a m hm
-    have : (6 : ℤ) * a (m + 2) = 6 * (7 * a (m + 1) - 8 * a m) := by
-      rw [show (6 : ℤ) * a (m + 2) = ((6 * a (m + 2) : ℕ) : ℤ) by push_cast; ring, e2, h,
-        ← e1, ← e0]; push_cast; ring
-    linarith
+    simp (disch := omega) only [← six_a] at h
+    omega
   constructor
-  · set G : PowerSeries ℚ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hG
-    have hL : G * (1 - 7 * PowerSeries.X + 8 * PowerSeries.X ^ 2) =
-        G - 7 * (G * PowerSeries.X ^ 1) + 8 * (G * PowerSeries.X ^ 2) := by ring
-    have hR : (PowerSeries.X * (2 - 3 * PowerSeries.X) : PowerSeries ℚ) =
-        2 * PowerSeries.X ^ 1 - 3 * PowerSeries.X ^ 2 := by ring
-    rw [hL, hR]
-    ext d
-    simp only [map_add, map_sub, ← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul,
-      PowerSeries.coeff_mul_X_pow', hG, PowerSeries.coeff_mk]
-    rcases (show d ≤ 2 ∨ 3 ≤ d by omega) with hd | hd
-    · interval_cases d <;> simp [a1, a2] <;> norm_num
-    · obtain ⟨m, rfl⟩ : ∃ m, d = m + 2 := ⟨d - 2, by omega⟩
-      have h := hrec m (by omega)
-      have h' : (a (m + 2) : ℚ) = 7 * a (m + 1) - 8 * a m := by exact_mod_cast h
-      have c1 : 1 ≤ m + 2 := by omega
-      have c2 : 2 ≤ m + 2 := by omega
-      have n0 : m + 2 ≠ 0 := by omega
-      have n1 : m + 2 - 1 ≠ 0 := by omega
-      have n2 : m + 2 - 2 ≠ 0 := by omega
-      have m1 : m + 2 ≠ 1 := by omega
-      have m2 : m + 2 ≠ 2 := by omega
-      have hm0 : m ≠ 0 := by omega
-      have hm1 : m + 1 ≠ 0 := by omega
-      simp only [c1, c2, n0, hm0, hm1, ↓reduceIte, PowerSeries.coeff_C,
-        ite_self,
-        show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega]
-      linear_combination h'
+  · ring_nf
+    ext (_|_|_|k) <;>
+      simp [← map_ofNat PowerSeries.C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
+        PowerSeries.coeff_X, a1, a2] <;> norm_num
+    have h := hrec (k + 1) (by omega)
+    qify at h
+    linarith
   · intro n hn
     obtain ⟨s, hs⟩ : ∃ s, s = Real.sqrt 17 := ⟨_, rfl⟩
     rw [← hs]
@@ -693,10 +668,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a275229.main := by
         have h := hrec m (by omega)
         have h' : (a (m + 2) : ℝ) = 7 * a (m + 1) - 8 * a m := by exact_mod_cast h
         rw [h', ih (m + 1) (by omega) (by omega), ih m (by omega) (by omega)]
-        have p1 : ((7 - s) / 2) ^ (m + 2) = ((7 - s) / 2) ^ m * (7 * ((7 - s) / 2) - 8) := by
-          rw [pow_add, sq, e1]
-        have p2 : ((7 + s) / 2) ^ (m + 2) = ((7 + s) / 2) ^ m * (7 * ((7 + s) / 2) - 8) := by
-          rw [pow_add, sq, e2]
-        rw [p1, p2, pow_succ ((7 - s) / 2) m, pow_succ ((7 + s) / 2) m]
-        field_simp
+        simp only [pow_add, pow_one, sq, e1, e2]
         ring

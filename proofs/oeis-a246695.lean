@@ -65,11 +65,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a246695.main := by
     intro n hn
     obtain ⟨n,rfl⟩ : ∃ m, n=m+6 := ⟨n-6,by omega⟩
     simpa using rec n
-  · rw [show ((X-1)^4*(X+1)^2 : PowerSeries ℤ) =
-      C 1-C 2*X-C 1*X^2+C 4*X^3-C 1*X^4-C 2*X^5+C 1*X^6 by norm_num; ring]
-    rw [show (1+X+2*X^2+X^3+X^4 : PowerSeries ℤ) =
-      C 1+X+C 2*X^2+X^3+X^4 by norm_num]
-    ext (_ | _ | _ | _ | _ | _ | n) <;>
-      simp only [pow_succ, mul_add, mul_sub, ← mul_assoc, map_add, map_sub, coeff_succ_mul_X,
-        coeff_zero_mul_X, coeff_X, coeff_mul_C, coeff_mk, coeff_C, mul_one, pow_zero] <;> norm_num
-    all_goals first | (solve | norm_num [a,T,Finset.sum_range_succ]) | linear_combination rec n
+  · ring_nf
+    ext (_|_|_|_|_|_|n) <;>
+      simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_one]
+    rotate_right
+    · linear_combination rec n
+    all_goals norm_num [a, T, Finset.sum_range_succ]

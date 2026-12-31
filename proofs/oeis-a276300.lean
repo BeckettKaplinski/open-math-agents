@@ -636,14 +636,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a276300.main := by
   have hrec : ∀ m : ℕ, 2 ≤ m → (a (m + 3) : ℤ) = 4 * a (m + 2) + a (m + 1) - 4 * a m := by
     intro m hm
     have h := Tv_rec m (by omega)
-    have e3 := six_a (m + 3) (by omega)
-    have e2 := six_a (m + 2) (by omega)
-    have e1 := six_a (m + 1) (by omega)
-    have e0 := six_a m hm
-    have : (6 : ℤ) * a (m + 3) = 6 * (4 * a (m + 2) + a (m + 1) - 4 * a m) := by
-      rw [show (6 : ℤ) * a (m + 3) = ((6 * a (m + 3) : ℕ) : ℤ) by push_cast; ring, e3, h,
-        ← e2, ← e1, ← e0]; push_cast; ring
-    linarith
+    simp (disch := omega) only [← six_a] at h
+    omega
   -- unified closed form
   have hcf : ∀ n : ℕ, 2 ≤ n → (a n : ℚ) = (27 * 4 ^ n + 40 - 32 * (-1) ^ n) / 40 := by
     intro n hn
@@ -660,36 +654,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a276300.main := by
           ih m (by omega) (by omega)]
         ring
   refine ⟨?_, ?_, ?_⟩
-  · set G : PowerSeries ℚ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hG
-    have hL : G * ((1 - PowerSeries.X) * (1 + PowerSeries.X) * (1 - 4 * PowerSeries.X)) =
-        G - 4 * (G * PowerSeries.X ^ 1) - G * PowerSeries.X ^ 2 + 4 * (G * PowerSeries.X ^ 3) := by ring
-    have hR : (PowerSeries.X * (5 - 9 * PowerSeries.X - 4 * PowerSeries.X ^ 2 + 2 * PowerSeries.X ^ 3) :
-        PowerSeries ℚ) = 5 * PowerSeries.X ^ 1 - 9 * PowerSeries.X ^ 2 - 4 * PowerSeries.X ^ 3 +
-          2 * PowerSeries.X ^ 4 := by ring
-    rw [hL, hR]
-    ext d
-    simp only [map_add, map_sub, ← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul,
-      PowerSeries.coeff_mul_X_pow', hG, PowerSeries.coeff_mk]
-    rcases (show d ≤ 4 ∨ 5 ≤ d by omega) with hd | hd
-    · interval_cases d <;> simp [a1, a2, a3, a4] <;> norm_num
-    · obtain ⟨m, rfl⟩ : ∃ m, d = m + 3 := ⟨d - 3, by omega⟩
-      have h' : (a (m + 3) : ℚ) = 4 * a (m + 2) + a (m + 1) - 4 * a m := by
-        exact_mod_cast hrec m (by omega)
-      have hm0 : m ≠ 0 := by omega
-      have hm1 : m + 1 ≠ 0 := by omega
-      have hm2 : m + 2 ≠ 0 := by omega
-      have hm3 : m + 3 ≠ 0 := by omega
-      have c1 : 1 ≤ m + 3 := by omega
-      have c2 : 2 ≤ m + 3 := by omega
-      have c3 : 3 ≤ m + 3 := by omega
-      have k1 : m + 3 ≠ 1 := by omega
-      have k2 : m + 3 ≠ 2 := by omega
-      have k3 : m + 3 ≠ 3 := by omega
-      have k4 : m + 3 ≠ 4 := by omega
-      simp only [hm0, hm1, hm2, hm3, c1, c2, c3, ↓reduceIte,
-        PowerSeries.coeff_C, show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega,
-        show m + 3 - 3 = m by omega, show m + 3 - 4 = m - 1 by omega]
-      split_ifs <;> first | omega | linear_combination h'
+  · ring_nf
+    ext (_|_|_|_|_|k) <;>
+      simp [← map_ofNat PowerSeries.C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
+        PowerSeries.coeff_X, a1, a2, a3, a4] <;> norm_num
+    have h := hrec (k + 2) (by omega)
+    qify at h
+    linarith
   · intro n hn he
     rw [hcf n hn, he.neg_one_pow]; ring
   · intro n hn ho

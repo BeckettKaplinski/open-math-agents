@@ -266,36 +266,16 @@ theorem full :
     (PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) *
         (1 - 5 * X - 2 * X ^ 2 + X ^ 3 + 24 * X ^ 4 - 13 * X ^ 5 + 2 * X ^ 7 - 6 * X ^ 8) =
       X * (8 + 3 * X - 25 * X ^ 2 - 11 * X ^ 3 + 13 * X ^ 4 - 2 * X ^ 5 + 4 * X ^ 6 + 6 * X ^ 7)) := by
-  refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-    rw [a_rec m]
-    simp only [show m + 9 - 1 = m + 8 by omega, show m + 9 - 2 = m + 7 by omega,
-      show m + 9 - 3 = m + 6 by omega, show m + 9 - 4 = m + 5 by omega, show m + 9 - 5 = m + 4 by omega,
-      show m + 9 - 7 = m + 2 by omega, show m + 9 - 8 = m + 1 by omega]
-    ring
-  · set b := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hb
-    have hL : b * (1 - 5 * X - 2 * X ^ 2 + X ^ 3 + 24 * X ^ 4 - 13 * X ^ 5 + 2 * X ^ 7 - 6 * X ^ 8) =
-        b + C (-5 : ℤ) * (b * X ^ 1) + C (-2 : ℤ) * (b * X ^ 2) + C (1 : ℤ) * (b * X ^ 3) +
-          C (24 : ℤ) * (b * X ^ 4) + C (-13 : ℤ) * (b * X ^ 5) + C (2 : ℤ) * (b * X ^ 7) +
-          C (-6 : ℤ) * (b * X ^ 8) := by
-      simp only [map_neg, map_ofNat, map_one, neg_mul, one_mul]; ring
-    have hR : (X * (8 + 3 * X - 25 * X ^ 2 - 11 * X ^ 3 + 13 * X ^ 4 - 2 * X ^ 5 + 4 * X ^ 6 +
-        6 * X ^ 7) : PowerSeries ℤ) = C (8 : ℤ) * X ^ 1 + C (3 : ℤ) * X ^ 2 + C (-25 : ℤ) * X ^ 3 +
-          C (-11 : ℤ) * X ^ 4 + C (13 : ℤ) * X ^ 5 + C (-2 : ℤ) * X ^ 6 + C (4 : ℤ) * X ^ 7 +
-          C (6 : ℤ) * X ^ 8 := by
-      simp only [map_neg, map_ofNat, neg_mul]; ring
-    rw [hL, hR]
-    ext c
-    simp only [map_add, coeff_C_mul, coeff_mul_X_pow', hb, coeff_mk, coeff_C]
-    rcases Nat.lt_or_ge c 9 with h | h
-    · interval_cases c <;> simp [a18]
-    · obtain ⟨m, rfl⟩ : ∃ m, c = m + 9 := ⟨c - 9, by omega⟩
-      have hr := a_rec m
-      simp (disch := omega) only [if_pos, if_neg, show m + 9 - 1 = m + 8 by omega,
-        show m + 9 - 2 = m + 7 by omega, show m + 9 - 3 = m + 6 by omega,
-        show m + 9 - 4 = m + 5 by omega, show m + 9 - 5 = m + 4 by omega,
-        show m + 9 - 7 = m + 2 by omega, show m + 9 - 8 = m + 1 by omega]
-      linarith
+  constructor
+  · intro n hn
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
+    simpa [sub_eq_add_neg] using a_rec m
+  · obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ := a18
+    ring_nf
+    ext (_|_|_|_|_|_|_|_|_|m) <;>
+      simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+        a1, a2, a3, a4, a5, a6, a7, a8] <;> norm_num
+    linear_combination a_rec m
 
 end OMA.P_oeis_a282523
 

@@ -22,44 +22,16 @@ open Finset PowerSeries
 /-! ### The operator θ = X d/dX on rational power series -/
 
 /-- θ multiplies the n-th coefficient by n. -/
-noncomputable def θ (F : ℚ⟦X⟧) : ℚ⟦X⟧ := PowerSeries.mk fun n => (n : ℚ) * coeff n F
+noncomputable def θ : Derivation ℚ ℚ⟦X⟧ ℚ⟦X⟧ := (X : ℚ⟦X⟧) • derivative ℚ
 
-lemma coeff_θ (F : ℚ⟦X⟧) (n : ℕ) : coeff n (θ F) = n * coeff n F := coeff_mk _ _
+lemma coeff_θ (F : ℚ⟦X⟧) (n : ℕ) : coeff n (θ F) = n * coeff n F := by
+  change coeff n (X * d⁄dX ℚ F) = _
+  cases n with
+  | zero => simp [coeff_zero_eq_constantCoeff_apply]
+  | succ n => simp [coeff_succ_X_mul, coeff_derivative, mul_comm]
 
-lemma θ_sub (F G : ℚ⟦X⟧) : θ (F - G) = θ F - θ G := by
-  ext n
-  simp [coeff_θ, mul_sub]
-
-lemma θ_mul (F G : ℚ⟦X⟧) : θ (F * G) = θ F * G + F * θ G := by
-  ext n
-  simp only [coeff_θ, map_add, coeff_mul, mul_sum, ← sum_add_distrib]
-  refine sum_congr rfl (fun p hp => ?_)
-  rw [HasAntidiagonal.mem_antidiagonal] at hp
-  rw [← hp]
-  push_cast
-  ring
-
-lemma θ_C (c : ℚ) : θ (C c) = 0 := by
-  ext n
-  rw [coeff_θ, coeff_C]
-  split_ifs with h <;> simp [h]
-
-lemma θ_one : θ 1 = 0 := by
-  rw [← map_one C, θ_C]
-
-lemma θ_ofNat (c : ℕ) [c.AtLeastTwo] : θ (no_index (OfNat.ofNat c : ℚ⟦X⟧)) = 0 := by
-  rw [← map_ofNat C c, θ_C]
-
-lemma θ_X : θ X = X := by
-  ext n
-  rw [coeff_θ, coeff_X]
-  split_ifs with h <;> simp [h]
-
-lemma θ_sq (F : ℚ⟦X⟧) : θ (F ^ 2) = 2 * F * θ F := by
-  rw [pow_two, θ_mul]
-  ring
-
-
+lemma θ_X : θ X = X := by simp [θ, Derivation.smul_apply]
+lemma θ_C (c : ℚ) : θ (C c) = 0 := by simp [θ, Derivation.smul_apply]
 
 lemma ne_zero_of_constantCoeff {G : ℚ⟦X⟧} (h : constantCoeff G ≠ 0) : G ≠ 0 := by
   intro hG
@@ -285,7 +257,8 @@ lemma Lw_const : constantCoeff Lw = 1 := by
 /-- Lw = 1/sqrt(1 - 4w): Lw^2 (1 - 4w) = 1. -/
 lemma Lw_sq : Lw ^ 2 * (1 - 4 * X) = 1 := by
   have h : θ (Lw ^ 2 * (1 - 4 * X)) = 0 := by
-    rw [θ_mul, θ_sq, θ_sub, θ_one, θ_mul, θ_ofNat, θ_X]
+    simp [Derivation.leibniz, smul_eq_mul, θ_X, ← map_ofNat C, θ_C]
+    simp only [map_ofNat]
     linear_combination (2 * Lw) * θLw
   rw [θ_const_eq h]
   simp [Lw_const]
@@ -477,33 +450,11 @@ lemma key : Aser * ((X ^ 6 + 4 * X ^ 3 - 1) * (X ^ 2 + X - 1)) = C (-1 / 2 : ℚ
   linear_combination (X ^ 4 * (1 - X ^ 3) * S) * L3S - (X ^ 4 * (1 - X ^ 3) * L3) * S_sq +
     X ^ 4 * hq + (2 * X ^ 3 * (1 - 4 * X ^ 3 - X ^ 6)) * anti_eq - (X ^ 3 * (2 * X ^ 6 - 5 * X ^ 4 + 8 * X ^ 3 + X - 2 + X * (X - 1) * (X ^ 2 + X + 1) * S)) * h2
 
-/-- Voznyy's generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) =
-      C (-1 / 2 : ℚ) * (2 * X ^ 6 - 5 * X ^ 4 + 8 * X ^ 3 + X - 2 +
-        X * (X - 1) * (X ^ 2 + X + 1) * S) *
-        (X ^ 6 + 4 * X ^ 3 - 1 : PowerSeries ℚ)⁻¹ * (X ^ 2 + X - 1 : PowerSeries ℚ)⁻¹ := by
-  have hk := key
-  have i1 : (X ^ 6 + 4 * X ^ 3 - 1 : ℚ⟦X⟧) * (X ^ 6 + 4 * X ^ 3 - 1 : ℚ⟦X⟧)⁻¹ = 1 :=
-    PowerSeries.mul_inv_cancel _ (by simp)
-  have i2 : (X ^ 2 + X - 1 : ℚ⟦X⟧) * (X ^ 2 + X - 1 : ℚ⟦X⟧)⁻¹ = 1 :=
-    PowerSeries.mul_inv_cancel _ (by simp)
-  rw [show PowerSeries.mk (fun n => (a n : ℚ)) = Aser from rfl]
-  linear_combination ((X ^ 6 + 4 * X ^ 3 - 1 : ℚ⟦X⟧)⁻¹ * (X ^ 2 + X - 1 : ℚ⟦X⟧)⁻¹) * hk -
-    (Aser * ((X ^ 2 + X - 1) * (X ^ 2 + X - 1 : ℚ⟦X⟧)⁻¹)) * i1 - Aser * i2
-
-
-
-
-
-/-- Voznyy's generating function. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => (a n : ℚ)) =
-      C (-1 / 2 : ℚ) * (2 * X ^ 6 - 5 * X ^ 4 + 8 * X ^ 3 + X - 2 +
-        X * (X - 1) * (X ^ 2 + X + 1) * S) *
-        (X ^ 6 + 4 * X ^ 3 - 1 : PowerSeries ℚ)⁻¹ * (X ^ 2 + X - 1 : PowerSeries ℚ)⁻¹ :=
-  gf
-
 end OMA.S_oeis_a026735
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a026735.main :=
-  OMA.S_oeis_a026735.conjecture
+open PowerSeries OMA.S_oeis_a026735 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a026735.main := by
+  apply (PowerSeries.eq_mul_inv_iff_mul_eq (by simp)).mpr
+  apply (PowerSeries.eq_mul_inv_iff_mul_eq (by simp)).mpr
+  rw [mul_assoc, mul_comm (X^2+X-1 : ℚ⟦X⟧)]
+  exact key
