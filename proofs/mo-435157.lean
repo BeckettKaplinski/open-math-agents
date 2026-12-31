@@ -1,17 +1,17 @@
 import OMAStatements.S_mo_435157
+import Mathlib
 
--- Witness: the empty metric space. Every clause about points is vacuous, and
--- extending the empty map from the empty subset of Unit would produce a point of Empty.
+/-!
+Take the empty subspace of the real line. Its nonempty compact subsets and its
+pairs of points give vacuous conditions. Extending its identity over the real line
+would supply a point of the empty subspace.
+-/
+
 theorem OMA.solution : type_of% @OMA.S_mo_435157.main := by
-  refine ⟨Empty, inferInstance, ?_, ?_, ?_, ?_⟩
-  · refine ⟨fun A => A.nonempty.some.elim, ?_, ?_⟩
-    · intro A
-      exact A.nonempty.some.elim
-    · intro x
-      exact x.elim
-  · infer_instance
-  · intro x
-    exact x.elim
+  let X := (∅ : Set ℝ)
+  refine ⟨↥X, inferInstance, ?_, inferInstance, ?_, ?_⟩
+  · exact ⟨isEmptyElim, fun a => isEmptyElim a, fun x => isEmptyElim x⟩
+  · exact fun x => isEmptyElim x
   · intro h
-    obtain ⟨g, -, -⟩ := h Unit (∅ : Set Unit) (fun a => a.2.elim) (fun a => a.2.elim)
-    exact (g ()).elim
+    obtain ⟨g, _⟩ := h ℝ X id LipschitzWith.id
+    exact (g 0).property
