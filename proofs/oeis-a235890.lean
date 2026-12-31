@@ -19,13 +19,13 @@ def blockOK (p q r s : Fin 4) : Prop :=
 instance (p q r s : Fin 4) : Decidable (blockOK p q r s) := by unfold blockOK; infer_instance
 
 /-- Row s may follow row r: every block between them satisfies blockOK. -/
-def follows (r s : Fin 6 → Fin 4) : Prop :=
+def follows (r s : Row) : Prop :=
   ∀ j j' : Fin 6, j'.val = j.val + 1 → blockOK (r j) (r j') (s j) (s j')
 
 instance : DecidableRel follows := fun r s => by unfold follows; infer_instance
 
 /-- Consecutive rows allowed. -/
-def valid {m : ℕ} (x : Fin m → Fin 6 → Fin 4) : Prop :=
+def valid {m : ℕ} (x : Fin m → Row) : Prop :=
   ∀ i i' : Fin m, i'.val = i.val + 1 → follows (x i) (x i')
 
 instance {m : ℕ} : DecidablePred (@valid m) := fun x => by unfold valid; infer_instance
@@ -51,8 +51,7 @@ lemma ways_succ (n : ℕ) (r : Row) :
   rw [← (Fin.consEquiv (fun _ : Fin (n + 1) => Row)).sum_comp, Fintype.sum_prod_type]
   refine sum_congr rfl fun s _ => ?_
   change (∑ y : Fin n → Row, if valid (Fin.cons r (Fin.cons s y)) then 1 else 0) = _
-  simp only [valid_cons, Fin.cons_zero]
-  by_cases hr : follows r s <;> simp [hr]
+  by_cases hr : follows r s <;> simp [valid_cons,hr]
 
 private def edge (x y : Fin 4) : Finset (Fin 4) := if x = y then ∅ else {x,y}
 
@@ -124,17 +123,11 @@ private def countPalette (s : Finset (Fin 4)) : ℕ :=
 
 private theorem count_subsets (s : Finset (Fin 4)) :
     ∑ t ∈ s.powerset, countPalette t = s.card ^ 6 := by
-  let R : Finset Row := Fintype.piFinset fun _ => s
-  have h (r : Row) : r ∈ R ↔ palette r ⊆ s := by simp [R,palette,image_subset_iff]
-  have c : R.card = s.card ^ 6 := by simp [R,Fintype.card_piFinset]
-  rw [← c,card_eq_sum_card_fiberwise (f := palette) (t := s.powerset)
-    (fun r hr => mem_powerset.mpr ((h r).mp hr))]
-  refine sum_congr rfl fun t ht => ?_
-  unfold countPalette
-  congr 1
-  ext r
-  simp only [mem_filter,h,mem_univ,true_and]
-  exact (and_iff_right_of_imp (fun e => e.symm ▸ mem_powerset.mp ht)).symm
+  have h : (univ.filter fun r : Row => palette r ∈ s.powerset) =
+      Fintype.piFinset fun _ => s := by ext; simp [palette,image_subset_iff]
+  have e := sum_fiberwise_eq_sum_filter univ s.powerset palette (fun _ => (1 : ℕ))
+  rw [h] at e
+  simpa [countPalette, Fintype.card_piFinset] using e
 
 private def surjCounts : ℕ → ℕ
   | 1 => 1
@@ -165,7 +158,7 @@ private theorem weighted_count (n : ℕ) :
   have sizes : ∀ k : Fin 5, (univ.filter fun s : Finset (Fin 4) => s.card = k.val).card =
       Nat.choose 4 k.val := by decide
   change (∑ s : Finset (Fin 4), surjCounts (size s).val * choices (size s).val ^ n) = _
-  rw [← sum_fiberwise_of_maps_to' (g := size) (t := univ) (fun _ _ => mem_univ _)
+  rw [← sum_fiberwise' univ size
     (fun k => surjCounts k.val * choices k.val ^ n)]
   simp only [sum_const, smul_eq_mul, Fin.ext_iff, size, sizes]
   norm_num [Fin.sum_univ_succ, surjCounts, choices, Nat.choose]
@@ -174,7 +167,7 @@ private theorem weighted_count (n : ℕ) :
 private theorem a_formula (n : ℕ) : a n = 3720 + 372 * 2 ^ n + 4 * 4 ^ n := by
   rw [count]
   simp only [ways_eq, degree]
-  rw [← sum_fiberwise_of_maps_to' (g := palette) (t := univ) (fun _ _ => mem_univ _)
+  rw [← sum_fiberwise' univ palette
     (fun s => choices s.card ^ n)]
   simp only [sum_const, smul_eq_mul]
   change (∑ s : Finset (Fin 4), countPalette s * choices s.card ^ n) = _
