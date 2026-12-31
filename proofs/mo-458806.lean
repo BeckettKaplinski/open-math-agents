@@ -1,16 +1,14 @@
 import OMAStatements.S_mo_458806
-import Mathlib
+
+open OMA.S_mo_458806
 
 theorem OMA.solution : type_of% @OMA.S_mo_458806.main := by
   intro z
+  rw [← Int.isUnit_iff, Int.isUnit_iff_natAbs_eq]
   constructor
   · intro h
-    have h1 : z.natAbs = 1 := by
-      by_contra hne
-      obtain ⟨p, hp, hpd⟩ := Nat.exists_prime_and_dvd hne
-      exact h p hp (Int.natCast_dvd.mpr hpd)
-    rcases Int.natAbs_eq z with h2 | h2 <;> rw [h1] at h2 <;> simp [h2]
-  · rintro (rfl | rfl) p hp hd
-    · exact hp.one_lt.ne' (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) hd)
-    · have : (p : ℤ) ∣ 1 := by simpa using hd
-      exact hp.one_lt.ne' (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) this)
+    by_contra hz
+    obtain ⟨p, hp, hd⟩ := Nat.exists_prime_and_dvd hz
+    exact h p hp (Int.natCast_dvd.mpr hd)
+  · intro hz p hp hd
+    exact hp.ne_one (Nat.dvd_one.mp (hz ▸ Int.natCast_dvd.mp hd))
