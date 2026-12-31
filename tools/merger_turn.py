@@ -177,6 +177,16 @@ def audit_held(root, key, number, marks):
         return name is not None and (root / "done" / name).exists()
 
 
+def git_held(root, key, number, now):
+    """It gave its slot back for a Git push (git_only) less than 45 minutes ago: out of the slots meanwhile, it keeps its file."""
+    try:
+        head = (root / "review-rows" / key).read_text(encoding="utf-8").split("\t", 2)[1]
+        return any(now - note.stat().st_mtime < 2700 for folder in ("rest-merge-git-only", "rest-merge-refused")
+                   if (note := root / folder / f"{number}.{head}").exists())
+    except (OSError, ValueError, IndexError):
+        return False
+
+
 def holding_turns(folder, now, file=None):
     """The saved file turns that still hold their file (file: only this one's)."""
     root, marks = folder.parent, []
@@ -187,7 +197,8 @@ def holding_turns(folder, now, file=None):
         limit = keep_turn_max(root, key) if general is None else general
         if limit is not None:
             saved = turn_time(folder / key) // 10**9 or now
-            if now - first_time(root, "turn", key, saved) >= limit and not audit_held(root, key, number, marks):
+            if (now - first_time(root, "turn", key, saved) >= limit and not audit_held(root, key, number, marks)
+                    and not git_held(root, key, number, now)):
                 continue
         yield key, number, path
 
@@ -557,7 +568,40 @@ def rest_count(directory, name, mark_ns):
     return max(count, 1)
 
 
+def git_only(root, name, row, now, route):
+    """Defer only a matching, still-pending turn on the configured fallback route."""
+    fields = row.split(b"\t")
+    if len(fields) not in (7, 8) or fields[5] != b"success" or not re.fullmatch(rb"[0-9a-f]{40}", fields[1]):
+        return False
+    mode = fields[7] if len(fields) == 8 else b""
+    if mode not in (b"", b"batch"):
+        return False
+    prefix = b"batch" if mode else b"check-proof"
+    title = re.fullmatch(prefix + rb" #([1-9][0-9]{0,8})", fields[6])
+    if not title:
+        return False
+    number = title[1].decode()
+    identity = f"{number}.{fields[1].decode()}"
+    try:
+        note = root / "rest-merge-refused" / identity
+        if route == "group":
+            # A group can land replacements and heads refused by one-by-one REST.
+            if not (0 <= now - note.stat().st_mtime < 1800 and note.read_bytes() == b"api\n"):
+                return False
+        elif not any(0 <= now - item.stat().st_mtime < 1800 for item in (note, root / "rest-merge-git-only" / identity)
+                     if item.is_file()):
+            return False
+        if not (root / "writer-turns" / name).read_text().startswith(number + "\t"):
+            return False
+        return not (root / "done" / f"pr.{identity}").exists()
+    except (OSError, ValueError):
+        return False
+
+
 def backoff_ready(root, directory, name, row, now):
+    route = os.environ.get("OMA_RETRY_ROUTE")
+    if route in ("single", "group") and git_only(root, name, row, now, route):
+        return False
     # 16 Dec: a review whose REST file list decided nothing waits, batch rows included (verdict_one.sh restnoverdict)
     try:
         mark = (directory / ".restwait" / name).stat()

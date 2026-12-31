@@ -1,5 +1,12 @@
 import OMAStatements.S_mo_346962_c2
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/cca644da71e2998a953caab01ee8ecc875c8bd42/proofs/mo-346962-c2.lean
+-- Apache-2.0. Retains the reverse implication, spectral basis and sum lemmas,
+-- and adapts the proof of the corner obstruction from the linked source.
+-- Modified by @scottypotty62-sketch with OpenAI Codex. Conjugation invariance
+-- in part 1, a Jordan chain in part 2 and an integer construction in part 3.
+-- Problem: https://mathoverflow.net/questions/346962
+
 namespace OMA.P_mo_346962_c2
 open Matrix Polynomial OMA.S_mo_346962_c2
 
@@ -19,62 +26,33 @@ lemma symm_of_eigen {n : ℕ} (T : Matrix (Fin n) (Fin n) ℝ) (v : Fin n → (F
   rw [Matrix.mul_assoc, e, ← Matrix.mul_assoc, nonsing_inv_mul _ hu, Matrix.one_mul]
   exact isSymm_diagonal μ
 
-lemma aeval_mul_eq {n : ℕ} (T Q : Matrix (Fin n) (Fin n) ℝ) (d : Fin n → ℝ)
-    (h : T * Q = Q * diagonal d) (q : ℝ[X]) :
-    aeval T q * Q = Q * diagonal (fun i => q.eval (d i)) := by
-  have hp : ∀ k : ℕ, T ^ k * Q = Q * diagonal (fun i => d i ^ k) := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, Matrix.mul_assoc, h, ← Matrix.mul_assoc, ih, Matrix.mul_assoc, diagonal_mul_diagonal]
-      simp [pow_succ]
-  induction q using Polynomial.induction_on' with
-  | add p q hp hq =>
-    simp only [map_add, Matrix.add_mul, hp, hq, eval_add, ← Matrix.mul_add, diagonal_add]
-  | monomial k a =>
-    rw [aeval_monomial, Matrix.mul_assoc, hp, ← Matrix.mul_assoc]
-    ext i j
-    simp [Matrix.mul_diagonal, Matrix.algebraMap_eq_diagonal, Matrix.diagonal_mul]
-    ring
-
+-- Conjugation and the diagonal embedding preserve minimal polynomials.
+-- In the algebra of tuples, polynomial evaluation is pointwise.
 lemma cond_of_symm {n : ℕ} (T P : Matrix (Fin n) (Fin n) ℝ) (h : Symmetrizes P T) :
     (minpoly ℝ T).Splits ∧ Squarefree (minpoly ℝ T) := by
   classical
-  obtain ⟨hu, hs⟩ := h
-  have hH : (P⁻¹ * T * P).IsHermitian := by
-    rw [IsHermitian, conjTranspose_eq_transpose_of_trivial]; exact hs
-  obtain ⟨U, V, d, hUV, hJ⟩ : ∃ (U V : Matrix (Fin n) (Fin n) ℝ) (d : Fin n → ℝ), V * U = 1 ∧
-      P⁻¹ * T * P = U * diagonal d * V := by
-    refine ⟨(hH.eigenvectorUnitary : Matrix _ _ ℝ), star (hH.eigenvectorUnitary : Matrix _ _ ℝ),
-      hH.eigenvalues, ?_, ?_⟩
-    · exact Unitary.coe_star_mul_self _
-    · have := hH.spectral_theorem
-      rw [Unitary.conjStarAlgAut_apply] at this
-      exact this
-  have hUV' : U * V = 1 := mul_eq_one_comm.mp hUV
-  have hT : T * (P * U) = (P * U) * diagonal d := by
-    have : P * (P⁻¹ * T * P) * U = P * (U * diagonal d * V) * U := by rw [hJ]
-    calc T * (P * U) = (P * P⁻¹) * T * P * U := by rw [mul_nonsing_inv _ hu]; simp [Matrix.mul_assoc]
-      _ = P * (P⁻¹ * T * P) * U := by simp only [Matrix.mul_assoc]
-      _ = P * (U * diagonal d * V) * U := this
-      _ = P * U * diagonal d * (V * U) := by simp only [Matrix.mul_assoc]
-      _ = _ := by rw [hUV, Matrix.mul_one]
-  set q : ℝ[X] := ∏ x ∈ Finset.univ.image d, (X - C x) with hq
-  have h0 : aeval T q = 0 := by
-    have h1 := aeval_mul_eq T (P * U) d hT q
-    have h2 : (fun i => q.eval (d i)) = 0 := by
-      ext i
-      rw [hq, eval_prod]
-      exact Finset.prod_eq_zero (Finset.mem_image_of_mem d (Finset.mem_univ i)) (by simp)
-    rw [h2] at h1
-    have h3 : (P * U) * (V * P⁻¹) = 1 := by
-      calc (P * U) * (V * P⁻¹) = P * (U * V) * P⁻¹ := by simp only [Matrix.mul_assoc]
-        _ = 1 := by rw [hUV', Matrix.mul_one, mul_nonsing_inv _ hu]
-    calc aeval T q = aeval T q * ((P * U) * (V * P⁻¹)) := by rw [h3, Matrix.mul_one]
-      _ = (aeval T q * (P * U)) * (V * P⁻¹) := by simp only [Matrix.mul_assoc]
-      _ = 0 := by rw [h1]; simp
-  have hd : minpoly ℝ T ∣ q := minpoly.dvd ℝ T h0
+  have H : (P⁻¹ * T * P).IsHermitian := by
+    rw [IsHermitian, conjTranspose_eq_transpose_of_trivial]
+    exact h.2
+  let d := H.eigenvalues
+  have e : minpoly ℝ T = minpoly ℝ d := by
+    calc
+      _ = minpoly ℝ (P⁻¹ * T * P) :=
+        (minpoly.algEquiv_eq (MulSemiringAction.toAlgEquiv ℝ _
+          (ConjAct.toConjAct (P.nonsingInvUnit h.1)⁻¹)) T).symm
+      _ = minpoly ℝ (diagonal d) := by
+        rw [H.spectral_theorem]
+        exact minpoly.algEquiv_eq
+          (Unitary.conjStarAlgAut ℝ _ H.eigenvectorUnitary).toAlgEquiv (diagonal d)
+      _ = _ := minpoly.algHom_eq (diagonalAlgHom ℝ) diagonal_injective d
+  rw [e]
+  let q : ℝ[X] := ∏ x ∈ Finset.univ.image d, (X - C x)
+  have hd : minpoly ℝ d ∣ q := by
+    apply minpoly.dvd
+    funext i
+    unfold q
+    rw [aeval_pi_apply₂, coe_aeval_eq_eval, eval_prod]
+    exact Finset.prod_eq_zero (Finset.mem_image_of_mem d (Finset.mem_univ i)) (by simp)
   have hm : q.Monic := monic_prod_of_monic _ _ fun x _ => monic_X_sub_C x
   refine ⟨Splits.of_dvd (Splits.prod fun x _ => Splits.X_sub_C x) hm.ne_zero hd, ?_⟩
   refine Squarefree.squarefree_of_dvd hd ?_
@@ -128,221 +106,166 @@ lemma symm_of_cond {n : ℕ} (T : Matrix (Fin n) (Fin n) ℝ)
   exact symm_of_eigen T (fun i => b (e i)) (fun i => μ (e i))
     (b.linearIndependent.comp _ e.injective) fun i => by simpa using hμ (e i)
 
-lemma trace_ineq {n : ℕ} (J : Matrix (Fin n) (Fin n) ℝ) (h : J.IsSymm) :
-    (J * J * J).trace ^ 2 ≤ (J * J).trace ^ 3 := by
-  have hs : ∀ i j, J i j = J j i := fun i j => h.apply j i
-  have e2 : (J * J).trace = ∑ i, ∑ j, J i j ^ 2 := by
-    simp only [trace, diag, mul_apply]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    rw [hs j i]; ring
-  have e3 : (J * J * J).trace = ∑ x : Fin n × Fin n, (J * J) x.1 x.2 * J x.1 x.2 := by
-    rw [Fintype.sum_prod_type]
-    simp only [trace, diag]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [mul_apply]
-    exact Finset.sum_congr rfl fun j _ => by rw [hs j i]
-  have e4 : ∑ x : Fin n × Fin n, (J * J) x.1 x.2 ^ 2 ≤ (J * J).trace ^ 2 := by
-    rw [Fintype.sum_prod_type, e2, sq, Finset.sum_mul_sum]
-    refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
-    rw [mul_apply]
-    refine (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans (le_of_eq ?_)
-    congr 1
-    exact Finset.sum_congr rfl fun k _ => by rw [hs k j]
-  have e5 : ∑ x : Fin n × Fin n, J x.1 x.2 ^ 2 = (J * J).trace := by
-    rw [Fintype.sum_prod_type, e2]
-  have h0 : 0 ≤ (J * J).trace := by rw [← e5]; positivity
-  rw [e3]
-  refine (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans ?_
-  rw [e5]
-  nlinarith [mul_le_mul_of_nonneg_right e4 h0]
-
-/-- The matrix for part 2. -/
-noncomputable def A (n : ℕ) : Matrix (Fin n) (Fin n) ℝ := fun i j =>
-  if ((i : ℕ) = 0 ∧ (j : ℕ) = 1) ∨ ((i : ℕ) = 1 ∧ (j : ℕ) = 2) ∨ ((i : ℕ) = 2 ∧ (j : ℕ) = 0) then 1
-  else if (i : ℕ) ≠ j ∧ (i : ℕ) ≤ j + 2 ∧ (j : ℕ) ≤ i + 2 then 1 / (2 * (n : ℝ) ^ 2) else 0
-
+/-- Orient the first band to the right and the second to the left. The
+    outgoing weight exceeds the incoming count by one at each vertex.
+    Dividing by the displacement makes the coordinate vector map to one. -/
 lemma part2 (n : ℕ) (hn : 3 ≤ n) : ∃ T : Matrix (Fin n) (Fin n) ℝ,
-      Pentadiagonal T ∧ PositiveProducts T ∧ ¬ ∃ P, Symmetrizes P T := by
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have he : 0 < 1 / (2 * (n : ℝ) ^ 2) := by positivity
-  have he1 : 1 / (2 * (n : ℝ) ^ 2) ≤ 1 := by
-    rw [div_le_one (by positivity)]; nlinarith
-  have hnn : ∀ i j, 0 ≤ A n i j := by
-    intro i j; unfold A; split_ifs <;> first | exact he.le | norm_num
-  refine ⟨A n, ?_, ?_, ?_⟩
-  · intro i j hij
-    constructor
-    · unfold A; rw [if_neg (by omega), if_neg (by omega)]
-    · unfold A; rw [if_neg (by omega), if_neg (by omega)]
-  · intro i j hij hj
-    have hij' : (i : ℕ) < j := hij
-    have hp : ∀ i j : Fin n, (i : ℕ) ≠ j → (i : ℕ) ≤ j + 2 → (j : ℕ) ≤ i + 2 → 0 < A n i j := by
-      intro i j h1 h2 h3
-      unfold A; split_ifs with h h'
-      · norm_num
-      · exact he
-      · exact absurd ⟨h1, h2, h3⟩ h'
-    exact mul_pos (hp i j (by omega) (by omega) (by omega)) (hp j i (by omega) (by omega) (by omega))
-  · rintro ⟨P, hu, hs⟩
-    have hi := trace_ineq _ hs
-    have e2 : P⁻¹ * A n * P * (P⁻¹ * A n * P) = P⁻¹ * (A n * A n) * P := by
-      calc _ = P⁻¹ * A n * (P * P⁻¹) * A n * P := by simp only [Matrix.mul_assoc]
-        _ = _ := by rw [mul_nonsing_inv _ hu, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-    have e3 : P⁻¹ * (A n * A n) * P * (P⁻¹ * A n * P) = P⁻¹ * (A n * A n * A n) * P := by
-      calc _ = P⁻¹ * (A n * A n) * (P * P⁻¹) * A n * P := by simp only [Matrix.mul_assoc]
-        _ = _ := by rw [mul_nonsing_inv _ hu, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-    have ht : ∀ M : Matrix (Fin n) (Fin n) ℝ, (P⁻¹ * M * P).trace = M.trace := by
-      intro M
-      rw [trace_mul_comm, ← Matrix.mul_assoc, mul_nonsing_inv _ hu, Matrix.one_mul]
-    rw [e2, e3, ht, ht] at hi
-    have h2 : (A n * A n).trace ≤ 1 / 2 := by
-      have : ∀ i j, A n i j * A n j i ≤ 1 / (2 * (n : ℝ) ^ 2) := by
-        intro i j
-        unfold A
-        split_ifs <;> first | omega | nlinarith | (norm_num; try positivity)
-      calc (A n * A n).trace = ∑ i, ∑ j, A n i j * A n j i := by simp [trace, diag, mul_apply]
-        _ ≤ ∑ i : Fin n, ∑ j : Fin n, 1 / (2 * (n : ℝ) ^ 2) :=
-          Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => this i j
-        _ = 1 / 2 := by simp; field_simp
-    have h20 : 0 ≤ (A n * A n).trace := by
-      simp only [trace, diag, mul_apply]
-      exact Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => mul_nonneg (hnn _ _) (hnn _ _)
-    have h3 : 1 ≤ (A n * A n * A n).trace := by
-      let a : Fin n := ⟨0, by omega⟩
-      let b : Fin n := ⟨1, by omega⟩
-      let c : Fin n := ⟨2, by omega⟩
-      have h1 : A n a b * A n b c ≤ (A n * A n) a c := by
-        rw [mul_apply]
-        exact Finset.single_le_sum (f := fun k => A n a k * A n k c)
-          (fun k _ => mul_nonneg (hnn _ _) (hnn _ _)) (Finset.mem_univ b)
-      have h20 : ∀ i j, 0 ≤ (A n * A n) i j := fun i j => by
-        rw [mul_apply]; exact Finset.sum_nonneg fun k _ => mul_nonneg (hnn _ _) (hnn _ _)
-      have h2 : (A n * A n) a c * A n c a ≤ (A n * A n * A n) a a := by
-        rw [mul_apply (M := A n * A n)]
-        exact Finset.single_le_sum (f := fun k => (A n * A n) a k * A n k a)
-          (fun k _ => mul_nonneg (h20 _ _) (hnn _ _)) (Finset.mem_univ c)
-      have h3 : (A n * A n * A n) a a ≤ (A n * A n * A n).trace := by
-        refine Finset.single_le_sum (f := fun k => (A n * A n * A n) k k) (fun k _ => ?_)
-          (Finset.mem_univ a)
-        rw [mul_apply]; exact Finset.sum_nonneg fun l _ => mul_nonneg (h20 _ _) (hnn _ _)
-      have x1 : A n a b = 1 := by simp [A, a, b]
-      have x2 : A n b c = 1 := by simp [A, b, c]
-      have x3 : A n c a = 1 := by simp [A, a, c]
-      rw [x1, x2] at h1
-      rw [x3] at h2
-      linarith
-    have : (A n * A n).trace ^ 3 ≤ (1 / 2) ^ 3 := pow_le_pow_left₀ h20 h2 3
-    nlinarith
+    Pentadiagonal T ∧ PositiveProducts T ∧ ¬ ∃ P, Symmetrizes P T := by
+  let f (i j : Fin n) : ℝ := if i.val + 1 = j.val ∨ j.val + 2 = i.val then 1 else 0
+  have nf (i j) : 0 ≤ f i j := by unfold f; split <;> simp
+  have pf (i) : 0 < ∑ j, f i j := by
+    apply Finset.sum_pos' (fun j _ => nf i j)
+    refine ⟨⟨if i.val + 1 < n then i.val + 1 else i.val - 2, by split <;> omega⟩,
+      Finset.mem_univ _, ?_⟩
+    unfold f
+    rw [if_pos (by simp only; split <;> omega)]
+    exact zero_lt_one
+  let k (i) := (1 + ∑ j, f j i) / ∑ j, f i j
+  have hk (i) : 0 < k i :=
+    div_pos (add_pos_of_pos_of_nonneg one_pos (Finset.sum_nonneg fun j _ => nf j i)) (pf i)
+  let w (i : Fin n) := (i.val : ℝ)
+  let B : Matrix (Fin n) (Fin n) ℝ := fun i j => (k i * f i j - f j i) / (w j - w i)
+  let u : Fin n → ℝ := fun _ => 1
+  let T := B - diagonal (B *ᵥ u)
+  have off (i j : Fin n) (h : i ≠ j) : T i j = B i j := by simp [T, h]
+  refine ⟨T, ?_, ?_, ?_⟩
+  · intro i j h
+    rw [off i j (by omega), off j i (by omega)]
+    simp [B, f, show ¬ (i.val + 1 = j.val ∨ j.val + 2 = i.val) by omega,
+      show ¬ (j.val + 1 = i.val ∨ i.val + 2 = j.val) by omega]
+  · intro i j h l
+    rw [off i j h.ne, off j i h.ne']
+    have a : w i < w j := Nat.cast_lt.mpr h
+    unfold B f
+    by_cases e : i.val + 1 = j.val
+    · rw [if_pos (by omega), if_neg (by omega)]
+      simp only [mul_one, sub_zero, mul_zero, zero_sub]
+      exact mul_pos (div_pos (hk _) (sub_pos.mpr a))
+        (div_pos_of_neg_of_neg (neg_lt_zero.mpr one_pos) (sub_neg.mpr a))
+    · rw [if_neg (by omega), if_pos (by omega)]
+      simp only [mul_one, sub_zero, mul_zero, zero_sub]
+      exact mul_pos_of_neg_of_neg (div_neg_of_neg_of_pos (neg_lt_zero.mpr one_pos) (sub_pos.mpr a))
+        (div_neg_of_pos_of_neg (hk _) (sub_neg.mpr a))
+  · rintro ⟨P,hP,hs⟩
+    have h0 : T *ᵥ u = 0 := by
+      ext i
+      rw [sub_mulVec, Pi.sub_apply, mulVec_diagonal]
+      simp [u]
+    have h1 : T *ᵥ w = u := by
+      ext i
+      rw [sub_mulVec, Pi.sub_apply, mulVec_diagonal]
+      change (∑ j, B i j * w j) - (∑ j, B i j * 1) * w i = 1
+      simp only [mul_one, Finset.sum_mul, ← Finset.sum_sub_distrib, ← mul_sub]
+      have he (j) : B i j * (w j - w i) = k i * f i j - f j i := by
+        by_cases h : j = i
+        · subst j; simp [f]
+        · exact div_mul_cancel₀ _ (sub_ne_zero.mpr (fun e => h (Fin.ext (Nat.cast_injective e))))
+      simp only [he, Finset.sum_sub_distrib, ← Finset.mul_sum, k, div_mul_cancel₀ _ (pf i).ne',
+        add_sub_cancel_right]
+    have e (v) : (P⁻¹ * T * P) *ᵥ (P⁻¹ *ᵥ v) = P⁻¹ *ᵥ (T *ᵥ v) := by
+      rw [mulVec_mulVec, Matrix.mul_assoc, mul_nonsing_inv _ hP, Matrix.mul_one, mulVec_mulVec]
+    have g := dotProduct_transpose_mulVec (P⁻¹ * T * P) (P⁻¹ *ᵥ u) (P⁻¹ *ᵥ w)
+    rw [hs, e, h1, e, h0, mulVec_zero, dotProduct_zero, dotProduct_self_eq_zero] at g
+    have v := congrArg (P.mulVec) g
+    rw [mulVec_mulVec, mul_nonsing_inv _ hP, one_mulVec, mulVec_zero] at v
+    exact one_ne_zero (congrFun v ⟨0, by omega⟩)
 
-/-- The diagonal of the matrix for part 3: `1, 2, 0, 3, 4, ...`. -/
-def lam (a : ℕ) : ℕ := if a = 0 then 1 else if a = 1 then 2 else if a = 2 then 0 else a
+noncomputable section
 
-lemma lam_inj {a b : ℕ} (h : lam a = lam b) : a = b := by
-  unfold lam at h; split_ifs at h <;> omega
+/-- Superdiagonal of the upper unit bidiagonal factor R. -/
+def a (k : ℕ) : ℝ := if k < 2 then 2 else 1
+def d (k : ℕ) : ℝ := if k = 0 then 1 else if k ≤ 2 then 5 else 2
 
-/-- The upper triangular part. -/
-def B0 (n : ℕ) : Matrix (Fin n) (Fin n) ℝ := fun i j =>
-  if (i : ℕ) = j then (lam i : ℝ)
-  else if (i : ℕ) = 0 ∧ (j : ℕ) = 1 then 2
-  else if (i : ℕ) = 1 ∧ (j : ℕ) = 2 then 2
-  else if (i : ℕ) = 0 ∧ (j : ℕ) = 2 then 1 else 0
+private def r (i j : ℕ) : ℝ := (if i = j then 1 else 0) + (if i+1 = j then a i else 0)
+def R (n : ℕ) : Matrix (Fin n) (Fin n) ℝ := fun i j => r i.val j.val
 
-/-- The small part. -/
-def B1 (n : ℕ) : Matrix (Fin n) (Fin n) ℝ := fun i j =>
-  if (i : ℕ) ≠ j ∧ (i : ℕ) ≤ j + 2 ∧ (j : ℕ) ≤ i + 2 ∧ ¬ ((i : ℕ) < j ∧ (j : ℕ) ≤ 2) then 1 else 0
+/-- The adjacency matrix of the path. -/
+def pathAdj (n : ℕ) : Matrix (Fin n) (Fin n) ℝ := fun i j =>
+  (if j.val+1 = i.val then 1 else 0) + (if i.val+1 = j.val then 1 else 0)
 
-/-- The matrix for part 3. -/
-def B (n : ℕ) (e : ℝ) : Matrix (Fin n) (Fin n) ℝ := B0 n + e • B1 n
+def T (n : ℕ) : Matrix (Fin n) (Fin n) ℝ := pathAdj n * ((R n)ᵀ * R n)
 
-/-- Its characteristic polynomial as a function. -/
-noncomputable def chi (n : ℕ) (e x : ℝ) : ℝ := (x • (1 : Matrix (Fin n) (Fin n) ℝ) - B n e).det
+private lemma pick (n m : ℕ) (f : ℕ → ℝ) :
+    (∑ k : Fin n, if k.val = m then f k.val else 0) = if m < n then f m else 0 := by
+  rw [Fin.sum_univ_eq_sum_range (fun k => if k = m then f k else 0)]
+  simp
 
-lemma chi_cont (n : ℕ) : Continuous fun p : ℝ × ℝ => chi n p.1 p.2 := by
-  unfold chi B
-  fun_prop
+private lemma prev {n : ℕ} (i : Fin n) (f : ℕ → ℝ) :
+    (∑ k : Fin n, if k.val+1 = i.val then f k.val else 0) =
+    if i.val = 0 then 0 else f (i.val-1) := by
+  by_cases h : i.val = 0
+  · simp [h]
+  have e (k : ℕ) : k+1 = i.val ↔ k = i.val-1 := by omega
+  simp only [e, pick, if_neg h, if_pos (show i.val-1 < n by omega)]
 
-lemma chi_zero (n : ℕ) (x : ℝ) : chi n 0 x = ∏ i : Fin n, (x - lam i) := by
-  unfold chi B
-  rw [det_of_isUpperTriangular]
-  · refine Finset.prod_congr rfl fun i _ => ?_
-    simp [B0]
-  · intro i j hij
-    have hij' : (j : ℕ) < i := hij
-    have : i ≠ j := by rintro rfl; omega
-    have h0 : B0 n i j = 0 := by
-      unfold B0
-      rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-    simp [h0, one_apply_ne this]
+private def g (i j : ℕ) : ℝ :=
+  if i = j then d i else if i+1 = j then a i else if j+1 = i then a j else 0
 
-lemma chi_neg (n : ℕ) (i : Fin n) : chi n 0 (lam i - 1/2) * chi n 0 (lam i + 1/2) < 0 := by
-  rw [chi_zero, chi_zero, ← Finset.prod_mul_distrib, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
-  refine mul_neg_of_neg_of_pos (by ring_nf; norm_num) (Finset.prod_pos fun j hj => ?_)
-  have hne : lam i ≠ lam j := fun h => (Finset.ne_of_mem_erase hj) (Fin.ext (lam_inj h)).symm
-  rcases Nat.lt_or_gt_of_ne hne with h | h
-  · have : (lam i : ℝ) + 1 ≤ lam j := by exact_mod_cast h
-    nlinarith
-  · have : (lam j : ℝ) + 1 ≤ lam i := by exact_mod_cast h
-    nlinarith
+private lemma gram {n : ℕ} (i j : Fin n) :
+    ((R n)ᵀ * R n) i j = g i.val j.val := by
+  change (∑ k : Fin n, r k.val i.val * r k.val j.val) = _
+  conv_lhs => arg 2; ext k; lhs; unfold r
+  simp only [add_mul, ite_mul, one_mul, zero_mul, Finset.sum_add_distrib]
+  rw [pick n i.val (fun k => r k j.val), prev i (fun k => a k * r k j.val), if_pos i.isLt]
+  by_cases e : i.val = j.val
+  · unfold g r d a
+    split_ifs <;> first | omega | norm_num
+  · unfold g r
+    rw [if_neg e, if_neg e]
+    split_ifs <;> first | omega | simp_all only [zero_add, add_zero, mul_zero, mul_one]
 
-lemma exists_eps (n : ℕ) : ∃ e : ℝ, 0 < e ∧ e ≤ 1 / 10 ∧
-    ∀ i : Fin n, chi n e (lam i - 1/2) * chi n e (lam i + 1/2) < 0 := by
-  have h1 : ∀ᶠ e in nhds (0 : ℝ), ∀ i : Fin n, chi n e (lam i - 1/2) * chi n e (lam i + 1/2) < 0 := by
-    rw [Filter.eventually_all]
-    intro i
-    have hc : Continuous fun e : ℝ => chi n e (lam i - 1/2) * chi n e (lam i + 1/2) :=
-      ((chi_cont n).comp (by fun_prop : Continuous fun e : ℝ => (e, (lam i : ℝ) - 1/2))).mul
-        ((chi_cont n).comp (by fun_prop : Continuous fun e : ℝ => (e, (lam i : ℝ) + 1/2)))
-    exact hc.continuousAt.eventually_lt continuousAt_const (chi_neg n i)
-  have h2 : ∀ᶠ e in nhds (0 : ℝ), e < 1 / 10 := eventually_lt_nhds (by norm_num)
-  have h3 := (h1.and h2).filter_mono (nhdsWithin_le_nhds (s := Set.Ioi 0))
-  obtain ⟨e, ⟨ha, hb⟩, hc⟩ := (h3.and self_mem_nhdsWithin).exists
-  exact ⟨e, hc, hb.le, ha⟩
+private lemma pathGram {n : ℕ} (i j : Fin n) :
+    T n i j =
+    (if i.val = 0 then 0 else g (i.val-1) j.val) +
+    (if i.val + 1 < n then g (i.val+1) j.val else 0) := by
+  rw [T, Matrix.mul_apply]
+  simp only [pathAdj, gram, add_mul, ite_mul, one_mul, zero_mul, Finset.sum_add_distrib]
+  rw [prev i (fun k => g k j.val)]
+  simp_rw [@eq_comm _ (i.val+1)]
+  rw [pick n (i.val+1) (fun k => g k j.val)]
 
-lemma B_symm (n : ℕ) (e : ℝ)
-    (h : ∀ i : Fin n, chi n e (lam i - 1/2) * chi n e (lam i + 1/2) < 0) :
-    ∃ P, Symmetrizes P (B n e) := by
-  have hr : ∀ i : Fin n, ∃ x : ℝ, |x - lam i| < 1 / 2 ∧ chi n e x = 0 := by
-    intro i
-    have hc : ContinuousOn (chi n e) (Set.uIcc ((lam i : ℝ) - 1/2) (lam i + 1/2)) :=
-      ((chi_cont n).comp (by fun_prop : Continuous fun x : ℝ => (e, x))).continuousOn
-    have h0 : (0 : ℝ) ∈ Set.uIcc (chi n e (lam i - 1/2)) (chi n e (lam i + 1/2)) := by
-      rw [Set.mem_uIcc]
-      rcases mul_neg_iff.mp (h i) with h | h
-      · exact Or.inr ⟨h.2.le, h.1.le⟩
-      · exact Or.inl ⟨h.1.le, h.2.le⟩
-    obtain ⟨x, hx, hx0⟩ := intermediate_value_uIcc hc h0
-    rw [Set.uIcc_of_le (by linarith)] at hx
-    refine ⟨x, ?_, hx0⟩
-    have n1 : x ≠ lam i - 1/2 := by rintro rfl; have := h i; rw [hx0] at this; simp at this
-    have n2 : x ≠ lam i + 1/2 := by rintro rfl; have := h i; rw [hx0] at this; simp at this
-    rw [abs_lt]
-    constructor
-    · have := lt_of_le_of_ne hx.1 (Ne.symm n1); linarith
-    · have := lt_of_le_of_ne hx.2 n2; linarith
-  choose μ hμ h0 using hr
-  have hinj : Function.Injective μ := by
-    intro i j hij
-    by_contra hne
-    have hne : lam i ≠ lam j := fun h => hne (Fin.ext (lam_inj h))
-    have hi := abs_lt.mp (hμ i)
-    have hj := abs_lt.mp (hμ j)
-    rw [hij] at hi
-    rcases Nat.lt_or_gt_of_ne hne with h | h
-    · have : (lam i : ℝ) + 1 ≤ lam j := by exact_mod_cast h
-      linarith
-    · have : (lam j : ℝ) + 1 ≤ lam i := by exact_mod_cast h
-      linarith
-  have hv : ∀ i, ∃ v : Fin n → ℝ, v ≠ 0 ∧ B n e *ᵥ v = μ i • v := by
-    intro i
-    obtain ⟨v, hv, h⟩ := exists_mulVec_eq_zero_iff.mpr (h0 i)
-    refine ⟨v, hv, ?_⟩
-    rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at h
-    exact h.symm
-  choose v hv hv' using hv
-  refine symm_of_eigen _ v μ ?_ hv'
-  refine Module.End.eigenvectors_linearIndependent' (toLin' (B n e)) μ hinj v fun i => ?_
-  rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff]
-  exact ⟨by simpa using hv' i, hv i⟩
+lemma T_far {n : ℕ} (i j : Fin n) (h : i.val + 2 < j.val) :
+    T n i j = 0 ∧ T n j i = 0 := by
+  rw [pathGram, pathGram]
+  unfold g
+  constructor <;> split_ifs <;> first | omega | simp
+
+lemma T_one {n : ℕ} (i j : Fin n) (h : i.val + 1 = j.val) :
+    T n i j = d j.val ∧ T n j i = d i.val := by
+  rw [pathGram, pathGram, h, show j.val-1 = i.val by omega]
+  unfold g
+  constructor <;> split_ifs <;> first | omega | simp
+
+lemma T_two {n : ℕ} (i j : Fin n) (h : i.val + 2 = j.val) :
+    T n i j = a (i.val + 1) ∧ T n j i = a i.val := by
+  rw [pathGram, pathGram, show j.val-1 = i.val+1 by omega]
+  unfold g
+  constructor <;> split_ifs <;> first | omega | simp
+
+lemma T_diag {n : ℕ} (i : Fin n) :
+    T n i i = (if i.val = 0 then 0 else a (i.val - 1)) + (if i.val + 1 < n then a i.val else 0) := by
+  rw [pathGram]
+  unfold g
+  split_ifs <;> first | omega | rfl
+
+lemma T_symm (n : ℕ) : ∃ P, Symmetrizes P (T n) := by
+  have up : (R n).IsUpperTriangular := by
+    intro i j h
+    change j < i at h
+    simp [R, r, show i.val ≠ j.val by omega, show i.val+1 ≠ j.val by omega]
+  have hu : IsUnit (R n).det := by
+    rw [det_of_isUpperTriangular up]
+    simp [R,r]
+  have hb : (pathAdj n)ᵀ = pathAdj n := by
+    ext i j
+    exact add_comm _ _
+  refine ⟨(R n)⁻¹, isUnit_nonsing_inv_det _ hu, ?_⟩
+  rw [nonsing_inv_nonsing_inv _ hu,T]
+  simp only [Matrix.mul_assoc, mul_nonsing_inv _ hu, Matrix.mul_one]
+  unfold Matrix.IsSymm
+  rw [transpose_mul, transpose_mul, hb, transpose_transpose, Matrix.mul_assoc]
+
+end
 
 lemma sum3 {n : ℕ} (f : Fin n → ℝ) (a b c : Fin n) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (h : ∀ k, k ≠ a → k ≠ b → k ≠ c → f k = 0) : ∑ k, f k = f a + f b + f c := by
@@ -366,36 +289,20 @@ lemma sum4 {n : ℕ} (f : Fin n → ℝ) (a b c d : Fin n) (hab : a ≠ b) (hac 
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
     exact h k hk.1 hk.2.1 hk.2.2.1 hk.2.2.2
 
-lemma final_ineq (e r p q z s t : ℝ) (he : 0 < e) (he1 : e ≤ 1 / 10) (hp : 0 < p) (hq : 0 < q)
-    (hz : 0 < z) (hcs : s ^ 2 ≤ p * q) (hr : r = 0 ∨ r = e ^ 2 * s)
-    (h1 : s + 2 * q + t = e * p + 2 * s)
-    (h2 : 2 * t + z = e * p + e * s)
-    (h3 : 2 * t + 2 * z + r = e * s + e * q) : False := by
-  have h4 : z + r + e * p = e * q := by linarith
-  have h5 : s * (1 - e / 2) = 2 * q - z / 2 - e * p / 2 := by linarith
-  have hs : 3 / 2 * q ≤ s := by
-    rcases hr with rfl | rfl
-    · nlinarith
-    · have : s * (1 - e / 2 - e ^ 2 / 2) = q * (2 - e / 2) := by linarith
-      have h6 : 0 < 1 - e / 2 - e ^ 2 / 2 := by nlinarith
-      have h7 : 0 < s := by
-        by_contra hc
-        push Not at hc
-        nlinarith [mul_nonneg_of_nonpos_of_nonpos hc (neg_nonpos.mpr h6.le)]
-      nlinarith [mul_pos h7 he, mul_pos h7 (pow_pos he 2)]
-  have hpq : p ≤ q := by
-    have hr0 : 0 ≤ r := by
-      rcases hr with rfl | rfl
-      · exact le_rfl
-      · have : 0 < s := by linarith
-        positivity
-    have : e * p ≤ e * q := by linarith
-    exact le_of_mul_le_mul_left this he
-  nlinarith
-
-lemma B_not (n : ℕ) (hn : 3 ≤ n) (e : ℝ) (he : 0 < e) (he1 : e ≤ 1 / 10)
-    (P : Matrix (Fin n) (Fin n) ℝ) (hP : LowerBidiagonal P) (h : Symmetrizes P (B n e)) : False := by
-  obtain ⟨hu, hs⟩ := h
+lemma part3 (n : ℕ) (hn : 3 ≤ n) : ∃ T : Matrix (Fin n) (Fin n) ℝ,
+      Pentadiagonal T ∧ PositiveProducts T ∧ (∃ P, Symmetrizes P T) ∧
+        ¬ ∃ P, LowerBidiagonal P ∧ Symmetrizes P T := by
+  refine ⟨T n, ?_, ?_, T_symm n, ?_⟩
+  · exact fun i j h => T_far i j h
+  · intro i j h l
+    rcases (show i.val + 1 = j.val ∨ i.val + 2 = j.val by omega) with hi | hi
+    · rw [(T_one i j hi).1, (T_one i j hi).2]
+      unfold d
+      split_ifs <;> norm_num
+    · rw [(T_two i j hi).1, (T_two i j hi).2]
+      unfold a
+      split_ifs <;> norm_num
+  rintro ⟨P, hP, hu, hs⟩
   set S := P * Pᵀ with hS
   have hSs : ∀ i j, S i j = S j i := by
     intro i j; simp only [hS, mul_apply, transpose_apply]
@@ -416,16 +323,11 @@ lemma B_not (n : ℕ) (hn : 3 ≤ n) (e : ℝ) (he : 0 < e) (he1 : e ≤ 1 / 10)
     have := (Finset.sum_eq_zero_iff_of_nonneg (fun k _ => mul_self_nonneg (P i k))).mp h.symm
     refine hu.ne_zero (det_eq_zero_of_row_eq_zero i fun k => ?_)
     simpa using this k (Finset.mem_univ k)
-  have hcs : ∀ i j, S i j ^ 2 ≤ S i i * S j j := by
-    intro i j
-    simp only [hS, mul_apply, transpose_apply]
-    refine (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans (le_of_eq ?_)
-    simp only [sq]
-  have hTS : ∀ i j, (B n e * S) i j = (B n e * S) j i := by
-    have e1 : B n e * S = P * (P⁻¹ * B n e * P) * Pᵀ := by
-      calc B n e * S = (P * P⁻¹) * B n e * (P * Pᵀ) := by rw [mul_nonsing_inv _ hu, Matrix.one_mul]
+  have hTS : ∀ i j, (T n * S) i j = (T n * S) j i := by
+    have e1 : T n * S = P * (P⁻¹ * T n * P) * Pᵀ := by
+      calc T n * S = (P * P⁻¹) * T n * (P * Pᵀ) := by rw [mul_nonsing_inv _ hu, Matrix.one_mul]
         _ = _ := by simp only [Matrix.mul_assoc]
-    have e2 : (B n e * S)ᵀ = B n e * S := by
+    have e2 : (T n * S)ᵀ = T n * S := by
       rw [e1, transpose_mul, transpose_mul, transpose_transpose, hs.eq, ← Matrix.mul_assoc]
     intro i j
     exact congrFun (congrFun e2 j) i
@@ -441,102 +343,64 @@ lemma B_not (n : ℕ) (hn : 3 ≤ n) (e : ℝ) (he : 0 < e) (he1 : e ≤ 1 / 10)
     have h2 : (k : ℕ) ≠ 1 := fun h => h2 (Fin.ext h)
     have h3 : (k : ℕ) ≠ 2 := fun h => h3 (Fin.ext h)
     omega
-  have hB0 : ∀ i j : Fin n, (i : ℕ) + 3 ≤ j ∨ (j : ℕ) + 3 ≤ i → B n e i j = 0 := by
-    intro i j h
-    simp only [B, B0, B1, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega)]
-    simp
-  have q01 := hTS a b
-  have q02 := hTS a c
-  have q12 := hTS b c
-  rw [mul_apply, mul_apply] at q01 q02 q12
-  have T00 : B n e a a = 1 := by simp [B, B0, B1, lam, a]
-  have T01 : B n e a b = 2 := by simp [B, B0, B1, lam, a, b]
-  have T02 : B n e a c = 1 := by simp [B, B0, B1, lam, a, c]
-  have T10 : B n e b a = e := by simp [B, B0, B1, lam, a, b]
-  have T11 : B n e b b = 2 := by simp [B, B0, B1, lam, b]
-  have T12 : B n e b c = 2 := by simp [B, B0, B1, lam, b, c]
-  have T20 : B n e c a = e := by simp [B, B0, B1, lam, a, c]
-  have T21 : B n e c b = e := by simp [B, B0, B1, lam, b, c]
-  have T22 : B n e c c = 0 := by simp [B, B0, B1, lam, c]
+  have T00 : T n a a = 2 := by rw [T_diag]; norm_num [a, OMA.P_mo_346962_c2.a, show 1 < n by omega]
+  have T11 : T n b b = 4 := by rw [T_diag]; norm_num [b, OMA.P_mo_346962_c2.a, show 2 < n by omega]
+  have T22 : T n c c = 2 + (if 3 < n then 1 else 0) := by
+    rw [T_diag]; norm_num [c, OMA.P_mo_346962_c2.a]
+  obtain ⟨T01,T10⟩ := T_one a b rfl
+  obtain ⟨T02,T20⟩ := T_two a c rfl
+  obtain ⟨T12,T21⟩ := T_one b c rfl
+  change T n a b = 5 at T01
+  change T n b a = 1 at T10
+  change T n a c = 2 at T02
+  change T n c a = 2 at T20
+  change T n b c = 5 at T12
+  change T n c b = 5 at T21
   have Sac : S a c = 0 := hS0 _ _ (by simp [a, c])
   have Sca : S c a = 0 := hS0' _ _ (by simp [a, c])
-  rw [sum3 _ a b c ab ac bc (fun k h1 h2 h3 => by
-      rw [hB0 a k (Or.inl (by have := ge3 k h1 h2 h3; simpa [a] using this)), zero_mul]),
-    sum3 _ a b c ab ac bc (fun k h1 h2 h3 => by
-      rw [hS0' k a (by have := ge3 k h1 h2 h3; simp [a]; omega), mul_zero])] at q01
-  rw [sum3 _ a b c ab ac bc (fun k h1 h2 h3 => by
-      rw [hB0 a k (Or.inl (by have := ge3 k h1 h2 h3; simpa [a] using this)), zero_mul]),
-    sum3 _ a b c ab ac bc (fun k h1 h2 h3 => by
-      rw [hS0' k a (by have := ge3 k h1 h2 h3; simp [a]; omega), mul_zero])] at q02
-  rw [sum3 (fun k => B n e c k * S k b) a b c ab ac bc (fun k h1 h2 h3 => by
-      show B n e c k * S k b = 0
-      rw [hS0' k b (by have := ge3 k h1 h2 h3; simp [b]; omega), mul_zero])] at q12
-  have hr : ∃ r, (r = 0 ∨ r = e ^ 2 * S a b) ∧ ∑ k, B n e b k * S k c =
-      B n e b a * S a c + B n e b b * S b c + B n e b c * S c c + r := by
-    rcases Nat.lt_or_ge 3 n with h4 | h4
-    · let d : Fin n := ⟨3, h4⟩
-      have ad : a ≠ d := by simp [a, d]
-      have bd : b ≠ d := by simp [b, d]
-      have cd : c ≠ d := by simp [c, d]
-      refine ⟨B n e b d * S d c, Or.inr ?_, sum4 _ a b c d ab ac bc ad bd cd fun k h1 h2 h3 h5 => ?_⟩
-      · have q03 := hTS a d
-        rw [mul_apply, mul_apply] at q03
-        rw [sum3 _ a b c ab ac bc (fun k h1 h2 h3 => by
-            rw [hB0 a k (Or.inl (by have := ge3 k h1 h2 h3; simpa [a] using this)), zero_mul]),
-          sum3 _ a b c ab ac bc (fun k h1 h2 h3 => by
-            rw [hS0' k a (by have := ge3 k h1 h2 h3; simp [a]; omega), mul_zero])] at q03
-        have T13 : B n e b d = e := by simp [B, B0, B1, lam, b, d]
-        have T31 : B n e d b = e := by simp [B, B0, B1, lam, b, d]
-        rw [hS0 a d (by simp [a, d]), hS0 b d (by simp [b, d]), hB0 d a (by simp [a, d]), Sca,
-          T02, T31, hSs b a] at q03
-        rw [T13, hSs d c]
-        have : S c d = e * S a b := by linarith
-        rw [this]; ring
-      · have := ge3 k h1 h2 h3
-        have h5 : (k : ℕ) ≠ 3 := fun h => h5 (Fin.ext h)
-        show B n e b k * S k c = 0
-        rw [hS0' k c (by simp [c]; omega), mul_zero]
-    · refine ⟨0, Or.inl rfl, ?_⟩
-      rw [add_zero]
-      refine sum3 _ a b c ab ac bc fun k h1 h2 h3 => ?_
+  -- The zeroth row gives the (0,1), (0,2) and (0,3) relations.
+  have first (i : Fin n) :
+      2 * S a i + 5 * S b i + 2 * S c i = T n i a * S a a + T n i b * S a b := by
+    have e := hTS a i
+    rw [mul_apply, mul_apply,
+      sum3 _ a b c ab ac bc (fun k h1 h2 h3 => by
+        rw [(T_far a k (ge3 k h1 h2 h3)).1, zero_mul]),
+      sum3 _ a b c ab ac bc (fun k h1 h2 h3 => by
+        rw [hS0' k a (by have := ge3 k h1 h2 h3; simp [a]; omega), mul_zero]),
+      T00, T01, T02, Sca, mul_zero, add_zero, hSs b a] at e
+    exact e
+  have q01 := first b
+  have q02 := first c
+  rw [T10, T11, hSs c b] at q01
+  rw [Sac, T20, T21] at q02
+  have q12 := hTS b c
+  rw [mul_apply, mul_apply, sum3 (fun k => T n c k * S k b) a b c ab ac bc (fun k h1 h2 h3 => by
+        show T n c k * S k b = 0
+        rw [hS0' k b (by have := ge3 k h1 h2 h3; simp [b]; omega), mul_zero]),
+      T20, T21, T22, hSs c b] at q12
+  have hp := hpos a
+  have hz := hpos c
+  -- A fourth row contributes only when n > 3. In either case the equations
+  -- contradict positivity of the first and third diagonal entries of S.
+  by_cases h4 : 3 < n
+  · let d : Fin n := ⟨3, h4⟩
+    have ad : a ≠ d := by simp [a, d]
+    have bd : b ≠ d := by simp [b, d]
+    have cd : c ≠ d := by simp [c, d]
+    have q03 := first d
+    obtain ⟨T13,T31⟩ := T_two b d rfl
+    change T n b d = 1 at T13
+    change T n d b = 2 at T31
+    rw [hS0 a d (by simp [a, d]), hS0 b d (by simp [b, d]), (T_far a d (by simp [a,d])).2,
+      T31] at q03
+    rw [sum4 _ a b c d ab ac bc ad bd cd (fun k h1 h2 h3 h5 => by
       have := ge3 k h1 h2 h3
-      omega
-  obtain ⟨r, hr, hr'⟩ := hr
-  rw [hr'] at q12
-  rw [T00, T01, T02, T10, T11, T12, Sca, hSs c b, hSs b a] at q01
-  rw [T00, T01, T02, T20, T21, T22, Sac, Sca, hSs b a] at q02
-  rw [T10, T11, T12, T20, T21, T22, Sac, hSs c b] at q12
-  exact final_ineq e r (S a a) (S b b) (S c c) (S a b) (S b c) he he1 (hpos a) (hpos b) (hpos c)
-    (hcs a b) hr (by linarith) (by linarith) (by linarith)
-
-lemma part3 (n : ℕ) (hn : 3 ≤ n) : ∃ T : Matrix (Fin n) (Fin n) ℝ,
-      Pentadiagonal T ∧ PositiveProducts T ∧ (∃ P, Symmetrizes P T) ∧
-        ¬ ∃ P, LowerBidiagonal P ∧ Symmetrizes P T := by
-  obtain ⟨e, he, he1, h⟩ := exists_eps n
-  refine ⟨B n e, ?_, ?_, B_symm n e h, fun ⟨P, h1, h2⟩ => B_not n hn e he he1 P h1 h2⟩
-  · intro i j hij
-    simp only [B, B0, B1, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-    constructor
-    · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-        if_neg (by omega)]
-      simp
-    · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-        if_neg (by omega)]
-      simp
-  · intro i j hij hj
-    have hij' : (i : ℕ) < j := hij
-    have h1 : 0 < B n e j i := by
-      simp only [B, B0, B1, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-      rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-        if_pos (by omega)]
-      simpa using he
-    have h2 : 0 < B n e i j := by
-      simp only [B, B0, B1, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-      rw [if_neg (by omega)]
-      split_ifs <;> first | omega | (simp; done) | (simp; linarith) | (simp; positivity)
-    exact mul_pos h2 h1
+      have h5 : (k : ℕ) ≠ 3 := fun h => h5 (Fin.ext h)
+      rw [hS0' k c (by simp [c]; omega), mul_zero]), T10, T11, T12, T13, Sac, hSs d c, if_pos h4] at q12
+    linarith only [q01,q02,q03,q12,hp,hz]
+  · rw [sum3 _ a b c ab ac bc (fun k h1 h2 h3 => by have := ge3 k h1 h2 h3; omega),
+      T10, T11, T12, Sac, if_neg h4] at q12
+    linarith only [q01,q02,q12,hp,hz]
 
 end OMA.P_mo_346962_c2
 

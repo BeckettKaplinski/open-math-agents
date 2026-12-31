@@ -36,12 +36,13 @@ lemma a_step2 (m : ℕ) :
       rw [show state 93 (m + 1 + 2) ((m + 1 + 2 : ℕ) - (k + 1 + 1 : ℕ)) = state 93 (m + 1) ((m + 1 : ℕ) - k) from
         Bool.eq_iff_iff.2 (by rw [state_iff (m + 1 + 2), state_iff (m + 1)]; push_cast; omega)]
       ring
-    have e0 : state 93 (m + 1 + 2) ((m + 1 + 2 : ℕ) - (0 : ℕ)) = decide ((m + 1) % 2 = 1) :=
-      Bool.eq_iff_iff.2 (by rw [state_iff (m + 1 + 2), decide_eq_true_eq]; push_cast; omega)
-    have e1 : state 93 (m + 1 + 2) ((m + 1 + 2 : ℕ) - (1 : ℕ)) = decide ((m + 1) % 2 = 1) :=
-      Bool.eq_iff_iff.2 (by rw [state_iff (m + 1 + 2), decide_eq_true_eq]; push_cast; omega)
-    have e2 : state 93 (m + 1 + 2) ((m + 1 + 2 : ℕ) - (2 * (m + 1) + 1 + 1 + 1 : ℕ)) = decide ((m + 1) % 2 = 1) :=
-      Bool.eq_iff_iff.2 (by rw [state_iff (m + 1 + 2), decide_eq_true_eq]; push_cast; omega)
+    have eodd (x : ℤ)
+        (hx : x = (m + 1 + 2 : ℕ) ∨ x = (m + 1 + 2 : ℕ) - 1 ∨ x = -(m + 1 + 2 : ℕ) + 1) :
+        state 93 (m + 1 + 2) x = decide ((m + 1) % 2 = 1) :=
+      Bool.eq_iff_iff.2 (by rw [state_iff (m + 1 + 2), decide_eq_true_eq]; push_cast at hx ⊢; omega)
+    have e0 := eodd ((m + 1 + 2 : ℕ) - (0 : ℕ)) (by omega)
+    have e1 := eodd ((m + 1 + 2 : ℕ) - (1 : ℕ)) (by omega)
+    have e2 := eodd ((m + 1 + 2 : ℕ) - (2 * (m + 1) + 1 + 1 + 1 : ℕ)) (by omega)
     have e3 : state 93 (m + 1 + 2) ((m + 1 + 2 : ℕ) - (2 * (m + 1) + 1 + 1 + 1 + 1 : ℕ)) = decide ((m + 1) % 2 = 0) :=
       Bool.eq_iff_iff.2 (by rw [state_iff (m + 1 + 2), decide_eq_true_eq]; push_cast; omega)
     rw [hmid, e0, e1, e2, e3,
@@ -60,11 +61,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267054.main := by
     have s0 := a_step2 m; have s2 := a_step2 (m + 2); have s4 := a_step2 (m + 4)
     rw [show (m + 2) % 2 = m % 2 by omega, show m + 2 + 2 = m + 4 by ring] at s2
     rw [show (m + 4) % 2 = m % 2 by omega, show m + 4 + 2 = m + 6 by ring] at s4
-    have p2 : 10 ^ (2 * (m + 2) + 3) = 10000 * 10 ^ (2 * m + 3) := by ring_nf
-    have p3 : 10 ^ (2 * (m + 2) + 4) = 10000 * 10 ^ (2 * m + 4) := by ring_nf
-    have p4 : 10 ^ (2 * (m + 4) + 3) = 100000000 * 10 ^ (2 * m + 3) := by ring_nf
-    have p5 : 10 ^ (2 * (m + 4) + 4) = 100000000 * 10 ^ (2 * m + 4) := by ring_nf
-    rw [p2, p3] at s2; rw [p4, p5] at s4
+    have p2 (e : ℕ) : 10 ^ (2 * (m + 2) + e) = 10000 * 10 ^ (2 * m + e) := by ring_nf
+    have p4 (e : ℕ) : 10 ^ (2 * (m + 4) + e) = 100000000 * 10 ^ (2 * m + e) := by ring_nf
+    rw [p2 3, p2 4] at s2; rw [p4 3, p4 4] at s4
     show (a (m + 6) : ℤ) = 10101 * a (m + 4) - 1010100 * a (m + 2) + 1000000 * a m
     rcases Nat.mod_two_eq_zero_or_one m with hm | hm <;> simp [hm] at s0 s2 s4 <;> omega
   refine ⟨P, ?_⟩
