@@ -46,8 +46,6 @@ private theorem same_mem (a b x y z : ℂ) : z ∈ sameValues a b x y ↔ z = a 
 
 private theorem tw (a b x y : ℂ) (r s : ℕ) : twistedValues a b x y r s = {a ^ r * y ^ s + x ^ r * b ^ s, b ^ r * y ^ s + x ^ r * a ^ s, a ^ r * x ^ s + y ^ r * b ^ s, b ^ r * x ^ s + y ^ r * a ^ s} := by
   ext z
-  change (∃ u v w t : ℂ, _) ↔ _
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
   exact pairings a b x y z (fun u v w t => u^r * t^s + w^r * v^s)
 
 theorem OMA.solution : type_of% @OMA.S_mo_352781.main := by
@@ -62,27 +60,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_352781.main := by
   · rw [hp, hp]; exact endpoint a b hab n
   · rw [hq, hq]; exact endpoint x y hxy n
   · ext z
-    rw [same_mem]
-    change _ ↔ z ^ 2 - c (p * q) * z + (c p ^ 2 + c q ^ 2 - 4) = 0
-    rw [hcpq,hcp,hcq,roots a b x y z hab hxy]
+    simp only [same_mem, Set.mem_setOf_eq, hcpq, hcp, hcq, roots a b x y z hab hxy]
   · have hh : a*x+b*y = a*y+b*x ↔ a=b ∨ x=y := by
       rw [← sub_eq_zero]
       have e : a*x+b*y-(a*y+b*x) = (a-b)*(x-y) := by ring
       rw [e, mul_eq_zero, sub_eq_zero, sub_eq_zero]
+    -- Every two elements of a pair coincide exactly when the two entries do.
+    rw [← hh]
     simp only [same_mem]
     constructor
-    · intro h
-      exact hh.mp (h _ (Or.inl rfl) _ (Or.inr rfl))
-    · intro h z hz w hw
-      simp only [hh.mpr h, or_self] at hz hw
-      exact hz.trans hw.symm
+    · exact fun h => h _ (.inl rfl) _ (.inr rfl)
+    · intro e
+      simp [e]
   · intro r
     have h₁ : a ^ r * b ^ r = 1 := by rw [← mul_pow, hab, one_pow]
     have h₂ : x ^ r * y ^ r = 1 := by rw [← mul_pow, hxy, one_pow]
     ext z
-    rw [tw]
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-    change _ ↔ z ^ 2 - (a ^ r + b ^ r) * (x ^ r + y ^ r) * z + _ = 0
+    simp only [tw, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_setOf_eq]
     rw [roots _ _ _ _ _ h₁ h₂]
     simp only [mul_comm, add_comm]
     tauto

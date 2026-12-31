@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_122306
-import Mathlib
 
 -- Credit: @t1c1
 -- Source: https://mathoverflow.net/questions/122306
@@ -11,20 +10,19 @@ pairs, including the diagonal correction, gives (8 − d)n ≤ 8. -/
 
 open OMA.S_mo_122306 Finset Real
 theorem OMA.solution : type_of% @OMA.S_mo_122306.main := by
-  let w (j i : ℕ) := ([0, 15, 58, 53, 108, 99, 86, 89].getD j 0).testBit i
+  let w j := Nat.testBit ([0, 15, 58, 53, 108, 99, 86, 89].getD j 0)
   have V d n (h : ∀ j k : Fin n, j ≠ k →
       4 ≤ ∑ i : Fin d, if w j i = w k i then 0 else 1)
       (e : ∀ m, 8 * m ≤ d * m + 8 → m ≤ n) : IsGreatest {n | Fits d n} n := by
     constructor
     · let p (j : Fin n) (i : Fin d) : ℝ := if w j i then 1 / 2 else 0
       have G j k (g : j ≠ k) : Sep (p j) (p k) := fun m ↦ by
-        have D := h j k g
-        rify at D
+        rify at h
         rw [← mul_le_mul_iff_right₀ four_pos, mul_one, mul_sum]
-        refine D.trans (sum_le_sum fun i _ ↦ ?_)
-        have a := Int.le_self_sq (m i)
-        have b := Int.le_self_sq (-m i)
-        rify at a b
+        refine (h j k g).trans (sum_le_sum fun i _ ↦ ?_)
+        have a := Int.le_self_sq |m i|
+        rw [sq_abs] at a
+        rify at a
         simp [p]
         split_ifs <;> norm_num <;> grind
       exact ⟨univ.image p, by
@@ -47,13 +45,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_122306.main := by
         (8 : ℝ) ≤ ∑ i, (1 - cos (2 * π * (x i - y i))) + if x = y then 8 else 0 from by
       split_ifs with e
       · simp [e]
-      · have := H x h y g e fun i ↦ round (x i - y i)
-        have := univ.sum_le_sum fun i _ ↦ K (x i - y i)
+      · have := univ.sum_le_sum fun i _ ↦ K (x i - y i)
         rw [← mul_sum] at this
-        linarith
-    simp_rw [sum_comm (s := univ)] at C
-    simp [sum_add_distrib] at this
-    by_contra! h
-    rify at h
+        linarith [H x h y g e fun i ↦ round (x i - y i)]
+    simp [sum_add_distrib, sum_comm (s := univ)] at C this
+    rify
     nlinarith [show (0 : ℝ) ≤ d * #S by positivity]
-  refine ⟨V _ _ ?_ ?_, V _ _ ?_ ?_, V _ _ ?_ ?_⟩ <;> first | decide | omega
+  repeat' first | apply V | constructor | decide | lia

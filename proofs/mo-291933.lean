@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_291933
-import Mathlib
 
 -- Source: https://mathoverflow.net/questions/291933 (Mike Shulman's monoidal interpretation)
 -- Source: Ahman, Chapman and Uustalu, https://arxiv.org/abs/1408.5809, Propositions 2.8 and 2.9
@@ -66,48 +65,25 @@ theorem OMA.solution : type_of% @OMA.S_mo_291933.main := by
   · tauto
   · tauto
   · tauto
+  -- Compare both sides at corresponding inputs using the unitors and unpack.
   · intro A η μ
     simp only [same_diag]
     apply and_congr
-    · constructor
-      · intro h X v
-        exact h X (run (leftInv A) v)
-      · intro h X v
-        obtain ⟨⟨⟨⟨⟩⟩,s⟩,k⟩ := v
-        exact h X (run (left A) ⟨⟨star,s⟩,k⟩)
-    · apply and_congr
-      · constructor
-        · intro h X v
-          exact h X (run (rightInv A) v)
-        · intro h X v
-          exact h X (run (right A) v)
-      · constructor
-        · intro h X v
-          exact h X ((unpack (tensor A A) A X).symm ((unpack A A (Eval A X)).symm v))
-        · intro h X v
-          exact h X (unpack A A (Eval A X) (unpack (tensor A A) A X v))
+    · refine ⟨fun h X v => h X (run (leftInv A) v), ?_⟩
+      rintro h X ⟨⟨⟨⟨⟩⟩,s⟩,k⟩
+      exact h X (run (left A) ⟨⟨star,s⟩,k⟩)
+    apply and_congr
+    · exact ⟨fun h X v => h X (run (rightInv A) v), fun h X v => h X (run (right A) v)⟩
+    · exact ⟨fun h X v => h X ((unpack (tensor A A) A X).symm ((unpack A A (Eval A X)).symm v)),
+        fun h X v => h X (unpack A A (Eval A X) (unpack (tensor A A) A X v))⟩
+  -- For the dual laws, compare outputs and use injectivity to reflect equality.
   · intro A ε δ
     simp only [same_diag]
     apply and_congr
-    · constructor
-      · intro h X v
-        exact congrArg (run (left A)) (h X v)
-      · intro h X v
-        apply (unpack I A X).injective
-        apply (unitEval (Eval A X)).injective
-        exact h X v
-    · apply and_congr
-      · constructor
-        · intro h X v
-          exact congrArg (run (right A)) (h X v)
-        · intro h X v
-          apply (unpack A I X).injective
-          apply act_injective A (unitEval X)
-          exact h X v
-      · constructor
-        · intro h X v
-          exact congrArg (act A (unpack A A X) ∘ unpack A (tensor A A) X) (h X v)
-        · intro h X v
-          apply (unpack A (tensor A A) X).injective
-          apply act_injective A (unpack A A X)
-          exact h X v
+    · exact ⟨fun h X v => congrArg (run (left A)) (h X v),
+        fun h X v => (unpack I A X).injective ((unitEval (Eval A X)).injective (h X v))⟩
+    apply and_congr
+    · exact ⟨fun h X v => congrArg (run (right A)) (h X v),
+        fun h X v => (unpack A I X).injective (act_injective A (unitEval X) (h X v))⟩
+    · exact ⟨fun h X v => congrArg (act A (unpack A A X) ∘ unpack A (tensor A A) X) (h X v),
+        fun h X v => (unpack A (tensor A A) X).injective (act_injective A (unpack A A X) (h X v))⟩

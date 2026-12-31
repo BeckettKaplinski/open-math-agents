@@ -67,21 +67,18 @@ lemma counts : JoinCount L = 4 ∧ MeetCount L = 4 := by
   simp only [JoinCount, MeetCount, Nat.card_eq_fintype_card]
   decide
 
-/-- Only sixteen subsets of the atoms need to be considered. Every set of
-at least three contains a same-axis pair, whose join forces the whole set. -/
+/-- Among the sixteen subsets of atoms, every set of size at least three
+has a subset missing from its family of traces. -/
 lemma vc : VCAtMost L 2 := by
   intro s hs
-  have hs' : s ∈ atoms.powerset :=
+  have sub : s ∈ atoms.powerset :=
     Finset.mem_powerset.mpr fun j hj => (supIrred_iff j).mp (hs.1 j hj)
-  have conflict : ∀ t ∈ atoms.powerset, 2 < t.card →
-      ∃ p ∈ t, ∃ q ∈ t, p ⊔ q = L.top := by decide +kernel
+  have miss : ∀ t ∈ atoms.powerset, 2 < t.card →
+      ∃ u ∈ t.powerset, ∀ x : L, ¬ ∀ j ∈ t, j ≤ x ↔ j ∈ u := by decide +kernel
   by_contra! h
-  obtain ⟨p,hp,q,hq,hpq⟩ := conflict s hs' h
-  obtain ⟨x,hx⟩ := hs.2 {p,q} (Finset.insert_subset hp (Finset.singleton_subset_iff.mpr hq))
-  have htop : L.top ≤ x := hpq ▸ sup_le ((hx p hp).2 (by simp)) ((hx q hq).2 (by simp))
-  have sub : s ⊆ {p,q} := fun j hj =>
-    (hx j hj).1 (le_trans (show j ≤ L.top by cases j <;> rfl) htop)
-  exact h.not_ge ((Finset.card_le_card sub).trans Finset.card_le_two)
+  obtain ⟨t,ht,m⟩ := miss s sub h
+  obtain ⟨x,hx⟩ := hs.2 t (Finset.mem_powerset.mp ht)
+  exact m x hx
 
 end MO302929
 

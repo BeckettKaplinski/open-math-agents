@@ -42,43 +42,25 @@ lemma exists_low_mode {n : ℕ} (hn : 2 ≤ n) (A : Fin n → ℕ) :
       exact card_pos.mpr ⟨i, by simp⟩
     exact ⟨i, show 0 < n - 1 by omega, fun j => (best j).trans ((not_lt.mp h2).trans hi)⟩
 
-/-- A position below `n - 1` holding a most frequent value, chosen from the pattern alone. -/
-noncomputable def pick {n : ℕ} (hn : 2 ≤ n) (P : Fin n → Fin n → Bool) : Fin n := by
-  classical
-  exact if h : ∃ i : Fin n, i.val < n - 1 ∧ ∀ j, pfreq P j ≤ pfreq P i
-    then Classical.choose h else ⟨0, by omega⟩
-
-lemma pick_lt {n : ℕ} (hn : 2 ≤ n) (P : Fin n → Fin n → Bool) : (pick hn P).val < n - 1 := by
-  unfold pick
-  split_ifs with h
-  · exact (Classical.choose_spec h).1
-  · show 0 < n - 1
-    omega
-
-lemma pick_mode {n : ℕ} (hn : 2 ≤ n) (A : Fin n → ℕ) : IsMode A (pick hn (eqPattern A)) := by
-  have h : ∃ i : Fin n, i.val < n - 1 ∧ ∀ j, pfreq (eqPattern A) j ≤ pfreq (eqPattern A) i := by
-    simpa only [pfreq_eq, IsMode] using exists_low_mode hn A
-  rw [pick, dif_pos h]
-  simpa only [pfreq_eq, IsMode] using (Classical.choose_spec h).2
-
 lemma solvable_clog {n : ℕ} (hn : 2 ≤ n) : Solvable n (clog 2 (n - 1)) := by
   set q := clog 2 (n - 1) with hq
   have hcard : Fintype.card (Fin q → Bool) = 2 ^ q := by simp
   let e : (Fin q → Bool) ≃ Fin (2 ^ q) := Fintype.equivFinOfCardEq hcard
   have hpow : n - 1 ≤ 2 ^ q := le_pow_clog (by norm_num) _
-  let code : (Fin n → Fin n → Bool) → Fin (2 ^ q) := fun P =>
-    ⟨(pick hn P).val, lt_of_lt_of_le (pick_lt hn P) hpow⟩
+  classical
+  -- Encode a low mode directly. Unrealizable patterns may use a default code.
+  let code (P : Fin n → Fin n → Bool) : Fin (2 ^ q) :=
+    if h : ∃ i : Fin n, i.val < n - 1 ∧ ∀ j, pfreq P j ≤ pfreq P i then
+      ⟨h.choose.val, h.choose_spec.1.trans_le hpow⟩
+    else ⟨0, by omega⟩
   let g : (Fin q → Bool) → Fin n := fun b =>
     if hv : (e b).val < n then ⟨(e b).val, hv⟩ else ⟨0, by omega⟩
   refine ⟨fun t P => e.symm (code P) t, g, fun A => ?_⟩
-  have hg : g (e.symm (code (eqPattern A))) = pick hn (eqPattern A) := by
-    simp only [g, Equiv.apply_symm_apply]
-    split_ifs with hv
-    · exact Fin.ext rfl
-    · exact absurd (pick hn (eqPattern A)).isLt hv
-  show IsMode A (g (e.symm (code (eqPattern A))))
-  rw [hg]
-  exact pick_mode hn A
+  have h : ∃ i : Fin n, i.val < n - 1 ∧ ∀ j, pfreq (eqPattern A) j ≤ pfreq (eqPattern A) i := by
+    simpa only [pfreq_eq, IsMode] using exists_low_mode hn A
+  change IsMode A (g (e.symm (code (eqPattern A))))
+  simp only [g, Equiv.apply_symm_apply, code, dif_pos h, dif_pos h.choose.isLt]
+  simpa only [pfreq_eq, IsMode] using h.choose_spec.2
 
 lemma pair_mode {n : ℕ} {a b o : Fin n} (hab : a ≠ b)
     (ho : IsMode (fun k => if k = a ∨ k = b then 0 else k.val + 1) o) : o = a ∨ o = b := by
