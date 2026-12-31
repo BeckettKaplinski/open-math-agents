@@ -1,329 +1,168 @@
 import OMAStatements.S_oeis_a208378
-import Mathlib
 
-namespace OMA.S_oeis_a208378
-
-section generic
-variable {S : Type} [Fintype S] [DecidableEq S] (R : S → S → Prop) [DecidableRel R]
-
-def Chain (n : ℕ) := {y : Fin (n + 1) → S // ∀ i : Fin n, R (y i.castSucc) (y i.succ)}
-
-instance (n : ℕ) : Fintype (Chain R n) := by unfold Chain; infer_instance
-
-def V : ℕ → S → ℕ
-  | 0, _ => 1
-  | n + 1, s => ∑ t, if R s t then V n t else 0
-
-theorem cardStart (n : ℕ) (s : S) :
-    Fintype.card {y : Chain R n // y.1 0 = s} = V R n s := by
-  induction n generalizing s with
-  | zero =>
-    simp only [V]
-    rw [Fintype.card_eq_one_iff]
-    refine ⟨⟨⟨fun _ => s, fun i => i.elim0⟩, rfl⟩, ?_⟩
-    rintro ⟨⟨y, hy⟩, h0⟩
-    apply Subtype.ext; apply Subtype.ext
-    funext j
-    have : j = 0 := Fin.ext (by have := j.2; omega)
-    subst this; exact h0
-  | succ n ih =>
-    have e : {y : Chain R (n + 1) // y.1 0 = s} ≃
-        Σ t : S, {z : Chain R n // z.1 0 = t ∧ R s t} :=
-      { toFun := fun y => ⟨y.1.1 1, ⟨⟨fun j => y.1.1 j.succ, fun i => y.1.2 i.succ⟩, rfl, by
-          have h := y.1.2 0
-          have h0 : y.1.1 (Fin.castSucc 0) = s := y.2
-          rw [h0] at h
-          exact h⟩⟩
-        invFun := fun p => ⟨⟨Fin.cons s p.2.1.1, by
-          intro i
-          refine Fin.cases ?_ (fun j => ?_) i
-          · have h2 := p.2.2.2
-            rw [← p.2.2.1] at h2
-            simpa using h2
-          · simpa using p.2.1.2 j⟩, rfl⟩
-        left_inv := by
-          rintro ⟨⟨y, hy⟩, h0⟩
-          apply Subtype.ext; apply Subtype.ext
-          funext j
-          refine Fin.cases ?_ (fun k => ?_) j
-          · simpa using h0.symm
-          · simp
-        right_inv := by
-          rintro ⟨t, ⟨⟨z, hz⟩, h1, h2⟩⟩
-          simp only [Fin.cons_succ]
-          have : (Fin.cons s z : Fin (n + 2) → S) 1 = t := by
-            have : (1 : Fin (n + 2)) = Fin.succ 0 := rfl
-            rw [this, Fin.cons_succ]; exact h1
-          subst this
-          rfl }
-    rw [Fintype.card_congr e, Fintype.card_sigma]
-    simp only [V]
-    apply Finset.sum_congr rfl
-    intro t _
-    by_cases h : R s t
-    · simp only [h, if_true, and_true]
-      exact ih t
-    · simp only [h, if_false, and_false]
-      simp [Fintype.card_eq_zero_iff]
-
-theorem cardChain (n : ℕ) : Fintype.card (Chain R n) = ∑ s, V R n s := by
-  rw [← Fintype.card_congr (Equiv.sigmaFiberEquiv (fun y : Chain R n => y.1 0)), Fintype.card_sigma]
-  apply Finset.sum_congr rfl
-  intro s _
-  exact cardStart R n s
-
-theorem rec_gen (m : ℕ) (c : ℕ → ℤ)
-    (h0 : ∀ s, ∑ j ∈ Finset.range (m + 1), c j * (V R j s : ℤ) = 0) :
-    ∀ n s, ∑ j ∈ Finset.range (m + 1), c j * (V R (n + j) s : ℤ) = 0 := by
-  intro n
-  induction n with
-  | zero => simpa using h0
-  | succ n ih =>
-    intro s
-    have : ∀ j, (V R (n + 1 + j) s : ℤ) = ∑ t, if R s t then (V R (n + j) t : ℤ) else 0 := by
-      intro j
-      rw [show n + 1 + j = (n + j) + 1 by omega]
-      simp [V]
-    simp only [this, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_eq_zero
-    intro t _
-    by_cases h : R s t
-    · have := ih t
-      simp only [h, if_true]
-      simpa [← Finset.mul_sum] using this
-    · simp [h]
-
-theorem rec_total (m : ℕ) (c : ℕ → ℤ)
-    (h0 : ∀ s, ∑ j ∈ Finset.range (m + 1), c j * (V R j s : ℤ) = 0) (n : ℕ) :
-    ∑ j ∈ Finset.range (m + 1), c j * (∑ s, (V R (n + j) s : ℤ)) = 0 := by
-  have h := Finset.sum_eq_zero (s := (Finset.univ : Finset S)) (fun s _ => rec_gen R m c h0 n s)
-  rw [Finset.sum_comm] at h
-  simpa [Finset.mul_sum] using h
-end generic
-
-open PowerSeries in
-theorem gf_gen (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSeries ℚ)
-    (hD : D = ∑ j ∈ Finset.range (m + 1), C (d j) * X ^ j)
-    (hN : N = ∑ j ∈ Finset.range (q + 1), C (p j) * X ^ j) (hD0 : d 0 ≠ 0) (hp : ∀ n, q < n → p n = 0)
-    (hb : ∀ n, ∑ j ∈ Finset.range (m + 1), d j * (if j ≤ n then b (n - j) else 0) =
-      if n ≤ q then p n else 0) :
-    mk b = N * D⁻¹ := by
-  have hc : constantCoeff D ≠ 0 := by
-    rw [hD]
-    simp only [map_sum, map_mul, map_pow, constantCoeff_C, constantCoeff_X]
-    rw [Finset.sum_eq_single 0]
-    · simpa using hD0
-    · intro j _ hj; simp [hj]
-    · intro h; exfalso; exact h (by simp)
-  rw [eq_mul_inv_iff_mul_eq hc, hD, hN]
-  ext n
-  simp only [Finset.mul_sum, map_sum]
-  have : ∀ j ∈ Finset.range (m + 1), coeff n (mk b * (C (d j) * X ^ j)) =
-      d j * (if j ≤ n then b (n - j) else 0) := by
-    intro j _
-    rw [mul_left_comm, coeff_C_mul, coeff_mul_X_pow']
-    simp
-  rw [Finset.sum_congr rfl this, hb n]
-  simp only [coeff_C_mul, coeff_X_pow]
-  rw [Finset.sum_eq_single n]
-  · by_cases h : n ≤ q
-    · simp [h]
-    · simp [h, hp n (by omega)]
-  · intro j _ hj; simp [Ne.symm hj]
-  · intro h; simp at h; simp [hp n (by omega)]
-
+-- Adapted from the antitone row proofs of A207064 and A207165.
+open OMA.S_oeis_a208378 Finset PowerSeries
 
 abbrev Row := Fin 7 → Fin 2
-def rowOK (s : Row) : Prop := ∀ j < 7 - 2,
-  (get (fun _ : Fin 1 => s) 0 j, get (fun _ : Fin 1 => s) 0 (j + 1), get (fun _ : Fin 1 => s) 0 (j + 2)) ≠ (0, 0, 0) ∧
-  (get (fun _ : Fin 1 => s) 0 j, get (fun _ : Fin 1 => s) 0 (j + 1), get (fun _ : Fin 1 => s) 0 (j + 2)) ≠ (1, 1, 1)
-instance : DecidablePred rowOK := fun s => by unfold rowOK; infer_instance
-abbrev St := {s : Row // rowOK s}
-def Vt (s t : St) : Prop := ∀ j : Fin 7, ¬ (s.1 j = 0 ∧ t.1 j = 1)
-instance : DecidableRel Vt := fun s t => by unfold Vt; infer_instance
 
-theorem get_eq {r : ℕ} (x : Fin r → Fin 7 → Fin 2) (i j : ℕ) (hi : i < r) (hj : j < 7) :
-    get x i j = (x ⟨i, hi⟩ ⟨j, hj⟩ : ℕ) := by simp [get, hi, hj]
+def legal (r : Row) : Prop := ∀ j : Fin 5,
+  let t := ((r ⟨j, by omega⟩).val, (r ⟨j+1, by omega⟩).val, (r ⟨j+2, by omega⟩).val)
+  t ≠ (0,0,0) ∧ t ≠ (1,1,1)
 
-theorem avoids_iff {r : ℕ} (x : Fin r → Fin 7 → Fin 2) :
-    avoids x = true ↔ (∀ i : Fin r, rowOK (x i)) ∧
-      ∀ i i' : Fin r, i.val + 1 = i'.val → 1 ≤ i.val → ∀ j : Fin 7, ¬ (x i j = 0 ∧ x i' j = 1) := by
-  unfold avoids rowOK
-  simp only [decide_eq_true_eq]
+instance (r : Row) : Decidable (legal r) := by unfold legal; infer_instance
+
+def good {n : ℕ} (u : Row) (x : Fin n → Row) : Prop :=
+  (∀ i, legal (x i)) ∧ (∀ i, x i ≤ u) ∧ Antitone x
+
+def high : Row := fun _ => 1
+
+theorem le_high (r : Row) : r ≤ high := fun j => by
+  change r j ≤ (1 : Fin 2)
+  omega
+
+theorem bits (a b c : Fin 2) :
+    (((a.val,b.val,c.val) ≠ (0,0,1) ∧ (a.val,b.val,c.val) ≠ (1,0,1)) ↔ c ≤ b) := by
+  revert a b c; decide
+
+theorem horizontal {n : ℕ} (x : Fin n → Row) :
+    (∀ i < n, ∀ j < 7-2,
+      (get x i j, get x i (j+1), get x i (j+2)) ≠ (0,0,0) ∧
+      (get x i j, get x i (j+1), get x i (j+2)) ≠ (1,1,1)) ↔ ∀ i, legal (x i) := by
   constructor
-  · rintro ⟨hh, hv⟩
-    refine ⟨fun i j hj => ?_, fun i i' hi hi1 j => ?_⟩
-    · have h := hh i.val i.2 j hj
-      have e : ∀ k, k < 7 → get (fun _ : Fin 1 => x i) 0 k = get x i.val k := by
-        intro k hk
-        rw [get_eq _ 0 k (by omega) hk, get_eq x i.val k i.2 hk]
-      rw [e j (by omega), e (j+1) (by omega), e (j+2) (by omega)]
-      exact h
-    · have h := hv (i.val - 1) (by omega) j j.2
-      have h1 := get_eq x (i.val - 1) j (by omega) j.2
-      have h2 := get_eq x (i.val - 1 + 1) j (by omega) j.2
-      have h3 := get_eq x (i.val - 1 + 2) j (by omega) j.2
-      have e2 : (⟨i.val - 1 + 1, by omega⟩ : Fin r) = i := Fin.ext (by simp; omega)
-      have e3 : (⟨i.val - 1 + 2, by omega⟩ : Fin r) = i' := Fin.ext (by simp; omega)
-      simp only [Fin.eta] at h1 h2 h3
-      rw [e2] at h2
-      rw [e3] at h3
-      rw [h1, h2, h3] at h
-      have hl : ((x ⟨i.val - 1, by omega⟩ j : Fin 2) : ℕ) < 2 := (x ⟨i.val - 1, by omega⟩ j).2
-      simp only [ne_eq, Prod.mk.injEq] at h
-      rintro ⟨a, b⟩
-      have a' : ((x i j : Fin 2) : ℕ) = 0 := by simp [a]
-      have b' : ((x i' j : Fin 2) : ℕ) = 1 := by simp [b]
-      omega
-  · rintro ⟨hh, hv⟩
-    refine ⟨fun i hi j hj => ?_, fun i hi j hj => ?_⟩
-    · have h := hh ⟨i, hi⟩ j hj
-      have e : ∀ k, k < 7 → get (fun _ : Fin 1 => x ⟨i, hi⟩) 0 k = get x i k := by
-        intro k hk
-        rw [get_eq _ 0 k (by omega) hk, get_eq x i k hi hk]
-      rw [e j (by omega), e (j+1) (by omega), e (j+2) (by omega)] at h
-      exact h
-    · have h := hv ⟨i + 1, by omega⟩ ⟨i + 2, by omega⟩ rfl (by simp) ⟨j, hj⟩
-      rw [get_eq x i j (by omega) hj, get_eq x (i+1) j (by omega) hj, get_eq x (i+2) j (by omega) hj]
-      simp only [ne_eq, Prod.mk.injEq]
-      have hv' : ¬ ((x ⟨i + 1, by omega⟩ ⟨j, hj⟩ : ℕ) = 0 ∧ (x ⟨i + 2, by omega⟩ ⟨j, hj⟩ : ℕ) = 1) :=
-        fun ⟨a, b⟩ => h ⟨Fin.ext (by simpa using a), Fin.ext (by simpa using b)⟩
-      have hl : ((x ⟨i, by omega⟩ ⟨j, hj⟩ : Fin 2) : ℕ) < 2 := (x ⟨i, by omega⟩ ⟨j, hj⟩).2
-      omega
+  · intro h i j
+    simpa [OMA.S_oeis_a208378.get, i.isLt, show j.val < 7 by omega, show j.val+1 < 7 by omega,
+      show j.val+2 < 7 by omega] using h i i.isLt j j.isLt
+  · intro h i hi j hj
+    simpa [OMA.S_oeis_a208378.get, hi, show j < 7 by omega, show j+1 < 7 by omega, show j+2 < 7 by omega]
+      using h ⟨i,hi⟩ ⟨j,hj⟩
 
-
-
-def PP {n : ℕ} (x : Fin n → Row) : Prop :=
-  (∀ i : Fin n, rowOK (x i)) ∧
-      ∀ i i' : Fin n, i.val + 1 = i'.val → 1 ≤ i.val → ∀ j : Fin 7, ¬ (x i j = 0 ∧ x i' j = 1)
-
-instance {n : ℕ} : DecidablePred (@PP n) := fun x => by unfold PP; infer_instance
-
-theorem a_card (n : ℕ) : a n = (Fintype.card {x : Fin n → Row // PP x} : ℤ) := by
-  unfold a
-  rw [Fintype.card_subtype]
-  congr 2
-  ext x
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-  exact avoids_iff x
-
-def toF (m : ℕ) : {x : Fin (m + 2) → Row // PP x} → St × Chain Vt m := fun x =>
-  (⟨x.1 0, x.2.1 0⟩,
-   ⟨fun i => ⟨x.1 i.succ, x.2.1 i.succ⟩, fun i => by
-      intro j
-      exact x.2.2 i.castSucc.succ i.succ.succ (by simp) (by simp) j⟩)
-
-def ofF (m : ℕ) : St × Chain Vt m → {x : Fin (m + 2) → Row // PP x} := fun p =>
-  ⟨(Fin.cons p.1.1 (fun i => (p.2.1 i).1) : Fin (m + 2) → Row), by
+theorem vertical {n : ℕ} (x : Fin (n+1) → Row) :
+    (∀ i < n+1-2, ∀ j < 7,
+      (get x i j, get x (i+1) j, get x (i+2) j) ≠ (0,0,1) ∧
+      (get x i j, get x (i+1) j, get x (i+2) j) ≠ (1,0,1)) ↔
+    Antitone (fun i : Fin n => x i.succ) := by
+  cases n with
+  | zero => simp [Antitone]
+  | succ n =>
+    rw [Fin.antitone_iff_succ_le]
     constructor
-    · intro i
-      refine Fin.cases ?_ (fun k => ?_) i
-      · simpa using p.1.2
-      · simpa using (p.2.1 k).2
-    · intro i i' h1 h2 j
-      obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.mpr (show i ≠ 0 from fun h => by simp [h] at h2)
-      obtain ⟨k', rfl⟩ := Fin.exists_succ_eq.mpr (show i' ≠ 0 from fun h => by simp [h] at h1)
-      simp only [Fin.val_succ] at h1
-      have hl : k.val < m := by have := k'.2; omega
-      obtain ⟨l, rfl, rfl⟩ : ∃ l : Fin m, k = l.castSucc ∧ k' = l.succ :=
-        ⟨⟨k.val, hl⟩, Fin.ext rfl, Fin.ext (by simp; omega)⟩
-      have := p.2.2 l j
-      simp only [Fin.cons_succ]
-      exact this⟩
+    · intro h i j
+      change x ⟨i.val+2,by omega⟩ j ≤ x ⟨i.val+1,by omega⟩ j
+      apply (bits (x ⟨i,by omega⟩ j) _ _).mp
+      simpa [OMA.S_oeis_a208378.get, j.isLt, show i.val < n+1+1 by omega,
+        show i.val+1 < n+1+1 by omega, show i.val+2 < n+1+1 by omega]
+        using h i (by omega) j j.isLt
+    · intro h i hi j hj
+      have hh := (bits (x ⟨i,by omega⟩ ⟨j,hj⟩) _ _).mpr (h ⟨i,by omega⟩ ⟨j,hj⟩)
+      simpa [OMA.S_oeis_a208378.get, hj, show i < n+1+1 by omega, show i+1 < n+1+1 by omega,
+        show i+2 < n+1+1 by omega] using hh
 
-def eqF (m : ℕ) : {x : Fin (m + 2) → Row // PP x} ≃ St × Chain Vt m where
-  toFun := toF m
-  invFun := ofF m
-  left_inv := by
-    intro x
-    apply Subtype.ext
-    funext i
-    refine Fin.cases ?_ (fun k => ?_) i
-    · simp [ofF, toF]
-    · simp [ofF, toF]
-  right_inv := by
-    intro p
-    simp only [toF, ofF]
-    refine Prod.ext ?_ ?_
-    · apply Subtype.ext; simp
-    · apply Subtype.ext; funext i; apply Subtype.ext; simp
+theorem array_iff {n : ℕ} (x : Fin (n+1) → Row) :
+    avoids x = true ↔ legal (x 0) ∧ good high (fun i => x i.succ) := by
+  simp only [avoids, decide_eq_true_eq, horizontal, vertical, good, Fin.forall_fin_succ]
+  exact ⟨fun ⟨⟨a,b⟩,c⟩ => ⟨a,b,fun i => le_high _,c⟩, fun ⟨a,b,_,c⟩ => ⟨⟨a,b⟩,c⟩⟩
 
-theorem a_eq2 (m : ℕ) : a (m + 2) = (Fintype.card St : ℤ) * ∑ s, (V Vt m s : ℤ) := by
-  rw [a_card, Fintype.card_congr (eqF m), Fintype.card_prod, cardChain]
+theorem split_good {n : ℕ} (u : Row) (x : Fin (n+1) → Row) :
+    good u x ↔ (legal (x 0) ∧ x 0 ≤ u) ∧ good (x 0) (fun i => x i.succ) := by
+  constructor
+  · intro ⟨hl,hb,ha⟩
+    exact ⟨⟨hl 0,hb 0⟩,fun i => hl _,fun i => ha (Fin.zero_le _),
+      fun i j hij => ha (Fin.succ_le_succ_iff.mpr hij)⟩
+  · intro ⟨⟨h0,hu⟩,hl,hb,ha⟩
+    refine ⟨Fin.forall_fin_succ.mpr ⟨h0,hl⟩, Fin.forall_fin_succ.mpr
+      ⟨hu,fun i => (hb i).trans hu⟩,?_⟩
+    rw [Fin.antitone_iff_succ_le]
+    intro i
+    cases n with
+    | zero => exact Fin.elim0 i
+    | succ n => exact Fin.cases (hb 0) (fun j => ha (Fin.castSucc_le_succ j)) i
+
+
+-- The tail is an antitone sequence of legal rows. Its allowable
+-- first rows are exactly the legal rows below the preceding row.
+instance (r s : Row) : Decidable (r ≤ s) := inferInstanceAs (Decidable (∀ j, r j ≤ s j))
+
+-- The set of active columns determines the allowable next masks.
+def L : List ℕ := [18, 19, 20, 21, 22, 25, 26, 27, 36, 37, 38, 41, 42, 43, 44, 45, 50, 51, 52, 53, 54, 73, 74, 75, 76, 77, 82, 83, 84, 85, 86, 89, 90, 91, 100, 101, 102, 105, 106, 107, 108, 109]
+def mask (r : Row) := Nat.ofBits fun j => r j = 1
+
+lemma rows (g : ℕ → ℤ) : (∑ r : Row, if legal r then g (mask r) else 0) = (L.map g).sum := by
+  rw [← sum_filter, ← List.sum_toFinset g (by decide)]
+  refine sum_bij' (fun r _ => mask r) (fun u _ j => if u.testBit j then 1 else 0) ?_ ?_ ?_ ?_ fun _ _ => rfl
+  all_goals simp only [mem_filter,mem_univ,true_and,List.mem_toFinset]; decide +kernel
+
+lemma le_mask (r u : Row) : r ≤ u ↔ mask r &&& mask u = mask r := by
+  constructor
+  · intro h
+    refine Nat.eq_of_testBit_eq fun j => ?_
+    rw [Nat.testBit_and]
+    by_cases g : j < 7
+    · have := h ⟨j,g⟩
+      simp [mask,Nat.testBit_ofBits_lt _ _ g]
+      grind
+    · simp [mask,Nat.testBit_ofBits,g]
+  · intro h j
+    have := congrArg (Nat.testBit · j.val) h
+    simp [mask,Nat.testBit_ofBits_lt _ _ j.2] at this
+    grind
+
+noncomputable def A (n : ℕ) : ℕ → ℤ :=
+  n.rec (fun _ => 1) fun _ f u => (L.map fun r => if r &&& u = r then f r else 0).sum
+
+noncomputable def v (n : ℕ) (u : Row) := A n (mask u)
+
+theorem step (n : ℕ) (u) : v (n+1) u =
+    ∑ r : Row, if legal r ∧ r ≤ u then v n r else 0 := by
+  change (L.map fun r => if r &&& mask u = r then A n r else 0).sum = _
+  rw [← rows]
+  simp only [v,ite_and,le_mask]
+
+open scoped Classical in
+theorem count (n : ℕ) (u) :
+    (∑ x : Fin n → Row, if good u x then (1:ℤ) else 0) = v n u := by
+  induction n generalizing u with
+  | zero => simp [good,Antitone,v,A]
+  | succ n ih =>
+    rw [← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type,step]
+    refine sum_congr rfl fun r _ => ?_
+    by_cases h : legal r ∧ r ≤ u <;>
+      simp only [Fin.consEquiv,Equiv.coe_fn_mk,split_good,Fin.cons_zero,Fin.cons_succ,h,
+        true_and,false_and,ite_true,ite_false,ih,sum_const_zero]
+
+theorem value (n : ℕ) : a (n+1) = 42 * v n high := by
+  classical
+  have c : (∑ r : Row, if legal r then (1:ℤ) else 0) = 42 := by decide +kernel
+  rw [a,card_filter,← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type,← c,sum_mul]
   push_cast
-  rfl
+  refine sum_congr rfl fun r _ => ?_
+  by_cases h : legal r <;>
+    simp only [Fin.consEquiv,Equiv.coe_fn_mk,array_iff,Fin.cons_zero,Fin.cons_succ,
+      h,true_and,false_and,ite_true,ite_false,count,sum_const_zero,one_mul,zero_mul]
 
+set_option maxHeartbeats 850000 in
+theorem recurrence (n : ℕ) : ∀ u : Row, v (n+5) u = 4*v (n+4) u - 6*v (n+3) u + 4*v (n+2) u - v (n+1) u := by
+  induction n with
+  | zero => decide +kernel
+  | succ n ih =>
+    intro u
+    simp only [add_right_comm n 1,step _ u,mul_sum,← sum_add_distrib,← sum_sub_distrib]
+    refine sum_congr rfl fun r _ => ?_
+    split
+    · rename_i h
+      exact ih _
+    · simp
 
+theorem recA (n : ℕ) : a (n+6) = 4*a (n+5) - 6*a (n+4) + 4*a (n+3) - a (n+2) := by
+  simp only [value]
+  linear_combination 42 * recurrence n high
 
-def cc : ℕ → ℤ := fun j => [(1 : ℤ), (-4 : ℤ), (6 : ℤ), (-4 : ℤ), (1 : ℤ)].getD j 0
-
-theorem hN : Fintype.card St = 42 := by decide +kernel
-
-theorem hrecB (k : ℕ) : (∑ s, (V Vt (k + 4) s : ℤ)) = (-1 : ℤ) * ∑ s, (V Vt (k + 0) s : ℤ) + (4 : ℤ) * ∑ s, (V Vt (k + 1) s : ℤ) + (-6 : ℤ) * ∑ s, (V Vt (k + 2) s : ℤ) + (4 : ℤ) * ∑ s, (V Vt (k + 3) s : ℤ) := by
-  have h := rec_total Vt 4 cc (by decide +kernel) k
-  have e0 : cc 0 = 1 := rfl
-  have e1 : cc 1 = -4 := rfl
-  have e2 : cc 2 = 6 := rfl
-  have e3 : cc 3 = -4 := rfl
-  have e4 : cc 4 = 1 := rfl
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, e0, e1, e2, e3, e4] at h
-  simp only [Nat.add_zero, zero_add] at h ⊢
-  linarith
-
-theorem hrecA (k : ℕ) : a (k + 4 + 2) = (-1 : ℤ) * a (k + 0 + 2) + (4 : ℤ) * a (k + 1 + 2) + (-6 : ℤ) * a (k + 2 + 2) + (4 : ℤ) * a (k + 3 + 2) := by
-  have h := hrecB k
-  simp only [a_eq2, hN]
-  push_cast
-  rw [← sub_eq_zero] at h ⊢
-  linear_combination (42 : ℤ) * h
-
-theorem v0 : a 0 = 1 := by decide +kernel
-theorem v1 : a 1 = 42 := by decide +kernel
-theorem v2 : a 2 = 1764 := by rw [show 2 = 0 + 2 from rfl, a_eq2, hN]; decide +kernel
-theorem v3 : a 3 = 6216 := by rw [show 3 = 1 + 2 from rfl, a_eq2, hN]; decide +kernel
-theorem v4 : a 4 = 13860 := by rw [show 4 = 2 + 2 from rfl, a_eq2, hN]; decide +kernel
-theorem v5 : a 5 = 25200 := by rw [show 5 = 3 + 2 from rfl, a_eq2, hN]; decide +kernel
-
-theorem hrQ (n : ℕ) (hn : 6 ≤ n) : (a n : ℚ) = (-1 : ℚ) * a (n - 4) + (4 : ℚ) * a (n - 3) + (-6 : ℚ) * a (n - 2) + (4 : ℚ) * a (n - 1) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 + 2 := ⟨n - 6, by omega⟩
-  have f0 : k + 4 + 2 - 4 = k + 0 + 2 := by omega
-  have f1 : k + 4 + 2 - 3 = k + 1 + 2 := by omega
-  have f2 : k + 4 + 2 - 2 = k + 2 + 2 := by omega
-  have f3 : k + 4 + 2 - 1 = k + 3 + 2 := by omega
-  rw [f0, f1, f2, f3]
-  exact_mod_cast hrecA k
-
-theorem hrec' (n : ℕ) (hn : 6 ≤ n) : (a n : ℚ) = (-1 : ℚ) * a (n - 4) + (4 : ℚ) * a (n - 3) + (-6 : ℚ) * a (n - 2) + (4 : ℚ) * a (n - 1) := by
-  by_cases h : 6 ≤ n
-  · exact hrQ n h
-  · have h2 : n ≤ 5 := by omega
-    interval_cases n <;> simp [v0, v1, v2, v3, v4, v5] <;> norm_num
-
-theorem gfthm : PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - PowerSeries.X) ^ 4 : PowerSeries ℚ) = 42 * PowerSeries.X * (1 + 38 * PowerSeries.X - 14 * PowerSeries.X ^ 2 - 14 * PowerSeries.X ^ 3 + PowerSeries.X ^ 4) := by
-  have h := gf_gen (fun n => if n < 1 then 0 else (a n : ℚ)) 4 5 (fun j => [(1 : ℚ), (-4 : ℚ), (6 : ℚ), (-4 : ℚ), (1 : ℚ)].getD j 0) (fun j => [(0 : ℚ), (42 : ℚ), (1596 : ℚ), (-588 : ℚ), (-588 : ℚ), (42 : ℚ)].getD j 0) ((1 - PowerSeries.X) ^ 4) (42 * PowerSeries.X * (1 + 38 * PowerSeries.X - 14 * PowerSeries.X ^ 2 - 14 * PowerSeries.X ^ 3 + PowerSeries.X ^ 4) : PowerSeries ℚ)
-    (by simp [Finset.sum_range_succ, map_ofNat PowerSeries.C]; ring) (by simp [Finset.sum_range_succ, map_ofNat PowerSeries.C]; ring) (by norm_num) ?_ ?_
-  · rw [h, mul_assoc, PowerSeries.inv_mul_cancel _ (by simp), mul_one]
-  · intro n hn
-    simp only [List.getD_eq_getElem?_getD]
-    rcases n with _ | _ | _ | _ | _ | _ | k <;> simp_all
-  · intro n
-    by_cases hn : n ≤ 5
-    · interval_cases n <;> simp [Finset.sum_range_succ, v0, v1, v2, v3, v4, v5] <;> norm_num
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 + 2 := ⟨n - 6, by omega⟩
-      have r := hrecA k
-      have g0 : k + 4 + 2 - 0 = k + 4 + 2 := by omega
-      have g1 : k + 4 + 2 - 1 = k + 3 + 2 := by omega
-      have g2 : k + 4 + 2 - 2 = k + 2 + 2 := by omega
-      have g3 : k + 4 + 2 - 3 = k + 1 + 2 := by omega
-      have g4 : k + 4 + 2 - 4 = k + 0 + 2 := by omega
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, g0, g1, g2, g3, g4]
-      simp only [if_neg hn, if_pos (show 0 ≤ k + 4 + 2 by omega), if_neg (show ¬ (k + 4 + 2 < 1) by omega), if_pos (show 1 ≤ k + 4 + 2 by omega), if_neg (show ¬ (k + 3 + 2 < 1) by omega), if_pos (show 2 ≤ k + 4 + 2 by omega), if_neg (show ¬ (k + 2 + 2 < 1) by omega), if_pos (show 3 ≤ k + 4 + 2 by omega), if_neg (show ¬ (k + 1 + 2 < 1) by omega), if_pos (show 4 ≤ k + 4 + 2 by omega), if_neg (show ¬ (k + 0 + 2 < 1) by omega)]
-      have r' : (a (k + 4 + 2) : ℚ) = (-1 : ℚ) * a (k + 0 + 2) + (4 : ℚ) * a (k + 1 + 2) + (-6 : ℚ) * a (k + 2 + 2) + (4 : ℚ) * a (k + 3 + 2) := by exact_mod_cast r
-      norm_num [List.getD]
-      linarith
-
-end OMA.S_oeis_a208378
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a208378.main :=
-  ⟨OMA.S_oeis_a208378.gfthm, fun n hn => by have := OMA.S_oeis_a208378.hrec' n hn; linarith⟩
+set_option maxHeartbeats 2100000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a208378.main := by
+  constructor
+  · ring_nf
+    ext (_|_|_|_|_|_|n) <;>
+      simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X, recA] <;>
+        first | ((repeat rw [value]); decide +kernel) | ring
+  · intro n h
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' h
+    exact_mod_cast recA m
