@@ -1,157 +1,129 @@
 import OMAStatements.S_mo_217986_c2
-open OMA.S_mo_217986_c2 Matrix Filter Topology
-open scoped Matrix.Norms.Operator
+import Mathlib
 
-namespace LQR217986
+namespace OMA_Helpers
+open Matrix Filter Topology
+open scoped Matrix.Norms.Operator
+open OMA.S_mo_217986_c2
+
 variable {n : ℕ}
 
-private theorem kernel_zero {F X : M n} (hf : Stable F) (hx : lyap F X = 0) :
-    X = 0 := by
-  obtain ⟨T, h0, hd, hl⟩ := hf
+lemma lyap_inj {F U : M n} (hF : Stable F) (hU : lyap F U = 0) : U = 0 := by
+  obtain ⟨T, h0, hT, hlim⟩ := hF
   let tr : M n →L[ℝ] M n :=
-    (Matrix.transposeLinearEquiv (Fin n) (Fin n) ℝ ℝ).toLinearMap.toContinuousLinearMap
-  let g := fun t => (T t)ᵀ * X * T t
-  have dg (t : ℝ) : HasDerivAt g 0 t := by
-    have ht : HasDerivAt (fun s => (T s)ᵀ) (F * T t)ᵀ t :=
-      tr.hasFDerivAt.comp_hasDerivAt t (hd t)
-    have h := (ht.mul_const X).fun_mul (hd t)
-    have e : (F * T t)ᵀ * X * T t + (T t)ᵀ * X * (F * T t) = 0 := by
-      simpa only [lyap, transpose_mul, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc,
-        Matrix.mul_zero, Matrix.zero_mul] using
-        congrArg (fun Y : M n => (T t)ᵀ * Y * T t) hx
-    rw [e] at h
-    exact h
-  have gc : g = fun _ => X := by
-    funext t
-    have he := is_const_of_deriv_eq_zero (f := g) (fun s => (dg s).differentiableAt)
-      (fun s => (dg s).deriv) t 0
-    simpa [g, h0] using he
-  have lt : Tendsto (fun t => (T t)ᵀ) atTop (𝓝 0) := by
-    have h := (tr.continuous.tendsto 0).comp hl
-    rw [map_zero] at h
-    exact h
-  have lg : Tendsto g atTop (𝓝 0) := by
-    simpa only [Matrix.zero_mul] using (lt.mul (tendsto_const_nhds (x := X))).mul hl
-  rw [gc] at lg
-  exact tendsto_nhds_unique tendsto_const_nhds lg
+    LinearMap.toContinuousLinearMap (Matrix.transposeLinearEquiv (Fin n) (Fin n) ℝ ℝ).toLinearMap
+  have hd : ∀ t, HasDerivAt (fun s => (T s)ᵀ * U * T s) 0 t := by
+    intro t
+    have h1 : HasDerivAt (fun s => (T s)ᵀ) ((F * T t)ᵀ) t :=
+      tr.hasFDerivAt.comp_hasDerivAt t (hT t)
+    have h2 := (h1.mul_const U).mul (hT t)
+    have e : (F * T t)ᵀ * U * T t + (T t)ᵀ * U * (F * T t) = 0 := by
+      have : (F * T t)ᵀ * U * T t + (T t)ᵀ * U * (F * T t) = (T t)ᵀ * lyap F U * T t := by
+        rw [lyap, Matrix.transpose_mul]
+        noncomm_ring
+      rw [this, hU]; simp
+    rw [e] at h2
+    exact h2
+  have hc : ∀ t, (T t)ᵀ * U * T t = U := by
+    intro t
+    have := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) t 0
+    simpa [h0] using this
+  have hl : Tendsto (fun t => (T t)ᵀ * U * T t) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun s => (T s)ᵀ) atTop (𝓝 0) := by
+      have := (tr.continuous.tendsto 0).comp hlim
+      rw [map_zero] at this
+      exact this
+    have := (h1.mul_const U).mul hlim
+    simpa using this
+  simp only [hc] at hl
+  exact tendsto_nhds_unique tendsto_const_nhds hl
 
-private theorem inj {F : M n} (hf : Stable F) : Function.Injective (lyap F) := by
-  intro P U h
-  apply sub_eq_zero.mp
-  apply kernel_zero hf
-  unfold lyap at *
-  rw [Matrix.mul_sub, Matrix.sub_mul]
-  exact (show Fᵀ * P - Fᵀ * U + (P * F - U * F) =
-    Fᵀ * P + P * F - (Fᵀ * U + U * F) by abel).trans (sub_eq_zero.mpr h)
-
-private theorem act (F : M n) (v : I n → ℝ) :
-    operatorMat F *ᵥ v = flat (lyap F (unflat v)) := by
+lemma op_mulVec (F : M n) (v : I n → ℝ) : operatorMat F *ᵥ v = flat (lyap F (unflat v)) := by
   unfold operatorMat
-  rw [LinearMap.toMatrix'_mulVec]
+  rw [← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']
   rfl
 
-private theorem invertibleOp {F : M n} (hf : Stable F) :
-    Function.Injective (operatorMat F).mulVec := by
-  intro v w h
-  rw [act, act] at h
-  have eq : lyap F (unflat v) = lyap F (unflat w) := congrArg unflat h
-  exact congrArg flat (inj hf eq)
+lemma flat_inj {P P' : M n} (h : flat P = flat P') : P = P' := by
+  ext i j
+  exact congrFun h (i, j)
 
-private theorem solve {F : M n} (hf : Stable F) (W : M n) :
-    ∃! P : M n, lyap F P + W = 0 := by
-  have hs : Function.Surjective (operatorMat F).mulVecLin :=
-    LinearMap.surjective_of_injective (invertibleOp hf)
-  obtain ⟨v, hv⟩ := hs (flat (-W))
-  rw [Matrix.mulVecLin_apply, act] at hv
-  have e : lyap F (unflat v) = -W := congrArg unflat hv
-  refine ⟨unflat v, by simp [e], ?_⟩
-  intro P hp
-  apply inj hf
-  rw [e]
-  exact eq_neg_of_add_eq_zero_left hp
+lemma det_ne {F : M n} (hF : Stable F) : (operatorMat F).det ≠ 0 := by
+  intro h
+  obtain ⟨v, hv, h2⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr h
+  rw [op_mulVec] at h2
+  have := lyap_inj hF (flat_inj (P' := 0) h2)
+  apply hv
+  ext ⟨i, j⟩
+  exact congrFun (congrFun this i) j
 
-private theorem level {F D S W : M n} (hf : Stable F) (hw : Wᵀ = W)
-    (hs : lyap F S + W = Dᵀ * S + S * D) (x : Fin n → ℝ) (J : ℝ) :
-    let L := operatorMat F
-    L.det ≠ 0 ∧
-    (∃! P : M n, lyap F P + W = 0) ∧
-    ((∃ P : M n, Pᵀ = P ∧ lyap F P + W = 0 ∧ cost x P = J) ↔
-      cost x (unflat (L.adjugate *ᵥ flat (-(Dᵀ * S + S * D)))) =
-        L.det * (J - cost x S)) := by
-  intro L
-  have hdet : L.det ≠ 0 :=
-    ((Matrix.isUnit_iff_isUnit_det L).mp
-      (Matrix.mulVec_injective_iff_isUnit.mp (invertibleOp hf))).ne_zero
-  have sol := solve hf W
-  refine ⟨hdet, sol, ?_⟩
-  obtain ⟨P, hp, hu⟩ := sol
-  have sym : Pᵀ = P := by
-    apply hu
-    have e := congrArg Matrix.transpose hp
-    simpa only [lyap, transpose_add, transpose_mul, transpose_transpose, hw,
-      transpose_zero, add_comm] using e
-  have delta : lyap F (P - S) = -(Dᵀ * S + S * D) := by
-    calc
-      _ = (lyap F P + W) - (lyap F S + W) := by
-        unfold lyap
-        rw [Matrix.mul_sub, Matrix.sub_mul]
-        abel
-      _ = _ := by rw [hp, hs, zero_sub]
-  have rhs : flat (-(Dᵀ * S + S * D)) = L *ᵥ flat (P - S) := by
-    rw [← delta]
-    exact (act F (flat (P - S))).symm
-  have val : unflat (L.adjugate *ᵥ flat (-(Dᵀ * S + S * D))) =
-      L.det • (P - S) := by
-    rw [rhs, mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec]
-    rfl
-  rw [val]
-  have ce : cost x (L.det • (P - S)) = L.det * (cost x P - cost x S) := by
-    unfold cost
-    rw [smul_mulVec, dotProduct_smul, Matrix.sub_mulVec, dotProduct_sub]
-    rfl
-  rw [ce, mul_right_inj' hdet, sub_left_inj]
-  constructor
-  · rintro ⟨U, _, he, hj⟩
-    rwa [hu U he] at hj
-  · exact fun hj => ⟨P, sym, hp, hj⟩
+lemma lyap_sub (F P P' : M n) : lyap F (P - P') = lyap F P - lyap F P' := by
+  unfold lyap; noncomm_ring
 
-end LQR217986
+lemma lyap_smul (F P : M n) (c : ℝ) : lyap F (c • P) = c • lyap F P := by
+  unfold lyap; simp
 
-open LQR217986
+lemma lyap_uniq {F P P' : M n} (hF : Stable F) (h : lyap F P = lyap F P') : P = P' :=
+  sub_eq_zero.mp (lyap_inj hF (by rw [lyap_sub, h, sub_self]))
 
+lemma lyap_adj (F G : M n) :
+    lyap F (unflat ((operatorMat F).adjugate *ᵥ flat G)) = (operatorMat F).det • G := by
+  apply flat_inj
+  rw [← op_mulVec, Matrix.mulVec_mulVec, Matrix.mul_adjugate, Matrix.smul_mulVec, Matrix.one_mulVec]
+  rfl
+
+lemma cost_smul (x : Fin n → ℝ) (c : ℝ) (P : M n) : cost x (c • P) = c * cost x P := by
+  simp [cost, Matrix.smul_mulVec]
+
+lemma cost_sub (x : Fin n → ℝ) (P P' : M n) : cost x (P - P') = cost x P - cost x P' := by
+  simp [cost, Matrix.sub_mulVec]
+
+end OMA_Helpers
+
+open Matrix OMA_Helpers OMA.S_mo_217986_c2 in
 theorem OMA.solution : type_of% @OMA.S_mo_217986_c2.main := by
-  intro n m A Q S B R K hQ hR hS hk hric hnom
-  have sq : Qᵀ = Q := by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using hQ.isHermitian.eq
-  have sr : Rᵀ = R := by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using hR.isHermitian.eq
-  have ss : Sᵀ = S := by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using hS.isHermitian.eq
-  have base : lyap (A - B * K) S + (Q + Kᵀ * R * K) = 0 := by
-    unfold lyap
-    rw [transpose_sub, transpose_mul, Matrix.sub_mul, Matrix.mul_sub,
-      Matrix.mul_assoc Kᵀ Bᵀ S, ← hk, ← Matrix.mul_assoc Kᵀ R K, ← Matrix.mul_assoc S B K]
-    calc
-      _ = Aᵀ * S + S * A - S * B * K + Q := by abel
-      _ = 0 := hric
+  intro n m A Q S B R K hQ hR hS hK hric hst
+  have hSt : Sᵀ = S := by simpa using hS.isHermitian.eq
+  have hQt : Qᵀ = Q := by simpa using hQ.isHermitian.eq
+  have hRt : Rᵀ = R := by simpa using hR.isHermitian.eq
+  have hWt : (Q + Kᵀ * R * K)ᵀ = Q + Kᵀ * R * K := by
+    simp [Matrix.transpose_mul, hQt, hRt, Matrix.mul_assoc]
+  have hS0 : lyap (A - B * K) S + (Q + Kᵀ * R * K) = 0 := by
+    rw [← hric, lyap, Matrix.mul_assoc Kᵀ, hK, Matrix.transpose_sub, Matrix.transpose_mul,
+      Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc Kᵀ, Matrix.mul_assoc S]
+    abel
+  refine ⟨fun U => ⟨fun h => ?_, fun h => h.1 ▸ hS0⟩, ?_⟩
+  · have : U = S := lyap_uniq hst (add_right_cancel (h.trans hS0.symm))
+    exact ⟨this, this ▸ hSt⟩
+  intro i j u v x J₀ D F W L hF
+  have hdet : L.det ≠ 0 := det_ne hF
+  have hFS : lyap F S + W = Dᵀ * S + S * D := by
+    have : lyap F S = lyap (A - B * K) S + (Dᵀ * S + S * D) := by
+      have e : F = (A - B * K) + D := by simp only [F]; abel
+      rw [e, lyap, lyap, Matrix.transpose_add, Matrix.add_mul, Matrix.mul_add]
+      abel
+    rw [this, add_right_comm, hS0, zero_add]
+  have hex : ∃ P : M n, lyap F P + W = 0 := by
+    refine ⟨L.det⁻¹ • unflat (L.adjugate *ᵥ flat (-W)), ?_⟩
+    rw [lyap_smul, lyap_adj, smul_smul, inv_mul_cancel₀ hdet, one_smul, neg_add_cancel]
+  obtain ⟨P, hP⟩ := hex
+  have huniq : ∀ P' : M n, lyap F P' + W = 0 → P' = P := fun P' h =>
+    lyap_uniq hF (add_right_cancel (h.trans hP.symm))
+  have hPt : Pᵀ = P := by
+    apply huniq
+    have := congrArg Matrix.transpose hP
+    rw [Matrix.transpose_add, hWt, Matrix.transpose_zero] at this
+    rw [← this]
+    simp only [W, lyap, Matrix.transpose_add, Matrix.transpose_mul, Matrix.transpose_transpose]
+    abel
+  have hX : unflat (L.adjugate *ᵥ flat (-(Dᵀ * S + S * D))) = L.det • (P - S) := by
+    apply lyap_uniq hF
+    rw [lyap_adj, lyap_smul, lyap_sub, ← hFS, eq_neg_of_add_eq_zero_left hP]
+    congr 1
+    abel
+  refine ⟨hdet, ⟨P, hP, huniq⟩, ?_⟩
+  rw [hX, cost_smul, cost_sub, mul_right_inj' hdet, sub_left_inj]
   constructor
-  · intro U
-    constructor
-    · intro he
-      have e : U = S := inj hnom (add_right_cancel (he.trans base.symm))
-      exact ⟨e, by rw [e, ss]⟩
-    · rintro ⟨rfl, _⟩
-      exact base
-  intro i j u v x J D F W L hf
-  apply level (D := D) hf
-  · unfold W
-    rw [transpose_add, sq, transpose_mul, transpose_mul, sr, transpose_transpose,
-      Matrix.mul_assoc]
-  · change lyap (A + D - B * K) S + (Q + Kᵀ * R * K) = _
-    rw [show A + D - B * K = (A - B * K) + D by abel]
-    calc
-      _ = (lyap (A - B * K) S + (Q + Kᵀ * R * K)) + (Dᵀ * S + S * D) := by
-        unfold lyap
-        rw [transpose_add, Matrix.add_mul, Matrix.mul_add]
-        abel
-      _ = _ := by rw [base, zero_add]
+  · rintro ⟨P', -, h, hc⟩
+    rw [← huniq P' h, hc]
+  · intro h
+    exact ⟨P, hPt, hP, h⟩
